@@ -1,5 +1,7 @@
 # Gridcast
 
+[![Tests](https://github.com/asarkar17812/gridcast/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/asarkar17812/gridcast/actions/workflows/tests.yml)
+
 Gridcast forecasts how much electricity New York City will use in each hour of the next day, and says how
 sure it is of each number. It starts from the forecast that the grid operator (NYISO) publishes, learns
 how it tends to miss, and corrects it. A separate part tests whether better price forecasts earn more for
@@ -46,7 +48,7 @@ Percentages in brackets are 95% intervals: they show how uncertain each result i
 | Bayesian filter | A second daily forecast, not in the results above: a Kalman filter with parameters sampled by MCMC, compared with an ELBO fit, ensemble Kalman and particle filters | [docs/data_assimilation.md](docs/data_assimilation.md) |
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
 | Daily run | Forecasts, backs up and uploads checksums on a schedule | [forecasts/README.md](forecasts/README.md) |
-| Tests | More than 200, all offline | [tests/](tests) |
+| Tests | More than 200, all offline. GitHub runs them on every code change | [tests/](tests) |
 
 Battery earnings are *simulated energy-market cash flow*, not achievable profit. This project is not
 affiliated with or endorsed by NYISO.
@@ -59,7 +61,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install --no-deps -e .
 ```
 
-`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). It should also install on 3.11 to 3.13, but not on 3.14. For newer versions use `pip install -e ".[dev]"` instead; the numbers may then differ slightly. Nothing has been run on Mac or Linux. Only the daily run needs Windows, and the tests that take its file lock are skipped elsewhere.
+`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). It should also install on 3.11 to 3.13, but not on 3.14. For newer versions use `pip install -e ".[dev]"` instead; the numbers may then differ slightly. On Linux only the tests have been run, with Python 3.12; nothing has been run on a Mac. Only the daily run needs Windows, and the tests that take its file lock are skipped elsewhere.
 
 ## Reproduce
 
