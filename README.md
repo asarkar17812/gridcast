@@ -1,9 +1,9 @@
 # Gridcast
 
-Gridcast forecasts New York City's electricity use (its load) for each hour of the next day, with a range
-around every number. It starts from the forecast that the grid operator (NYISO) publishes, learns how it
-tends to miss, and corrects it. A separate part tests whether better price forecasts earn more for a
-simulated battery.
+Gridcast forecasts how much electricity New York City will use in each hour of the next day, and says how
+sure it is of each number. It starts from the forecast that the grid operator (NYISO) publishes, learns
+how it tends to miss, and corrects it. A separate part tests whether better price forecasts earn more for
+a simulated battery.
 
 Built in Python with pandas, SciPy and LightGBM. It runs every day; there is no app or website yet.
 
@@ -11,24 +11,26 @@ Built in Python with pandas, SciPy and LightGBM. It runs every day; there is no 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/load_error_2026_dark.svg">
-  <img src="docs/images/load_error_2026.svg" width="600" alt="Bar chart of average load forecast error in MW, January to November 2026, with the change in error and its 95% interval. All hours: grid operator 130, Gridcast 119 (−8%, −13 to −4%). Outside summer: grid operator 104, Gridcast 90 (−14%, −19 to −8%). Summer: grid operator 197, Gridcast 196 (0%, −5 to +3%). Highest-load hours: grid operator 317, Gridcast 325 (+2%, −5 to +9%).">
+  <img src="docs/images/load_error_2026.svg" width="600" alt="Bar chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026, with the change and its 95% interval. All hours: grid operator 130, Gridcast 119 (−8%, −13 to −4%). Outside summer: grid operator 104, Gridcast 90 (−14%, −19 to −8%). Summer: grid operator 197, Gridcast 196 (0%, −5 to +3%). Busiest hours: grid operator 317, Gridcast 325 (+2%, −5 to +9%).">
 </picture>
 
-- **8% smaller error than the grid operator's** (4 to 13%), whose forecast was already within about 2% of
-  actual use. Gridcast runs about two and a half hours later, with slightly newer data. Against a simple
-  correction of that forecast, the cut was 4% (3 to 6%).
-- **14% smaller outside summer, no gain in summer.** In the highest-load hours it did no better, and
-  possibly worse. See the [load model notes](docs/load_model.md).
-- **90% ranges held 89% of hours,** but only 75% on the 14 days expected to have the highest load.
-- **Battery:** a price forecast added 4.5% (2 to 8%) to simulated 2025 cash flow. Its lead over a simple
-  rule could be chance. See the [feasibility report](docs/feasibility_report.md).
+- **Its misses were 8% smaller than the grid operator's** (4 to 13%), and the operator was already within
+  about 2% of actual use on average. Gridcast runs about two and a half hours later, with slightly newer
+  data. Against a simple fix of the operator's forecast, its misses were 4% smaller (3 to 6%).
+- **It helps outside summer (14% smaller), not in summer.** When the city uses the most electricity it did
+  no better, and possibly worse. See the [notes on the model](docs/load_model.md).
+- **It says how sure it is.** Ranges meant to hold the real figure 90% of the time did so 89% of the time,
+  but only 75% on the 14 days expected to be busiest.
+- **For a battery, better price forecasts barely paid.** They added 4.5% (2 to 8%) to its simulated 2025
+  earnings, and their lead over a simple bidding rule could be chance. See the
+  [feasibility report](docs/feasibility_report.md).
 
-Percentages in brackets are 95% intervals.
+Percentages in brackets are 95% intervals: they show how uncertain each result is.
 
 ## How far to trust it
 
 - **No use of later data.** Forecasts use only what was public before their deadline, and tests check this.
-  Past load and prices are NYISO's final figures, and how soon they appeared is assumed.
+  Past electricity use and prices are NYISO's final figures, and how soon they appeared is assumed.
 - **Recorded in advance.** Since 24 December 2026 a forecast is saved before each day begins, and its
   checksum (a fingerprint of the file) is uploaded here. The forecasts stay private because they hold
   NYISO's data. The rules of a test over 2027 are [already fixed](forecasts/README.md). That test matters
@@ -39,14 +41,14 @@ Percentages in brackets are 95% intervals.
 
 | Part | What it does | Start here |
 |---|---|---|
-| Data pipeline | Collects load, prices and weather forecasts, with the time each file was published | [data/README.md](data/README.md) |
-| Load model | Averages three models: ridge regression, boosted trees and a weather-driven model | [docs/load_model.md](docs/load_model.md) |
+| Data pipeline | Collects electricity use, prices and weather forecasts, with the time each file was published | [data/README.md](data/README.md) |
+| Load model | Forecasts electricity use ("load") by averaging three models: ridge regression, boosted trees and a weather-driven model | [docs/load_model.md](docs/load_model.md) |
 | Bayesian filter | A second daily forecast, not in the results above: a Kalman filter with parameters sampled by MCMC, compared with an ELBO fit, ensemble Kalman and particle filters | [docs/data_assimilation.md](docs/data_assimilation.md) |
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
 | Daily run | Forecasts, backs up and uploads checksums on a schedule | [forecasts/README.md](forecasts/README.md) |
 | Tests | More than 200, all offline | [tests/](tests) |
 
-Battery figures are *simulated energy-market cash flow*, not achievable profit. This project is not
+Battery earnings are *simulated energy-market cash flow*, not achievable profit. This project is not
 affiliated with or endorsed by NYISO.
 
 ## Setup

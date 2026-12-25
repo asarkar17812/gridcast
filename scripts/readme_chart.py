@@ -16,7 +16,7 @@ GROUPS = [  # name in the scores, label, note
     ("all hours", "All hours", "January to November"),
     ("other months", "Outside summer", "January to May, Sept. to Nov."),
     ("June-August", "Summer", "June to August"),
-    ("5% of hours forecast highest", "Highest-load hours", "top 5% by operator's forecast"),
+    ("5% of hours forecast highest", "Busiest hours", "top 5% by operator's forecast"),
 ]
 COLOURS = {
     "light": dict(page="#ffffff", ink="#191919", soft="#59636e", line="#c2c2c2", ours="#257de0", iso="#8c959f"),
@@ -44,7 +44,7 @@ def signed(x: float) -> str:
 
 def alt_text() -> str:
     """The whole chart in words, for the README."""
-    return "Bar chart of average load forecast error in MW, January to November 2026, with the change in error and its 95% interval. " + " ".join(
+    return "Bar chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026, with the change and its 95% interval. " + " ".join(
         f"{r['label']}: grid operator {r['iso']:.0f}, Gridcast {r['ours']:.0f} ({signed(r['change'])}%, {signed(r['low'])} to {signed(r['high'])}%)." for r in rows())
 
 
@@ -64,15 +64,15 @@ def draw(mode: str) -> str:
 
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" width="{WIDTH}" height="{height}" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif">',
-        '<title id="t">Average error of day-ahead load forecasts, January to November 2026</title>',
+        '<title id="t">Average miss of next-day forecasts of electricity use, January to November 2026</title>',
         f'<desc id="d">{alt_text()}</desc>',
         f'<rect width="{WIDTH}" height="{height}" fill="{c["page"]}"/>',
-        text(12, 30, "Smaller errors overall, but no measurable gain in summer", 20, weight=600),
-        text(12, 53, "Average error of the next-day load forecast in megawatts (MW),", 14, "soft"),
+        text(12, 30, "Smaller misses overall, but no measurable gain in summer", 20, weight=600),
+        text(12, 53, "How far next-day forecasts missed on average, in megawatts (MW),", 14, "soft"),
         text(12, 72, "January to November 2026. Shorter is better.", 14, "soft"),
         f'<rect x="{LEFT}" y="97" width="12" height="12" rx="3" fill="{c["iso"]}"/>', text(LEFT + 18, 108, "Grid operator", 14, "soft"),
         f'<rect x="{LEFT + 124}" y="97" width="12" height="12" rx="3" fill="{c["ours"]}"/>', text(LEFT + 142, 108, "Gridcast", 14, "soft"),
-        text(right, 99, "Change in error", 14, "soft", anchor="end"), text(right, 116, "(95% interval)", 14, "soft", anchor="end"),
+        text(right, 99, "Change", 14, "soft", anchor="end"), text(right, 116, "(95% interval)", 14, "soft", anchor="end"),
     ]
     for i, r in enumerate(data):
         y = TOP + STEP * i - 12
@@ -86,8 +86,8 @@ def draw(mode: str) -> str:
         ]
     out += [
         f'<path d="M{LEFT} {TOP - 18}V{TOP + STEP * len(data) - 18}" stroke="{c["line"]}" stroke-width="1"/>',
-        text(12, height - 32, "A minus means a smaller error. The last group's hours are also in the groups above.", 13, "soft"),
-        text(12, height - 14, "Scores computed from NYISO load data.", 13, "soft"),
+        text(12, height - 32, "A minus means smaller misses. The busiest hours are also in the groups above.", 13, "soft"),
+        text(12, height - 14, "Computed from NYISO data on electricity use.", 13, "soft"),
         "</svg>",
     ]
     return "\n".join(out) + "\n"
