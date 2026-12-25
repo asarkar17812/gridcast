@@ -107,3 +107,17 @@ def test_a_missing_drive_is_logged_and_shown_in_the_evening_only(script, tmp_pat
     monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 21:00", tz=live.EASTERN))
     assert script.main(["--copy-to", str(gone)]) == 2 and "not affected" in script.boxes[0]
     assert "SECOND COPY: could not be updated" in (live.LIVE / "run.log").read_text(encoding="utf-8")
+
+
+def test_a_failed_upload_costs_neither_the_forecast_nor_the_copy(script, folder, monkeypatch):
+    def fails():
+        raise RuntimeError("git push: no connection")
+
+    monkeypatch.setattr(script.upload, "ledger", fails)
+    assert script.main(["--copy-to", str(folder)]) == 0  # no upload unless asked for
+    assert script.main(["--copy-to", str(folder), "--upload-ledger"]) == 2 and script.boxes == [] and same(folder, "ledger.jsonl")
+    monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 21:00", tz=live.EASTERN))
+    assert script.main(["--upload-ledger"]) == 2 and "no connection" in script.boxes[0]
+    monkeypatch.setattr(script.upload, "ledger", lambda: "1 ledger line uploaded")
+    assert script.main(["--upload-ledger"]) == 0 and len(script.boxes) == 1
+    assert "1 ledger line uploaded" in (live.LIVE / "run.log").read_text(encoding="utf-8")

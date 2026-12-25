@@ -2,11 +2,12 @@
 
     python scripts/forecast_tomorrow.py
     python scripts/forecast_tomorrow.py --copy-to FOLDER    also keep a second copy there
+    python scripts/forecast_tomorrow.py --upload-ledger     also push new ledger lines to the git remote
 
 Windows Task Scheduler runs this several times a day; whatever is saved already
 is left alone. Messages go to data/live/run.log. If the evening run fails and
 tomorrow has no main forecast yet, a message box says so while there is time. The
-evening run also says so if the second copy has a problem.
+evening run also says so if the second copy or the upload has a problem.
 """
 import argparse
 import ctypes
@@ -15,7 +16,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from gridcast import live, second_copy  # noqa: E402
+from gridcast import live, second_copy, upload  # noqa: E402
 
 
 def log(text: str) -> None:
@@ -64,18 +65,36 @@ def copy(folder: Path) -> list[str]:
     return problems
 
 
+def upload_ledger() -> list[str]:
+    """Push new ledger lines. The next run tries again if this one cannot."""
+    try:
+        done = upload.ledger()
+    except Exception as exc:
+        problem = str(exc) or repr(exc)
+        log(f"UPLOAD: {problem}")
+        return [problem]
+    if done:
+        log(done)
+    return []
+
+
 def main(arguments: list[str] | None = None) -> int:
-    """0 if all is well, 1 if the forecast failed, 2 if only the second copy has a problem."""
+    """0 if all is well, 1 if the forecast failed, 2 if only the second copy or the upload did."""
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--copy-to", type=Path)
-    folder = a.parse_args(arguments).copy_to
-    made = make_forecast()
-    problems = copy(folder) if folder else []  # before any message box, which waits for a click
+    a.add_argument("--upload-ledger", action="store_true")
+    options = a.parse_args(arguments)
+    folder, made = options.copy_to, make_forecast()
+    # all of the work comes before any message box, which waits for a click
+    problems = copy(folder) if folder else []
+    unsent = upload_ledger() if options.upload_ledger else []
     if not made:
         warn_if_day_is_at_risk()
     if problems and live.now().hour >= 20:
         warn(f"The second copy of the load forecasts in {folder} has a problem:\n\n" + "\n".join(problems[:5]) + "\n\nThe forecasts themselves are not affected. See data\\live\\run.log.")
-    return 1 if not made else 2 if problems else 0
+    if unsent and live.now().hour >= 20:
+        warn("The newest ledger lines are not uploaded, so tomorrow's forecast has no outside proof of when it was made:\n\n" + unsent[0] + "\n\nRun scripts\\forecast_tomorrow.py --upload-ledger before midnight. See data\\live\\run.log.")
+    return 1 if not made else 2 if problems or unsent else 0
 
 
 if __name__ == "__main__":
