@@ -25,6 +25,7 @@ data/audit/*
 !data/audit/load_days_2026.json
 !data/audit/load_frozen.txt
 !data/audit/assimilation.json
+!data/audit/filter_alternatives.json
 
 # A forecast that is still being written
 forecasts/*.part
