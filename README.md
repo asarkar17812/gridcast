@@ -1,52 +1,38 @@
 # Gridcast
 
-Gridcast forecasts how much electricity New York City will use (its load) in each hour of the next day,
-with a range around every number. It starts from the forecast that the grid operator (NYISO) publishes,
-learns how it tends to miss, and corrects it. A separate part forecasts electricity prices and tests,
-with a simulated battery, whether a better forecast earns more.
+Gridcast forecasts New York City's electricity use (its load) for each hour of the next day, with a range
+around every number. It starts from the forecast that the grid operator (NYISO) publishes, learns how it
+tends to miss, and corrects it. A separate part tests whether better price forecasts earn more for a
+simulated battery.
 
 Built in Python with pandas, SciPy and LightGBM. It runs every day; there is no app or website yet.
 
 ## Results
-
-**From January to November 2026, the test period, Gridcast's average error was 8% smaller than the grid
-operator's.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/load_error_2026_dark.svg">
   <img src="docs/images/load_error_2026.svg" width="600" alt="Bar chart of average load forecast error in MW, January to November 2026, with the change in error and its 95% interval. All hours: grid operator 130, Gridcast 119 (−8%, −13 to −4%). Outside summer: grid operator 104, Gridcast 90 (−14%, −19 to −8%). Summer: grid operator 197, Gridcast 196 (0%, −5 to +3%). Highest-load hours: grid operator 317, Gridcast 325 (+2%, −5 to +9%).">
 </picture>
 
-Percentages in brackets are 95% intervals; if one includes zero, the difference could be chance.
+- **8% smaller error than the grid operator's** (4 to 13%), whose forecast was already within about 2% of
+  actual use. Gridcast runs about two and a half hours later, with slightly newer data. Against a simple
+  correction of that forecast, the cut was 4% (3 to 6%).
+- **14% smaller outside summer, no gain in summer.** In the highest-load hours it did no better, and
+  possibly worse. See the [load model notes](docs/load_model.md).
+- **90% ranges held 89% of hours,** but only 75% on the 14 days expected to have the highest load.
+- **Battery:** a price forecast added 4.5% (2 to 8%) to simulated 2025 cash flow. Its lead over a simple
+  rule could be chance. See the [feasibility report](docs/feasibility_report.md).
 
-- **The operator was already good,** within about 2% of actual use on average. Gridcast cut that error by
-  8% (4 to 13%), from 130 to 119 MW, though it runs about two and a half hours later and so sees slightly
-  newer data. Against a simple rule that corrects the same forecast from its recent errors, that morning's
-  included, the cut was 4% (3 to 6%).
-- **The gain comes outside summer, where the error was 14% smaller.** When load is highest, Gridcast does
-  not help. There was no measurable gain from June to August. In the highest-load hours its error was about
-  7.5% larger (0 to 16%) than that of the operator's forecast with its recent bias simply removed.
-  [The load model notes](docs/load_model.md) say why, as far as is known.
-- **The ranges are about right, except on peak days.** A 90% range should hold the actual figure in 90% of
-  hours. These did in 89%, but in only 75% on the 14 days expected to have the highest load.
-- **For the battery, a better price forecast barely paid.** Forecasting prices 1 to 4 hours ahead raised
-  simulated 2025 cash flow by 4.5% (2 to 8%) over using day-ahead prices alone. Raising every bid by 15%,
-  with no forecast, added 1.7% (-2 to 6%). The forecast's 2.8% lead over that rule (-0.4 to 5.8%) could be
-  chance. For prices a day ahead, no forecast tried was clearly more accurate than the price the market had
-  already published. See the [feasibility report](docs/feasibility_report.md).
+Percentages in brackets are 95% intervals.
 
 ## How far to trust it
 
-- **Only what was known at the time.** Forecasts use only data that was public before their deadline. File
-  posting times are checked, and tests overwrite all later data with wrong values to confirm that the
-  models' inputs do not change. Two limits: past load and prices are NYISO's final figures, which can differ
-  slightly from those first published, and how soon they appeared is assumed, not checked.
-- **A record made in advance.** Since 24 December 2026 a real forecast is saved before each day begins, and
-  its checksum (a fingerprint that would no longer match if the file were changed) is uploaded here. The
-  forecasts themselves stay private because they hold NYISO's data, so for now you can see that one was
-  recorded, not what it said. The rules of a test over all of 2027 are
-  [already fixed](forecasts/README.md). The load model was frozen before it was scored on 2026, but nothing
-  outside this repository proves that order, which is why the 2027 record exists.
+- **No use of later data.** Forecasts use only what was public before their deadline, and tests check this.
+  Past load and prices are NYISO's final figures, and how soon they appeared is assumed.
+- **Recorded in advance.** Since 24 December 2026 a forecast is saved before each day begins, and its
+  checksum (a fingerprint of the file) is uploaded here. The forecasts stay private because they hold
+  NYISO's data. The rules of a test over 2027 are [already fixed](forecasts/README.md). That test matters
+  because nothing outside this repository proves that the model was frozen before it was scored on 2026.
 - **One city only.** It has not been tested anywhere else.
 
 ## What is inside
@@ -54,9 +40,9 @@ Percentages in brackets are 95% intervals; if one includes zero, the difference 
 | Part | What it does | Start here |
 |---|---|---|
 | Data pipeline | Collects load, prices and weather forecasts, with the time each file was published | [data/README.md](data/README.md) |
-| Load model | Averages three models (ridge regression, boosted trees, a weather-driven model), each with ranges | [docs/load_model.md](docs/load_model.md) |
-| Bayesian filter | A second daily forecast, not part of the results above. Tracks the operator's drifting error with a Kalman filter, its parameters sampled by MCMC. Of the alternatives tried (an ELBO fit, ensemble Kalman and particle filters), none clearly improved the forecast | [docs/data_assimilation.md](docs/data_assimilation.md) |
-| Battery simulator | Plans charging by linear programming, or sets buying and selling prices by dynamic programming, then settles at the prices that followed | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
+| Load model | Averages three models: ridge regression, boosted trees and a weather-driven model | [docs/load_model.md](docs/load_model.md) |
+| Bayesian filter | A second daily forecast, not in the results above: a Kalman filter with parameters sampled by MCMC, compared with an ELBO fit, ensemble Kalman and particle filters | [docs/data_assimilation.md](docs/data_assimilation.md) |
+| Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
 | Daily run | Forecasts, backs up and uploads checksums on a schedule | [forecasts/README.md](forecasts/README.md) |
 | Tests | More than 200, all offline | [tests/](tests) |
 
