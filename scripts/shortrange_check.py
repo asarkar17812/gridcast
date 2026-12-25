@@ -142,4 +142,4 @@ if __name__ == "__main__":
     if year == 2025:
         result["nyiso"] = nyiso(p, y, result["ours"]["raise"])
     path = bronze.ROOT / "data" / "audit" / f"shortrange_{year}.json"
-    path.write_text(json.dumps(result, indent=1, default=float), encoding="utf-8")
+    path.write_text(json.dumps(result, indent=1, default=float), encoding="utf-8", newline="\n")

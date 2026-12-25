@@ -6,6 +6,7 @@ Needs data/silver (scripts/backfill_nyiso.py). Downloads, once, the 5-minute arc
 file (0.7 GB) and Wayback Machine copies of NYISO pages into data/bronze. Prints a summary and
 writes data/audit/energy.json. "ET" is New York wall-clock time; load is MW, prices are $/MWh.
 """
+import argparse
 import json
 import re
 import sys
@@ -479,10 +480,11 @@ def main() -> None:
         }
     path = bronze.ROOT / "data" / "audit" / "energy.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
+    path.write_text(json.dumps(result, indent=1, default=str), encoding="utf-8", newline="\n")
     show(result)
     print(f"\nwrote {path.relative_to(bronze.ROOT)} in {time.time() - t:.0f}s")
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     main()

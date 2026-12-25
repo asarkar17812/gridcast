@@ -166,5 +166,5 @@ for kappa in [0.0, 5.0, 10.0]:
     print(f"  model plan minus day-ahead plan: {m:+.1%} of perfect foresight (95% interval {lo:+.1%} to {hi:+.1%})")
 
 out = bronze.ROOT / "data" / "audit" / "skill.json"
-out.write_text(json.dumps(result, indent=1), encoding="utf-8")
+out.write_text(json.dumps(result, indent=1), encoding="utf-8", newline="\n")
 print(f"\nweather bulletins too late for the decision in 2023-25: {int(p.loc[~in_time, 'local_day'].nunique())} days")

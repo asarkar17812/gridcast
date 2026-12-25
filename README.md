@@ -30,11 +30,11 @@ python -m venv .venv
 .venv\Scripts\python -m pip install --no-deps -e .
 ```
 
-`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). With newer versions the numbers may differ slightly; for those, use `pip install -e ".[dev]"` instead.
+`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). It should also install on 3.11 to 3.13, but not on 3.14. For newer versions use `pip install -e ".[dev]"` instead; the numbers may then differ slightly. Nothing has been run on Mac or Linux. Only the daily run needs Windows, and the tests that take its file lock are skipped elsewhere.
 
 ## Reproduce
 
-Run in this order. Downloads are cached in `data/bronze`, so only the first run is slow.
+Run in this order. Downloads are cached in `data/bronze`, so only the first run is slow: about 340 MB in some 6,000 small requests to NYISO, NOAA, Open-Meteo and the Iowa Environmental Mesonet. Some of them limit request rates; see [data/README.md](data/README.md).
 
 | Command (prefix with `.venv\Scripts\python`) | What it does |
 |---|---|
@@ -44,9 +44,9 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 | `scripts/skill_check.py` | Does a plain model beat the simple rules? (scored on 2025) |
 | `scripts/headroom_check.py` | What is re-planning during the day worth? (scored on 2025) |
 | `scripts/build_intraday.py` | 5-minute prices, NYISO's look-ahead and other inputs known when bids close (about 240 MB) |
-| `scripts/shortrange_check.py` | Does a 1 to 4 hour price forecast earn more? Our forecasts on 2025, NYISO's on December 2025 to November 2026 |
+| `scripts/shortrange_check.py` | Does a 1 to 4 hour price forecast earn more? Our forecasts on 2025, NYISO's on December 2025 to November 2026. `--year 2024` gives the development year |
 | `scripts/build_load_inputs.py` | Weather, solar and calendar inputs of the load model, with posting-time checks |
-| `scripts/load_check.py --year 2026` | Scores the day-ahead load model and its ranges |
+| `scripts/load_check.py --year 2026` | Scores the day-ahead load model and its ranges. Also run it with `--year 2024` and `--year 2025`, the development years |
 | `scripts/load_days.py --year 2026` | The same scores by how high the day's load is expected to peak |
 | `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check |
 | `scripts/audit_healthcare.py` | The same audit for the healthcare alternative |
@@ -58,9 +58,11 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 |---|---|
 | `scripts/forecast_tomorrow.py` | Saves tomorrow's forecasts if they are not there yet. Windows runs it at 09:30, 10:30, 13:00, 17:00 and 21:00 (task "Gridcast daily load forecast"). |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far. |
-| `scripts/fit_assimilation.py` | Samples the filter's parameters again (about 40 minutes). Not part of the daily run: new draws would make a new filter. |
+| `scripts/fit_assimilation.py` | Samples the filter's parameters again and reports on them (about 40 minutes; needs `load_check.py` for 2024 and 2025). Not part of the daily run: it replaces the filter's stored parameters only if asked to. |
 
-The task exists only on the author's computer, which must be on, with the author signed in, at one of those times. The run itself needs Windows; `live_report.py` does not. To stop it: `Unregister-ScheduledTask -TaskName 'Gridcast daily load forecast'` in PowerShell.
+To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and `build_load_inputs.py`, and start with an empty ledger: move the forecast files and `ledger.jsonl` out of `forecasts/` and keep `frozen.json`. Otherwise you would add to a copy of this record.
+
+The scheduled task exists only on the author's computer, which must be on, with the author signed in, at one of those times. The run itself needs Windows; `live_report.py` does not. To stop it: `Unregister-ScheduledTask -TaskName 'Gridcast daily load forecast'` in PowerShell.
 
 ## Rules the code enforces
 

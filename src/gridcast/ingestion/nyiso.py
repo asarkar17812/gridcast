@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import pandas as pd
+import requests
 
 from gridcast.ingestion import bronze
 from gridcast.timeutil import EASTERN, eastern_to_utc
@@ -63,7 +64,10 @@ def fetch_month(report: str, month: str, refresh: bool = False) -> dict:
     have = bronze.latest(SOURCE, key)
     if have and not refresh:
         return have
-    return bronze.store(SOURCE, key, ".zip", bronze.get(month_url(report, month)))
+    reply = bronze.get(month_url(report, month))
+    if not reply.content.startswith(b"PK"):  # error pages can come with status 200
+        raise requests.RequestException(f"not a zip: {key}")
+    return bronze.store(SOURCE, key, ".zip", reply)
 
 
 def fetch(reports: list[str], start: str, end: str, refresh: bool = False) -> list[dict]:

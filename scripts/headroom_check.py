@@ -95,4 +95,4 @@ if __name__ == "__main__":
             print(f"  {n:20s} ${cash[n, k].sum() / 1e3:.0f}k ({cash[n, k].sum() / best.sum():.0%}); gain over day-ahead plan {share:+.1%} of perfect foresight (95% {lo:+.1%} to {hi:+.1%})")
         result[f"cost_{k:g}"] = block
     out = bronze.ROOT / "data" / "audit" / "headroom.json"
-    out.write_text(json.dumps(result, indent=1, default=float), encoding="utf-8")
+    out.write_text(json.dumps(result, indent=1, default=float), encoding="utf-8", newline="\n")

@@ -39,4 +39,5 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 
 - 24 December 2026, before the test: failure cases in the download code repaired after a review.
 - 24 December 2026, before the test: `live.py` loads its Windows-only file lock when it runs instead of at import, so that `scripts/live_report.py` can check the record on any system. `scripts/live_report.py` now also compares each line's code checksum with `frozen.json`.
+- 24 December 2026, before the test: when NYISO's servers are down, the run now uses the monthly files already on disk, and past days it still lacks are listed under `missing_inputs`. Before, they were left out without a note. Error pages are no longer stored as monthly files.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.

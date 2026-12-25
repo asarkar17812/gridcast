@@ -110,5 +110,5 @@ for kappa in [0.0, 5.0, 10.0]:
 
 out = bronze.ROOT / "data" / "audit" / "baselines.json"
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps(result, indent=1), encoding="utf-8")
+out.write_text(json.dumps(result, indent=1), encoding="utf-8", newline="\n")
 print(f"\nwrote {out.relative_to(bronze.ROOT).as_posix()}")

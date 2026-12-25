@@ -1,5 +1,7 @@
+import io
 import json
 import os
+import zipfile
 
 import numpy as np
 import pandas as pd
@@ -24,7 +26,8 @@ def flat(value):
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
-    """Everything except the network and the real models."""
+    """Everything except the network and the real models. Saving takes a lock that only Windows has."""
+    pytest.importorskip("msvcrt")
     monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
     monkeypatch.setattr(live, "LIVE", tmp_path / "live")
     monkeypatch.setattr(live, "SETS", {"main": {"model": flat(5000.0)}, "other": {"extra": flat(4000.0)}})
@@ -208,7 +211,7 @@ def test_a_cut_off_line_is_skipped_and_the_next_one_starts_fresh(world):
 @pytest.mark.parametrize("moment, day", [("2027-03-13 23:20", "2027-03-14"), ("2027-11-07 00:20", "2027-11-08")])
 def test_tomorrow_around_clock_changes(monkeypatch, moment, day):
     asked = []
-    monkeypatch.setattr(live, "finish_interrupted", lambda: None)
+    monkeypatch.setattr(live, "finish_interrupted", lambda: None)  # _run itself takes no lock
     monkeypatch.setattr(live, "SETS", {"main": {}})
     monkeypatch.setattr(live, "inputs", lambda d, last_try=False: asked.append(d) or (_ for _ in ()).throw(KeyboardInterrupt))
     with pytest.raises(KeyboardInterrupt):
@@ -300,6 +303,52 @@ def test_with_every_server_down_the_run_is_repeated_later_and_the_last_try_uses_
     with pytest.raises(requests.ConnectionError, match="server down"):
         known(site)
     assert known(site, last_try=True) == {pd.Timestamp("2027-01-03"): 24, pd.Timestamp("2027-01-04"): 24}
+
+
+def monthly_zip(site, days):
+    """January's zip as NYISO builds it: one CSV per day, stamped with the time it was written."""
+    body = io.BytesIO()
+    with zipfile.ZipFile(body, "w") as z:
+        for d in days:
+            written = d + pd.Timedelta(days=1, minutes=20)
+            z.writestr(zipfile.ZipInfo(f"{d:%Y%m%d}palIntegrated.csv", written.timetuple()[:6]), site.csv(d, 24))
+    return body.getvalue()
+
+
+def test_with_every_server_down_the_last_try_uses_the_monthly_file_on_disk_and_names_what_is_missing(site):
+    live.bronze.store("nyiso", "load/202701", ".zip", site.reply(monthly_zip(site, [pd.Timestamp("2027-01-03"), pd.Timestamp("2027-01-04")])))
+    site.trouble = {"site": "down", "portal": "down"}
+    f = live._daily_files("load", pd.Timestamp("2027-01-03"), LAST, last_try=True)
+    assert f.groupby("file_date").size().to_dict() == {pd.Timestamp("2027-01-03"): 24, pd.Timestamp("2027-01-04"): 24}
+    assert f.attrs["absent"] == [pd.Timestamp("2027-01-05"), LAST]
+    with pytest.raises(requests.ConnectionError, match="still without 2 day"):
+        known(site)
+
+
+def test_an_expired_daily_file_and_a_failed_monthly_one_do_not_pass_silently(site, monkeypatch):
+    site.online_from, site.trouble = pd.Timestamp("2027-01-05"), {"portal": "down"}  # 3 and 4 January have left the site
+    monkeypatch.setattr(live.nyiso, "fetch_month", lambda *a, **k: site.fail(503))
+    with pytest.raises(requests.ConnectionError, match="still without 2 day"):
+        known(site)
+    assert known(site, last_try=True) == {pd.Timestamp("2027-01-05"): 24, LAST: 9}
+
+
+def test_missing_past_days_are_recorded_in_the_ledger_but_not_waited_for(world, monkeypatch):
+    holed = world.copy()
+    holed.attrs = {**world.attrs, "holes": ["load of 2027-01-20"]}
+    monkeypatch.setattr(live, "inputs", lambda day, last_try=False: holed.copy())
+    monkeypatch.setattr(live.time, "sleep", lambda s: pytest.fail("waited"))
+    live.run(clock=at("2027-02-09 09:35"))
+    assert [e["missing_inputs"] for e in live.ledger()] == [["load of 2027-01-20"]] * 2
+
+
+def test_an_error_page_is_not_stored_as_a_monthly_file(tmp_path, monkeypatch):
+    fetch = live.nyiso.fetch_month
+    site = Site(tmp_path, monkeypatch)
+    site.trouble = {"site": "html"}
+    with pytest.raises(requests.RequestException, match="not a zip"):
+        fetch("load", "202701", refresh=True)
+    assert live.bronze.read_manifest("nyiso") == []
 
 
 def test_a_half_day_left_from_before_a_long_break_is_not_trusted(site):

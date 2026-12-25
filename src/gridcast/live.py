@@ -90,8 +90,9 @@ def _daily_files(report: str, first: pd.Timestamp, last: pd.Timestamp, last_try:
     """Every daily file dated first..last: the site's own daily CSV, else the monthly zip, else the portal.
 
     A load file fetched while its day was still running is only good enough for
-    the last day. If a day cannot be had because a server is down, this raises
-    unless it is the last try.
+    the last day. If the monthly zip cannot be fetched, the one on disk is used.
+    If a day still cannot be had because a server is down, this raises unless it
+    is the last try. ``attrs["absent"]`` lists the days it had to leave out.
     """
     folder, stem = nyiso.REPORTS[report]
     dates, down = pd.date_range(first, last), []
@@ -117,9 +118,14 @@ def _daily_files(report: str, first: pd.Timestamp, last: pd.Timestamp, last_try:
     absent = [d for d, r in rows.items() if r is None]
     for month in sorted({f"{d:%Y%m}" for d in absent}):
         try:
-            zipped = nyiso.parse_month(report, nyiso.fetch_month(report, month, refresh=True))
-        except requests.RequestException:
-            continue
+            row = nyiso.fetch_month(report, month, refresh=True)
+        except requests.RequestException as exc:
+            if not _is_404(exc):
+                down.extend(d for d in absent if f"{d:%Y%m}" == month)
+            row = bronze.latest(nyiso.SOURCE, f"{report}/{month}")
+            if row is None:
+                continue
+        zipped = nyiso.parse_month(report, row)
         zipped = zipped[zipped["file_date"].isin(absent)]
         if report == "load":  # the zip can hold a day that is still being filled
             zipped = zipped[(zipped["file_mtime"] >= zipped["file_date"] + DAY) | (zipped["file_date"] == last)]
@@ -132,7 +138,9 @@ def _daily_files(report: str, first: pd.Timestamp, last: pd.Timestamp, last_try:
             absent.remove(date)
     if not last_try and set(absent) & set(down):
         raise requests.ConnectionError(f"{report}: server down, still without {len(absent)} day(s)")
-    return pd.concat(parts, ignore_index=True)
+    out = pd.concat(parts, ignore_index=True)
+    out.attrs["absent"] = sorted(absent)
+    return out
 
 
 def _is_404(exc: Exception) -> bool:
@@ -252,8 +260,10 @@ def inputs(day: pd.Timestamp, history_end: pd.Timestamp = HISTORY_END, last_try:
         "blend": tables["blend"][tables["blend"]["local_day"] <= history_end],
     }
     load = _daily_files("load", first, eve, last_try)
+    holes = [f"load of {d:%Y-%m-%d}" for d in load.attrs["absent"] if d < eve]  # gaps() watches the newest files
     load = load[load["zone"] == "N.Y.C."].drop_duplicates("valid_time", keep="first").set_index("valid_time")["value"]
     iso = _daily_files("load_forecast", first, day, last_try)
+    holes += [f"ISO forecast of {d:%Y-%m-%d}" for d in iso.attrs["absent"] if d < day]
     new = {"iso_files": iso[iso["zone"].isin(["N.Y.C.", "NYISO"])][list(old["iso_files"])]}
     sources = {
         "iso_weather": lambda **k: _iso_weather(history_end, eve, **k),
@@ -278,7 +288,7 @@ def inputs(day: pd.Timestamp, history_end: pd.Timestamp = HISTORY_END, last_try:
     x = load_inputs.build(pd.concat([p, q]).rename_axis("valid_time"), joined)
     today = new["iso_files"][new["iso_files"]["local_time"].dt.normalize() == day]
     in_time = today[today["file_mtime"] <= eve + pd.Timedelta(hours=10)]
-    x.attrs["iso_edition"], x.attrs["failed_downloads"] = str(in_time["file_date"].max())[:10], failed
+    x.attrs["iso_edition"], x.attrs["failed_downloads"], x.attrs["holes"] = str(in_time["file_date"].max())[:10], failed, holes
     return x
 
 
@@ -427,6 +437,7 @@ def _run(day: pd.Timestamp | None, wait: bool, clock: Callable[[], pd.Timestamp]
         if not missing or not wait or clock() >= weather.decision_time(day):
             break
         time.sleep(120)  # before 10:00 a late file may still arrive
+    missing = missing + x.attrs.get("holes", [])  # worth recording, but no reason to wait
     if "ISO load forecast" in missing:
         raise RuntimeError(f"no ISO load forecast for {day:%Y-%m-%d}: nothing to build on")
     done, problems = [], []

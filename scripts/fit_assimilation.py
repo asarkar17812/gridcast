@@ -1,6 +1,10 @@
-"""Sample the posterior of the filter's parameters and store draws for daily use.
+"""Sample the posterior of the filter's parameters.
 
-    python scripts/fit_assimilation.py            (about 40 minutes)
+    python scripts/fit_assimilation.py                          report only (about 40 minutes)
+    python scripts/fit_assimilation.py --replace-daily-filter   also store the draws for daily use
+
+The second form makes a new filter: during the 2027 test its forecasts would not
+count. Needs load_check.py for 2024 and 2025, whose forecasts are compared here.
 
 Several searches must first agree on one mode. A pilot run then measures the shape
 of the posterior, and the main run uses that shape as a fixed proposal covariance.
@@ -12,6 +16,7 @@ Nothing from 2026 on is used to fit or to choose anything.
 import os
 
 os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = "1"  # one core per chain
+import argparse  # noqa: E402
 import json  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
@@ -50,7 +55,10 @@ def score(job):
 
 
 if __name__ == "__main__":
-    t = time.time()
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("--replace-daily-filter", action="store_true")
+    args, t = a.parse_args(), time.time()
+    rivals = {year: pd.read_parquet(bronze.SILVER / f"load_model_{year}.parquet") for year in (2024, 2025)}  # first: fail now, not in 40 minutes
     with ProcessPoolExecutor(12) as pool:
         start = dict(zip(ENDS, pool.map(laplace, ENDS)))
         pilot = pool.map(chain, [(e, *start[e][:2], 500 + i, 500, PILOT) for i, e in enumerate(ENDS)])
@@ -76,13 +84,13 @@ if __name__ == "__main__":
         forecasts = dict(zip((2024, 2025), pool.map(score, [(2024, draws[ENDS[0]]), (2025, draws[ENDS[1]])])))
     x, name = data(ENDS[2]), "ISO, bias removed (benchmark)"
     for year, f in forecasts.items():
-        frozen = pd.read_parquet(bronze.SILVER / f"load_model_{year}.parquet")
-        frozen.columns = ls.LEVELS
+        frozen = rivals[year].set_axis(ls.LEVELS, axis=1)
         result = ls.compare(x, {name: ls.rolling_forecast(ls.debiased_iso, x, year), "frozen model": frozen, "Bayesian filter": f}, name)
         report[f"score {year}"] = result
         print(f"\n===== {year}")
         ls.show({k: result[k] for k in ("all hours", "June-August", "other months")})
-    da.POSTERIOR.write_text(json.dumps({"parameters": da.THETA, "data": f"2023-02-01 to 2025-12-31, {CHAINS} chains of {STEPS} steps",
-                                        "converged": report[ENDS[2]]["passed"], "draws": np.round(draws[ENDS[2]], 5).tolist()}) + "\n", encoding="utf-8")
-    (bronze.ROOT / "data" / "audit" / "assimilation.json").write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
+    if args.replace_daily_filter:
+        da.POSTERIOR.write_text(json.dumps({"parameters": da.THETA, "data": f"2023-02-01 to 2025-12-31, {CHAINS} chains of {STEPS} steps",
+                                            "converged": report[ENDS[2]]["passed"], "draws": np.round(draws[ENDS[2]], 5).tolist()}) + "\n", encoding="utf-8", newline="\n")
+    (bronze.ROOT / "data" / "audit" / "assimilation.json").write_text(json.dumps(report, indent=1, default=float), encoding="utf-8", newline="\n")
     print(f"\n{time.time() - t:.0f}s")

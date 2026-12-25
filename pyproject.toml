@@ -3,7 +3,7 @@ name = "gridcast"
 version = "0.0.1"
 description = "New York City electricity load and price forecasting, with a battery simulator and a daily forecast record"
 requires-python = ">=3.10"
-dependencies = ["pandas>=2.2,<3", "pyarrow", "duckdb", "numpy", "scipy", "requests", "tzdata", "lightgbm"]
+dependencies = ["pandas>=2.2,<3", "pyarrow", "numpy", "scipy", "requests", "tzdata", "lightgbm"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

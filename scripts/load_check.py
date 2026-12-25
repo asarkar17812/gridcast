@@ -69,4 +69,4 @@ if __name__ == "__main__":
         result["by month"][str(month)] = {"final": new, "benchmark": old}
         print(f"    {month}  {new['mae']:6.1f} / {old['mae']:6.1f}   {new['cover_90']:.0%}")
     f[FINAL].rename(columns=lambda q: f"q{round(q * 100):02d}").to_parquet(bronze.SILVER / f"load_model_{year}.parquet")
-    (bronze.ROOT / "data" / "audit" / f"load_{year}.json").write_text(json.dumps(result, indent=1, default=float), encoding="utf-8")
+    (bronze.ROOT / "data" / "audit" / f"load_{year}.json").write_text(json.dumps(result, indent=1, default=float), encoding="utf-8", newline="\n")

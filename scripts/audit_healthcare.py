@@ -457,7 +457,7 @@ def main() -> None:
     }
     path = bronze.ROOT / "data" / "audit" / "healthcare.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
+    path.write_text(json.dumps(report, indent=1, default=float), encoding="utf-8", newline="\n")
     print(json.dumps(report, indent=1, default=float))
     print(summary(report["forecast"]))
 
