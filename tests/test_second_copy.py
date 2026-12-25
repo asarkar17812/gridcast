@@ -1,0 +1,109 @@
+import importlib.util
+import os
+
+import pandas as pd
+import pytest
+
+from gridcast import live, second_copy
+from gridcast.ingestion import bronze
+
+
+def save(day, name, text):
+    data = text.encode()
+    live.file_of(day, name).write_bytes(data)
+    bronze.append_jsonl(live.OUT / "ledger.jsonl", {"day": day, "set": name, "forecast_sha256": live.sha(data)})
+
+
+@pytest.fixture
+def folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
+    monkeypatch.setattr(live, "LIVE", tmp_path / "live")
+    live.OUT.mkdir()
+    save("2027-02-10", "main", "a,1\n")
+    save("2027-02-10", "filter", "b,2\n")
+    return tmp_path / "copy"
+
+
+def same(folder, *names):
+    return all((folder / n).read_bytes() == (live.OUT / n).read_bytes() for n in names)
+
+
+def test_only_new_files_are_copied(folder):
+    first = ["2027-02-10.filter.csv", "2027-02-10.main.csv", "ledger.jsonl"]
+    assert second_copy.update(folder) == (first, []) and same(folder, *first)
+    assert second_copy.update(folder) == ([], [])
+    save("2027-02-11", "main", "c,3\n")
+    assert second_copy.update(folder) == (["2027-02-11.main.csv", "ledger.jsonl"], [])
+    assert same(folder, "2027-02-11.main.csv", *first) and sorted(p.name for p in folder.iterdir()) == sorted([*first, "2027-02-11.main.csv"])
+
+
+def test_a_damaged_file_is_not_copied_and_never_replaces_a_good_copy(folder):
+    second_copy.update(folder)
+    live.file_of("2027-02-10", "main").write_bytes(b"damaged")
+    save("2027-02-11", "main", "c,3\n")
+    live.file_of("2027-02-11", "main").write_bytes(b"")
+    copied, problems = second_copy.update(folder)
+    assert copied == ["ledger.jsonl"] and len(problems) == 2 and all("does not match the ledger" in p for p in problems)
+    assert (folder / "2027-02-10.main.csv").read_bytes() == b"a,1\n" and not (folder / "2027-02-11.main.csv").exists()
+
+
+def test_lost_files_and_damaged_copies_are_reported(folder):
+    second_copy.update(folder)
+    live.file_of("2027-02-10", "main").unlink()
+    (folder / "2027-02-10.filter.csv").write_bytes(b"damaged")
+    assert second_copy.update(folder) == ([], ["2027-02-10.filter.csv differs from its second copy, which was left alone", "2027-02-10.main.csv is missing here, but the second copy has it"])
+    (folder / "2027-02-10.main.csv").unlink()
+    assert len(second_copy.update(folder)[1]) == 1  # gone from both: nothing the copy can do
+
+
+@pytest.mark.parametrize("change", [lambda b: b[:-20], lambda b: b.replace(b"main", b"MAIN"), lambda b: b""])
+def test_a_shortened_or_edited_ledger_does_not_replace_its_copy(folder, change):
+    second_copy.update(folder)
+    path = live.OUT / "ledger.jsonl"
+    good = path.read_bytes()
+    path.write_bytes(change(good))
+    assert any("does not continue" in p for p in second_copy.update(folder)[1])
+    assert (folder / "ledger.jsonl").read_bytes() == good
+
+
+def test_a_copy_cut_off_half_way_is_finished_next_time(folder, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(second_copy.os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
+        with pytest.raises(OSError):
+            second_copy.update(folder)
+    assert not list(folder.glob("*.csv"))
+    assert len(second_copy.update(folder)[0]) == 3 and not list(folder.glob("*.part"))
+
+
+# ---- the daily script ----
+
+
+@pytest.fixture
+def script(folder, monkeypatch):
+    path = os.path.join(os.path.dirname(__file__), "..", "scripts", "forecast_tomorrow.py")
+    spec = importlib.util.spec_from_file_location("forecast_tomorrow", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.boxes = []
+    monkeypatch.setattr(module, "warn", module.boxes.append)
+    monkeypatch.setattr(live, "run", lambda: [])
+    monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 13:00", tz=live.EASTERN))
+    return module
+
+
+def test_every_run_catches_up_with_the_copy_even_when_the_forecast_fails(script, folder, monkeypatch):
+    def fails():
+        raise RuntimeError("server down")
+
+    monkeypatch.setattr(live, "run", fails)
+    assert script.main(["--copy-to", str(folder)]) == 1 and same(folder, "ledger.jsonl", "2027-02-10.main.csv")
+    monkeypatch.setattr(live, "run", lambda: [])
+    assert script.main(["--copy-to", str(folder)]) == 0 and script.main([]) == 0 and script.boxes == []
+
+
+def test_a_missing_drive_is_logged_and_shown_in_the_evening_only(script, tmp_path, monkeypatch):
+    gone = tmp_path / "no such drive" / "copy"
+    assert script.main(["--copy-to", str(gone)]) == 2 and script.boxes == []
+    monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 21:00", tz=live.EASTERN))
+    assert script.main(["--copy-to", str(gone)]) == 2 and "not affected" in script.boxes[0]
+    assert "SECOND COPY: could not be updated" in (live.LIVE / "run.log").read_text(encoding="utf-8")
