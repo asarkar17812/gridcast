@@ -398,6 +398,20 @@ def test_an_unreadable_bulletin_falls_back_to_the_one_before(monkeypatch):
     assert asked[0] - asked[1] == pd.Timedelta(hours=6)
 
 
+def test_nyiso_weather_and_solar_files_are_read_in_the_right_units_zone_and_hour(monkeypatch):
+    site = {"Vintage Date": "07/15/2027", "Vintage": "Forecast", "Min Temp": 68, "Max Wet Bulb": 77, "Min Wet Bulb": 59}
+    noon = {"Time Stamp": "07/15/2027 12:00", "Time Zone": "EDT"}
+    files = {
+        "iso_weather": pd.DataFrame([{"Station ID": "NYC", "Max Temp": 90, **site}, {"Station ID": "BUF", "Max Temp": 50, **site}]),
+        "solar_forecast": pd.DataFrame([{"Zone Name": "N.Y.C.", "MW Value": 300.0, **noon}, {"Zone Name": "WEST", "MW Value": 900.0, **noon}]),
+    }
+    day = pd.Timestamp("2027-07-14")
+    monkeypatch.setattr(live, "_portal_files", lambda report, *_: [(day, day + pd.Timedelta(hours=8), files[report])])
+    weather, solar = live._iso_weather(day, day), live._solar(day, day)
+    assert weather["site"].tolist() == ["NYC"] and weather[live.load_inputs.WX].iloc[0].tolist() == pytest.approx([32.22, 20, 25, 15], abs=0.01)
+    assert solar["solar"].tolist() == [300] and solar["valid_time"].tolist() == [pd.Timestamp("2027-07-15 16:00", tz="UTC")]
+
+
 # ---- the report ----
 
 def test_the_report_blames_the_line_that_was_edited(world, monkeypatch):

@@ -19,7 +19,7 @@ def place(tmp_path, monkeypatch):
     for role in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{role}_NAME", "Tester")
         monkeypatch.setenv(f"GIT_{role}_EMAIL", "tester@example.com")
-    here, there = tmp_path / "here", tmp_path / "there.git"
+    here, there = tmp_path / "here", tmp_path / "there" / ".git"  # git 3 refuses a bare repository in a folder of any other name
     subprocess.run(["git", "init", "--quiet", "--bare", "-b", "main", str(there)], check=True)
     subprocess.run(["git", "init", "--quiet", "-b", "main", str(here)], check=True)
     (here / "forecasts").mkdir()

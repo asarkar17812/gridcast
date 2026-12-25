@@ -321,3 +321,8 @@ def test_filling_a_single_null_value_is_flagged_as_interpolated():
     assert out.loc[noon, "interpolated"]
     assert out.loc[noon, "temperature_2m"] == native.set_index("valid_time").loc[noon, "temperature_2m"]
     assert out["interpolated"].sum() == 17  # 16 hours between bulletin steps, plus this one
+
+
+def test_the_deadline_is_ten_in_new_york_in_winter_and_in_summer():
+    assert weather.decision_time(pd.Timestamp("2026-01-15")) == pd.Timestamp("2026-01-14 15:00", tz="UTC")
+    assert weather.decision_time(pd.Timestamp("2026-07-15")) == pd.Timestamp("2026-07-14 14:00", tz="UTC")
