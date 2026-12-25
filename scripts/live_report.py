@@ -6,6 +6,7 @@
 The rules are in forecasts/README.md.
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -26,8 +27,13 @@ METHODS = {
 
 
 def check() -> pd.DataFrame:
-    """One row per ledger line, with the reasons it does not count, if any."""
+    """One row per ledger line, with the reasons it does not count, if any.
+
+    This finds damage and partial edits. It cannot find a full rewrite by the
+    owner of the files: see "What the record does not prove" in forecasts/README.md.
+    """
     records, rows = bronze.read_jsonl(live.OUT / "ledger.jsonl"), []
+    frozen = json.loads((live.OUT / "frozen.json").read_text(encoding="utf-8"))
     for i, (line, e) in enumerate(records):
         path, reasons = live.file_of(e["day"], e["set"]), []
         if not path.exists():
@@ -36,8 +42,11 @@ def check() -> pd.DataFrame:
             reasons.append("file does not match")
         if i + 1 < len(records) and records[i + 1][1]["previous_line_sha256"] != live.sha(line):
             reasons.append("this ledger line was changed, or lines after it were removed")
-        if not e["frozen_code"]:
+        code = e.get("model_code_sha256")  # the first practice line has none
+        if not e["frozen_code"] or (code and code != live.sha(json.dumps(frozen[e["set"]], sort_keys=True).encode())):
             reasons.append("made with changed code")
+        if not code and pd.Timestamp(e["day"]) >= TEST[0]:
+            reasons.append("no checksum of the code")
         if pd.Timestamp(e["made_at"]) >= pd.Timestamp(e["day"]).tz_localize(live.EASTERN):
             reasons.append("made after the day began")
         rows.append({"day": pd.Timestamp(e["day"]), "set": e["set"], "made_at": e["made_at"], "without": ", ".join(e["missing_inputs"]),
@@ -92,10 +101,11 @@ if __name__ == "__main__":
     if len(odd):
         print(odd[["day", "set", "made_at", "without", "does not count"]].to_string(index=False))
     for column in ("download_code", "versions"):
-        if table[column].nunique() > 1:
-            print(f"{column} changed during the record:\n" + table.groupby(column)["day"].agg(["min", "max"]).to_string())
+        known = table[table[column] != ""]
+        if known[column].nunique() > 1:
+            print(f"{column} changed during the record:\n" + known.groupby(column)["day"].agg(["min", "max"]).to_string())
     last = bronze.read_jsonl(live.OUT / "ledger.jsonl")[-1][0]
-    print(f"checksum of the newest ledger line (publish it to prove the record): {live.sha(last)}")
+    print(f"checksum of the newest ledger line (it dates the record only if someone else holds it before the day begins): {live.sha(last)}")
     if args.score:
         test = good[good["day"].between(*TEST)]
         label = "2027 TEST" if today > TEST[1] else "2027 TEST, INTERIM"

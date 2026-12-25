@@ -22,6 +22,7 @@ data/audit/*
 !data/audit/load_2024.json
 !data/audit/load_2025.json
 !data/audit/load_2026.json
+!data/audit/load_days_2026.json
 !data/audit/load_frozen.txt
 !data/audit/assimilation.json
 

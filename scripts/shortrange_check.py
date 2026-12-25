@@ -12,7 +12,7 @@ Rules fixed before the first run on held-out data:
   the only thing fitted, and all of its value in price bids comes from them.
 - "day-ahead prices only" is the benchmark, run through identical code.
 
-Added after that run, because independent checks showed the benchmark was weak:
+Added after that run, because a later review showed the benchmark was weak:
 - "day-ahead, bids raised": both bid prices lifted by one fixed share, chosen on
   the year before the scored one, with no forecast.
 - "five minutes late": the battery responds to the previous five-minute price.

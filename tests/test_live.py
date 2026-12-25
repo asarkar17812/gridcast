@@ -367,3 +367,20 @@ def test_the_report_blames_the_line_that_was_edited(world, monkeypatch):
     assert report.check()["does not count"].iloc[1] == ""
     load = pd.Series([1.0, 2, 2, 3, 3, 3, 4])
     assert report.stuck(load).tolist() == [False, False, False, True, True, True, False]
+
+
+def test_the_report_does_not_take_frozen_code_on_trust(world):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    live.run(clock=at("2027-02-09 09:35"))
+    path = live.OUT / "ledger.jsonl"
+    first, last = path.read_text().splitlines()
+    entry = json.loads(last)
+    assert entry["frozen_code"]
+    path.write_text(first + "\n" + json.dumps({**entry, "model_code_sha256": "0" * 64}) + "\n")
+    assert report.check()["does not count"].tolist() == ["", "made with changed code"]
+    path.write_text(first + "\n" + json.dumps({k: v for k, v in entry.items() if k != "model_code_sha256"}) + "\n")
+    assert report.check()["does not count"].tolist() == ["", "no checksum of the code"]

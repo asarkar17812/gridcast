@@ -1,6 +1,6 @@
 # Daily load forecasts for New York City
 
-One forecast a day for the next day's hourly electricity load (NYISO Zone J), saved before that day begins and never changed. `scripts/forecast_tomorrow.py` makes them.
+One forecast a day for the next day's hourly electricity load (NYISO Zone J), saved before that day begins and not changed afterwards. `scripts/forecast_tomorrow.py` makes them. The files contain NYISO's own published forecast for Zone J, because the models start from it and are compared with it. Source: NYISO, which is not affiliated with this project and has not endorsed it.
 
 ## The 2027 test: rules fixed on 24 December 2026
 
@@ -26,11 +26,17 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 
 - `YYYY-MM-DD.main.csv`: the frozen model, the benchmark, the stronger rule and the operator's forecast, each at seven levels (5% to 95%), in MW.
 - `YYYY-MM-DD.filter.csv`: the Bayesian filter.
-- `ledger.jsonl`: when each file was made, what was missing, and checksums. Each line holds the checksum of the line before, so a later edit shows.
+- `ledger.jsonl`: when each file was made, what was missing, and checksums. Each line holds the checksum of the line before, so accidental damage or a partial edit shows.
 - `frozen.json`: checksums of the code that is allowed to make forecasts that count.
 
-These records live on one computer, so they prove little to an outsider. Publishing this folder regularly, or just the newest ledger checksum that `scripts/live_report.py` prints, would add independent dates.
+## What the record does not prove
+
+- **When a forecast was made.** `made_at` is this computer's own clock, and the author sets the dates of git commits too. Someone holding all the files could rewrite a forecast, its time and every later checksum, and `scripts/live_report.py` would accept the result. Only a copy, or the newest ledger checksum, held by someone else before the day begins rules that out.
+- **That these inputs and this code gave these numbers.** The inputs hold source data and are not published; the ledger has only their checksums.
+- **That nothing is missing at the end.** Removing the newest lines does not show.
 
 ## Repairs and changes
 
-- 24 December 2026, before the test: failure cases in the download code repaired after an independent review.
+- 24 December 2026, before the test: failure cases in the download code repaired after a review.
+- 24 December 2026, before the test: `live.py` loads its Windows-only file lock when it runs instead of at import, so that `scripts/live_report.py` can check the record on any system. `scripts/live_report.py` now also compares each line's code checksum with `frozen.json`.
+- The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.

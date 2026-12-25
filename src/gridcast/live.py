@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import msvcrt
 import os
 import platform
 import time
@@ -390,6 +389,8 @@ def finish_interrupted() -> None:
 @contextmanager
 def only_one_run():
     """Two runs at once could both write. The system frees the lock when a run ends, however it ends."""
+    import msvcrt  # Windows only, so it is loaded here: the record can then be checked on any system
+
     LIVE.mkdir(parents=True, exist_ok=True)
     with (LIVE / "run.lock").open("a+b") as f:
         f.seek(0)

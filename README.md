@@ -3,15 +3,24 @@
 Forecasting New York City (NYISO Zone J) electricity load and real-time price, and
 testing whether better forecasts lead to better battery decisions.
 
-**Status: data and models, no product yet.** Findings are in the
-[feasibility report](docs/feasibility_report.md). The day-ahead load model and when to
-trust it are in the [load model notes](docs/load_model.md).
+**Status: data and models, no product yet.** What the tests show, with 95% intervals:
 
-A real forecast for the next day is saved every day in [forecasts/](forecasts/README.md),
-for a test over 2027 whose rules are already fixed. Beside the frozen model runs a
-Bayesian filter, described in [data assimilation](docs/data_assimilation.md).
+- **Load, day ahead.** Correcting the grid operator's own forecast cut its error by 8% (4 to 13%)
+  on January to November 2026, from 130 to 119 MW. There was no measurable gain in June to August,
+  and in the hours with the highest forecasts its error was about 7% larger. The 90% range held 89%
+  of hours. See the [load model notes](docs/load_model.md).
+- **Price, 1 to 4 hours ahead.** A forecast raised a simulated battery's 2025 cash flow by 4.5%
+  (2 to 8%), but its edge over simply bidding 15% higher, 2.8% (-0.4 to 5.8%), is not established.
+- **Price, a day ahead.** Nothing tried clearly beat the published day-ahead price. See the
+  [feasibility report](docs/feasibility_report.md).
 
-All battery figures are *simulated energy-market cash flow*, not achievable profit.
+The load model was frozen before it was scored on 2026, but nothing outside this repository proves
+that order. So since 24 December 2026 a real forecast is saved every day in
+[forecasts/](forecasts/README.md), for a test over 2027 whose rules are already fixed. Beside the
+frozen model runs a Bayesian filter, described in [data assimilation](docs/data_assimilation.md).
+
+All battery figures are *simulated energy-market cash flow*, not achievable profit. This project is
+not affiliated with or endorsed by NYISO.
 
 ## Setup
 
@@ -38,6 +47,7 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 | `scripts/shortrange_check.py` | Does a 1 to 4 hour price forecast earn more? Our forecasts on 2025, NYISO's on December 2025 to November 2026 |
 | `scripts/build_load_inputs.py` | Weather, solar and calendar inputs of the load model, with posting-time checks |
 | `scripts/load_check.py --year 2026` | Scores the day-ahead load model and its ranges |
+| `scripts/load_days.py --year 2026` | The same scores by how high the day's load is expected to peak |
 | `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check |
 | `scripts/audit_healthcare.py` | The same audit for the healthcare alternative |
 | `-m pytest` | Offline tests |
@@ -50,7 +60,7 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far. |
 | `scripts/fit_assimilation.py` | Samples the filter's parameters again (about 40 minutes). Not part of the daily run: new draws would make a new filter. |
 
-The computer must be on, with you signed in, at one of those times. To stop: `Unregister-ScheduledTask -TaskName 'Gridcast daily load forecast'` in PowerShell.
+The task exists only on the author's computer, which must be on, with the author signed in, at one of those times. The run itself needs Windows; `live_report.py` does not. To stop it: `Unregister-ScheduledTask -TaskName 'Gridcast daily load forecast'` in PowerShell.
 
 ## Rules the code enforces
 

@@ -33,12 +33,12 @@ The loss that scores the whole range fell 7.9% (4 to 12) in 2026.
 | 9,000 MW or more | 14 | 366 MW | 347 MW | 75% |
 
 - **Ordinary days:** use it. This is where the gain is.
-- **Very hot days:** treat it as no better than the ISO forecast. In 2026 both ran too high there, by about 180 MW (ISO) and 210 MW (model) in the busiest 5% of hours. Allow for load several hundred MW lower if storms, a holiday or demand response are possible.
+- **Very hot days:** do not expect it to beat the ISO forecast. In the 5% of hours with the highest forecasts in 2026 its error was about 7% *larger* than the benchmark's (interval from 16% larger to equal), and its 90% range covered 82%. Both ran too high there, by about 180 MW (ISO) and 210 MW (model). Allow for load several hundred MW lower if storms, a holiday or demand response are possible.
 - **Cold, changeable weeks:** the ranges can be too narrow. February 2026 covered 79%; the simple rules managed 82 to 83%.
 
 ## Why summer is hard
 
-Shares of the summer 2026 error overlap and must not be added.
+These shares come from one-off analyses whose code is not in the repository. Shares of the summer 2026 error overlap and must not be added.
 
 - About a third follows from errors in the day-ahead temperature forecast.
 - Evening thunderstorms ending the heat held 11% of it, and 3 to 4 July another 5%. Both made load fall short of the forecast.
@@ -46,6 +46,8 @@ Shares of the summer 2026 error overlap and must not be added.
 - More than half remains unexplained.
 
 ## How it works
+
+It is a correction of the operator's forecast, not a replacement for it. In 2025 a plain model without the operator's forecast had a 50% larger error than the operator (182 against 122 MW). It also runs at 10:00, about two and a half hours after the operator's file appears, and so sees more recent load.
 
 The forecast is the plain average of three models, refitted every month on past data only:
 
@@ -71,6 +73,9 @@ The frozen model forecasts the next day, every day, before it begins. The record
 ```powershell
 .venv\Scripts\python scripts/build_load_inputs.py
 .venv\Scripts\python scripts/load_check.py --year 2026
+.venv\Scripts\python scripts/load_days.py --year 2026   # the table under "When to trust it"
 ```
 
-Checksums from the moment of freezing are in `data/audit/load_frozen.txt`. Some were taken with Windows line endings, which git does not keep, so in a fresh copy they differ although the content is the same. `forecasts/frozen.json` holds checksums that ignore line endings, and `scripts/live_report.py` relies on those. After the first score `load_score.py` and `load_check.py` changed, only in how intervals are calculated (weeks now run Monday to Sunday) and in a comment; every forecast and error stayed the same. An independent rebuild from the raw files reproduced the result and found no use of later information.
+Checksums from the moment of freezing are in `data/audit/load_frozen.txt`. Some were taken with Windows line endings, which git does not keep, so in a fresh copy they differ although the content is the same. `forecasts/frozen.json` holds checksums that ignore line endings, and the daily run and `scripts/live_report.py` use those. After the first score `load_score.py` and `load_check.py` changed, only in how intervals are calculated (weeks now run Monday to Sunday) and in a comment; every forecast and error stayed the same. Their earlier versions were not kept, so that rests on the author's word, as does the order of freezing and scoring on 24 December 2026. The 2027 record exists because of this.
+
+A second implementation, written separately from the raw files, reproduced the result and found no use of later information. It is not in the repository.

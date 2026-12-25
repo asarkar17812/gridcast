@@ -2,13 +2,15 @@
 
 *24 December 2026, updated the same day with the 1 to 4 hour price test and the finished load model. All battery figures are simulated energy-market cash flow, not achievable profit.*
 
+*"The study" below is an earlier planning document that proposed this project, compared it with a healthcare alternative and set the go/no-go criteria. It is not in the repository. Figures marked † come from one-off analyses whose code is not in the repository either.*
+
 ## Decision
 
 **Go with Gridcast, but change its central bet.** It passes all five go/no-go criteria. Healthcare has no hard blocker, but it is weaker on history and stability, and a model adds little at its seven-day target.
 
 The change: do not build the project around a price forecast that makes a battery money. A day ahead, no model we tried clearly beat the published price. One to four hours ahead, our forecast was more accurate, but it did not provably earn more than simply bidding a little higher.
 
-Lead with what the evidence supports: a load forecast that beats the grid operator's by about 8% on average (though not in heat waves), honest price ranges, and a battery simulator that shows when a forecast is and is not worth having.
+Lead with what the evidence supports: a correction of the grid operator's own load forecast that cuts its error by about 8% (4 to 13%, though not in heat waves), price ranges that cover close to what they claim, and a battery simulator that shows when a forecast is and is not worth having.
 
 ## Go/no-go criteria
 
@@ -37,15 +39,16 @@ The load model is now built, frozen, and scored once on January to November 2026
 
 - **It cuts the operator's error by about 8%** (4 to 13%), not the 14% first measured on 2025. That year the operator's forecast ran steadily low, so simple bias removal supplied more than half of the gain.
 - **Against the stronger simple rule the gain is 4.4%** (3 to 6%).
-- **Outside summer it is 13%; in June to August there is no measurable gain** (-5 to +8%). On very hot days, treat it as no better than the operator's forecast.
+- **Outside summer it is 13%; in June to August there is no measurable gain** (-5 to +8%). In the 5% of hours with the highest forecasts, its error was about 7% larger than that of the bias-corrected operator forecast (interval from 16% larger to equal).
+- **It needs the operator's forecast.** A plain model without it had a 50% larger error than the operator in 2025. Our model also runs about two and a half hours after the operator's file appears.
 - **Its 90% range covered 89% of hours**, but 75% on the 14 days with a forecast peak of 9,000 MW or more.
 
 Full results, limits and causes are in the [load model notes](load_model.md).
 
 ### Price: the day-ahead price is hard to beat
 
-- Mean error is $16.92/MWh for the day-ahead price and $17.05 with our model's adjustment. Nine other linear specifications did not clearly beat it either. Richer models are untested.
-- **Price ranges are feasible.** Simple 90% ranges built relative to the day-ahead price covered 88% of 2025 hours. Ranges built on raw prices covered 71%, because prices nearly doubled after 2024.
+- Mean error is $16.92/MWh for the day-ahead price and $17.05 with our model's adjustment. Nine other linear specifications† did not clearly beat it either. Richer models are untested.
+- **Price ranges are feasible.** Simple 90% ranges that scale with the day-ahead price covered 88% of 2025 hours. Ranges around it in dollars covered 75%, and ranges built on raw prices 71%, because prices nearly doubled after 2024. The choice among the three was made on 2025, so 88% may flatter it.
 
 ### Battery: the untapped value is in the next few hours
 
@@ -84,14 +87,14 @@ The battery was run in two ways. A **fixed schedule** commits an amount for each
 | **Price bids, our forecast** | **$556k** | **+4.5% (+1.7 to +8.2)** |
 | Price bids, next 5 hours known exactly | $835k | +57% |
 
-- **The forecast holds real information.** Giving each day another day's forecast turned the gain into a loss of about 5%, in all 150 trials.
+- **The forecast holds real information.** Giving each day another day's forecast turned the gain into a loss of about 5%, in all 150 trials†.
 - **But it does not clearly beat a tuned simple rule.** Against bids raised by a flat 15% (chosen on 2024), its edge is +2.8% (-0.4 to +5.8). At $5/MWh wear cost it is +0.9% (-3.3 to +5.1).
 - **It depends on a few days.** The best five days supply 57% of the gain. One year can only just detect an effect this small.
-- **Price bids look better than a fixed schedule, but that is not established.** They earned 19% more in 2025 (-12 to +58%). If the battery responds five minutes late, the difference is about 2%.
+- **Price bids look better than a fixed schedule, but that is not established.** They earned 19% more in 2025 (-11 to +58%). If the battery responds five minutes late, the difference is about 2%.
 
 **NYISO publishes its own look-ahead**, about 2.5 hours long, with an archive from December 2025. At bid close it covers only the hour being bid for, and on its own it adds nothing to price bids. Extended to the next four hours with our fade rule, it raised earnings from $462k to $526k (+13.8%, +2.9 to +24.2) from December 2025 to November 2026.
 
-- About half of that gain comes from two days, and other reasonable fade rules gave between -1% and +9%.
+- About half of that gain comes from two days†, and other reasonable fade rules gave between -1% and +9%†.
 - Its edge over raised bids is +7.7% (-1.8 to +16.4), so it is promising but unproven.
 - In a fixed schedule it lost 22%, because it overshoots and our rule fades it too fast in the first hour.
 
@@ -102,10 +105,10 @@ The battery was run in two ways. A **fixed schedule** commits an amount for each
 3. **Model price relative to the day-ahead price**, not in raw dollars.
 4. **Use the National Blend of Models for weather.** Open-Meteo's `previous_day1` contains future information for 68% of hours at our decision time. Its ECMWF runs before 12 November 2024 were produced after the fact.
 5. **Do not use previous-day persistence for day-ahead forecasts.** At 10:00 it needs hours that have not happened yet for 15 of 24 hours.
-6. **Do not simulate day-ahead bidding on known prices.** NYISO's tariff closes bids at 05:00 the day before. File timestamps put the ISO forecast around 07:30 and prices around 09:32.
+6. **Do not simulate day-ahead bidding on known prices.** [NYISO's tariff](https://nyisoviewer.etariff.biz/ViewerDocLibrary/MasterTariffs/9TariffSections/MST%204.2%20FID1645%20clean_26177.htm) (Services Tariff, 4.2) closes bids at 05:00 the day before. File timestamps put the ISO forecast around 07:30 and prices around 09:32.
 7. **Pick and justify a wear cost early.** It changes the ranking of policies.
-8. **Label what the simulation leaves out.** Real storage settles about every 5 minutes at its own grid connection, not at the zone price. It can also earn reserve income, which is not modelled: a rough estimate adds $168k to the fixed schedule in 2025 but only $63k to price bids, enough to reverse their order.
-9. **Plan for a paid AWS account.** The study's cost arithmetic holds, but new accounts start on a free plan that ends after 6 months, or sooner if the credits run out. The account is then suspended unless you upgrade.
+8. **Label what the simulation leaves out.** Real storage settles about every 5 minutes at its own grid connection, not at the zone price. It can also earn reserve income, which is not modelled: a rough estimate† adds $168k to the fixed schedule in 2025 but only $63k to price bids, enough to reverse their order.
+9. **Plan for a paid AWS account** if there is a public demo. A new account's free plan ends after six months at most.
 
 ## Why not healthcare
 
@@ -114,7 +117,7 @@ The battery was run in two ways. A **fixed schedule** commits an amount for each
 | Enough stable daily history | **No.** The state dataset starts 9 September 2025: one full winter. An older state survey adds four winters, but its occupancy runs a median 5 points higher and it cannot simply be joined on. |
 | A meaningful 7-day target | **Weak.** For acute beds, a model beats the best simple average by 11 to 12% at 1 to 2 days, but by 1.7% at 7 days. |
 | Old and new reporting can be combined | **Partly.** The federal dataset's link is retired. An Internet Archive copy has 166 New York hospitals, with no official ID match found. |
-| Greater personal motivation | Your call. It is the one criterion data cannot settle. |
+| Greater personal motivation | Not something data can settle. |
 
 State reporting definitions also change on 30 December 2026. Whether that affects the public dataset is unknown.
 
@@ -126,10 +129,10 @@ State reporting definitions also change on 30 December 2026. Whether that affect
 
 ## Risks and unknowns
 
-- **2026 differs from the training years.** A 1,250 MW transmission line into the city began operating in May 2026, and new reserve rules started in September. Neither effect was measured.
+- **2026 differs from the training years.** A 1,250 MW transmission line into the city [began operating on 13 May 2026](https://www.nyserda.ny.gov/About/Newsroom/2026-Announcements/2026-06-16-Governor-Hochul-Celebrates-Completion-Of-Champlain-Hudson-Power-Express-Project), and new reserve requirements [started in early September](https://www.nysrc.org/wp-content/uploads/2026/11/7.2-2026.11.13.NYISO-Markets-Report-Attachment-7.2.pdf). Neither effect was measured.
 - **The archive may move.** NYISO plans to replace the system behind the current archive, with no date found. The newer portal's download API is undocumented. The code can read both.
 - **Backtests use final data.** Some prices and loads were corrected later, so a live system will see slightly worse inputs.
-- **No licence to republish NYISO data.** Publish code and results, not raw files.
+- **No licence to republish NYISO data.** Raw files are not in the repository. The daily forecast files do contain NYISO's published Zone J forecast; see [data/README.md](../data/README.md).
 - **Neither test year is perfectly untouched.** Earlier checks had already used 2025 for other methods, though the short-range forecasts were built from files ending in 2024. On 2026 we scored simple rules and NYISO's look-ahead, whose fade rates come from 2023 and 2024. The audit also ran two throwaway fits on 2026 and compared weather sources there. The raised-bid benchmark was added after the 2025 score was known, using 2024 to choose its size.
 - **Publication delays were logged for one afternoon only.** Look-ahead runs appeared 17 to 18 minutes after they started, inside the 20 minutes assumed. Stressed days may be slower.
 
@@ -137,7 +140,6 @@ State reporting definitions also change on 30 December 2026. Whether that affect
 
 Most of the study's Phase 1 is in place: ingestion, checksummed raw files, Parquet tables, posting-time checks and tests. Still to do:
 
-1. Put the project under version control and publish the repository.
-2. Move from Python 3.10, which is past its end of support, to 3.12 with `uv`.
-3. Keep the daily load forecast running (started 24 December 2026). New days are the only clean test left for it, and for any improved version.
-4. Start a daily capture of first-published files now. NYISO keeps daily files for only about 10 days, and first versions cannot be recovered later.
+1. Move from Python 3.10, which is past its end of support, to 3.12. The daily forecasts must stay on 3.10 until the 2027 test ends, because its rules allow no package changes, so this needs a separate environment.
+2. Keep the daily load forecast running (started 24 December 2026). New days are the only clean test left for it, and for any improved version.
+3. Start a daily capture of first-published files now. NYISO keeps daily files for only about 10 days, and first versions cannot be recovered later.
