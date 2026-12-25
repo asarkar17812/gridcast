@@ -39,7 +39,7 @@ The load model is now built, frozen, and scored once on January to November 2026
 
 - **It cuts the operator's error by about 8%** (4 to 13%), not the 14% first measured on 2025. That year the operator's forecast ran steadily low, so simple bias removal supplied more than half of the gain.
 - **Against the stronger simple rule the gain is 4.4%** (3 to 6%).
-- **Outside summer it is 13%; in June to August there is no measurable gain** (-5 to +8%). In the 5% of hours with the highest forecasts, its error was about 7% larger than that of the bias-corrected operator forecast (interval from 16% larger to equal).
+- **Outside summer it is 13%; in June to August there is no measurable gain** (-5 to +8%), both against the operator's forecast with its recent bias removed. In the 5% of hours with the highest forecasts, its error was about 7% larger than that of the bias-corrected operator forecast (interval from 16% larger to equal).
 - **It needs the operator's forecast.** A plain model without it had a 50% larger error than the operator in 2025. Our model also runs about two and a half hours after the operator's file appears.
 - **Its 90% range covered 89% of hours**, but 75% on the 14 days with a forecast peak of 9,000 MW or more.
 

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 462" width="600" height="462" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Average error of day-ahead load forecasts, January to November 2026</title>
+<desc id="d">Bar chart of average load forecast error in MW, January to November 2026, with the change in error and its 95% interval. All hours: grid operator 130, Gridcast 119 (−8%, −13 to −4%). Outside summer: grid operator 104, Gridcast 90 (−14%, −19 to −8%). Summer: grid operator 197, Gridcast 196 (0%, −5 to +3%). Highest-load hours: grid operator 317, Gridcast 325 (+2%, −5 to +9%).</desc>
+<rect width="600" height="462" fill="#ffffff"/>
+<text x="12" y="30" font-size="20" font-weight="600" fill="#191919" text-anchor="start">Smaller errors overall, but no measurable gain in summer</text>
+<text x="12" y="53" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">Average error of the next-day load forecast in megawatts (MW),</text>
+<text x="12" y="72" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">January to November 2026. Shorter is better.</text>
+<rect x="226" y="97" width="12" height="12" rx="3" fill="#8c959f"/>
+<text x="244" y="108" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">Grid operator</text>
+<rect x="350" y="97" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="368" y="108" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">Gridcast</text>
+<text x="588" y="99" font-size="14" font-weight="400" fill="#59636e" text-anchor="end">Change in error</text>
+<text x="588" y="116" font-size="14" font-weight="400" fill="#59636e" text-anchor="end">(95% interval)</text>
+<text x="12" y="151" font-size="16" font-weight="600" fill="#191919" text-anchor="start">All hours</text>
+<text x="12" y="170" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">January to November</text>
+<path d="M226 134h85.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-85.1z" fill="#8c959f"/>
+<text x="323.1" y="149" font-size="15" font-weight="400" fill="#191919" text-anchor="start">130</text>
+<path d="M226 156h77.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-77.8z" fill="#257de0"/>
+<text x="315.8" y="171" font-size="15" font-weight="600" fill="#191919" text-anchor="start">119</text>
+<text x="588" y="151" font-size="16" font-weight="600" fill="#191919" text-anchor="end">−8%</text>
+<text x="588" y="170" font-size="13" font-weight="400" fill="#59636e" text-anchor="end">(−13 to −4%)</text>
+<text x="12" y="217" font-size="16" font-weight="600" fill="#191919" text-anchor="start">Outside summer</text>
+<text x="12" y="236" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">January to May, Sept. to Nov.</text>
+<path d="M226 200h67.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-67.5z" fill="#8c959f"/>
+<text x="305.5" y="215" font-size="15" font-weight="400" fill="#191919" text-anchor="start">104</text>
+<path d="M226 222h57.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-57.7z" fill="#257de0"/>
+<text x="295.7" y="237" font-size="15" font-weight="600" fill="#191919" text-anchor="start">90</text>
+<text x="588" y="217" font-size="16" font-weight="600" fill="#191919" text-anchor="end">−14%</text>
+<text x="588" y="236" font-size="13" font-weight="400" fill="#59636e" text-anchor="end">(−19 to −8%)</text>
+<text x="12" y="283" font-size="16" font-weight="600" fill="#191919" text-anchor="start">Summer</text>
+<text x="12" y="302" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">June to August</text>
+<path d="M226 266h131.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-131.4z" fill="#8c959f"/>
+<text x="369.4" y="281" font-size="15" font-weight="400" fill="#191919" text-anchor="start">197</text>
+<path d="M226 288h130.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-130.7z" fill="#257de0"/>
+<text x="368.7" y="303" font-size="15" font-weight="600" fill="#191919" text-anchor="start">196</text>
+<text x="588" y="283" font-size="16" font-weight="600" fill="#191919" text-anchor="end">0%</text>
+<text x="588" y="302" font-size="13" font-weight="400" fill="#59636e" text-anchor="end">(−5 to +3%)</text>
+<text x="12" y="349" font-size="16" font-weight="600" fill="#191919" text-anchor="start">Highest-load hours</text>
+<text x="12" y="368" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">top 5% by operator's forecast</text>
+<path d="M226 332h213.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-213.2z" fill="#8c959f"/>
+<text x="451.2" y="347" font-size="15" font-weight="400" fill="#191919" text-anchor="start">317</text>
+<path d="M226 354h218.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-218.6z" fill="#257de0"/>
+<text x="456.6" y="369" font-size="15" font-weight="600" fill="#191919" text-anchor="start">325</text>
+<text x="588" y="349" font-size="16" font-weight="600" fill="#191919" text-anchor="end">+2%</text>
+<text x="588" y="368" font-size="13" font-weight="400" fill="#59636e" text-anchor="end">(−5 to +9%)</text>
+<path d="M226 128V392" stroke="#c2c2c2" stroke-width="1"/>
+<text x="12" y="430" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">A minus means a smaller error. The last group's hours are also in the groups above.</text>
+<text x="12" y="448" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Scores computed from NYISO load data.</text>
+</svg>
