@@ -80,13 +80,18 @@ def _solve(price, day, b: Battery, start, integer: bool):
 
 
 def fixed_clock(hour: np.ndarray, b: Battery) -> tuple[np.ndarray, np.ndarray]:
-    """No forecast at all: fill overnight, sell in the early evening, refill to start level."""
+    """No forecast at all: fill overnight, sell in the early evening, refill to start level.
+
+    Each move takes two hours, so a battery that needs longer to fill or empty is refused.
+    """
     c, d = np.zeros(len(hour)), np.zeros(len(hour))
     fill = (b.energy_mwh - b.start_mwh) / b.eta_charge / 2
     refill = b.start_mwh / b.eta_charge / 2
     c[np.isin(hour, [3, 4])] = fill
     d[np.isin(hour, [17, 18])] = b.energy_mwh * b.eta_discharge / 2
     c[np.isin(hour, [22, 23])] = refill
+    if max(c.max(), d.max()) > b.power_mw + 1e-9:
+        raise ValueError(f"the fixed clock needs {max(fill, refill, b.energy_mwh * b.eta_discharge / 2):.1f} MW, but this battery has {b.power_mw:g} MW")
     return c, d
 
 

@@ -15,5 +15,16 @@
   "load_inputs.py": "21e8f911c5c1136418f05075b869506cb6092c753c039d23fad8f4fe6cd3b05d",
   "load_score.py": "4a911db4ed03704f5a0edd71a3b8115beac732506c2851173ab69d079cb813f1",
   "baselines.py": "8ff522062aabe9d0e99ec2c662759084fb11cb5531ebd9e0de1e7663b95fd658"
+ },
+ "timing": {
+  "panel.py": "7b1e2c0ed95796a3a07a0fb6df2700c59cae462fda301a183746d719da598e1f",
+  "timeutil.py": "28dddc6752e6e4bb25814ed8b6f627772b90b8a9f3af8f9c76e1052bb558087e"
+ },
+ "versions": {
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "scipy": "1.15.3",
+  "lightgbm": "4.7.0",
+  "python": "3.10.11"
  }
 }

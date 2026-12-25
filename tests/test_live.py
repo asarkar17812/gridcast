@@ -24,6 +24,11 @@ def flat(value):
     return lambda xt, yt, rows: np.tile(value + np.arange(len(LEVELS)) * 10.0, (len(rows), 1))
 
 
+def freeze():
+    versions = {p: live.version(p) for p in ("numpy", "pandas", "scipy", "lightgbm")} | {"python": live.platform.python_version()}
+    (live.OUT / "frozen.json").write_text(json.dumps({s: live.code_checksums(s) for s in [*live.SETS, "timing"]} | {"versions": versions}))
+
+
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     """Everything except the network and the real models. Saving takes a lock that only Windows has."""
@@ -31,9 +36,9 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
     monkeypatch.setattr(live, "LIVE", tmp_path / "live")
     monkeypatch.setattr(live, "SETS", {"main": {"model": flat(5000.0)}, "other": {"extra": flat(4000.0)}})
-    monkeypatch.setattr(live, "FROZEN_FILES", {"main": ["baselines.py"], "other": ["panel.py"], "download": ["live.py"]})
+    monkeypatch.setattr(live, "FROZEN_FILES", {"main": ["baselines.py"], "other": ["panel.py"], "timing": ["timeutil.py"], "download": ["live.py"]})
     live.OUT.mkdir()
-    (live.OUT / "frozen.json").write_text(json.dumps({s: live.code_checksums(s) for s in live.SETS}))
+    freeze()
     hours = pd.date_range("2026-01-01 05:00", "2027-02-11 04:00", freq="h", tz="UTC")
     local = hours.tz_convert(EASTERN)
     x = pd.DataFrame({"load": 5000.0, "iso": 5000.0, "iso_older": 4990.0, "nyiso_tmax": 3.0, "solar": 1.0, "temp": 2.0, "local_hour": local.hour}, index=hours)
@@ -88,7 +93,7 @@ def test_trouble_in_one_set_does_not_cost_the_other(world):
 
 
 def test_changed_code_is_marked(world):
-    (live.OUT / "frozen.json").write_text(json.dumps({"main": {"baselines.py": "0" * 64}, "other": live.code_checksums("other")}))
+    (live.OUT / "frozen.json").write_text(json.dumps({"main": {"baselines.py": "0" * 64}, "other": live.code_checksums("other"), "timing": live.code_checksums("timing")}))
     assert [e["frozen_code"] for e in live.run(clock=at("2027-02-09 09:35"))] == [False, True]
 
 
@@ -134,10 +139,11 @@ def test_the_training_table_is_fixed_for_the_month(world):
 
 
 def test_each_ledger_line_vouches_for_the_one_before(world):
+    live.SETS["third"], live.FROZEN_FILES["third"] = {"extra": flat(3000.0)}, ["battery.py"]
     live.run(clock=at("2027-02-09 09:35"))
     lines = (live.OUT / "ledger.jsonl").read_bytes().splitlines()
     assert json.loads(lines[0])["previous_line_sha256"] is None
-    assert json.loads(lines[1])["previous_line_sha256"] == live.sha(lines[0])
+    assert [json.loads(line)["previous_line_sha256"] for line in lines[1:]] == [live.sha(lines[0]), live.sha(lines[1])]
 
 
 # ---- NOAA bulletins ----
@@ -187,7 +193,7 @@ def test_fixed_width_values_without_spaces_are_read_correctly():
         bulletin.parse(BLOCK.format("KNYC").encode())
 
 
-def test_a_lost_draft_does_not_cost_the_day(world, monkeypatch):
+def test_a_lost_draft_does_not_cost_the_day(world, report, monkeypatch):
     real = os.rename
     monkeypatch.setattr(os, "rename", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
     with pytest.raises(RuntimeError):
@@ -195,7 +201,10 @@ def test_a_lost_draft_does_not_cost_the_day(world, monkeypatch):
     monkeypatch.setattr(os, "rename", real)
     for draft in live.OUT.glob("*.part"):
         draft.write_bytes(b"")
+    live.SETS["main"] = {"model": flat(5020.0)}  # NYISO revised an input in between
     assert len(live.run(clock=at("2027-02-09 10:30"))) == 2 and live.file_of("2027-02-10", "main").exists()
+    monkeypatch.setattr(report, "METHODS", {})
+    assert report.check()["does not count"].tolist() == ["file does not match", "", "", "recorded before"]
 
 
 def test_a_cut_off_line_is_skipped_and_the_next_one_starts_fresh(world):
@@ -209,8 +218,9 @@ def test_a_cut_off_line_is_skipped_and_the_next_one_starts_fresh(world):
 
 
 @pytest.mark.parametrize("moment, day", [("2027-03-13 23:20", "2027-03-14"), ("2027-11-07 00:20", "2027-11-08")])
-def test_tomorrow_around_clock_changes(monkeypatch, moment, day):
+def test_tomorrow_around_clock_changes(tmp_path, monkeypatch, moment, day):
     asked = []
+    monkeypatch.setattr(live, "OUT", tmp_path)  # not the real folder, which will hold these days in 2027
     monkeypatch.setattr(live, "finish_interrupted", lambda: None)  # _run itself takes no lock
     monkeypatch.setattr(live, "SETS", {"main": {}})
     monkeypatch.setattr(live, "inputs", lambda d, last_try=False: asked.append(d) or (_ for _ in ()).throw(KeyboardInterrupt))
@@ -420,6 +430,7 @@ def test_the_report_blames_the_line_that_was_edited(world, monkeypatch):
     spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
     report = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(report)
+    monkeypatch.setattr(report, "METHODS", {"main": {"model": "FROZEN MODEL"}})
     live.run(clock=at("2027-02-09 09:35"))
     assert (report.check()["does not count"] == "").all()
     path = live.OUT / "ledger.jsonl"
@@ -428,16 +439,19 @@ def test_the_report_blames_the_line_that_was_edited(world, monkeypatch):
     file = live.file_of("2027-02-10", "other")
     file.write_bytes(file.read_bytes().replace(b"\n", b"\r\n"))  # as git may do on Windows
     assert report.check()["does not count"].iloc[1] == ""
+    file.write_bytes(file.read_bytes().replace(b"4000.0", b"4001.0", 1))
+    assert report.check()["does not count"].iloc[1] == "file does not match"
     load = pd.Series([1.0, 2, 2, 3, 3, 3, 4])
     assert report.stuck(load).tolist() == [False, False, False, True, True, True, False]
 
 
-def test_the_report_does_not_take_frozen_code_on_trust(world):
+def test_the_report_does_not_take_frozen_code_on_trust(world, monkeypatch):
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
     report = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(report)
+    monkeypatch.setattr(report, "METHODS", {"main": {"model": "FROZEN MODEL"}})
     live.run(clock=at("2027-02-09 09:35"))
     path = live.OUT / "ledger.jsonl"
     first, last = path.read_text().splitlines()
@@ -445,11 +459,18 @@ def test_the_report_does_not_take_frozen_code_on_trust(world):
     assert entry["frozen_code"]
     path.write_text(first + "\n" + json.dumps({**entry, "model_code_sha256": "0" * 64}) + "\n")
     assert report.check()["does not count"].tolist() == ["", "made with changed code"]
-    path.write_text(first + "\n" + json.dumps({k: v for k, v in entry.items() if k != "model_code_sha256"}) + "\n")
-    assert report.check()["does not count"].tolist() == ["", "no checksum of the code"]
+    path.write_text(first + "\n" + json.dumps({**entry, "timing_code_sha256": "0" * 64}) + "\n")
+    assert report.check()["does not count"].tolist() == ["", "made with changed code"]
+    for key in ("model_code_sha256", "timing_code_sha256"):
+        path.write_text(first + "\n" + json.dumps({k: v for k, v in entry.items() if k != key}) + "\n")
+        assert report.check()["does not count"].tolist() == ["", "no checksum of the code"]
+    path.write_text(first + "\n" + json.dumps({**entry, "made_at": "2027-02-10T00:00:00-05:00"}) + "\n")
+    assert report.check()["does not count"].tolist() == ["", "made after the day began"]
+    path.write_text(first + "\n" + json.dumps({**entry, "versions": entry["versions"] | {"numpy": "9.9"}}) + "\n")
+    assert report.check()["does not count"].tolist() == ["", "made with other package versions"]
 
 
-@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # one winter day: no hours in June to August
+@pytest.mark.filterwarnings("error::RuntimeWarning")  # one winter day: June to August has no hours, and must not be scored
 def test_the_report_scores_what_the_rules_ask(world, monkeypatch, capsys):
     import importlib.util
 
@@ -460,7 +481,7 @@ def test_the_report_scores_what_the_rules_ask(world, monkeypatch, capsys):
     live.SETS |= {"main": {"model": flat(4980.0), "strong_rule": flat(4990.0), "benchmark": flat(5010.0), "iso": flat(5050.0)}, "filter": {"filter": flat(5130.0)}}
     monkeypatch.setattr(live, "FROZEN_FILES", live.FROZEN_FILES | {"filter": ["panel.py"]})
     del live.SETS["other"]
-    (live.OUT / "frozen.json").write_text(json.dumps({s: live.code_checksums(s) for s in live.SETS}))
+    freeze()
     live.run(clock=at("2027-02-09 09:35"))
     monkeypatch.setattr(live, "now", at("2027-02-12 09:00"))
     hours = world.index[world["local_day"] == DAY]
@@ -474,20 +495,27 @@ def test_the_report_scores_what_the_rules_ask(world, monkeypatch, capsys):
 
     monkeypatch.setattr(report.ls, "compare", watched)
     good = report.check()
-    report.score(good, ("main",), "main question")
+    first = report.score(good, ("main",), "main question")
     report.score(good, ("main", "filter"), "second question", ("strong_rule", "model"))
     rule, model = "ISO, stronger simple rule", "FROZEN MODEL"
     assert [a for a, _ in asked] == [rule, rule, model]
     assert asked[0][1][model]["mae_gain"][0] == pytest.approx(0.5, abs=0.02) and asked[2][1]["BAYESIAN FILTER"]["mae_gain"][0] < 0
-    assert f"cuts against: {rule}" in capsys.readouterr().out
+    assert "June-August" not in first[rule] and np.isfinite([v for t in first[rule].values() for s in t.values() for v in np.hstack(list(s.values()))]).all()
+    printed = capsys.readouterr().out
+    assert f"cuts against: {rule}" in printed and "no hours yet: June-August" in printed
+    final = report.final_score(good, pd.Timestamp("2028-03-01"))
+    assert (final["main"]["days_due"], final["main"]["days_counting"], final["main"]["june_to_august_not_counting"]) == (365, 1, 92)
+    assert final["second"]["answers"]["filter better than model"] == "incomplete: 1 days count, 300 are needed"
+    json.dumps(final, allow_nan=False)
 
 
-def test_a_copy_with_only_the_ledger_says_so_but_one_lost_file_is_still_reported(world):
+def test_a_copy_with_only_the_ledger_says_so_but_one_lost_file_is_still_reported(world, monkeypatch):
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
     report = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(report)
+    monkeypatch.setattr(report, "METHODS", {"main": {"model": "FROZEN MODEL"}})
     live.run(clock=at("2027-02-09 09:35"))
     assert not report.ledger_only()
     live.file_of("2027-02-10", "main").unlink()
@@ -497,3 +525,94 @@ def test_a_copy_with_only_the_ledger_says_so_but_one_lost_file_is_still_reported
     path = live.OUT / "ledger.jsonl"
     path.write_bytes(path.read_bytes().replace(b"09:35:00", b"08:00:00", 1))
     assert "ledger line was changed" in report.check()["does not count"].iloc[0]  # the chain still works without the files
+
+
+@pytest.fixture
+def report():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_answer_needs_300_days_and_both_intervals_above_zero(report):
+    def result(mae_low, range_low):
+        return {"ISO, stronger simple rule": {"all hours": {"FROZEN MODEL": {"mae_gain": [0.04, mae_low, 0.06], "pinball_gain": [0.05, range_low, 0.07]}}}}
+
+    enough = {"enough_days": True, "days_counting": 300}
+    assert report.answer(result(0.01, 0.01), "model", "strong_rule", enough) == "yes"
+    assert report.answer(result(-0.01, 0.01), "model", "strong_rule", enough) == report.answer(result(0.01, -0.01), "model", "strong_rule", enough) == "not shown"
+    assert report.answer(result(0.01, 0.01), "model", "strong_rule", {"enough_days": False, "days_counting": 299}).startswith("incomplete")
+
+
+def test_days_are_counted_as_the_rules_say(report):
+    days = pd.date_range("2026-12-30", "2027-12-31")
+    table = pd.concat([pd.DataFrame({"day": days, "set": s, "does not count": ""}) for s in ("main", "filter")], ignore_index=True)
+    table.loc[(table["set"] == "main") & table["day"].between("2027-05-25", "2027-06-10"), "does not count"] = "file is missing"
+    table.loc[(table["set"] == "filter") & (table["day"] < "2027-02-20"), "does not count"] = "file is missing"
+    main, second = (report.tally(table, sets, pd.Timestamp("2028-03-01")) for sets in (("main",), ("main", "filter")))
+    assert (main["days_due"], main["days_counting"], main["days_not_counting"], main["june_to_august_not_counting"], main["enough_days"]) == (365, 348, 17, 10, True)
+    assert (second["days_counting"], second["enough_days"]) == (298, False)
+    assert report.tally(table, ("main",), pd.Timestamp("2027-01-10"))["days_due"] == 10
+
+
+@pytest.mark.parametrize("day, hours", [("2027-02-10", 24), ("2027-03-14", 23), ("2027-11-07", 25)])
+def test_a_file_must_hold_every_hour_and_level(report, day, hours):
+    start = pd.Timestamp(day, tz=EASTERN)
+    index = pd.date_range(start, start + pd.DateOffset(days=1), freq="h", inclusive="left").tz_convert("UTC").rename("valid_time_utc")
+    f = pd.DataFrame({f"model_q{round(q * 100):02d}": 5000.0 + 10 * i for i, q in enumerate(live.load_score.LEVELS)}, index=index)
+    ok = lambda table: report.whole(table.to_csv().encode(), day, ["model"])  # noqa: E731
+    assert len(f) == hours and ok(f)
+    assert not ok(f.iloc[1:]) and not ok(pd.concat([f, f.iloc[-1:]])) and not ok(f.drop(columns="model_q95"))
+    assert not ok(f.assign(model_q50=np.nan)) and not ok(f.assign(model_q05=9999.0)) and not report.whole(b"", day, ["model"])
+
+
+@pytest.mark.parametrize("today, labels", [("2027-01-15", ["SO FAR"]), ("2027-04-30", ["SO FAR"]), ("2027-05-01", ["INTERIM"]), ("2027-08-01", ["INTERIM", "SO FAR"])])
+def test_only_the_finished_interim_period_may_be_quoted(report, today, labels):
+    shown = report.looks(pd.DataFrame({"day": pd.date_range("2027-01-01", "2027-12-31")}), pd.Timestamp(today))
+    assert [next(x for x in ("INTERIM", "SO FAR") if x in label) for label, _ in shown] == labels
+    assert all(days["day"].max() == pd.Timestamp("2027-04-30") for label, days in shown if "INTERIM" in label)
+
+
+def test_the_final_score_shows_nothing_if_the_load_cannot_be_had(report, monkeypatch, capsys):
+    def down(*_):
+        raise requests.ConnectionError("down")
+
+    monkeypatch.setattr(report, "actual_load", down)
+    with pytest.raises(requests.ConnectionError):
+        report.final_score(pd.DataFrame({"day": [DAY], "set": ["main"], "does not count": [""]}), pd.Timestamp("2028-03-01"))
+    assert capsys.readouterr().out == ""
+
+
+def test_removing_the_oldest_lines_is_noticed(world, report, monkeypatch):
+    monkeypatch.setattr(report, "METHODS", {})
+    live.run(clock=at("2027-02-09 09:35"))
+    path = live.OUT / "ledger.jsonl"
+    path.write_bytes(path.read_bytes().splitlines(keepends=True)[1])
+    assert report.check()["does not count"].tolist() == ["ledger lines before it were removed"]
+
+
+def test_a_day_recorded_twice_counts_once(world, report, monkeypatch):
+    monkeypatch.setattr(report, "METHODS", {})
+    live.run(clock=at("2027-02-09 09:35"))
+    path = live.OUT / "ledger.jsonl"
+    path.write_bytes(path.read_bytes() + path.read_bytes().splitlines()[1] + b"\n")
+    assert report.check()["does not count"].str.contains("recorded before").tolist() == [False, False, True]
+
+
+def test_the_saved_inputs_reach_back_to_the_fixed_history(world):
+    live.run(clock=at("2027-02-09 09:35"))
+    kept = pd.read_parquet(live.LIVE / "inputs" / "2027-02-10.other.parquet")
+    assert kept["local_day"].min() == live.HISTORY_END - live.DAY and kept["local_day"].max() == DAY
+
+
+def test_the_frozen_files_and_versions_are_still_the_ones_on_record():
+    """An edit to a frozen file ends the 2027 record: this fails before the daily run does it."""
+    root = live.Path(live.__file__).resolve().parents[2]
+    frozen = json.loads((root / "forecasts" / "frozen.json").read_text(encoding="utf-8"))
+    for name in ("main", "filter", "timing"):
+        assert live.code_checksums(name) == frozen[name]
+    pinned = dict(line.split("==") for line in (root / "requirements-lock.txt").read_text(encoding="utf-8").splitlines() if "==" in line)
+    assert {k: v for k, v in frozen["versions"].items() if k != "python"} == {k: pinned[k] for k in ("numpy", "pandas", "scipy", "lightgbm")}

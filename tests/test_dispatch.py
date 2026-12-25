@@ -207,3 +207,19 @@ def test_price_bids_ignore_the_forecast_for_the_hour_itself():
     other[:, 0] = np.random.default_rng(0).uniform(-500, 5000, len(dam))
     run = lambda v: dispatch.price_bids(v, dam, bins, DAY, HOUR, NODES, WEIGHT, Battery())  # noqa: E731
     assert np.array_equal(run(view), run(other))
+
+
+@pytest.mark.parametrize("wear", [0.0, 5.0])
+def test_value_step_takes_the_best_move_at_any_price(wear):
+    """Below zero, selling and buying can both look attractive. Compare with trying every reachable level."""
+    b = Battery(throughput_cost=wear)
+    v, rng = dispatch._Value(b), np.random.default_rng(0)
+    for _ in range(40):
+        later = np.r_[0, np.cumsum(rng.uniform(-150, 300, len(v.grid) - 1) * v.step)]  # any shape, not only concave
+        price = rng.uniform(-150, 300)
+        want = []
+        for g in v.grid:
+            to = np.r_[g, max(g - v.down, 0), min(g + v.up, b.energy_mwh), v.grid[(v.grid > g - v.down) & (v.grid < g + v.up)]]
+            sold, bought = np.maximum(g - to, 0) * b.eta_discharge, np.maximum(to - g, 0) / b.eta_charge
+            want.append(np.max(np.interp(to, v.grid, later) + price * (sold - bought) - wear * (sold + bought)))
+        assert np.allclose(v.back(later[None], np.array([[price]]), np.ones(1))[0], want)

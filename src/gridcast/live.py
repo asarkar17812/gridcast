@@ -51,8 +51,10 @@ SETS: dict[str, dict[str, Callable]] = {
 FROZEN_FILES = {
     "main": ["load_models/__init__.py", "load_models/linear.py", "load_models/trees.py", "load_models/weather.py", "load_inputs.py", "load_score.py", "baselines.py"],
     "filter": ["assimilation.py", "assimilation_posterior.json", "load_inputs.py", "load_score.py", "baselines.py"],
+    # which hour is which, and when a value counts as published: a change here would change what the models see
+    "timing": ["panel.py", "timeutil.py"],
     # not frozen: repairs are allowed if they are noted, and every ledger line shows which version ran
-    "download": ["live.py", "panel.py", "timeutil.py", "ingestion/bronze.py", "ingestion/bulletin.py", "ingestion/nyiso.py", "ingestion/weather.py"],
+    "download": ["live.py", "ingestion/bronze.py", "ingestion/bulletin.py", "ingestion/nyiso.py", "ingestion/weather.py"],
 }
 
 
@@ -360,11 +362,12 @@ def save(table: pd.DataFrame, name: str, x: pd.DataFrame, day: pd.Timestamp, mad
     OUT.mkdir(exist_ok=True)
     (LIVE / "inputs").mkdir(parents=True, exist_ok=True)
     final, training = file_of(f"{day:%Y-%m-%d}", name), LIVE / f"train_{day:%Y-%m}.parquet"
-    # with the month's training table, these rows are everything the forecast was made from
+    # With the month's training table, these rows are everything the forecast was made from. They go back to the
+    # end of the fixed history because the filter reads every day since then, as NYISO shows it today.
     snapshot = LIVE / "inputs" / f"{day:%Y-%m-%d}.{name}.parquet"
-    x[x["local_day"] >= day.replace(day=1) - 2 * DAY].to_parquet(snapshot)
+    x[x["local_day"] >= HISTORY_END - DAY].to_parquet(snapshot)
     text = table.round(2).to_csv(lineterminator="\n").encode()
-    lines = bronze.read_jsonl(OUT / "ledger.jsonl")
+    lines, frozen = bronze.read_jsonl(OUT / "ledger.jsonl"), json.loads((OUT / "frozen.json").read_text())
     entry = {
         "day": f"{day:%Y-%m-%d}",
         "set": name,
@@ -372,8 +375,9 @@ def save(table: pd.DataFrame, name: str, x: pd.DataFrame, day: pd.Timestamp, mad
         "by_10am": bool(made_at <= weather.decision_time(day)),
         "missing_inputs": missing,
         "methods": sorted({c.rsplit("_q", 1)[0] for c in table if "_q" in c}),
-        "frozen_code": code_checksums(name) == json.loads((OUT / "frozen.json").read_text()).get(name),
+        "frozen_code": all(code_checksums(s) == frozen.get(s) for s in (name, "timing")),
         "model_code_sha256": sha(json.dumps(code_checksums(name), sort_keys=True).encode()),
+        "timing_code_sha256": sha(json.dumps(code_checksums("timing"), sort_keys=True).encode()),
         "download_code_sha256": sha(json.dumps(code_checksums("download"), sort_keys=True).encode()),
         "forecast_sha256": sha(text),
         "inputs_sha256": sha(snapshot.read_bytes()),

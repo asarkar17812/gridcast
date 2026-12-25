@@ -13,6 +13,7 @@ day-ahead price.
 from __future__ import annotations
 
 import numpy as np
+from scipy.ndimage import maximum_filter1d
 
 from gridcast.battery import Battery, cash_flow, optimise
 
@@ -104,20 +105,25 @@ class _Value:
         return low + (high - low) * (x - i)
 
     def back(self, later: np.ndarray, price: np.ndarray, weight: np.ndarray) -> np.ndarray:
-        """One hour earlier: average over prices of the best reachable move.
+        """One hour earlier: average over prices of the best of selling, buying and waiting.
 
-        ``later`` is concave in the level, so for each price there is one level to
-        sell down to and one to buy up to; the battery goes as far as an hour allows.
+        Every reachable level is compared. A rule with one level to sell down to and
+        one to buy up to is not enough: at negative prices both directions can look
+        attractive, and ``later`` need not stay concave.
         """
         g, k = self.grid, self.b.throughput_cost
         gain, pay = (price - k) * self.b.eta_discharge, (price + k) / self.b.eta_charge  # USD per stored MWh
-        down_to = g[np.argmax(later[:, None, :] - gain[:, :, None] * g, axis=2)][:, :, None]
-        up_to = g[np.argmax(later[:, None, :] - pay[:, :, None] * g, axis=2)][:, :, None]
-        to = np.where(g > down_to, np.maximum(down_to, g - self.down), np.where(g < up_to, np.minimum(up_to, g + self.up), g))
-        flat = to.reshape(len(later), -1)
-        worth = self.at(later, flat).reshape(to.shape)
-        earned = np.where(to < g, (g - to) * gain[:, :, None], (g - to) * pay[:, :, None])
-        return np.einsum("dpl,p->dl", worth + earned, weight)
+        best = np.broadcast_to(later[:, None, :], (*price.shape, len(g)))  # waiting
+        for rate, reach in ((gain, -self.down), (pay, self.up)):
+            net = later[:, None, :] - rate[:, :, None] * g
+            steps = min(int(abs(reach) / self.step + 1e-9), len(g) - 1)
+            size = steps + 1
+            shift = steps - size // 2 if reach < 0 else -(size // 2)  # levels below, or levels above
+            inside = maximum_filter1d(net, size, axis=2, mode="constant", cval=-np.inf, origin=shift)
+            end = np.clip(g + reach, 0, self.b.energy_mwh)  # a full hour can end between two grid levels
+            edge = self.at(later, np.broadcast_to(end, (len(later), len(g))))[:, None, :] - rate[:, :, None] * end
+            best = np.maximum(best, np.maximum(inside, edge) + rate[:, :, None] * g)
+        return np.einsum("dpl,p->dl", best, weight)
 
 
 def price_bids(view, dam, rt_bins, day, hour, nodes, weight, b: Battery, raise_by: float = 0.0, delay: int = 0, trace: dict | None = None) -> np.ndarray:

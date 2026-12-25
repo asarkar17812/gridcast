@@ -156,6 +156,11 @@ def test_oracle_is_an_upper_bound_every_day(seed):
         assert (np.bincount(day, cash_flow(c, d, price, b)) <= oracle + 1e-6).all()
 
 
+def test_fixed_clock_refuses_a_battery_that_needs_longer():
+    with pytest.raises(ValueError, match="needs 47.5 MW"):
+        fixed_clock(np.arange(24), Battery(energy_mwh=100.0))
+
+
 def test_fixed_clock_is_feasible():
     b = Battery()
     c, d = fixed_clock(np.arange(24), b)

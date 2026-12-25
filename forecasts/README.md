@@ -4,7 +4,7 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 
 **Only the ledger is public, not the forecasts themselves.** The daily files contain NYISO's own forecast for Zone J, because the models start from it and are compared with it, and NYISO grants no licence to republish it. They stay on the author's computer. The ledger lists the SHA-256 checksum of each one, so a file shown later can be compared with the line written when it was made. NYISO is not affiliated with this project and has not endorsed it.
 
-## The 2027 test: rules fixed on 24 December 2026, benchmark raised on 25 December 2026
+## The 2027 test: rules fixed on 24 December 2026, benchmark raised and checks tightened on 25 December 2026
 
 | | |
 |---|---|
@@ -16,11 +16,11 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 | Final score | Made once, on or after 1 March 2028, from NYISO's integrated hourly load as published that day. |
 | Interim look | One may be quoted: 1 January to 30 April 2027, labelled interim. It holds no summer. |
 
-- **A day counts** for a question if the sets it needs were saved before the day began, by the frozen code, and their files match the ledger. The main question needs only the `main` file, so trouble with the filter cannot remove days from it.
+- **A day counts** for a question if the sets it needs were saved before the day began, by the frozen code with the frozen package versions, and their files match the ledger and hold every hour and level. The main question needs only the `main` file, so trouble with the filter cannot remove days from it.
 - **Days that do not count** are reported by number, and separately for June to August. With fewer than 300 counting days, the result is reported as incomplete.
 - **Hours left out** for every method: those NYISO publishes no value for, and runs of three or more identical hourly values, which mean a stuck meter. Neither rule looks at the forecasts.
 - **Missing inputs do not disqualify a day.** A late or failed source is listed in the ledger, and the forecast stands.
-- **The models are not changed during the test**, nor are the packages they use. A changed model gets a new name and starts its own record.
+- **The models are not changed during the test**, nor are the packages they use or the files that decide which hour is which and when a value counts as published (`panel.py`, `timeutil.py`). A changed model gets a new name and starts its own record.
 - **Repairs to the download code are allowed** if a source changes or fails. Each ledger line holds a checksum of that code, and every repair is noted below with its date.
 - **Inputs stop at 10:00** New York time on the day before, whenever the run takes place. Load for an hour counts as published two hours after the hour starts; NYISO is sometimes slower, which this rule does not see.
 
@@ -31,7 +31,7 @@ The two daily files are not published; a public copy has the ledger and `frozen.
 - `YYYY-MM-DD.main.csv`: the frozen model (`model`), the stronger simple rule (`strong_rule`), the older rule (`benchmark`) and the operator's forecast (`iso`), each at seven levels (5% to 95%), in MW. The columns keep the names they had when the code was frozen.
 - `YYYY-MM-DD.filter.csv`: the Bayesian filter.
 - `ledger.jsonl`: when each file was made, what was missing, and checksums. Each line holds the checksum of the line before, so accidental damage or a partial edit shows.
-- `frozen.json`: checksums of the code that is allowed to make forecasts that count.
+- `frozen.json`: checksums of the code, and the package versions, that are allowed to make forecasts that count.
 
 ## What the record does not prove
 
@@ -48,4 +48,5 @@ The two daily files are not published; a public copy has the ledger and `frozen.
 - 25 December 2026, before the test: the main and second questions now compare with the stronger simple rule instead of the operator's forecast with its recent bias removed. The first version only reported the stronger rule. On January to November 2026 the frozen model's mean error was 4.4% (3 to 6%) below the stronger rule's and 7.8% (4 to 12%) below the older one's, so the opponent is now harder to beat. No day of 2027 had been forecast or observed. Everything else in the rules is unchanged, and `scripts/live_report.py --score` follows them.
 - 25 December 2026, before the test: the daily files were taken out of version control, from earlier commits too, because they hold NYISO's values. Nothing had been published by then. The files and the ledger did not change.
 - 25 December 2026, before the test: each run now also uploads the ledger's new lines to GitHub. How forecasts are made did not change.
+- 25 December 2026, before the test: checks tightened after an outside review. The two files with the timing rules are now frozen as well, and each new ledger line holds their checksum. Days made with other package versions, or whose file lacks an hour or a level, do not count. Each run now keeps every input since 29 November 2026, because the filter reads that far back. `scripts/live_report.py` now applies the 300-day minimum and the final scoring date itself, and gives the answer the rules allow. The changed code made both 26 December forecasts again from their saved inputs, byte for byte.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.

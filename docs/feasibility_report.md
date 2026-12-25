@@ -91,6 +91,7 @@ The battery was run in two ways. A **fixed schedule** commits an amount for each
 - **But it does not clearly beat a tuned simple rule.** Against bids raised by a flat 15% (chosen on 2024), its edge is +2.8% (-0.4 to +5.8). At $5/MWh wear cost it is +0.9% (-3.3 to +5.1).
 - **It depends on a few days.** The best five days supply 57% of the gain. One year can only just detect an effect this small.
 - **Price bids look better than a fixed schedule, but that is not established.** They earned 19% more in 2025 (-11 to +58%). If the battery responds five minutes late, the difference is about 2%.
+- **A fault in the bidding code was corrected on 25 December 2026, after these runs.** At negative prices it could pick a worse move than the best one. Rerunning 2024 and 2025 with the corrected code changed none of the saved figures.
 
 **NYISO publishes its own look-ahead**, about 2.5 hours long, with an archive from December 2025. At bid close it covers only the hour being bid for, and on its own it adds nothing to price bids. Extended to the next four hours with our fade rule, it raised earnings from $462k to $526k (+13.8%, +2.9 to +24.2) from December 2025 to November 2026.
 
