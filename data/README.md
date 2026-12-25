@@ -1,0 +1,33 @@
+# Data
+
+`bronze/`, `silver/` and `live/` are not in version control, because they hold source data. Recreate the first two with the scripts in the main README.
+
+| Folder | Content |
+|---|---|
+| `bronze/` | Files exactly as downloaded, named by checksum, with one `manifest.jsonl` per source (URL, checksum, size, retrieval time) |
+| `silver/` | Parsed Parquet tables, one row per source row |
+| `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
+| `live/` | Exact inputs of each daily forecast, monthly training tables and the run log |
+
+## Sources and terms
+
+| Source | Used for | Terms |
+|---|---|---|
+| NYISO public archive and OASIS portal | Load, prices, ISO load forecast | [Legal notice](https://www.nyiso.com/legal-notice) grants no licence. Do not republish raw files without asking NYISO. |
+| NYISO look-ahead (`EXT_RTO_CTS_PRICE`, portal only) | Short-range price test | As above; archive starts 6 December 2025 |
+| NWS National Blend of Models, via Iowa Environmental Mesonet | Archived day-ahead weather forecasts | US government data; the archive limits request rates |
+| Open-Meteo | ECMWF forecasts, ERA5 reanalysis | [CC BY 4.0](https://open-meteo.com/en/terms), link required wherever the data is shown; the free API is non-commercial |
+| EIA-930 | Cross-check of load | Public domain, with a dated acknowledgment |
+| NYS Open Data, CDC, HHS archive | Healthcare alternative | Open NY terms; US government data |
+
+## Traps
+
+- `weather_forecast.parquet` holds two sources for the same hours. Filter on `source` before joining.
+- ECMWF rows with `hindcast = true` were not issued at the time. Their `available_at` is empty on purpose.
+- The hourly real-time price file includes the current, unfinished hour. A live pipeline must drop it.
+- 5-minute prices are stamped at the *end* of the interval; hourly values at the *start* of the hour.
+- Today's 5-minute price file also contains NYISO's look-ahead, up to 2.5 hours into the future. Those rows are later overwritten with actual prices. Never treat a future stamp as an observed price.
+- NYISO's look-ahead holds placeholder values near -$999 in 24 hours (25 February and 16 September 2026). The scored test left them in; a live system should discard them.
+- NYISO load is stuck in several runs over 11 hours on 5 and 6 May 2025, in the official data.
+- NYISO's portal lists older posting times with the offset -04:56. The clock time is already New York time; ignore the offset.
+- NYISO's weather file dated D-1 holds the forecast for D. Rows marked `actual` are the three days before the file date.

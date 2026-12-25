@@ -1,0 +1,19 @@
+{
+ "note": "SHA-256 of the code that makes each set of daily forecasts, line endings normalised. Forecasts made with other code are marked in the ledger and do not count.",
+ "main": {
+  "load_models/__init__.py": "245adcb244ffcf7bb2ac2467e6507e86b16d2e70b6e3e26aeaf06c49dfd3fbc0",
+  "load_models/linear.py": "02927b473c4ebc353373acfd007daf287fc073d8b1823250bac42709fb9aed32",
+  "load_models/trees.py": "70d0a558cdb2fd96e5276277180096573fb815114da96ef9d5cd40a95578298c",
+  "load_models/weather.py": "7489fff05ef0ff9897e9bd7c75b85c08e3a1615a78f40f4619ca4a8d8aabfef7",
+  "load_inputs.py": "21e8f911c5c1136418f05075b869506cb6092c753c039d23fad8f4fe6cd3b05d",
+  "load_score.py": "4a911db4ed03704f5a0edd71a3b8115beac732506c2851173ab69d079cb813f1",
+  "baselines.py": "8ff522062aabe9d0e99ec2c662759084fb11cb5531ebd9e0de1e7663b95fd658"
+ },
+ "filter": {
+  "assimilation.py": "def45a6360ec8b45be17299fc2875ace89fdbb1c2f288bde629c8a4221035159",
+  "assimilation_posterior.json": "08cef5e0018e1d23382b73c8ec30a90a57e2b94051e426f513153be291e7ae4c",
+  "load_inputs.py": "21e8f911c5c1136418f05075b869506cb6092c753c039d23fad8f4fe6cd3b05d",
+  "load_score.py": "4a911db4ed03704f5a0edd71a3b8115beac732506c2851173ab69d079cb813f1",
+  "baselines.py": "8ff522062aabe9d0e99ec2c662759084fb11cb5531ebd9e0de1e7663b95fd658"
+ }
+}

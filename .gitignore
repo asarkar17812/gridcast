@@ -1,0 +1,29 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# Settings and secrets
+.env
+
+# Source data: re-downloadable, and NYISO grants no licence to republish it
+data/bronze/
+data/silver/
+data/live/
+
+# Of the audit output, only our own scores are tracked. The rest quotes source data or is a leftover.
+data/audit/*
+!data/audit/baselines.json
+!data/audit/skill.json
+!data/audit/headroom.json
+!data/audit/shortrange_2024.json
+!data/audit/shortrange_2025.json
+!data/audit/load_2024.json
+!data/audit/load_2025.json
+!data/audit/load_2026.json
+!data/audit/load_frozen.txt
+!data/audit/assimilation.json
+
+# A forecast that is still being written
+forecasts/*.part

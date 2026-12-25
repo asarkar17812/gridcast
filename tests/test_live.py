@@ -1,0 +1,369 @@
+import json
+import os
+
+import numpy as np
+import pandas as pd
+import pytest
+import requests
+
+from gridcast import live
+from gridcast.ingestion import bulletin
+from gridcast.load_score import LEVELS
+from gridcast.timeutil import EASTERN
+
+DAY = pd.Timestamp("2027-02-10")
+
+
+def at(text):
+    return lambda: pd.Timestamp(text, tz=EASTERN)
+
+
+def flat(value):
+    return lambda xt, yt, rows: np.tile(value + np.arange(len(LEVELS)) * 10.0, (len(rows), 1))
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    """Everything except the network and the real models."""
+    monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
+    monkeypatch.setattr(live, "LIVE", tmp_path / "live")
+    monkeypatch.setattr(live, "SETS", {"main": {"model": flat(5000.0)}, "other": {"extra": flat(4000.0)}})
+    monkeypatch.setattr(live, "FROZEN_FILES", {"main": ["baselines.py"], "other": ["panel.py"], "download": ["live.py"]})
+    live.OUT.mkdir()
+    (live.OUT / "frozen.json").write_text(json.dumps({s: live.code_checksums(s) for s in live.SETS}))
+    hours = pd.date_range("2026-01-01 05:00", "2027-02-11 04:00", freq="h", tz="UTC")
+    local = hours.tz_convert(EASTERN)
+    x = pd.DataFrame({"load": 5000.0, "iso": 5000.0, "iso_older": 4990.0, "nyiso_tmax": 3.0, "solar": 1.0, "temp": 2.0, "local_hour": local.hour}, index=hours)
+    x["local_day"] = pd.to_datetime(local.strftime("%Y-%m-%d"))
+    x.loc[x["local_day"] == DAY, "load"] = np.nan
+    x.attrs |= {"iso_edition": "2027-02-10", "failed_downloads": []}
+    monkeypatch.setattr(live, "inputs", lambda day, last_try=False: x.copy())
+    return x
+
+
+def test_a_day_is_saved_once_and_never_changed(world):
+    first = live.run(clock=at("2027-02-09 09:35"))
+    assert [(e["set"], e["by_10am"], e["frozen_code"], e["missing_inputs"]) for e in first] == [("main", True, True, []), ("other", True, True, [])]
+    before = (live.OUT / "2027-02-10.main.csv").read_bytes()
+    live.SETS["main"] = {"model": flat(9999.0)}
+    assert live.run(clock=at("2027-02-09 13:00")) == []
+    assert (live.OUT / "2027-02-10.main.csv").read_bytes() == before and len(live.ledger()) == 2
+
+
+def test_no_forecast_after_the_day_has_begun(world):
+    with pytest.raises(RuntimeError, match="already begun"):
+        live.run(day=DAY, clock=at("2027-02-10 00:00"))
+    assert live.ledger() == []
+
+
+def test_tomorrow_is_tomorrow_in_new_york(world):
+    assert live.run(clock=at("2027-02-09 23:59"))[0]["day"] == "2027-02-10"
+
+
+def test_a_crash_between_ledger_and_file_is_finished_later(world, monkeypatch):
+    real = os.rename
+    monkeypatch.setattr(os, "rename", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
+    with pytest.raises(RuntimeError, match="power cut"):
+        live.run(clock=at("2027-02-09 09:35"))
+    assert not (live.OUT / "2027-02-10.main.csv").exists()
+    monkeypatch.setattr(os, "rename", real)
+    assert live.run(clock=at("2027-02-09 10:30")) == []
+    text = (live.OUT / "2027-02-10.main.csv").read_bytes()
+    assert live.sha(text) == live.ledger()[0]["forecast_sha256"]
+
+
+def test_trouble_in_one_set_does_not_cost_the_other(world):
+    def broken(xt, yt, rows):
+        raise ValueError("boom")
+
+    live.SETS["other"] = {"extra": broken}
+    with pytest.raises(RuntimeError, match="other: ValueError"):
+        live.run(clock=at("2027-02-09 09:35"))
+    assert [e["set"] for e in live.ledger()] == ["main"]
+    live.SETS["other"] = {"extra": flat(4000.0)}
+    assert [e["set"] for e in live.run(clock=at("2027-02-09 13:00"))] == ["other"]
+
+
+def test_changed_code_is_marked(world):
+    (live.OUT / "frozen.json").write_text(json.dumps({"main": {"baselines.py": "0" * 64}, "other": live.code_checksums("other")}))
+    assert [e["frozen_code"] for e in live.run(clock=at("2027-02-09 09:35"))] == [False, True]
+
+
+def test_missing_operator_forecast_stops_the_run_and_other_gaps_are_noted(world, monkeypatch):
+    gone = world.copy()
+    gone.attrs |= world.attrs
+    gone.loc[gone["local_day"] == DAY, "solar"] = np.nan
+    monkeypatch.setattr(live, "inputs", lambda day, last_try=False: gone)
+    assert live.run(clock=at("2027-02-09 11:00"))[0]["missing_inputs"] == ["solar forecast"]
+    gone.loc[gone["local_day"] == DAY + pd.Timedelta(0), "iso"] = np.nan
+    (live.OUT / "ledger.jsonl").unlink()
+    for path in live.OUT.glob("*.csv"):
+        path.unlink()
+    with pytest.raises(RuntimeError, match="nothing to build on"):
+        live.run(clock=at("2027-02-09 11:00"))
+
+
+def test_it_waits_for_late_files_only_until_ten(world, monkeypatch):
+    late = world.copy()
+    late.attrs |= world.attrs | {"iso_edition": "2027-02-09"}
+    times = iter(["2027-02-09 09:35"] * 3 + ["2027-02-09 09:58"] * 2 + ["2027-02-09 10:01"] * 9)
+    slept = []
+    monkeypatch.setattr(live, "inputs", lambda day, last_try=False: late)
+    monkeypatch.setattr(live.time, "sleep", slept.append)
+    entry = live.run(clock=lambda: pd.Timestamp(next(times), tz=EASTERN))[0]
+    assert 1 <= len(slept) <= 3 and entry["missing_inputs"] == ["newest ISO edition"] and not entry["by_10am"]
+
+
+def test_two_runs_cannot_overlap_and_a_left_over_lock_file_is_harmless(world):
+    with live.only_one_run():
+        with pytest.raises(RuntimeError, match="another run"):
+            live.run(clock=at("2027-02-09 09:35"))
+    assert (live.LIVE / "run.lock").exists()  # the file stays, the lock does not
+    assert len(live.run(clock=at("2027-02-09 09:35"))) == 2
+
+
+def test_the_training_table_is_fixed_for_the_month(world):
+    a = live.training_table(world, DAY)
+    assert a["local_day"].max() == pd.Timestamp("2027-01-29")  # days that ended two days before the month
+    changed = world.copy()
+    changed["load"] = 1.0
+    assert live.training_table(changed, DAY).equals(a)
+
+
+def test_each_ledger_line_vouches_for_the_one_before(world):
+    live.run(clock=at("2027-02-09 09:35"))
+    lines = (live.OUT / "ledger.jsonl").read_bytes().splitlines()
+    assert json.loads(lines[0])["previous_line_sha256"] is None
+    assert json.loads(lines[1])["previous_line_sha256"] == live.sha(lines[0])
+
+
+# ---- NOAA bulletins ----
+
+BLOCK = """ {0:7s} NBM V5.1 NBS GUIDANCE    12/24/2026  0000 UTC
+ DT /DEC  24  /DEC  25
+ UTC  06 09 12
+ FHR  06 09 12
+ TMP  32 41-13
+ DPT  30 -4-20
+ SKY  10 50100
+ WSP  10  5  0
+"""
+
+
+class Bucket:
+    """Serves byte ranges of one bulletin, as NOAA's storage does."""
+
+    def __init__(self, text):
+        self.text, self.read = text, 0
+
+    def get(self, address, headers, timeout):
+        a, b = map(int, headers["Range"][6:].split("-"))
+        r = requests.Response()
+        r.status_code, r._content = 206, self.text[a : b + 1]
+        self.read += len(r._content)
+        return r
+
+
+def test_a_station_is_found_without_reading_the_file():
+    names = sorted([f"K{a}{b}{c}" for a in "ABCDEJLNXYZ" for b in "AFGJKN" for c in "ACKTY"] + ["CYUL", "KNYC"]) + ["CYWY", "PAIN"]
+    text = "".join(BLOCK.format(n) + " PAD\n" * 40 for n in names).encode()
+    for station in bulletin.STATIONS:
+        bucket = Bucket(text)
+        found = bulletin._find(bucket, "x", len(text), station, step=1500)
+        assert found.decode().split()[0] == station and found.count(b"GUIDANCE") == 1 and bucket.read < len(text) / 3
+    with pytest.raises(ValueError, match="not found"):
+        bulletin._find(Bucket(text), "x", len(text), "KLGB", step=1500)
+
+
+def test_fixed_width_values_without_spaces_are_read_correctly():
+    table = bulletin.parse("".join(BLOCK.format(s) for s in bulletin.STATIONS).encode())
+    one = table[table["station"] == "KNYC"]
+    assert one["temperature_2m"].tolist() == pytest.approx([0, 5, -25]) and one["cloud_cover"].tolist() == [10, 50, 100]
+    assert one["valid_time"].iloc[-1] == pd.Timestamp("2026-12-24 12:00", tz="UTC") and one["dew_point_2m"].iloc[1] == pytest.approx(-20)
+    with pytest.raises(ValueError, match="incomplete"):
+        bulletin.parse(BLOCK.format("KNYC").encode())
+
+
+def test_a_lost_draft_does_not_cost_the_day(world, monkeypatch):
+    real = os.rename
+    monkeypatch.setattr(os, "rename", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
+    with pytest.raises(RuntimeError):
+        live.run(clock=at("2027-02-09 09:35"))
+    monkeypatch.setattr(os, "rename", real)
+    for draft in live.OUT.glob("*.part"):
+        draft.write_bytes(b"")
+    assert len(live.run(clock=at("2027-02-09 10:30"))) == 2 and live.file_of("2027-02-10", "main").exists()
+
+
+def test_a_cut_off_line_is_skipped_and_the_next_one_starts_fresh(world):
+    live.run(clock=at("2027-02-09 09:35"))
+    path = live.OUT / "ledger.jsonl"
+    whole = path.read_bytes()
+    path.write_bytes(b"\xef\xbb\xbf" + whole[:-200])  # and a byte-order mark from an editor
+    assert [e["set"] for e in live.ledger()] == ["main"]
+    live.bronze.append_jsonl(path, {"day": "x"})
+    assert [e["day"] for e in live.ledger()] == ["2027-02-10", "x"]
+
+
+@pytest.mark.parametrize("moment, day", [("2027-03-13 23:20", "2027-03-14"), ("2027-11-07 00:20", "2027-11-08")])
+def test_tomorrow_around_clock_changes(monkeypatch, moment, day):
+    asked = []
+    monkeypatch.setattr(live, "finish_interrupted", lambda: None)
+    monkeypatch.setattr(live, "SETS", {"main": {}})
+    monkeypatch.setattr(live, "inputs", lambda d, last_try=False: asked.append(d) or (_ for _ in ()).throw(KeyboardInterrupt))
+    with pytest.raises(KeyboardInterrupt):
+        live._run(None, True, at(moment))
+    assert asked == [pd.Timestamp(day)]
+
+
+# ---- a NYISO site that misbehaves ----
+
+LAST = pd.Timestamp("2027-01-06")
+
+
+class Site:
+    """Daily load files, monthly zips and the portal, each of which can fail."""
+
+    def __init__(self, tmp_path, monkeypatch):
+        self.now, self.trouble, self.online_from = pd.Timestamp("2027-01-06 09:31"), {}, pd.Timestamp("2026-12-28")
+        monkeypatch.setattr(live.bronze, "ROOT", tmp_path)
+        monkeypatch.setattr(live.bronze, "BRONZE", tmp_path / "bronze")
+        monkeypatch.setattr(live.bronze, "get", self.get)
+        monkeypatch.setattr(live.nyiso, "fetch_month", self.zip)
+
+    def hours(self, day):
+        return min(24, max(0, int((self.now - day) / pd.Timedelta(hours=1))))
+
+    def csv(self, day, hours):
+        rows = [f'"{day:%m/%d/%Y} {h:02d}:00:00","EST","N.Y.C.",61761,{5000 + h}' for h in range(hours)]
+        return ("\n".join(['"Time Stamp","Time Zone","Name","PTID","Integrated Load"', *rows]) + "\n").encode()
+
+    def reply(self, body, written=None):
+        r = requests.Response()
+        r.status_code, r._content, r.url = 200, body, "x"
+        r.headers["Last-Modified"] = (written or self.now).tz_localize(EASTERN).tz_convert("UTC").strftime("%a, %d %b %Y %H:%M:%S GMT")
+        return r
+
+    def fail(self, code):
+        r = requests.Response()
+        r.status_code = code
+        raise requests.HTTPError(str(code), response=r if code == 404 else None)
+
+    def get(self, url, params=None):
+        source = "portal" if "nysdi" in url else "site"
+        kind = self.trouble.get(source)
+        if kind == "down":
+            raise requests.ConnectionError("down")
+        if kind == "503":
+            self.fail(503)
+        if kind == "html":
+            return self.reply(b"<html>Service unavailable</html>")
+        if params:
+            day = params["startDate"]
+            return self.reply(json.dumps([{"fileDate": day, "fileUrl": live.nyiso.PORTAL_FILES + day}]).encode())
+        day = pd.Timestamp(url.split("/")[-1][:8] if source == "site" else url[-10:])
+        if source == "site" and (day < self.online_from or day > self.now):
+            self.fail(404)
+        done = min(self.now, day + pd.Timedelta(days=1, minutes=20))
+        return self.reply(self.csv(day, self.hours(day)), done)
+
+    def zip(self, report, month, refresh=False):
+        self.fail(404)
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    return Site(tmp_path, monkeypatch)
+
+
+def known(site, last_try=False):
+    f = live._daily_files("load", pd.Timestamp("2027-01-03"), LAST, last_try)
+    return f.groupby("file_date").size().to_dict()
+
+
+FULL = {pd.Timestamp("2027-01-03"): 24, pd.Timestamp("2027-01-04"): 24, pd.Timestamp("2027-01-05"): 24, LAST: 9}
+
+
+def test_yesterdays_half_day_is_replaced_and_an_outage_is_bridged_by_the_portal(site):
+    site.now = pd.Timestamp("2027-01-05 09:31")
+    live._daily_files("load", pd.Timestamp("2027-01-03"), pd.Timestamp("2027-01-05"))
+    site.now = pd.Timestamp("2027-01-06 09:31")
+    for kind in ("503", "html", "down"):
+        site.trouble = {"site": kind}
+        assert known(site) == FULL
+
+
+def test_with_every_server_down_the_run_is_repeated_later_and_the_last_try_uses_what_it_has(site):
+    site.now = pd.Timestamp("2027-01-05 09:31")
+    live._daily_files("load", pd.Timestamp("2027-01-03"), pd.Timestamp("2027-01-05"))
+    site.now, site.trouble = pd.Timestamp("2027-01-06 09:31"), {"site": "down", "portal": "down"}
+    with pytest.raises(requests.ConnectionError, match="server down"):
+        known(site)
+    assert known(site, last_try=True) == {pd.Timestamp("2027-01-03"): 24, pd.Timestamp("2027-01-04"): 24}
+
+
+def test_a_half_day_left_from_before_a_long_break_is_not_trusted(site):
+    site.now = pd.Timestamp("2027-01-05 09:31")
+    live._daily_files("load", pd.Timestamp("2027-01-03"), pd.Timestamp("2027-01-05"))
+    site.now, site.online_from = pd.Timestamp("2027-01-18 09:31"), pd.Timestamp("2027-01-08")
+    f = live._daily_files("load", pd.Timestamp("2027-01-03"), pd.Timestamp("2027-01-18"))
+    assert (f[f["file_date"] < "2027-01-18"].groupby("file_date").size() == 24).all()
+
+
+def test_an_error_page_is_never_stored(site):
+    site.trouble = {"site": "html", "portal": "html"}
+    with pytest.raises(requests.RequestException):
+        known(site)
+    assert live.bronze.read_manifest("nyiso") == []
+
+
+def test_portal_posting_time_is_the_first_one_seen_and_offline_uses_the_disk(site):
+    a = live._portal_files("iso_weather", LAST, LAST)
+    site.now = pd.Timestamp("2027-01-15 15:00")
+    b = live._portal_files("iso_weather", LAST, LAST)
+    site.trouble = {"portal": "down"}
+    c = live._portal_files("iso_weather", LAST, LAST, offline=True)
+    assert a[0][1] == b[0][1] == c[0][1] == pd.Timestamp("2027-01-06 09:31")
+
+
+def test_a_forecast_file_rewritten_after_ten_is_read_as_it_was_at_ten(tmp_path, monkeypatch):
+    site = Site(tmp_path, monkeypatch)
+    head = '"Time Stamp","N.Y.C.","NYISO"\n"01/07/2027 00:00",'
+    for moment, value in (("2027-01-06 07:10", 4500), ("2027-01-06 11:30", 4400)):
+        live.bronze.store("nyiso", "daily/load_forecast/20270107", ".csv", site.reply(f"{head}{value},15000\n".encode(), pd.Timestamp(moment)))
+    assert live._as_posted("load_forecast", pd.Timestamp("2027-01-07")).query("zone == 'N.Y.C.'")["value"].tolist() == [4500]
+
+
+def test_an_unreadable_bulletin_falls_back_to_the_one_before(monkeypatch):
+    asked = []
+
+    def fetch(cycle):
+        asked.append(cycle)
+        if len(asked) == 1:
+            raise ValueError("KNYC not found")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(live.bulletin, "fetch", fetch)
+    with pytest.raises(KeyboardInterrupt):
+        live._blend(LAST, LAST)
+    assert asked[0] - asked[1] == pd.Timedelta(hours=6)
+
+
+# ---- the report ----
+
+def test_the_report_blames_the_line_that_was_edited(world, monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    live.run(clock=at("2027-02-09 09:35"))
+    assert (report.check()["does not count"] == "").all()
+    path = live.OUT / "ledger.jsonl"
+    path.write_bytes(path.read_bytes().replace(b"09:35:00", b"08:00:00", 1))
+    assert report.check()["does not count"].str.contains("ledger line was changed").tolist() == [True, False]
+    file = live.file_of("2027-02-10", "other")
+    file.write_bytes(file.read_bytes().replace(b"\n", b"\r\n"))  # as git may do on Windows
+    assert report.check()["does not count"].iloc[1] == ""
+    load = pd.Series([1.0, 2, 2, 3, 3, 3, 4])
+    assert report.stuck(load).tolist() == [False, False, False, True, True, True, False]
