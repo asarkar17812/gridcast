@@ -26,17 +26,24 @@ METHODS = {
 }
 
 
+def ledger_only() -> bool:
+    """True in a public copy, which has the ledger but none of the daily files."""
+    return not any(live.OUT.glob("*.csv"))
+
+
 def check() -> pd.DataFrame:
     """One row per ledger line, with the reasons it does not count, if any.
 
     This finds damage and partial edits. It cannot find a full rewrite by the
     owner of the files: see "What the record does not prove" in forecasts/README.md.
     """
-    records, rows = bronze.read_jsonl(live.OUT / "ledger.jsonl"), []
+    records, rows, bare = bronze.read_jsonl(live.OUT / "ledger.jsonl"), [], ledger_only()
     frozen = json.loads((live.OUT / "frozen.json").read_text(encoding="utf-8"))
     for i, (line, e) in enumerate(records):
         path, reasons = live.file_of(e["day"], e["set"]), []
-        if not path.exists():
+        if bare:
+            pass  # said once for the whole copy, not once a day
+        elif not path.exists():
             reasons.append("file is missing")
         elif live.sha(path.read_bytes().replace(b"\r\n", b"\n")) != e["forecast_sha256"]:
             reasons.append("file does not match")
@@ -93,13 +100,17 @@ if __name__ == "__main__":
     a.add_argument("--score", action="store_true")
     args = a.parse_args()
     table, today = check(), live.now().tz_localize(None).normalize()
+    if ledger_only():
+        print("No daily files here, only the ledger: whether they match it cannot be checked. The public copy is like this; see forecasts/README.md.")
+        if args.score:
+            sys.exit("Scoring needs the daily files.")
     print(f"first forecast {table['day'].min():%Y-%m-%d}, latest {table['day'].max():%Y-%m-%d}")
     good = table[table["does not count"] == ""]
     for name in METHODS:
         mine = good[good["set"] == name]
         begun = mine["day"].min() if len(mine) else today + DAY
         missed = pd.date_range(begun, today).difference(pd.DatetimeIndex(mine["day"]))
-        print(f"  {name:7s} counting {len(mine)}, missed {len(missed)}" + (f": {', '.join(f'{d:%Y-%m-%d}' for d in missed[-10:])}" if len(missed) else ""))
+        print(f"  {name:7s} {'in the ledger' if ledger_only() else 'counting'} {len(mine)}, missed {len(missed)}" + (f": {', '.join(f'{d:%Y-%m-%d}' for d in missed[-10:])}" if len(missed) else ""))
     odd = table[(table["does not count"] != "") | (table["without"] != "")]
     if len(odd):
         print(odd[["day", "set", "made_at", "without", "does not count"]].to_string(index=False))

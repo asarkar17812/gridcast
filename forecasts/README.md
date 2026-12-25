@@ -1,6 +1,8 @@
 # Daily load forecasts for New York City
 
-One forecast a day for the next day's hourly electricity load (NYISO Zone J), saved before that day begins and not changed afterwards. `scripts/forecast_tomorrow.py` makes them. The files contain NYISO's own published forecast for Zone J, because the models start from it and are compared with it. Source: NYISO, which is not affiliated with this project and has not endorsed it.
+One forecast a day for the next day's hourly electricity load (NYISO Zone J), saved before that day begins and not changed afterwards. `scripts/forecast_tomorrow.py` makes them.
+
+**Only the ledger is public, not the forecasts themselves.** The daily files contain NYISO's own forecast for Zone J, because the models start from it and are compared with it, and NYISO grants no licence to republish it. They stay on the author's computer. The ledger lists the SHA-256 checksum of each one, so a file shown later can be compared with the line written when it was made. NYISO is not affiliated with this project and has not endorsed it.
 
 ## The 2027 test: rules fixed on 24 December 2026, benchmark raised on 25 December 2026
 
@@ -24,6 +26,8 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 
 ## Files
 
+The two daily files are not published; a public copy has the ledger and `frozen.json`.
+
 - `YYYY-MM-DD.main.csv`: the frozen model (`model`), the stronger simple rule (`strong_rule`), the older rule (`benchmark`) and the operator's forecast (`iso`), each at seven levels (5% to 95%), in MW. The columns keep the names they had when the code was frozen.
 - `YYYY-MM-DD.filter.csv`: the Bayesian filter.
 - `ledger.jsonl`: when each file was made, what was missing, and checksums. Each line holds the checksum of the line before, so accidental damage or a partial edit shows.
@@ -31,6 +35,7 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 
 ## What the record does not prove
 
+- **What the forecasts were, from the ledger alone.** A checksum fixes a file without showing it. Until the author shows a file, a reader can only see that one was recorded. `scripts/live_report.py` says so when the files are absent, and it cannot score them.
 - **When a forecast was made.** `made_at` is this computer's own clock, and the author sets the dates of git commits too. Someone holding all the files could rewrite a forecast, its time and every later checksum, and `scripts/live_report.py` would accept the result. Only a copy, or the newest ledger checksum, held by someone else before the day begins rules that out.
 - **That these inputs and this code gave these numbers.** The inputs hold source data and are not published; the ledger has only their checksums.
 - **That nothing is missing at the end.** Removing the newest lines does not show.
@@ -41,4 +46,5 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 - 24 December 2026, before the test: `live.py` loads its Windows-only file lock when it runs instead of at import, so that `scripts/live_report.py` can check the record on any system. `scripts/live_report.py` now also compares each line's code checksum with `frozen.json`.
 - 24 December 2026, before the test: when NYISO's servers are down, the run now uses the monthly files already on disk, and past days it still lacks are listed under `missing_inputs`. Before, they were left out without a note. Error pages are no longer stored as monthly files.
 - 25 December 2026, before the test: the main and second questions now compare with the stronger simple rule instead of the operator's forecast with its recent bias removed. The first version only reported the stronger rule. On January to November 2026 the frozen model's mean error was 4.4% (3 to 6%) below the stronger rule's and 7.8% (4 to 12%) below the older one's, so the opponent is now harder to beat. No day of 2027 had been forecast or observed. Everything else in the rules is unchanged, and `scripts/live_report.py --score` follows them.
+- 25 December 2026, before the test: the daily files were taken out of version control, from earlier commits too, because they hold NYISO's values. Nothing had been published by then. The files and the ledger did not change.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.

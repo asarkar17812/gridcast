@@ -2,6 +2,5 @@
 * text=auto eol=lf
 
 # The daily record is checked by checksum: never touch a byte of it
-forecasts/*.csv -text
 forecasts/ledger.jsonl -text
 data/audit/load_frozen.txt -text

@@ -1,8 +1,6 @@
 # Data
 
-`bronze/`, `silver/` and `live/` are not in version control, because they hold source data. Recreate the first two with the scripts in the main README.
-
-**One exception.** The daily files in [forecasts/](../forecasts/README.md) contain NYISO's published Zone J load forecast, 24 values a day, because the models correct it and are compared with it. No licence for those values is claimed. This project is not affiliated with NYISO.
+`bronze/`, `silver/` and `live/` are not in version control, because they hold source data. Recreate the first two with the scripts in the main README. The same goes for the daily files in [forecasts/](../forecasts/README.md), which contain NYISO's published Zone J load forecast: only the ledger with their checksums is tracked. This project is not affiliated with NYISO.
 
 | Folder | Content |
 |---|---|

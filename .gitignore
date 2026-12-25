@@ -11,6 +11,7 @@ __pycache__/
 data/bronze/
 data/silver/
 data/live/
+data/backup/
 
 # Of the audit output, only our own scores are tracked. The rest quotes source data or is a leftover.
 data/audit/*
@@ -27,5 +28,6 @@ data/audit/*
 !data/audit/assimilation.json
 !data/audit/filter_alternatives.json
 
-# A forecast that is still being written
+# The daily forecasts hold NYISO's own forecast values. Only the ledger, with their checksums, is tracked
+forecasts/*.csv
 forecasts/*.part

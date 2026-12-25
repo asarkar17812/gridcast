@@ -15,9 +15,10 @@ testing whether better forecasts lead to better battery decisions.
   [feasibility report](docs/feasibility_report.md).
 
 The load model was frozen before it was scored on 2026, but nothing outside this repository proves
-that order. So since 24 December 2026 a real forecast is saved every day in
-[forecasts/](forecasts/README.md), for a test over 2027 whose rules are already fixed. Beside the
-frozen model runs a Bayesian filter, described in [data assimilation](docs/data_assimilation.md).
+that order. So since 24 December 2026 a real forecast is saved every day, for a test over 2027 whose
+rules are already fixed. The forecasts hold NYISO's data and stay private; their checksums are in
+[forecasts/](forecasts/README.md). Beside the frozen model runs a Bayesian filter, described in
+[data assimilation](docs/data_assimilation.md).
 
 All battery figures are *simulated energy-market cash flow*, not achievable profit. This project is
 not affiliated with or endorsed by NYISO.
@@ -61,7 +62,7 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 | `scripts/fit_assimilation.py` | Samples the filter's parameters again and reports on them (about 40 minutes; needs `load_check.py` for 2024 and 2025). Not part of the daily run: it replaces the filter's stored parameters only if asked to. |
 | `scripts/filter_alternatives.py` | Compares that filter with an ELBO fit, an ensemble Kalman filter and particle filters on 2023 to 2025 (about 16 minutes; needs `load_check.py` for 2024 and 2025). It changes nothing in the daily run. |
 
-To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and `build_load_inputs.py`, and start with an empty ledger: move the forecast files and `ledger.jsonl` out of `forecasts/` and keep `frozen.json`. Otherwise you would add to a copy of this record.
+To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and `build_load_inputs.py`, and start with an empty ledger: move `ledger.jsonl` out of `forecasts/` and keep `frozen.json`. Otherwise you would add to a copy of this record.
 
 The scheduled task exists only on the author's computer, which must be on, with the author signed in, at one of those times. The run itself needs Windows; `live_report.py` does not. To stop it: `Unregister-ScheduledTask -TaskName 'Gridcast daily load forecast'` in PowerShell.
 

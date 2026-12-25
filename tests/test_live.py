@@ -466,3 +466,20 @@ def test_the_report_scores_what_the_rules_ask(world, monkeypatch, capsys):
     assert [a for a, _ in asked] == [rule, rule, model]
     assert asked[0][1][model]["mae_gain"][0] == pytest.approx(0.5, abs=0.02) and asked[2][1]["BAYESIAN FILTER"]["mae_gain"][0] < 0
     assert f"cuts against: {rule}" in capsys.readouterr().out
+
+
+def test_a_copy_with_only_the_ledger_says_so_but_one_lost_file_is_still_reported(world):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    live.run(clock=at("2027-02-09 09:35"))
+    assert not report.ledger_only()
+    live.file_of("2027-02-10", "main").unlink()
+    assert report.check()["does not count"].tolist() == ["file is missing", ""]
+    live.file_of("2027-02-10", "other").unlink()
+    assert report.ledger_only() and report.check()["does not count"].tolist() == ["", ""]
+    path = live.OUT / "ledger.jsonl"
+    path.write_bytes(path.read_bytes().replace(b"09:35:00", b"08:00:00", 1))
+    assert "ledger line was changed" in report.check()["does not count"].iloc[0]  # the chain still works without the files
