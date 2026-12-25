@@ -3,13 +3,15 @@ name = "gridcast"
 version = "0.0.1"
 description = "New York City electricity load and price forecasting, with a battery simulator and a daily forecast record"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["pandas>=2.2,<3", "pyarrow", "numpy", "scipy", "requests", "tzdata", "lightgbm"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
