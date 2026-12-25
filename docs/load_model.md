@@ -73,4 +73,4 @@ The frozen model forecasts the next day, every day, before it begins. The record
 .venv\Scripts\python scripts/load_check.py --year 2026
 ```
 
-Checksums of the frozen files are in `data/audit/load_frozen.txt`. After the first score only the interval calculation changed (weeks now run Monday to Sunday); every forecast and error stayed the same. An independent rebuild from the raw files reproduced the result and found no use of later information.
+Checksums from the moment of freezing are in `data/audit/load_frozen.txt`. Some were taken with Windows line endings, which git does not keep, so in a fresh copy they differ although the content is the same. `forecasts/frozen.json` holds checksums that ignore line endings, and `scripts/live_report.py` relies on those. After the first score `load_score.py` and `load_check.py` changed, only in how intervals are calculated (weeks now run Monday to Sunday) and in a comment; every forecast and error stayed the same. An independent rebuild from the raw files reproduced the result and found no use of later information.

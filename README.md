@@ -17,8 +17,11 @@ All battery figures are *simulated energy-market cash flow*, not achievable prof
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pip install -r requirements-lock.txt
+.venv\Scripts\python -m pip install --no-deps -e .
 ```
+
+`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). With newer versions the numbers may differ slightly; for those, use `pip install -e ".[dev]"` instead.
 
 ## Reproduce
 
