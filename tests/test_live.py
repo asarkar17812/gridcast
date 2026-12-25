@@ -433,3 +433,36 @@ def test_the_report_does_not_take_frozen_code_on_trust(world):
     assert report.check()["does not count"].tolist() == ["", "made with changed code"]
     path.write_text(first + "\n" + json.dumps({k: v for k, v in entry.items() if k != "model_code_sha256"}) + "\n")
     assert report.check()["does not count"].tolist() == ["", "no checksum of the code"]
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # one winter day: no hours in June to August
+def test_the_report_scores_what_the_rules_ask(world, monkeypatch, capsys):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("live_report", os.path.join(os.path.dirname(__file__), "..", "scripts", "live_report.py"))
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    # the middle level lies 30 above each value, so the errors are about 10, 20, 40, 80 and 160 MW
+    live.SETS |= {"main": {"model": flat(4980.0), "strong_rule": flat(4990.0), "benchmark": flat(5010.0), "iso": flat(5050.0)}, "filter": {"filter": flat(5130.0)}}
+    monkeypatch.setattr(live, "FROZEN_FILES", live.FROZEN_FILES | {"filter": ["panel.py"]})
+    del live.SETS["other"]
+    (live.OUT / "frozen.json").write_text(json.dumps({s: live.code_checksums(s) for s in live.SETS}))
+    live.run(clock=at("2027-02-09 09:35"))
+    monkeypatch.setattr(live, "now", at("2027-02-12 09:00"))
+    hours = world.index[world["local_day"] == DAY]
+    monkeypatch.setattr(report, "actual_load", lambda first, last: pd.Series(5000.0 + np.arange(len(hours)) % 2, index=hours))
+    asked, compare = [], report.ls.compare
+
+    def watched(x, tables, against):
+        result = compare(x, tables, against)
+        asked.append((against, result["all hours"]))
+        return result
+
+    monkeypatch.setattr(report.ls, "compare", watched)
+    good = report.check()
+    report.score(good, ("main",), "main question")
+    report.score(good, ("main", "filter"), "second question", ("strong_rule", "model"))
+    rule, model = "ISO, stronger simple rule", "FROZEN MODEL"
+    assert [a for a, _ in asked] == [rule, rule, model]
+    assert asked[0][1][model]["mae_gain"][0] == pytest.approx(0.5, abs=0.02) and asked[2][1]["BAYESIAN FILTER"]["mae_gain"][0] < 0
+    assert f"cuts against: {rule}" in capsys.readouterr().out

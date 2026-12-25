@@ -21,7 +21,7 @@ from gridcast.ingestion import bronze, nyiso  # noqa: E402
 DAY = pd.Timedelta(days=1)
 TEST = pd.Timestamp("2027-01-01"), pd.Timestamp("2027-12-31")
 METHODS = {
-    "main": {"iso": "ISO as published", "benchmark": "ISO, bias removed (benchmark)", "strong_rule": "ISO, stronger simple rule", "model": "FROZEN MODEL"},
+    "main": {"iso": "ISO as published", "benchmark": "ISO, bias removed", "strong_rule": "ISO, stronger simple rule", "model": "FROZEN MODEL"},
     "filter": {"filter": "BAYESIAN FILTER"},
 }
 
@@ -67,7 +67,8 @@ def actual_load(first: pd.Timestamp, last: pd.Timestamp) -> pd.Series:
     return load[load["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
 
 
-def score(good: pd.DataFrame, sets: tuple[str, ...], title: str) -> None:
+def score(good: pd.DataFrame, sets: tuple[str, ...], title: str, against: tuple[str, ...] = ("strong_rule",)) -> None:
+    """Errors of every method, with its gains over each method named in ``against``."""
     have = good.groupby("day")["set"].agg(set)
     today = live.now().tz_localize(None).normalize()
     days = [d for d, s in have.items() if s >= set(sets) and d < today]
@@ -82,7 +83,9 @@ def score(good: pd.DataFrame, sets: tuple[str, ...], title: str) -> None:
     names = {k: v for s in sets for k, v in METHODS[s].items()}
     tables = {label: f[[f"{m}_q{round(q * 100):02d}" for q in ls.LEVELS]].set_axis(ls.LEVELS, axis=1) for m, label in names.items()}
     print(f"\n{title}: {len(days)} days, {min(days):%Y-%m-%d} to {max(days):%Y-%m-%d}; {int(np.isnan(load).sum())} hours without a usable load value left out")
-    ls.show(ls.compare(x, tables, METHODS["main"]["benchmark"]))
+    for rival in against:
+        print(f"\n  cuts against: {names[rival]}")
+        ls.show(ls.compare(x, tables, names[rival]))
 
 
 if __name__ == "__main__":
@@ -110,5 +113,5 @@ if __name__ == "__main__":
         test = good[good["day"].between(*TEST)]
         label = "2027 TEST" if today > TEST[1] else "2027 TEST, INTERIM"
         score(test, ("main",), f"{label}, main question")
-        score(test, ("main", "filter"), f"{label}, with the filter")
+        score(test, ("main", "filter"), f"{label}, second question", ("strong_rule", "model"))
         score(good[good["day"] < TEST[0]], ("main",), "practice days")
