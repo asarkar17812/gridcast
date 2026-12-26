@@ -21,7 +21,7 @@ import platform
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Callable
 
@@ -70,6 +70,25 @@ def code_checksums(name: str) -> dict[str, str]:
     """Line endings are normalised so that a checkout on another system still matches."""
     here = Path(__file__).resolve().parent
     return {f: sha((here / f).read_bytes().replace(b"\r\n", b"\n")) for f in FROZEN_FILES[name]}
+
+
+def lock_file() -> bytes:
+    """The exact package versions this project is run with, line endings normalised. Empty if it is lost: that must not cost a day."""
+    path = bronze.ROOT / "requirements-lock.txt"
+    return path.read_bytes().replace(b"\r\n", b"\n") if path.exists() else b""
+
+
+def unlike_lock() -> dict[str, str | None]:
+    """Packages installed here in another version than the lock file names, or not at all."""
+    out = {}
+    for name, wanted in (line.split("==") for line in lock_file().decode().splitlines() if "==" in line):
+        try:
+            found = version(name)
+        except PackageNotFoundError:
+            found = None
+        if found != wanted:
+            out[name] = found
+    return out
 
 
 # --- bring the inputs up to date ----------------------------------------------
@@ -166,9 +185,13 @@ def _as_posted(report: str, date: pd.Timestamp) -> pd.DataFrame:
 
     NYISO rarely rewrites a forecast file later in the day; the run must not notice.
     """
-    rows = [r for r in bronze.read_manifest(nyiso.SOURCE) if r["key"] == f"daily/{report}/{date:%Y%m%d}"]
+    return nyiso.parse_month(report, _posted_row(bronze.read_manifest(nyiso.SOURCE), report, date))
+
+
+def _posted_row(manifest: list[dict], report: str, date: pd.Timestamp) -> dict | None:
+    rows = [r for r in manifest if r["key"] == f"daily/{report}/{date:%Y%m%d}"]
     in_time = [r for r in rows if _written(r) <= date - DAY + pd.Timedelta(hours=10)]
-    return nyiso.parse_month(report, max(in_time or rows, key=_written))
+    return max(in_time or rows, key=_written, default=None)
 
 
 def _portal_files(report: str, first: pd.Timestamp, last: pd.Timestamp, offline: bool = False) -> list[tuple[pd.Timestamp, pd.Timestamp, pd.DataFrame]]:
@@ -276,10 +299,14 @@ def inputs(day: pd.Timestamp, history_end: pd.Timestamp = HISTORY_END, last_try:
     for name, fetch in sources.items():
         try:
             new[name] = fetch()
-        except requests.RequestException as exc:
+        except Exception as exc:  # the server is down, or a file has a new layout
             if not last_try:
                 raise
-            new[name], failed = fetch(offline=True), [*failed, f"{name}: {type(exc).__name__}"]
+            failed.append(f"{name}: {type(exc).__name__}")
+            try:
+                new[name] = fetch(offline=True)
+            except Exception:  # what is on disk cannot be read either: the models can do without this source
+                new[name] = pd.DataFrame()
     hours = pd.date_range(first.tz_localize(EASTERN), (day + DAY).tz_localize(EASTERN), freq="h", inclusive="left").tz_convert("UTC")
     local = hours.tz_convert(EASTERN)
     q = pd.DataFrame({"load": load.reindex(hours).to_numpy(), "local_day": pd.to_datetime(local.strftime("%Y-%m-%d")), "local_hour": local.hour}, index=hours)
@@ -292,6 +319,26 @@ def inputs(day: pd.Timestamp, history_end: pd.Timestamp = HISTORY_END, last_try:
     in_time = today[today["file_mtime"] <= eve + pd.Timedelta(hours=10)]
     x.attrs["iso_edition"], x.attrs["failed_downloads"], x.attrs["holes"] = str(in_time["file_date"].max())[:10], failed, holes
     return x
+
+
+def source_times(day: pd.Timestamp) -> dict[str, dict]:
+    """For the newest file of each source: when its publisher wrote it and when it was first fetched here, both in UTC.
+
+    The load file is rewritten every hour. Only its hours published by 10:00 are read, even if the file is newer.
+    """
+    manifest, eve = bronze.read_manifest(nyiso.SOURCE), day - DAY
+    last = {r["key"]: r for r in manifest}
+    blend = {r["key"]: r for r in bronze.read_manifest(weather.SOURCE)}
+    runs = [blend.get(f"nbm_text/{eve - back * pd.Timedelta(hours=6):%Y%m%d%H}") for back in range(8)]
+    rows = {
+        "load": last.get(f"daily/load/{eve:%Y%m%d}") or last.get(f"portal/load/{eve:%Y%m%d}") or last.get(f"load/{eve:%Y%m}"),
+        "ISO load forecast": _posted_row(manifest, "load_forecast", day) or last.get(f"portal/load_forecast/{day:%Y%m%d}") or last.get(f"load_forecast/{day:%Y%m}"),
+        "NYISO weather forecast": last.get(f"portal/iso_weather/{eve:%Y%m%d}"),
+        "solar forecast": last.get(f"portal/solar_forecast/{day:%Y%m%d}"),
+        "National Weather Service blend": next((r for r in runs if r and bulletin.uploaded(r) <= weather.decision_time(day)), None),
+    }
+    utc = lambda text: pd.to_datetime(text, utc=True).isoformat(timespec="seconds")  # noqa: E731
+    return {name: {"published": utc(r["last_modified"]), "retrieved": utc(r["retrieved_at"])} if r else None for name, r in rows.items()}
 
 
 def gaps(x: pd.DataFrame, day: pd.Timestamp) -> list[str]:
@@ -368,12 +415,17 @@ def save(table: pd.DataFrame, name: str, x: pd.DataFrame, day: pd.Timestamp, mad
     x[x["local_day"] >= HISTORY_END - DAY].to_parquet(snapshot)
     text = table.round(2).to_csv(lineterminator="\n").encode()
     lines, frozen = bronze.read_jsonl(OUT / "ledger.jsonl"), json.loads((OUT / "frozen.json").read_text())
+    try:
+        packages = {"lock_sha256": sha(lock_file()), "unlike_lock": unlike_lock()}
+    except Exception as exc:  # a list that cannot be read is worth a note, not a day
+        packages = {"lock_sha256": "", "unlike_lock": {"error": type(exc).__name__}}
     entry = {
         "day": f"{day:%Y-%m-%d}",
         "set": name,
         "made_at": made_at.isoformat(timespec="seconds"),
         "by_10am": bool(made_at <= weather.decision_time(day)),
         "missing_inputs": missing,
+        "sources": x.attrs.get("sources"),
         "methods": sorted({c.rsplit("_q", 1)[0] for c in table if "_q" in c}),
         "frozen_code": all(code_checksums(s) == frozen.get(s) for s in (name, "timing")),
         "model_code_sha256": sha(json.dumps(code_checksums(name), sort_keys=True).encode()),
@@ -383,6 +435,8 @@ def save(table: pd.DataFrame, name: str, x: pd.DataFrame, day: pd.Timestamp, mad
         "inputs_sha256": sha(snapshot.read_bytes()),
         "training_sha256": sha(training.read_bytes()),
         "versions": {p: version(p) for p in ("numpy", "pandas", "scipy", "lightgbm")} | {"python": platform.python_version()},
+        **packages,
+        "system": f"{platform.system()} {platform.machine()}",
         "previous_line_sha256": sha(lines[-1][0]) if lines else None,
     }
     _write(final.with_suffix(".csv.part"), text)
@@ -442,6 +496,10 @@ def _run(day: pd.Timestamp | None, wait: bool, clock: Callable[[], pd.Timestamp]
             break
         time.sleep(120)  # before 10:00 a late file may still arrive
     missing = missing + x.attrs.get("holes", [])  # worth recording, but no reason to wait
+    try:
+        x.attrs["sources"] = source_times(day)
+    except Exception as exc:  # a note for the record, never worth losing a day for
+        x.attrs["sources"] = {"error": repr(exc)}
     if "ISO load forecast" in missing:
         raise RuntimeError(f"no ISO load forecast for {day:%Y-%m-%d}: nothing to build on")
     done, problems = [], []

@@ -1,8 +1,10 @@
 """Keep a second copy of the daily forecasts, which are not in version control, in another folder.
+The ledger and the list of upload times go with them.
 
 The copy only grows. A forecast is copied once, after its checksum matches the ledger, and
-that copy is never replaced; the ledger's copy is replaced only by one that continues it. So
-damage here cannot spread to the copy. Anything that does not fit is reported and left alone.
+that copy is never replaced; the copy of the ledger is replaced only by one that continues it, and
+that of the upload times only by one that holds every line it has. So damage here cannot spread to
+the copy. Anything that does not fit is reported and left alone.
 """
 from __future__ import annotations
 
@@ -43,11 +45,13 @@ def update(folder: Path) -> tuple[list[str], list[str]]:
             copied.append(name)
         elif there.read_bytes() != data:
             problems.append(f"{name} differs from its second copy, which was left alone")
-    here, there = live.OUT / "ledger.jsonl", folder / "ledger.jsonl"
-    data, old = here.read_bytes(), there.read_bytes() if there.exists() else b""
-    if not data.startswith(old):
-        problems.append("ledger.jsonl does not continue its second copy, which was left alone")
-    elif data != old:
-        _write_once_complete(there, data)
-        copied.append("ledger.jsonl")
+    for here in (live.OUT / "ledger.jsonl", live.LIVE / "uploads.jsonl"):
+        there = folder / here.name
+        data, old = (p.read_bytes() if p.exists() else b"" for p in (here, there))
+        fits = data.startswith(old) if here.name == "ledger.jsonl" else set(old.splitlines()) <= set(data.splitlines())
+        if not fits:
+            problems.append(f"{here.name} does not continue its second copy, which was left alone")
+        elif data != old:
+            _write_once_complete(there, data)
+            copied.append(here.name)
     return copied, problems

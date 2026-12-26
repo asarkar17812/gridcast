@@ -66,6 +66,19 @@ def test_a_shortened_or_edited_ledger_does_not_replace_its_copy(folder, change):
     assert (folder / "ledger.jsonl").read_bytes() == good
 
 
+def test_the_list_of_upload_times_is_copied_too(folder):
+    bronze.append_jsonl(live.LIVE / "uploads.jsonl", {"id": 1})
+    assert "uploads.jsonl" in second_copy.update(folder)[0]
+    bronze.append_jsonl(live.LIVE / "uploads.jsonl", {"id": 2})
+    assert second_copy.update(folder) == (["uploads.jsonl"], []) and (folder / "uploads.jsonl").read_bytes().count(b"\n") == 2
+    path = live.LIVE / "uploads.jsonl"
+    path.write_bytes(path.read_bytes()[:-4] + b"\n")  # damaged, then the lost entry is fetched again: nothing is lacking
+    bronze.append_jsonl(path, {"id": 2})
+    assert second_copy.update(folder) == (["uploads.jsonl"], [])
+    path.unlink()
+    assert second_copy.update(folder) == ([], ["uploads.jsonl does not continue its second copy, which was left alone"])
+
+
 def test_a_copy_cut_off_half_way_is_finished_next_time(folder, monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(second_copy.os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
@@ -86,6 +99,7 @@ def script(folder, monkeypatch):
     spec.loader.exec_module(module)
     module.boxes = []
     monkeypatch.setattr(module, "warn", module.boxes.append)
+    monkeypatch.setattr(module.arrival, "keep", lambda: 0)
     monkeypatch.setattr(live, "run", lambda: [])
     monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 13:00", tz=live.EASTERN))
     return module
@@ -120,4 +134,7 @@ def test_a_failed_upload_costs_neither_the_forecast_nor_the_copy(script, folder,
     assert script.main(["--upload-ledger"]) == 2 and "no connection" in script.boxes[0]
     monkeypatch.setattr(script.upload, "ledger", lambda: "1 ledger line uploaded")
     assert script.main(["--upload-ledger"]) == 0 and len(script.boxes) == 1
-    assert "1 ledger line uploaded" in (live.LIVE / "run.log").read_text(encoding="utf-8")
+    monkeypatch.setattr(script.arrival, "keep", fails)
+    assert script.main(["--upload-ledger"]) == 0 and len(script.boxes) == 1  # GitHub keeps the list, so this can wait
+    text = (live.LIVE / "run.log").read_text(encoding="utf-8")
+    assert "1 ledger line uploaded" in text and "upload times not saved yet" in text

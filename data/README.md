@@ -7,7 +7,7 @@
 | `bronze/` | Files exactly as downloaded, named by checksum, with one `manifest.jsonl` per source (URL, checksum, size, retrieval time) |
 | `silver/` | Parsed Parquet tables, one row per source row |
 | `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
-| `live/` | Exact inputs of each daily forecast, monthly training tables and the run log |
+| `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
 
 ## Sources and terms
 

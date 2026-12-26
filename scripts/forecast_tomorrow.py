@@ -16,7 +16,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from gridcast import live, second_copy, upload  # noqa: E402
+from gridcast import arrival, live, second_copy, upload  # noqa: E402
 
 
 def log(text: str) -> None:
@@ -75,6 +75,10 @@ def upload_ledger() -> list[str]:
         return [problem]
     if done:
         log(done)
+    try:
+        arrival.keep()
+    except Exception as exc:  # GitHub keeps the list as well, and the next run asks again
+        log(f"GitHub's upload times not saved yet: {exc!r}")
     return []
 
 
@@ -93,7 +97,7 @@ def main(arguments: list[str] | None = None) -> int:
     if problems and live.now().hour >= 20:
         warn(f"The second copy of the load forecasts in {folder} has a problem:\n\n" + "\n".join(problems[:5]) + "\n\nThe forecasts themselves are not affected. See data\\live\\run.log.")
     if unsent and live.now().hour >= 20:
-        warn("The newest ledger lines are not uploaded, so tomorrow's forecast has no outside proof of when it was made:\n\n" + unsent[0] + "\n\nRun scripts\\forecast_tomorrow.py --upload-ledger before midnight. See data\\live\\run.log.")
+        warn("The newest ledger lines are not on GitHub. A forecast whose line is not there by midnight does not count in the 2027 test:\n\n" + unsent[0] + "\n\nRun scripts\\forecast_tomorrow.py --upload-ledger before midnight. See data\\live\\run.log.")
     return 1 if not made else 2 if problems or unsent else 0
 
 

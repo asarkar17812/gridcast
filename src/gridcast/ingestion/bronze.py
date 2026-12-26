@@ -90,7 +90,7 @@ def store(source: str, key: str, suffix: str, response: requests.Response) -> di
             "path": path.relative_to(ROOT).as_posix(),
             "sha256": sha,
             "bytes": len(body),
-            "last_modified": response.headers.get("Last-Modified"),
+            "last_modified": response.headers.get("Last-Modified") or response.headers.get("Date"),  # the second can only look later
             "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         append_jsonl(manifest_path(source), row)

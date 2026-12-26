@@ -1,5 +1,5 @@
 {
- "note": "SHA-256 of the code that makes each set of daily forecasts, line endings normalised. Forecasts made with other code are marked in the ledger and do not count.",
+ "note": "SHA-256 of the code that makes each set of daily forecasts and of the package list, line endings normalised, and the package versions. Forecasts made with other code or versions are marked in the ledger and do not count.",
  "main": {
   "load_models/__init__.py": "245adcb244ffcf7bb2ac2467e6507e86b16d2e70b6e3e26aeaf06c49dfd3fbc0",
   "load_models/linear.py": "02927b473c4ebc353373acfd007daf287fc073d8b1823250bac42709fb9aed32",
@@ -26,5 +26,6 @@
   "scipy": "1.15.3",
   "lightgbm": "4.7.0",
   "python": "3.10.11"
- }
+ },
+ "lock": "65c466434cd27448d912c46e415d75c3ab9271faf40ab70f83cefe55a3e92fb0"
 }

@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 import requests
 
-from gridcast import live
+from gridcast import arrival, live
 from gridcast.ingestion import bulletin
 from gridcast.load_score import LEVELS
 from gridcast.timeutil import EASTERN
@@ -26,7 +26,7 @@ def flat(value):
 
 def freeze():
     versions = {p: live.version(p) for p in ("numpy", "pandas", "scipy", "lightgbm")} | {"python": live.platform.python_version()}
-    (live.OUT / "frozen.json").write_text(json.dumps({s: live.code_checksums(s) for s in [*live.SETS, "timing"]} | {"versions": versions}))
+    (live.OUT / "frozen.json").write_text(json.dumps({s: live.code_checksums(s) for s in [*live.SETS, "timing"]} | {"versions": versions, "lock": live.sha(live.lock_file())}))
 
 
 @pytest.fixture
@@ -46,7 +46,21 @@ def world(tmp_path, monkeypatch):
     x.loc[x["local_day"] == DAY, "load"] = np.nan
     x.attrs |= {"iso_edition": "2027-02-10", "failed_downloads": []}
     monkeypatch.setattr(live, "inputs", lambda day, last_try=False: x.copy())
+    monkeypatch.setattr(live, "source_times", lambda day: {})
+    monkeypatch.setattr(arrival, "Record", OnTime)
     return x
+
+
+class OnTime:
+    """Stands in for GitHub's list of uploads: every ledger line arrived before its day."""
+
+    problem, unreadable = None, []
+
+    def before(self, line, moment):
+        return True
+
+    def only_saved(self, line, moment):
+        return False
 
 
 def test_a_day_is_saved_once_and_never_changed(world):
@@ -369,6 +383,13 @@ def test_a_half_day_left_from_before_a_long_break_is_not_trusted(site):
     assert (f[f["file_date"] < "2027-01-18"].groupby("file_date").size() == 24).all()
 
 
+def test_a_reply_without_a_date_of_its_own_does_not_stop_later_runs(site):
+    reply = site.reply(site.csv(LAST, 9))
+    reply.headers = {"Date": "Wed, 06 Jan 2027 14:31:00 GMT"}
+    row = live.bronze.store("nyiso", "daily/load/20270106", ".csv", reply)
+    assert live._written(row) == pd.Timestamp("2027-01-06 09:31")
+
+
 def test_an_error_page_is_never_stored(site):
     site.trouble = {"site": "html", "portal": "html"}
     with pytest.raises(requests.RequestException):
@@ -503,7 +524,9 @@ def test_the_report_scores_what_the_rules_ask(world, monkeypatch, capsys):
     assert "June-August" not in first[rule] and np.isfinite([v for t in first[rule].values() for s in t.values() for v in np.hstack(list(s.values()))]).all()
     printed = capsys.readouterr().out
     assert f"cuts against: {rule}" in printed and "no hours yet: June-August" in printed
+    monkeypatch.setattr(report, "expected_high", lambda first, last: pd.Series([3.0, 9.0], index=[DAY, DAY + live.DAY]))
     final = report.final_score(good, pd.Timestamp("2028-03-01"))
+    assert final["main"]["left_out"]["season"]["Dec-Feb"] == [89, 90] and final["main"]["left_out"]["expected high temperature"]["not known"] == [363, 363]
     assert (final["main"]["days_due"], final["main"]["days_counting"], final["main"]["june_to_august_not_counting"]) == (365, 1, 92)
     assert final["second"]["answers"]["filter better than model"] == "incomplete: 1 days count, 300 are needed"
     json.dumps(final, allow_nan=False)
@@ -598,8 +621,20 @@ def test_a_day_recorded_twice_counts_once(world, report, monkeypatch):
     monkeypatch.setattr(report, "METHODS", {})
     live.run(clock=at("2027-02-09 09:35"))
     path = live.OUT / "ledger.jsonl"
-    path.write_bytes(path.read_bytes() + path.read_bytes().splitlines()[1] + b"\n")
+    last = path.read_bytes().splitlines()[1]
+    live.bronze.append_jsonl(path, json.loads(last) | {"previous_line_sha256": live.sha(last)})
     assert report.check()["does not count"].str.contains("recorded before").tolist() == [False, False, True]
+
+
+def test_a_line_that_does_not_count_does_not_block_a_later_good_one(world, report, monkeypatch):
+    monkeypatch.setattr(report, "METHODS", {})
+    with monkeypatch.context() as m:
+        m.setattr(live.platform, "python_version", lambda: "3.9.0")  # the wrong Python, noticed and repaired the same day
+        live.run(clock=at("2027-02-09 09:35"))
+    for file in live.OUT.glob("*.csv"):
+        file.unlink()
+    live.run(clock=at("2027-02-09 13:00"))
+    assert report.check()["does not count"].tolist() == ["made with other package versions"] * 2 + [""] * 2
 
 
 def test_the_saved_inputs_reach_back_to_the_fixed_history(world):
@@ -614,5 +649,203 @@ def test_the_frozen_files_and_versions_are_still_the_ones_on_record():
     frozen = json.loads((root / "forecasts" / "frozen.json").read_text(encoding="utf-8"))
     for name in ("main", "filter", "timing"):
         assert live.code_checksums(name) == frozen[name]
+    assert live.sha(live.lock_file()) == frozen["lock"]
     pinned = dict(line.split("==") for line in (root / "requirements-lock.txt").read_text(encoding="utf-8").splitlines() if "==" in line)
     assert {k: v for k, v in frozen["versions"].items() if k != "python"} == {k: pinned[k] for k in ("numpy", "pandas", "scipy", "lightgbm")}
+
+
+# ---- on GitHub in time, and which days are left out ----
+
+
+@pytest.mark.parametrize("in_time, reason", [(True, ""), (False, "not on GitHub before the day began"), (None, "not known whether it was on GitHub in time")])
+def test_a_test_day_counts_only_if_its_line_was_on_github_in_time(world, report, monkeypatch, in_time, reason):
+    monkeypatch.setattr(report, "METHODS", {})
+    asked = []
+    monkeypatch.setattr(OnTime, "before", lambda self, line, moment: asked.append(moment) or in_time)
+    live.run(clock=at("2027-02-09 09:35"))
+    assert report.check()["does not count"].tolist() == [reason, reason]
+    assert set(asked) == {pd.Timestamp("2027-02-10", tz=EASTERN)}
+    monkeypatch.setattr(report, "TEST", (pd.Timestamp("2027-03-01"), report.TEST[1]))  # then it is a practice day
+    assert report.check()["does not count"].tolist() == ["", ""]
+
+
+@pytest.fixture
+def march_2028(world, report, monkeypatch, tmp_path):
+    """One saved day and everything the final score needs, on 2 March 2028."""
+    live.SETS |= {"main": {"model": flat(4980.0), "strong_rule": flat(4990.0), "benchmark": flat(5010.0), "iso": flat(5050.0)}, "filter": {"filter": flat(5130.0)}}
+    monkeypatch.setattr(live, "FROZEN_FILES", live.FROZEN_FILES | {"filter": ["panel.py"]})
+    del live.SETS["other"]
+    freeze()
+    live.run(clock=at("2027-02-09 09:35"))
+    hours = world.index[world["local_day"] == DAY]
+    load = pd.Series(5000.0 + np.arange(len(hours)) % 2, index=hours)
+    load.iloc[2:6] = 5000.0  # stuck: with its neighbour a run of five
+    monkeypatch.setattr(report, "actual_load", lambda first, last: load)
+    monkeypatch.setattr(report, "expected_high", lambda first, last: pd.Series([3.0], index=[DAY]))
+    monkeypatch.setattr(report.bronze, "ROOT", tmp_path)
+    monkeypatch.setattr(live, "now", at("2028-03-02 12:00"))
+    (tmp_path / "data" / "audit").mkdir(parents=True)
+    kept, real = tmp_path / "data" / "audit" / "load_2027.json", live.Path(report.__file__).resolve().parents[1]
+    monkeypatch.setattr(report, "Path", lambda _: real / "scripts" / "live_report.py")
+    return kept
+
+
+def test_the_final_score_waits_for_githubs_list_and_is_made_once(march_2028, report, monkeypatch, capsys):
+    monkeypatch.setattr(OnTime, "problem", "GitHub is down")
+    with pytest.raises(SystemExit, match="made once"):
+        report.main(["--score"])
+    monkeypatch.setattr(OnTime, "problem", None)
+    monkeypatch.setattr(OnTime, "before", lambda self, line, moment: None)
+    with pytest.raises(SystemExit, match="waits for uploads"):
+        report.main(["--score"])
+    assert not march_2028.exists() and "better than" not in capsys.readouterr().out
+    monkeypatch.setattr(OnTime, "before", lambda self, line, moment: True)
+    with pytest.raises(SystemExit) as end:
+        report.main(["--score"])
+    kept = json.loads(march_2028.read_text())
+    assert end.value.code is None and kept["scored_on"] == "2028-03-02" and len(kept["code"]) == 3 and "model better than strong_rule? incomplete" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="made only once"):
+        report.main(["--score"])
+
+
+def test_after_thirty_days_the_saved_list_decides(march_2028, report, monkeypatch):
+    monkeypatch.setattr(OnTime, "problem", "GitHub's list is gone")
+    monkeypatch.setattr(live, "now", at("2028-03-30 12:00"))
+    with pytest.raises(SystemExit, match="waits"):
+        report.main(["--score"])
+    monkeypatch.setattr(live, "now", at("2028-03-31 12:00"))
+    with pytest.raises(SystemExit):
+        report.main(["--score"])
+    assert march_2028.exists()
+
+
+def test_nothing_is_shown_if_the_result_cannot_be_kept(march_2028, report, monkeypatch, capsys):
+    monkeypatch.setattr(report.os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError):
+        report.main(["--score"])
+    assert "better than" not in capsys.readouterr().out and not march_2028.exists()
+
+
+def test_changed_scoring_code_makes_no_final_score(march_2028, report, monkeypatch):
+    real = live.code_checksums
+    monkeypatch.setattr(live, "code_checksums", lambda name: {**real(name), "load_score.py": "0"})
+    with pytest.raises(SystemExit, match="not the frozen ones"):
+        report.main(["--score"])
+    assert not march_2028.exists()
+
+
+def test_what_does_not_count_is_not_scored(march_2028, report, monkeypatch):
+    """The day after is in the ledger but does not count and has no file; five hours of the first day are stuck."""
+    good = report.check()
+    table = pd.concat([good, good.assign(day=DAY + live.DAY, **{"does not count": "file is missing"})], ignore_index=True)
+    table.attrs = good.attrs
+    monkeypatch.setattr(report, "check", lambda: table)
+    monkeypatch.setattr(live, "now", at("2027-02-13 09:00"))
+    report.main(["--score"])
+    final = report.final_score(table, pd.Timestamp("2028-03-01"))
+    assert final["main"]["days_counting"] == 1 and final["main"]["scores"]["ISO, stronger simple rule"]["all hours"]["FROZEN MODEL"]["hours"] == 24 - 5
+
+
+def test_the_days_left_out_are_described(report):
+    days = pd.date_range("2027-01-01", "2027-12-31")
+    counts = pd.Series(~((days.month == 7) & (days.day <= 10)), index=days)
+    hours = pd.date_range("2027-01-01 05:00", "2028-01-01 04:00", freq="h", tz="UTC")
+    local = hours.tz_convert(EASTERN)
+    load = pd.Series(np.where((local.month == 7) & (local.day <= 10) & (local.hour == 17), 9999.0, 5000.0 + local.dayofyear), index=hours)
+    out = report.left_out(counts, load, pd.Series(np.arange(364.0), index=days[:364]))
+    assert out["month"]["July"] == [10, 31] and out["month"]["June"] == [0, 30] and out["season"] == {"Dec-Feb": [0, 90], "Mar-May": [0, 92], "Jun-Aug": [10, 92], "Sep-Nov": [0, 91]}
+    peaks = out["highest load of the day"]
+    assert peaks["highest quarter"][0] == peaks["highest 5%"][0] == 10 and sum(peaks[k][1] for k in peaks if "quarter" in k) == 365
+    assert out["expected high temperature"]["not known"] == [0, 1] and out["expected high temperature"]["third quarter"][0] == 9
+    assert set(report.left_out(counts)) == {"month", "season"}
+
+
+def test_the_expected_high_is_the_one_forecast_the_day_before(report, monkeypatch):
+    asked, d = [], pd.Timestamp("2027-07-01")
+    rows = [(d - live.DAY, d, "forecast", 30.0), (d - live.DAY, d, "forecast", 32.0), (d - live.DAY, d + live.DAY, "forecast", 99.0), (d, d, "actual", 99.0), (d, d + live.DAY, "forecast", 20.0)]
+    monkeypatch.setattr(live, "_iso_weather", lambda a, b: asked.append((a, b)) or pd.DataFrame(rows, columns=["file_date", "date", "kind", "tmax"]))
+    assert report.expected_high(d, d + live.DAY).to_dict() == {d: 31.0, d + live.DAY: 20.0} and asked == [(d - live.DAY, d)]
+
+    def portal_gone(a, b, offline=False):
+        if not offline:
+            raise requests.ConnectionError("gone")
+        return pd.DataFrame(rows, columns=["file_date", "date", "kind", "tmax"])
+
+    monkeypatch.setattr(live, "_iso_weather", portal_gone)
+    assert report.expected_high(d, d + live.DAY)[d] == 31.0
+
+
+# ---- what each line says about sources and packages ----
+
+
+def test_source_times_name_the_file_that_was_used(tmp_path, monkeypatch):
+    site = Site(tmp_path, monkeypatch)
+    day = pd.Timestamp("2027-01-07")
+    put = lambda source, key, written: live.bronze.store(source, key, ".csv", site.reply(f"{key}{written}".encode(), pd.Timestamp(written)))  # noqa: E731
+    put("nyiso", "daily/load/20270106", "2027-01-06 09:19")
+    put("nyiso", "daily/load_forecast/20270107", "2027-01-06 07:10")
+    put("nyiso", "daily/load_forecast/20270107", "2027-01-06 11:30")  # rewritten after ten: the run reads the one before
+    put("nyiso", "portal/iso_weather/20270106", "2027-01-06 08:01")
+    put(live.weather.SOURCE, "nbm_text/2027010600", "2027-01-06 10:40")  # too late
+    put(live.weather.SOURCE, "nbm_text/2027010518", "2027-01-05 14:20")
+    times = live.source_times(day)
+    assert {k: v and v["published"] for k, v in times.items()} == {
+        "load": "2027-01-06T14:19:00+00:00", "ISO load forecast": "2027-01-06T12:10:00+00:00", "NYISO weather forecast": "2027-01-06T13:01:00+00:00",
+        "solar forecast": None, "National Weather Service blend": "2027-01-05T19:20:00+00:00"}
+    assert times["load"]["retrieved"].endswith("+00:00")
+    put("nyiso", "load/202702", "2027-02-01 09:00")  # only the monthly file can be had
+    assert live.source_times(pd.Timestamp("2027-02-02"))["load"]["published"] == "2027-02-01T14:00:00+00:00"
+
+
+def test_each_line_holds_source_times_and_packages_and_trouble_there_costs_nothing(world, monkeypatch):
+    def broken(day):
+        raise KeyError("last_modified")
+
+    monkeypatch.setattr(live, "source_times", broken)
+    entry = live.run(clock=at("2027-02-09 09:35"))[0]
+    assert "KeyError" in entry["sources"]["error"] and entry["lock_sha256"] == live.sha(live.lock_file()) and entry["system"]
+    with monkeypatch.context() as m:
+        m.setattr(live.bronze, "ROOT", live.LIVE)  # no package list there
+        assert live.lock_file() == b"" and live.unlike_lock() == {}
+    monkeypatch.setattr(live, "lock_file", lambda: b"# list\nnumpy==0.1\nno-such-package==1.0\n")
+    assert live.unlike_lock() == {"numpy": live.version("numpy"), "no-such-package": None}
+
+
+@pytest.mark.parametrize("content", [b"colorama==0.4.6 ; sys_platform == \"win32\"\n", "numpy==2.2.6\n".encode("utf-16"), "# caf\xe9\n".encode("latin-1"), None])
+def test_an_unreadable_package_list_costs_nothing(world, monkeypatch, content):
+    def read():
+        if content is None:
+            raise PermissionError("in use")
+        return content
+
+    monkeypatch.setattr(live, "lock_file", read)
+    entries = live.run(clock=at("2027-02-09 09:35"))
+    assert len(entries) == 2 and set(entries[0]) >= {"lock_sha256", "unlike_lock"}
+
+
+def test_a_weather_file_with_a_new_layout_costs_the_source_and_not_the_day(monkeypatch):
+    """On the last try only: before that the run stops, so that a repair or a later file can still help."""
+    day, tried = pd.Timestamp("2027-01-07"), []
+
+    def changed(first, last, offline=False):
+        tried.append(offline)
+        raise KeyError("Max Temp")
+
+    hours = pd.date_range("2027-01-01 05:00", periods=24 * 7, freq="h", tz="UTC")
+    local = hours.tz_convert(EASTERN).tz_localize(None)
+    load = pd.DataFrame({"zone": "N.Y.C.", "valid_time": hours, "value": 5000.0})
+    files = pd.DataFrame({"zone": "N.Y.C.", "valid_time": hours, "value": 5000.0, "file_date": day, "file_mtime": day - pd.Timedelta(hours=17), "local_time": local})
+    load.attrs["absent"] = files.attrs["absent"] = []
+    empty = {k: pd.DataFrame({c: pd.Series([], dtype="datetime64[ns]") for c in cols}) for k, cols in {"iso_files": list(files), "iso_weather": ["file_date"], "solar": ["file_date"], "blend": ["local_day"]}.items()}
+    panel = pd.DataFrame({"load": [1.0], "local_day": [pd.Timestamp("2026-11-30")], "local_hour": [0], "decision_time": [pd.Timestamp("2026-11-29 15:00")]}, index=pd.DatetimeIndex(["2026-11-30 05:00"], tz="UTC"))
+    monkeypatch.setattr(live.load_inputs, "load_silver", lambda: (panel, empty))
+    monkeypatch.setattr(live, "_daily_files", lambda report, *a: load if report == "load" else files)
+    monkeypatch.setattr(live, "_iso_weather", changed)
+    monkeypatch.setattr(live, "_solar", lambda *a, **k: pd.DataFrame({"file_date": [day]}))
+    monkeypatch.setattr(live, "_blend", lambda *a, **k: pd.DataFrame({"local_day": [day]}))
+    built = []
+    monkeypatch.setattr(live.load_inputs, "build", lambda p, tables: built.append(tables) or p)
+    with pytest.raises(KeyError):
+        live.inputs(day)
+    x = live.inputs(day, last_try=True)
+    assert tried == [False, False, True] and x.attrs["failed_downloads"] == ["iso_weather: KeyError"] and built[0]["iso_weather"].empty
