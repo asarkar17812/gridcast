@@ -44,8 +44,20 @@ Results: 0 all is well, 1 something failed or differs, 2 nothing or not everythi
 | A run that died is made good by the next | Draft, ledger line, final name, each on disk before the next | The same |
 
 On both systems, downloads and the month's training table are now forced to disk before anything refers to them, and a
-download that a power cut left empty is written again. The volume needs locks and hard links; Docker volumes have both.
-The Windows and Linux locks do not see each other, so the two must never share a folder.
+download that a power cut left empty is written again. The Windows and Linux locks do not see each other, so the two must never
+share a folder.
+
+## Storage
+
+Everything a run keeps lies on one mounted disk. That needs no code of its own, and all promises above hold as they are. Copying the files from
+and to object storage around each run was the other choice. It would need its own lock and its own rule against overwriting.
+
+- **The disk is checked first.** Each run tries on it what saving needs: a name that cannot be taken twice, and a lock that a second
+  process sees ([`storage.py`](../src/gridcast/storage.py)). If either fails, it stops before saving anything. A mounted S3 bucket has neither.
+- **What it needs to start:** the six tables of `history/` in the [second copy](daily_run.md), as `data/silver`. It downloads the rest.
+- **Second copy:** `--copy-to FOLDER`, best on another disk. The official copy is refused.
+- **Alert:** a failed run ends with 1. That it did not run at all is seen by
+  `python scripts/evening_check.py --ledger /shadow/forecasts/ledger.jsonl`, started on a schedule of its own.
 
 ## Results, 26 December 2026
 
@@ -60,9 +72,19 @@ The Windows and Linux locks do not see each other, so the two must never share a
 | **First live day** (forecast for 27 December, made at 9:35, four minutes after the official one, from its own downloads) | Both forecasts are the same files as the official ones, byte for byte. Inputs equal only up to rounding, at most 4e-15 |
 | The same live run, killed right after its first forecast was saved | The next run left that forecast alone and made the missing one. A second run at the same moment was refused, a third found nothing to do |
 
+**On a network disk** (NFS 4.1, the protocol of Amazon's EFS, from a server in another container on the same computer):
+
+| Check | Result |
+|---|---|
+| Crash, lock, copy and shadow tests on that disk | 122 passed |
+| Two systems at once | The second is refused, and cannot replace a day that the first saved |
+| A run is killed | Its lock is free at once |
+| Its computer drops off the network | Its lock is free after 88 seconds |
+| A complete run from the six tables and its own downloads | 81 seconds, both forecasts within 0.0000 MW of the official ones, inputs equal only up to rounding |
+
 **The rule for moving the daily run is not met as written.** It asks for equal inputs ([test rules](../forecasts/README.md)). Windows
 and Linux compute functions such as the arctangent slightly differently, so this image will keep giving the same answer.
 The rule stays as it is, and so does the Windows task.
 
-**Not shown:** a real power cut, network storage of a cloud provider, days with 23 or 25 hours, the first forecast of a new
+**Not shown:** a real power cut, Amazon's own service, days with 23 or 25 hours, the first forecast of a new
 month, and more than one live day.
