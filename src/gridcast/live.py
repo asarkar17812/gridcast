@@ -367,7 +367,7 @@ def training_table(x: pd.DataFrame, day: pd.Timestamp, folder: Path = None) -> p
         start = day.replace(day=1)
         rows = (x["local_day"] >= FIRST_TRAINING_DAY) & (x["local_day"] < start - 2 * DAY) & load_score.usable(x)
         path.parent.mkdir(parents=True, exist_ok=True)
-        x[rows].to_parquet(path.with_suffix(".part"))
+        _write(path.with_suffix(".part"), x[rows].to_parquet())  # forced to disk: an empty table would stop every later run
         os.replace(path.with_suffix(".part"), path)
     return pd.read_parquet(path)
 
@@ -439,10 +439,26 @@ def save(table: pd.DataFrame, name: str, x: pd.DataFrame, day: pd.Timestamp, mad
         "system": f"{platform.system()} {platform.machine()}",
         "previous_line_sha256": sha(lines[-1][0]) if lines else None,
     }
-    _write(final.with_suffix(".csv.part"), text)
+    draft = final.with_suffix(".csv.part")
+    draft.unlink(missing_ok=True)  # after a crash on Linux an old draft can be the finished file under a second name
+    _write(draft, text)
     bronze.append_jsonl(OUT / "ledger.jsonl", entry)
-    os.rename(final.with_suffix(".csv.part"), final)  # fails if the day already exists
+    _name_once(draft, final)
     return entry
+
+
+def _name_once(draft: Path, final: Path) -> None:
+    """Give a draft its final name. Fails if a file of that name exists: a saved forecast is never replaced."""
+    if os.name == "nt":
+        os.rename(draft, final)
+        return
+    os.link(draft, final)  # elsewhere os.rename would replace the file without a word
+    os.unlink(draft)
+    folder = os.open(final.parent, os.O_RDONLY)  # there a new name survives a power cut only once its folder is on disk too
+    try:
+        os.fsync(folder)
+    finally:
+        os.close(folder)
 
 
 def finish_interrupted() -> None:
@@ -451,26 +467,38 @@ def finish_interrupted() -> None:
         final = file_of(entry["day"], entry["set"])
         draft = final.with_suffix(".csv.part")
         if not final.exists() and draft.exists() and sha(draft.read_bytes()) == entry["forecast_sha256"]:
-            os.rename(draft, final)
+            _name_once(draft, final)
+        elif final.exists() and draft.exists() and os.path.samefile(draft, final):
+            os.unlink(draft)  # the second name that a crash left
+
+
+def _locks() -> tuple[Callable, Callable]:
+    """Take a lock on an open file without waiting, and let go of it. Loaded here because each system has its own module."""
+    if os.name == "nt":
+        import msvcrt
+
+        return lambda f: msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1), lambda f: msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+    import fcntl
+
+    return lambda f: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB), lambda f: fcntl.flock(f, fcntl.LOCK_UN)
 
 
 @contextmanager
 def only_one_run():
     """Two runs at once could both write. The system frees the lock when a run ends, however it ends."""
-    import msvcrt  # Windows only, so it is loaded here: the record can then be checked on any system
-
+    take, let_go = _locks()
     LIVE.mkdir(parents=True, exist_ok=True)
     with (LIVE / "run.lock").open("a+b") as f:
         f.seek(0)
         try:
-            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            take(f)
         except OSError:
             raise RuntimeError("another run is in progress") from None
         try:
             yield
         finally:
             f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            let_go(f)
 
 
 def run(day: pd.Timestamp | None = None, wait: bool = True, clock: Callable[[], pd.Timestamp] = now) -> list[dict]:

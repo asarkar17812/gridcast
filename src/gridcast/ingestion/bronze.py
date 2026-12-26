@@ -74,16 +74,26 @@ def get(url: str, params: dict | None = None, attempts: int = 4) -> requests.Res
     raise error
 
 
+def _intact(path: Path, body: bytes) -> bool:
+    """A power cut can leave a file empty that the list already names."""
+    return path.exists() and path.stat().st_size == len(body)
+
+
 def store(source: str, key: str, suffix: str, response: requests.Response) -> dict:
     body = response.content
     sha = hashlib.sha256(body).hexdigest()
     with _lock:
         previous = latest(source, key)
+        path = BRONZE / source / key / f"{sha[:12]}{suffix}"
+        if previous and previous["sha256"] == sha and _intact(ROOT / previous["path"], body):
+            return previous
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as f:  # on disk before the list names it
+            f.write(body)
+            f.flush()
+            os.fsync(f.fileno())
         if previous and previous["sha256"] == sha:
             return previous
-        path = BRONZE / source / key / f"{sha[:12]}{suffix}"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(body)
         row = {
             "key": key,
             "url": response.url,

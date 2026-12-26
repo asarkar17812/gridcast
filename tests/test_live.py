@@ -1,5 +1,6 @@
 import io
 import json
+import multiprocessing
 import os
 import zipfile
 
@@ -31,13 +32,16 @@ def freeze():
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
-    """Everything except the network and the real models. Saving takes a lock that only Windows has."""
-    pytest.importorskip("msvcrt")
-    monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
-    monkeypatch.setattr(live, "LIVE", tmp_path / "live")
-    monkeypatch.setattr(live, "SETS", {"main": {"model": flat(5000.0)}, "other": {"extra": flat(4000.0)}})
-    monkeypatch.setattr(live, "FROZEN_FILES", {"main": ["baselines.py"], "other": ["panel.py"], "timing": ["timeutil.py"], "download": ["live.py"]})
-    live.OUT.mkdir()
+    """Everything except the network and the real models."""
+    return build_world(tmp_path, monkeypatch.setattr)
+
+
+def build_world(folder, put):
+    put(live, "OUT", folder / "forecasts")
+    put(live, "LIVE", folder / "live")
+    put(live, "SETS", {"main": {"model": flat(5000.0)}, "other": {"extra": flat(4000.0)}})
+    put(live, "FROZEN_FILES", {"main": ["baselines.py"], "other": ["panel.py"], "timing": ["timeutil.py"], "download": ["live.py"]})
+    live.OUT.mkdir(exist_ok=True)
     freeze()
     hours = pd.date_range("2026-01-01 05:00", "2027-02-11 04:00", freq="h", tz="UTC")
     local = hours.tz_convert(EASTERN)
@@ -45,9 +49,9 @@ def world(tmp_path, monkeypatch):
     x["local_day"] = pd.to_datetime(local.strftime("%Y-%m-%d"))
     x.loc[x["local_day"] == DAY, "load"] = np.nan
     x.attrs |= {"iso_edition": "2027-02-10", "failed_downloads": []}
-    monkeypatch.setattr(live, "inputs", lambda day, last_try=False: x.copy())
-    monkeypatch.setattr(live, "source_times", lambda day: {})
-    monkeypatch.setattr(arrival, "Record", OnTime)
+    put(live, "inputs", lambda day, last_try=False: x.copy())
+    put(live, "source_times", lambda day: {})
+    put(arrival, "Record", OnTime)
     return x
 
 
@@ -83,15 +87,127 @@ def test_tomorrow_is_tomorrow_in_new_york(world):
 
 
 def test_a_crash_between_ledger_and_file_is_finished_later(world, monkeypatch):
-    real = os.rename
-    monkeypatch.setattr(os, "rename", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
+    real = live._name_once
+    monkeypatch.setattr(live, "_name_once", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
     with pytest.raises(RuntimeError, match="power cut"):
         live.run(clock=at("2027-02-09 09:35"))
     assert not (live.OUT / "2027-02-10.main.csv").exists()
-    monkeypatch.setattr(os, "rename", real)
+    monkeypatch.setattr(live, "_name_once", real)
     assert live.run(clock=at("2027-02-09 10:30")) == []
     text = (live.OUT / "2027-02-10.main.csv").read_bytes()
     assert live.sha(text) == live.ledger()[0]["forecast_sha256"]
+
+
+def die(folder, point):
+    """A run in a process of its own that is gone in the middle of a save, as when the power fails or the system kills it."""
+    build_world(folder, setattr)
+    gone, append, name, save = lambda *_: os._exit(9), live.bronze.append_jsonl, live._name_once, live.save
+
+    def half_a_line(path, record):
+        with path.open("ab") as f:
+            f.write(json.dumps(record).encode()[:300])
+        gone()
+
+    def later(real, calls=[]):  # noqa: B006, the list is the counter
+        return lambda *a: gone() if calls or calls.append(1) else real(*a)
+
+    if point == "before the ledger line":
+        live.bronze.append_jsonl = gone
+    elif point == "in the ledger line":
+        live.bronze.append_jsonl = half_a_line
+    elif point == "after the ledger line":
+        live._name_once = gone
+    elif point == "between two names":
+        live.os.unlink = gone
+    elif point == "after the first set":
+        live.save = later(save)
+    live.run(clock=at("2027-02-09 09:35"))
+
+
+@pytest.mark.parametrize("point", ["before the ledger line", "in the ledger line", "after the ledger line", "after the first set",
+                                   pytest.param("between two names", marks=pytest.mark.skipif(os.name == "nt", reason="Windows renames in one step"))])
+def test_a_killed_run_is_made_good_by_the_next(world, tmp_path, point):
+    child = multiprocessing.get_context("spawn").Process(target=die, args=(tmp_path, point))
+    child.start()
+    child.join(60)
+    assert child.exitcode == 9
+    live.run(clock=at("2027-02-09 10:30"))  # the lock went with the process
+    for name in live.SETS:
+        saved = [e for e in live.ledger() if e["set"] == name and e["forecast_sha256"] == live.sha(live.file_of("2027-02-10", name).read_bytes())]
+        assert len(saved) == 1
+    lines = live.bronze.read_jsonl(live.OUT / "ledger.jsonl")
+    assert [e["previous_line_sha256"] for _, e in lines] == [None, *(live.sha(line) for line, _ in lines[:-1])]
+    before = {p.name: p.read_bytes() for p in live.OUT.iterdir()}
+    assert live.run(clock=at("2027-02-09 13:00")) == [] and {p.name: p.read_bytes() for p in live.OUT.iterdir()} == before
+
+
+def hold(folder, ready, end):
+    live.LIVE = folder / "live"
+    with live.only_one_run():
+        ready.set()
+        end.wait(60)
+
+
+def test_a_run_in_another_process_is_noticed(world, tmp_path):
+    spawn = multiprocessing.get_context("spawn")
+    ready, end = spawn.Event(), spawn.Event()
+    child = spawn.Process(target=hold, args=(tmp_path, ready, end))
+    child.start()
+    assert ready.wait(60)
+    with pytest.raises(RuntimeError, match="another run"):
+        live.run(clock=at("2027-02-09 09:35"))
+    assert live.ledger() == []
+    end.set()
+    child.join(60)
+    assert len(live.run(clock=at("2027-02-09 09:35"))) == 2
+
+
+def test_a_saved_forecast_cannot_be_replaced(tmp_path):
+    draft, final = tmp_path / "a.part", tmp_path / "a.csv"
+    draft.write_text("new")
+    final.write_text("saved")
+    with pytest.raises(FileExistsError):
+        live._name_once(draft, final)
+    assert final.read_text() == "saved" and draft.exists()
+    final.unlink()
+    live._name_once(draft, final)
+    assert final.read_text() == "new" and not draft.exists()
+
+
+def test_each_step_of_a_save_is_on_disk_before_the_next(world, monkeypatch):
+    done, sync, append, name = [], os.fsync, live.bronze.append_jsonl, live._name_once
+    monkeypatch.setattr(os, "fsync", lambda f: (done.append("disk"), sync(f))[1])
+    monkeypatch.setattr(live.bronze, "append_jsonl", lambda *a: (done.append("ledger"), append(*a))[1])
+    monkeypatch.setattr(live, "_name_once", lambda *a: (done.append("name"), name(*a))[1])
+    live.run(clock=at("2027-02-09 09:35"))
+    one = ["disk", "ledger", "disk", "name"] + ["disk"] * (os.name != "nt")  # the draft, the line, and on Linux the folder
+    assert done == ["disk", *one, *one]  # the month's training table comes first
+
+
+def test_a_second_name_left_by_a_crash_cannot_change_the_saved_forecast(world):
+    live.run(clock=at("2027-02-09 09:35"))
+    final = live.file_of("2027-02-10", "main")
+    draft, before = final.with_suffix(".csv.part"), final.read_bytes()
+    os.link(final, draft)
+    changed = live.forecast(world, DAY, live.SETS["other"]).rename(columns=lambda c: c.replace("extra", "model"))
+    with pytest.raises(FileExistsError):
+        live.save(changed, "main", world, DAY, at("2027-02-09 10:30")(), [])
+    assert final.read_bytes() == before
+    draft.unlink()
+    os.link(final, draft)
+    live.finish_interrupted()
+    assert final.read_bytes() == before and not draft.exists()
+
+
+def test_a_download_that_a_power_cut_emptied_is_written_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(live.bronze, "ROOT", tmp_path)
+    monkeypatch.setattr(live.bronze, "BRONZE", tmp_path / "bronze")
+    r = requests.Response()
+    r.status_code, r._content, r.url = 200, b'"a"\n1\n', "x"
+    path = tmp_path / live.bronze.store("nyiso", "load/1", ".csv", r)["path"]
+    path.write_bytes(b"")
+    assert live.bronze.store("nyiso", "load/1", ".csv", r)["path"] == path.relative_to(tmp_path).as_posix()
+    assert path.read_bytes() == r.content and len(live.bronze.read_manifest("nyiso")) == 1
 
 
 def test_trouble_in_one_set_does_not_cost_the_other(world):
@@ -208,11 +324,11 @@ def test_fixed_width_values_without_spaces_are_read_correctly():
 
 
 def test_a_lost_draft_does_not_cost_the_day(world, report, monkeypatch):
-    real = os.rename
-    monkeypatch.setattr(os, "rename", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
+    real = live._name_once
+    monkeypatch.setattr(live, "_name_once", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
     with pytest.raises(RuntimeError):
         live.run(clock=at("2027-02-09 09:35"))
-    monkeypatch.setattr(os, "rename", real)
+    monkeypatch.setattr(live, "_name_once", real)
     for draft in live.OUT.glob("*.part"):
         draft.write_bytes(b"")
     live.SETS["main"] = {"model": flat(5020.0)}  # NYISO revised an input in between

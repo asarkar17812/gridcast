@@ -21,6 +21,7 @@ COPY requirements-lock.txt .
 RUN uv pip install --python /opt/venv --no-deps --only-binary :all: -r requirements-lock.txt
 
 COPY . .
-RUN useradd --uid 1000 --create-home gridcast && mkdir -p data/silver data/live && chown gridcast data data/silver data/live
+# the only places a run may write to, each on a volume of its own
+RUN useradd --uid 1000 --create-home gridcast && mkdir -p data/bronze data/silver data/live /shadow && chown gridcast data data/* /shadow
 USER gridcast
 CMD ["python", "scripts/remake_days.py"]

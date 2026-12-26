@@ -4,6 +4,9 @@
     python scripts/forecast_tomorrow.py --copy-to FOLDER    also keep a second copy there
     python scripts/forecast_tomorrow.py --upload-ledger     also push new ledger lines to the git remote
 
+This makes the official record, so it runs on Windows only. On Linux use
+shadow_run.py, which keeps its own files.
+
 Windows Task Scheduler runs this several times a day; whatever is saved already
 is left alone. Messages go to data/live/run.log. If the evening run fails and
 tomorrow has no main forecast yet, a message box says so while there is time. The
@@ -11,12 +14,15 @@ evening run also says so if the second copy or the upload has a problem.
 """
 import argparse
 import ctypes
+import os
 import sys
 import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from gridcast import arrival, live, second_copy, upload  # noqa: E402
+
+WINDOWS = os.name == "nt"
 
 
 def log(text: str) -> None:
@@ -88,6 +94,8 @@ def main(arguments: list[str] | None = None) -> int:
     a.add_argument("--copy-to", type=Path)
     a.add_argument("--upload-ledger", action="store_true")
     options = a.parse_args(arguments)
+    if not WINDOWS:
+        a.error("the official record is written on Windows only. Use scripts/shadow_run.py here")
     folder, made = options.copy_to, make_forecast()
     # all of the work comes before any message box, which waits for a click
     problems = copy(folder) if folder else []

@@ -99,6 +99,7 @@ def script(folder, monkeypatch):
     spec.loader.exec_module(module)
     module.boxes = []
     monkeypatch.setattr(module, "warn", module.boxes.append)
+    monkeypatch.setattr(module, "WINDOWS", True)
     monkeypatch.setattr(module.arrival, "keep", lambda: 0)
     monkeypatch.setattr(live, "run", lambda: [])
     monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 13:00", tz=live.EASTERN))
@@ -113,6 +114,14 @@ def test_every_run_catches_up_with_the_copy_even_when_the_forecast_fails(script,
     assert script.main(["--copy-to", str(folder)]) == 1 and same(folder, "ledger.jsonl", "2027-02-10.main.csv")
     monkeypatch.setattr(live, "run", lambda: [])
     assert script.main(["--copy-to", str(folder)]) == 0 and script.main([]) == 0 and script.boxes == []
+
+
+def test_only_windows_writes_the_official_record(script, folder, monkeypatch, capsys):
+    monkeypatch.setattr(script, "WINDOWS", False)
+    monkeypatch.setattr(live, "run", lambda: pytest.fail("must not run"))
+    with pytest.raises(SystemExit):
+        script.main(["--copy-to", str(folder), "--upload-ledger"])
+    assert "shadow_run.py" in capsys.readouterr().err
 
 
 def test_a_missing_drive_is_logged_and_shown_in_the_evening_only(script, tmp_path, monkeypatch):
