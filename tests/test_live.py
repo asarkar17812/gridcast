@@ -180,7 +180,7 @@ def test_each_step_of_a_save_is_on_disk_before_the_next(world, monkeypatch):
     monkeypatch.setattr(live.bronze, "append_jsonl", lambda *a: (done.append("ledger"), append(*a))[1])
     monkeypatch.setattr(live, "_name_once", lambda *a: (done.append("name"), name(*a))[1])
     live.run(clock=at("2027-02-09 09:35"))
-    one = ["disk", "ledger", "disk", "name"] + ["disk"] * (os.name != "nt")  # the draft, the line, and on Linux the folder
+    one = ["disk", "disk", "ledger", "disk", "name"] + ["disk"] * (os.name != "nt")  # the inputs, the draft, the line, and on Linux the folder
     assert done == ["disk", *one, *one]  # the month's training table comes first
 
 
@@ -199,15 +199,16 @@ def test_a_second_name_left_by_a_crash_cannot_change_the_saved_forecast(world):
     assert final.read_bytes() == before and not draft.exists()
 
 
-def test_a_download_that_a_power_cut_emptied_is_written_again(tmp_path, monkeypatch):
+def test_a_download_that_a_power_cut_damaged_is_written_again(tmp_path, monkeypatch):
     monkeypatch.setattr(live.bronze, "ROOT", tmp_path)
     monkeypatch.setattr(live.bronze, "BRONZE", tmp_path / "bronze")
     r = requests.Response()
     r.status_code, r._content, r.url = 200, b'"a"\n1\n', "x"
     path = tmp_path / live.bronze.store("nyiso", "load/1", ".csv", r)["path"]
-    path.write_bytes(b"")
-    assert live.bronze.store("nyiso", "load/1", ".csv", r)["path"] == path.relative_to(tmp_path).as_posix()
-    assert path.read_bytes() == r.content and len(live.bronze.read_manifest("nyiso")) == 1
+    for damage in (b"", bytes(len(r.content))):
+        path.write_bytes(damage)
+        assert live.bronze.store("nyiso", "load/1", ".csv", r)["path"] == path.relative_to(tmp_path).as_posix()
+        assert path.read_bytes() == r.content and len(live.bronze.read_manifest("nyiso")) == 1
 
 
 def test_trouble_in_one_set_does_not_cost_the_other(world):

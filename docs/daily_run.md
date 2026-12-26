@@ -1,52 +1,77 @@
 # Alerts, copies and recovery for the daily run
 
 The daily forecast is made by a Windows task ([test rules](../forecasts/README.md)). This page is about what happens when
-something goes wrong with it. A lost day of the 2027 test cannot be made good later.
+something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
 ## Who notices what
 
-| Trouble | Noticed by | When |
+| Trouble | What happens | When you hear of it |
 |---|---|---|
-| A download or model fails | The next run tries again. If the 21:00 run fails too, a message box | 21:00 |
-| The upload or the second copy fails | The next run tries again, then a message box | 21:00 |
-| The computer is off, signed out, offline, or the task does not start | [Evening check](../.github/workflows/evening_check.yml) on GitHub | 18:23, 20:23, 22:23 |
-| A forecast is there but would not count, for example after a package was upgraded | Evening check | the same |
+| A download or model fails | The next run tries again. If the main forecast is still missing after the 21:00 run, a message box | 21:00 |
+| Only the filter's forecast is missing | The next run tries again. No message box, only the evening check | 18:23, 20:23, 22:23 |
+| The upload or the second copy fails | The next run tries again. At 21:00 a message box, the upload's first | 21:00 |
+| The computer is off, signed out or offline, or the task does not start | Evening check | 18:23, 20:23, 22:23 |
+| The ledger shows that a forecast would not count: changed code, other package versions, made too late, a line that does not fit | Evening check | the same |
 
-The evening check reads only the public ledger ([`scripts/evening_check.py`](../scripts/evening_check.py)). If tomorrow's line is
-missing, its run fails, and GitHub sends an e-mail to the person who set up the schedule, if their settings ask for it: on GitHub under
-*Settings, Notifications, System, Actions*, choose e-mail. To see whether the e-mail arrives, start *Evening check* by hand on the
-repository's *Actions* page with *rehearsal* ticked.
+The [evening check](../.github/workflows/evening_check.yml) runs on GitHub's computers and reads only the public ledger
+([`scripts/evening_check.py`](../scripts/evening_check.py)). If something is missing, its run fails, and GitHub sends an e-mail to the person who last
+changed its schedule, if their settings ask for it: on GitHub under *Settings, Notifications, System, Actions*, choose e-mail. To see
+whether an e-mail arrives, start *Evening check* by hand on the repository's *Actions* page with *rehearsal* ticked. That one goes to
+whoever starts it, so it tests the settings and not the schedule.
 
 **No e-mail is no proof that all is well.** GitHub says that scheduled runs can start late or be dropped when it is busy, which is
-why there are three.
+why there are three. The check does nothing in a repository of another name. It cannot see when a line arrived or whether a forecast
+file is damaged: `scripts/live_report.py`, on the computer with the files, checks both.
 
 ## What is kept twice
 
 With `--copy-to`, each run brings a second folder, best on another disk, up to date ([`second_copy.py`](../src/gridcast/second_copy.py)):
 
-| In the copy | What it is | Where it goes back to |
+| In the copy | What it is | Its place in the project |
 |---|---|---|
-| `*.csv`, `ledger.jsonl` | the forecasts and their record | `forecasts/` |
-| `inputs/`, `train_*.parquet`, `uploads.jsonl` | what each forecast was made from, and when its line reached GitHub | `data/live/` |
-| `history/` | the fixed tables that every run starts from | `data/silver/` |
+| `*.csv` and `ledger.jsonl` | the forecasts and their record | in `forecasts/` |
+| the folder `inputs/`, `train_*.parquet`, `uploads.jsonl` | what each forecast was made from, and when its line reached GitHub | in `data/live/` |
+| the six files inside `history/` | the fixed tables that every run starts from | directly in `data/silver/`, without the folder |
 
-Nothing in the copy is ever replaced, except the ledger and the upload list by longer ones. Forecasts, inputs and training tables are copied only if
-they match the ledger, and the fixed tables only if they match the checksums in `second_copy.py`. Those are checked in full at every run, here and in the
-copy, so a missing or damaged one is reported even before the first copy. Inputs and training tables are read in full only when they are copied, and by
-their size later. The whole is 17 MB today and will grow to nearly 1 GB by the end of 2027, because each day keeps all inputs since
-November 2026. The downloads in `data/bronze` are not in it: a run fetches what it needs again. The copy holds NYISO's
-values, so it stays private.
+Nothing in the copy is ever replaced, except the ledger and the upload list by longer ones. Forecasts, inputs and training tables are copied only
+if they match the ledger, and the fixed tables only if they match the checksums in `second_copy.py`. Those are checked in full at every run, here and in
+the copy, so a missing or damaged one is reported even before the first copy. Inputs and training tables are read in full only when they are copied, and by
+their size later. A file that cannot be read or written is reported and does not hold up the others.
+
+The whole is 17 MB today and will grow to about 1 GB by the end of 2027, because each day keeps all inputs since November 2026. The downloads in
+`data/bronze` are not in it: a run fetches what it needs again. The copy holds NYISO's values, so it stays private.
+
+## A forecast that would not count
+
+Running the forecast again does nothing while that day's file exists. Before midnight there is one way left, because a day counts by its first
+ledger line that meets every rule:
+
+1. Remove the cause: restore the frozen files from git, or the packages with `requirements-lock.txt` and Python 3.10.11.
+2. Move that day's file (`.main.csv` or `.filter.csv`) out of `forecasts/`, and its copy out of the second folder. Keep both. Do not touch the ledger.
+3. Run `python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. It adds a second line and uploads it.
+
+This has been tested on made-up days only. Note it in the change list of the [test rules](../forecasts/README.md).
 
 ## After losing the disk
 
-1. Clone the repository and install Python 3.10.11 with `requirements-lock.txt`.
-2. Copy the files back as in the table above. Compare the ledger with the one on GitHub: the longer one continues the shorter one.
-3. `python scripts/remake_days.py --all` must make every saved day again.
-4. `python scripts/forecast_tomorrow.py`, then set up the Windows task again.
+1. Clone the repository and install Python 3.10.11 with `requirements-lock.txt` in `.venv`.
+2. Create `data/live` and `data/silver`, and put the files of the copy in their places, **all but the ledger**. The clone brings GitHub's ledger. Use the one
+   from the copy only if it is longer and begins with GitHub's.
+3. Run `python scripts/remake_days.py --all`. Every saved day should come out *same file byte for byte*. The script ends with 2 until there are seven
+   days from two months, which matters only for a move. Days whose files are lost are named, and do not stop the next step.
+4. Run `python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. The upload needs a sign-in to GitHub that git remembers.
+5. Set up the task again. In PowerShell, from the project folder, on a computer that keeps New York time:
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\forecast_tomorrow.py --copy-to "FOLDER" --upload-ledger' -WorkingDirectory "$PWD"
+$times = '9:30', '10:30', '13:00', '17:00', '21:00' | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Trigger $times -Settings $rules
+```
 
 On another computer or system the rules for moving the daily run apply first.
 
 **Tried on 26 December 2026** in a new folder with nothing but the code and the second copy: all six saved forecasts came out byte for byte, and a
 new run made the forecast for 27 December in 72 seconds from 1.4 MB of new downloads, with inputs equal to the official ones and the same
-forecast files. Later in the year NYISO will have removed some daily files from its server, and the run then takes past days from its archive.
-That case was not tried.
+forecast files. Not tried: a loss later in the year, when NYISO has removed older daily files. Past load and load forecasts then come from its archive. Its
+weather and solar files have no such second source, and depend on NYISO still listing them.

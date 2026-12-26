@@ -109,6 +109,9 @@ together, with one processor and 2 GB, took 78 s and at most 668 MB. Before the 
 
 ## What the skipped tests guard
 
+*Since 26 December 2026 the lock and the save step work on Linux too, and all tests run there: see [shadow_run.md](shadow_run.md). What follows
+describes the state before that.*
+
 None of the 35 checks something that exists only on Windows. They are skipped because their set-up saves a day, and
 saving takes a file lock that is written for Windows. So each is a promise that a Linux run would have to keep too:
 

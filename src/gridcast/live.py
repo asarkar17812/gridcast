@@ -412,7 +412,7 @@ def save(table: pd.DataFrame, name: str, x: pd.DataFrame, day: pd.Timestamp, mad
     # With the month's training table, these rows are everything the forecast was made from. They go back to the
     # end of the fixed history because the filter reads every day since then, as NYISO shows it today.
     snapshot = LIVE / "inputs" / f"{day:%Y-%m-%d}.{name}.parquet"
-    x[x["local_day"] >= HISTORY_END - DAY].to_parquet(snapshot)
+    _write(snapshot, x[x["local_day"] >= HISTORY_END - DAY].to_parquet())  # on disk before the ledger names its checksum
     text = table.round(2).to_csv(lineterminator="\n").encode()
     lines, frozen = bronze.read_jsonl(OUT / "ledger.jsonl"), json.loads((OUT / "frozen.json").read_text())
     try:

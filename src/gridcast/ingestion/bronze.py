@@ -75,8 +75,8 @@ def get(url: str, params: dict | None = None, attempts: int = 4) -> requests.Res
 
 
 def _intact(path: Path, body: bytes) -> bool:
-    """A power cut can leave a file empty that the list already names."""
-    return path.exists() and path.stat().st_size == len(body)
+    """A power cut can leave a file empty or full of zeros that the list already names."""
+    return path.exists() and path.read_bytes() == body
 
 
 def store(source: str, key: str, suffix: str, response: requests.Response) -> dict:

@@ -64,11 +64,41 @@ def test_which_day_is_due(now, day):
 def test_a_complete_day_passes_and_a_missing_one_does_not(tmp_path, capsys):
     path = tmp_path / "ledger.jsonl"
     path.write_bytes(ledger(*BOTH))
-    assert check.main(["--ledger", str(path)], at("2027-02-09 18:23")) == 0 and "::error" not in capsys.readouterr().out
+    assert check.main(["--ledger", str(path)], at("2027-02-09 18:23")) == 0
+    said = capsys.readouterr().out
+    assert "::error" not in said and "both on record" in said
     assert check.main(["--ledger", str(path)], at("2027-02-10 18:23")) == 1
     said = capsys.readouterr().out
     assert said.count("::error") == 2 and "no main forecast for 2027-02-11" in said and "until midnight" in said
     assert check.main(["--ledger", str(path)], at("2027-02-11 01:00")) == 1 and "nothing can be made good" in capsys.readouterr().out
+    assert check.main(["--ledger", str(path)], at("2027-02-10 00:40")) == 0  # a run that started after midnight says what it cannot know
+    said = capsys.readouterr().out
+    assert "cannot tell whether they were in time" in said and "on record" not in said
+
+
+def test_the_advice_fits_the_trouble(tmp_path, capsys):
+    path = tmp_path / "ledger.jsonl"
+    path.write_bytes(ledger(("2027-02-10", "main", {"frozen_code": False}), BOTH[1]))
+    check.main(["--ledger", str(path)], at("2027-02-09 18:23"))
+    said = capsys.readouterr().out
+    assert "changes nothing" in said and "forecast_tomorrow.py" not in said  # it would find the file and do nothing
+    path.write_bytes(ledger(BOTH[0]))
+    check.main(["--ledger", str(path)], at("2027-02-09 18:23"))
+    said = capsys.readouterr().out
+    assert "changes nothing" not in said and "forecast_tomorrow.py --upload-ledger" in said
+
+
+@pytest.mark.parametrize("season", ["2027-02-09", "2027-07-09"])
+def test_a_schedule_read_as_another_time_zone_is_noticed(season, tmp_path, monkeypatch, capsys):
+    """If GitHub took the times as UTC, the check would ask for today every evening and never ring."""
+    path, day = tmp_path / "ledger.jsonl", pd.Timestamp(season)
+    path.write_bytes(ledger(*[(f"{d:%Y-%m-%d}", s, {"made_at": f"{d - pd.Timedelta(days=1):%Y-%m-%d}T09:31:07-05:00"}) for d in (day, day + pd.Timedelta(days=1)) for s in ("main", "filter")]))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    seen = [check.main(["--ledger", str(path)], pd.Timestamp(f"{season} {t}", tz="UTC").to_pydatetime()) for t in ("18:23", "20:23", "22:23")]
+    assert seen[:2] == [1, 1] and "its schedule is wrong" in capsys.readouterr().out
+    assert [check.main(["--ledger", str(path)], at(f"{season} {t}")) for t in ("18:23", "20:23", "22:23", "23:59")] == [0] * 4
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    assert check.main(["--ledger", str(path)], at(f"{season} 13:00")) == 0  # by hand at any time
 
 
 def test_each_set_is_missed_by_itself():
@@ -115,6 +145,12 @@ def test_a_line_that_the_next_one_does_not_fit_is_reported(tmp_path, monkeypatch
     main, filter_ = ledger(*BOTH).splitlines()
     text = main.replace(b'"by_10am": true', b'"by_10am": false') + b"\n" + filter_ + b"\n"
     assert check.problems(text, FROZEN, dt.date(2027, 2, 10)) == ["the main forecast for 2027-02-10 would not count: the line after it does not fit it"]
+    assert official(text, tmp_path, monkeypatch) == {"filter"}
+
+
+def test_a_ledger_without_its_beginning_is_reported(tmp_path, monkeypatch):
+    text = b"\n".join(ledger(("2027-02-09", "main", {}), *BOTH).splitlines()[1:]) + b"\n"
+    assert check.problems(text, FROZEN, dt.date(2027, 2, 10)) == ["the main forecast for 2027-02-10 would not count: ledger lines before it were removed"]
     assert official(text, tmp_path, monkeypatch) == {"filter"}
 
 

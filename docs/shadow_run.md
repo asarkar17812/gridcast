@@ -33,7 +33,8 @@ official downloads, because the shadow's own carry the shadow's times:
 docker run --rm --network none --read-only --tmpfs /tmp -v "${PWD}/data/bronze:/app/data/bronze:ro" -v "${PWD}/data/silver:/app/data/silver:ro" -v "${PWD}/forecasts:/official/forecasts:ro" -v "${PWD}/data/live:/official/data/live:ro" gridcast:shadow python scripts/shadow_run.py --shadow /tmp/none --replay 2026-12-26
 ```
 
-Results: 0 all is well, 1 something failed or differs, 2 nothing or not everything to compare, 3 inputs equal only up to rounding.
+Results: 0 all is well, 1 something failed or differs, 2 nothing or not everything to compare, or only the second copy has a problem, 3 inputs equal
+only up to rounding.
 
 ## What had to change in the code
 
@@ -43,13 +44,13 @@ Results: 0 all is well, 1 something failed or differs, 2 nothing or not everythi
 | A saved day is never replaced | `os.rename`, which refuses | `os.link`, which refuses; then the draft's name is removed and the folder forced to disk |
 | A run that died is made good by the next | Draft, ledger line, final name, each on disk before the next | The same |
 
-On both systems, downloads and the month's training table are now forced to disk before anything refers to them, and a
-download that a power cut left empty is written again. The Windows and Linux locks do not see each other, so the two must never
+On both systems, downloads, inputs and the month's training table are now forced to disk before anything refers to them, and a
+damaged download is replaced when it is fetched again. The Windows and Linux locks do not see each other, so the two must never
 share a folder.
 
 ## Storage
 
-Everything a run keeps lies on one mounted disk. That needs no code of its own, and all promises above hold as they are. Copying the files from
+Everything a run saves lies on one mounted disk. The downloads may lie on another, because they can be fetched again. That needs no code of its own, and all promises above hold as they are. Copying the files from
 and to object storage around each run was the other choice. It would need its own lock and its own rule against overwriting.
 
 - **The disk is checked first.** Each run tries on it what saving needs: a name that cannot be taken twice, and a lock that a second

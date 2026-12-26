@@ -85,9 +85,9 @@ def test_the_list_of_upload_times_is_copied_too(folder):
 def test_a_copy_cut_off_half_way_is_finished_next_time(folder, monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(second_copy.os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("power cut")))
-        with pytest.raises(OSError):
-            second_copy.update(folder)
-    assert not list(folder.glob("*.csv"))
+        copied, problems = second_copy.update(folder)
+        assert copied == [] and len(problems) == 3 and all("power cut" in p for p in problems)
+    assert not list(folder.glob("*.*"))  # nor a draft: on a full disk it would take the space of the next record
     assert len(second_copy.update(folder)[0]) == 3 and not list(folder.glob("*.part"))
 
 
@@ -189,19 +189,62 @@ def test_the_joined_table_has_the_checksum_noted_when_the_model_was_frozen():
     assert [line.split()[0] for line in noted if line.endswith("data/silver/load_inputs.parquet")] == [second_copy.HISTORY["load_inputs"]]
 
 
-def test_a_full_disk_costs_the_large_files_before_the_record(folder, monkeypatch):
-    behind("2027-02-11", "main", "c")
+def refuses(monkeypatch, bad):
+    """The copy step cannot write files for which ``bad`` is true, as if another program held them or the disk were full."""
     write = second_copy._write_once_complete
 
-    def full(path, data):
-        if path.suffix == ".parquet":
-            raise OSError("disk full")
+    def held(path, data):
+        if bad(path):
+            raise PermissionError("in use")
         write(path, data)
 
-    monkeypatch.setattr(second_copy, "_write_once_complete", full)
-    with pytest.raises(OSError):
+    monkeypatch.setattr(second_copy, "_write_once_complete", held)
+
+
+def test_a_full_disk_costs_the_large_files_and_not_the_record(folder, monkeypatch):
+    behind("2027-02-11", "main", "c")
+    refuses(monkeypatch, lambda path: path.suffix == ".parquet")
+    copied, problems = second_copy.update(folder)
+    assert same(folder, "2027-02-11.main.csv", "ledger.jsonl") and "ledger.jsonl" in copied
+    assert [p.split(" ")[0] for p in problems] == ["inputs/2027-02-11.main.parquet", "train_2027-02.parquet"]
+
+
+def test_one_file_that_cannot_be_copied_does_not_cost_the_others(folder, history, monkeypatch):
+    behind("2027-02-11", "main", "c")
+    with monkeypatch.context() as m:
+        refuses(m, lambda path: path.name == "2027-02-10.filter.csv")
+        copied, problems = second_copy.update(folder)
+        assert problems == ["2027-02-10.filter.csv could not be compared or copied: PermissionError('in use')"]
+        assert {"2027-02-11.main.csv", "ledger.jsonl", "inputs/2027-02-11.main.parquet", "train_2027-02.parquet", "history/other.parquet"} <= set(copied)
+    assert second_copy.update(folder) == (["2027-02-10.filter.csv"], [])
+
+
+def test_a_drive_that_goes_away_is_said_once(folder, monkeypatch):
+    def gone(path, data):
+        folder.rmdir()
+        raise OSError("device not ready")
+
+    monkeypatch.setattr(second_copy, "_write_once_complete", gone)
+    with pytest.raises(OSError, match="device not ready"):
         second_copy.update(folder)
-    assert same(folder, "2027-02-11.main.csv", "ledger.jsonl")
+
+
+def test_a_copy_that_reads_back_wrong_is_not_kept(folder, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(second_copy.Path, "read_bytes", lambda self, read=Path.read_bytes: read(self)[:-1] if self.suffix == ".part" else read(self))
+        copied, problems = second_copy.update(folder)
+    assert copied == [] and len(problems) == 3 and "reads back differently" in problems[0] and list(folder.iterdir()) == []
+    assert len(second_copy.update(folder)[0]) == 3
+
+
+def test_inputs_of_an_attempt_that_failed_do_not_block_the_right_ones(folder):
+    behind("2027-02-11", "main", "first attempt")
+    live.file_of("2027-02-11", "main").unlink()  # it never got its final name, and its draft was lost
+    copied, problems = second_copy.update(folder)
+    assert problems == [] and not (folder / "inputs").exists()
+    behind("2027-02-11", "main", "second attempt")
+    assert second_copy.update(folder)[1] == [] and (folder / "inputs" / "2027-02-11.main.parquet").read_bytes() == b"inputs of second attempt"
+    assert second_copy.update(folder) == ([], [])
 
 
 # ---- the daily script ----
@@ -246,6 +289,13 @@ def test_a_missing_drive_is_logged_and_shown_in_the_evening_only(script, tmp_pat
     monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 21:00", tz=live.EASTERN))
     assert script.main(["--copy-to", str(gone)]) == 2 and "not affected" in script.boxes[0]
     assert "SECOND COPY: could not be updated" in (live.LIVE / "run.log").read_text(encoding="utf-8")
+
+
+def test_the_urgent_box_comes_before_the_one_that_can_wait(script, tmp_path, monkeypatch):
+    monkeypatch.setattr(script.upload, "ledger", lambda: (_ for _ in ()).throw(RuntimeError("no connection")))
+    monkeypatch.setattr(live, "now", lambda: pd.Timestamp("2027-02-09 21:00", tz=live.EASTERN))
+    assert script.main(["--copy-to", str(tmp_path / "no such drive" / "copy"), "--upload-ledger"]) == 2
+    assert ["not on GitHub" in b for b in script.boxes] == [True, False] and "second copy" in script.boxes[1]
 
 
 def test_a_failed_upload_costs_neither_the_forecast_nor_the_copy(script, folder, monkeypatch):

@@ -6,15 +6,18 @@
 - ``history/``                               the fixed tables up to November 2026 that every run starts from, and
   the joined one that remaking a day of the filter needs. Built again, they could differ in some byte
 
-The copy only grows. A file is copied once, after its checksum matches the ledger or, for the history, the list below, and that copy is never
-replaced; the copy of the ledger is replaced only by one that continues it, and that of the upload times
-only by one that holds every line it has. So damage here cannot spread to the copy. Anything that does not
-fit is reported and left alone.
+The copy only grows. A file is copied once, after its checksum matches the ledger or, for the history, the list
+below, and that copy is never replaced; the copy of the ledger is replaced only by one that continues it, and that
+of the upload times only by one that holds every line it has. So damage here cannot spread to the copy. Anything
+that does not fit is reported and left alone. Inputs and training tables are read in full when they are copied and
+only measured later: damage that keeps their length shows when they are used (remake_days.py), not here.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 from pathlib import Path
+from typing import Callable
 
 from gridcast import live
 from gridcast.ingestion import bronze
@@ -39,21 +42,32 @@ def files_of(forecasts: Path, data: Path, day: str, name: str) -> dict[str, Path
 
 
 def _write_once_complete(path: Path, data: bytes) -> None:
-    """Under a working name first, so that an interrupted copy is never taken for a finished one."""
+    """Under a working name first, so that an interrupted or damaged copy is never taken for a finished one."""
     draft = path.with_name(path.name + ".part")
-    with draft.open("wb") as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(draft, path)
-    if path.read_bytes() != data:
-        raise OSError(f"{path.name} reads back differently")
+    try:
+        with draft.open("wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        if draft.read_bytes() != data:
+            raise OSError(f"{path.name} reads back differently")
+        os.replace(draft, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            draft.unlink()  # on a full disk it would take the space that the next record needs
+        raise
 
 
 def update(folder: Path) -> tuple[list[str], list[str]]:
     """Copy what is new. Returns the names copied and the problems found."""
     folder.mkdir(exist_ok=True)  # not its parents: a missing drive or folder is a problem to report
     copied, problems = [], []
+
+    def write(name: str, data: bytes) -> None:
+        there = folder / name
+        there.parent.mkdir(exist_ok=True)
+        _write_once_complete(there, data)
+        copied.append(name)
 
     def once(name: str, here: Path, checksum: str) -> None:
         there = folder / name
@@ -69,43 +83,51 @@ def update(folder: Path) -> tuple[list[str], list[str]]:
         if live.sha(data) != checksum:
             problems.append(f"{name} does not match the ledger, so it was not copied")
         elif not there.exists():
-            there.parent.mkdir(exist_ok=True)
-            _write_once_complete(there, data)
-            copied.append(name)
+            write(name, data)
         elif there.read_bytes() != data:
             problems.append(f"{name} differs from its second copy, which was left alone")
 
-    forecasts, behind = {}, {}
-    for _, e in bronze.read_jsonl(live.OUT / "ledger.jsonl"):
-        for key, here in files_of(live.OUT, live.LIVE, e["day"], e["set"]).items():
-            if key == "forecast_sha256":
-                forecasts[here.name] = here, e[key]
-            elif key in e:
-                behind[here.relative_to(live.LIVE).as_posix()] = here, e[key]
-    for name, (here, checksum) in sorted(forecasts.items()):
-        once(name, here, checksum)
-    for here in (live.OUT / "ledger.jsonl", live.LIVE / "uploads.jsonl"):
-        there = folder / here.name
+    def growing(name: str, here: Path) -> None:
+        there = folder / name
         data, old = (p.read_bytes() if p.exists() else b"" for p in (here, there))
-        fits = data.startswith(old) if here.name == "ledger.jsonl" else set(old.splitlines()) <= set(data.splitlines())
+        fits = data.startswith(old) if name == "ledger.jsonl" else set(old.splitlines()) <= set(data.splitlines())
         if not fits:
-            problems.append(f"{here.name} does not continue its second copy, which was left alone")
+            problems.append(f"{name} does not continue its second copy, which was left alone")
         elif data != old:
-            _write_once_complete(there, data)
-            copied.append(here.name)
-    # last, because these are the large ones: a full disk must not cost the record above its copy
-    for name, (here, checksum) in sorted(behind.items()):
-        once(name, here, checksum)
-    for name, checksum in HISTORY.items():
-        here, there = bronze.SILVER / f"{name}.parquet", folder / "history" / f"{name}.parquet"
+            write(name, data)
+
+    def behind(name: str, here: Path, checksum: str, forecast: Path, its_checksum: str) -> None:
+        """An attempt whose forecast never got its final name is made again, perhaps from other inputs, so it is not copied."""
+        if (folder / name).exists() or (forecast.exists() and live.sha(forecast.read_bytes()) == its_checksum):
+            once(name, here, checksum)
+
+    def fixed(name: str, here: Path, checksum: str) -> None:
+        there = folder / name
         good, kept = (live.sha(p.read_bytes()) == checksum if p.exists() else None for p in (here, there))
         if not good:
             state = "is missing" if good is None else "is not the fixed table"
             problems.append(f"{here.name} {state} here, " + ("but the second copy is good" if kept else "and there is no good second copy"))
         elif kept is None:
-            there.parent.mkdir(exist_ok=True)
-            _write_once_complete(there, here.read_bytes())
-            copied.append(f"history/{here.name}")
+            write(name, here.read_bytes())
         if kept is False:
             problems.append(f"the second copy of {here.name} is damaged and was left alone")
+
+    record, large = {}, {}
+    for _, e in bronze.read_jsonl(live.OUT / "ledger.jsonl"):
+        files = files_of(live.OUT, live.LIVE, e["day"], e["set"])
+        forecast = files.pop("forecast_sha256")
+        record[forecast.name] = once, forecast, e["forecast_sha256"]
+        large |= {here.relative_to(live.LIVE).as_posix(): (behind, here, e[key], forecast, e["forecast_sha256"]) for key, here in files.items() if key in e}
+    steps: list[tuple[str, Callable, tuple]] = [(name, step, rest) for name, (step, *rest) in sorted(record.items())]
+    steps += [(here.name, growing, (here,)) for here in (live.OUT / "ledger.jsonl", live.LIVE / "uploads.jsonl")]
+    # the large ones last: a full disk must not cost the record above its copy
+    steps += [(name, step, rest) for name, (step, *rest) in sorted(large.items())]
+    steps += [(f"history/{name}.parquet", fixed, (bronze.SILVER / f"{name}.parquet", checksum)) for name, checksum in HISTORY.items()]
+    for name, step, rest in steps:
+        try:
+            step(name, *rest)
+        except OSError as exc:  # one file that another program holds must not cost the others their copy
+            if not folder.exists():  # the drive is gone: said once, not for every file
+                raise
+            problems.append(f"{name} could not be compared or copied: {exc!r}")
     return copied, problems

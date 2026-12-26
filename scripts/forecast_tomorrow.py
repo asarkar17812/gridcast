@@ -102,10 +102,11 @@ def main(arguments: list[str] | None = None) -> int:
     unsent = upload_ledger() if options.upload_ledger else []
     if not made:
         warn_if_day_is_at_risk()
-    if problems and live.now().hour >= 20:
-        warn(f"The second copy of the load forecasts in {folder} has a problem:\n\n" + "\n".join(problems[:5]) + "\n\nThe forecasts themselves are not affected. See data\\live\\run.log.")
     if unsent and live.now().hour >= 20:
         warn("The newest ledger lines are not on GitHub. A forecast whose line is not there by midnight does not count in the 2027 test:\n\n" + unsent[0] + "\n\nRun scripts\\forecast_tomorrow.py --upload-ledger before midnight. See data\\live\\run.log.")
+    # last, because it can wait: a box that nobody closes keeps the ones after it from being shown
+    if problems and live.now().hour >= 20:
+        warn(f"The second copy of the load forecasts in {folder} has a problem:\n\n" + "\n".join(problems[:5]) + "\n\nThe forecasts themselves are not affected. See data\\live\\run.log.")
     return 1 if not made else 2 if problems or unsent else 0
 
 
