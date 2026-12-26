@@ -94,8 +94,10 @@ def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> 
         return 1
     day = due(now)
     found = problems(options.ledger.read_bytes(), json.loads((FORECASTS / "frozen.json").read_text(encoding="utf-8")), day)
-    print(f"{now:%Y-%m-%d %H:%M} New York time, forecasts for {day}: " 
-          + ("PROBLEM" if found else "both on record" if day > now.date() else "both on GitHub now. That day has begun, and this cannot tell whether they were in time"))
+    status = "PROBLEM" if found else "both on record"
+    if not found and day <= now.date():
+        status = "both in this ledger now. That day has begun, and this cannot tell whether they were in time"
+    print(f"{now:%Y-%m-%d %H:%M} New York time, forecasts for {day}: {status}")
     for text in found:
         print(f"::error title=Gridcast::{text}")  # GitHub shows such a line at the top of the run's page
     if found and day > now.date():

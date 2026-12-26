@@ -47,10 +47,25 @@ Running the forecast again does nothing while that day's file exists. Before mid
 ledger line that meets every rule:
 
 1. Remove the cause: restore the frozen files from git, or the packages with `requirements-lock.txt` and Python 3.10.11.
-2. Move that day's file (`.main.csv` or `.filter.csv`) out of `forecasts/`, and its copy out of the second folder. Keep both. Do not touch the ledger.
+2. Preserve the affected CSV and its matching daily input snapshot together in a separate private folder before retrying.
+   Keep the originals from each disk separately. Move only this attempt's CSV and daily input snapshot out of the active
+   locations on both disks. Leave the ledger, the shared monthly training table and the other forecast set alone.
 3. Run `python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. It adds a second line and uploads it.
 
 This has been tested on made-up days only. Note it in the change list of the [test rules](../forecasts/README.md).
+
+## Check an existing backup
+
+Between daily runs, use `python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an
+independent ledger from the same point in time. This reads the backup without changing it. It checks the
+entire ledger, including its last line, and the contents of every recorded forecast, input snapshot,
+monthly training table and fixed history file. For a retry, the CSV, daily inputs and training table must
+match the same ledger entry. This catches changes that leave the file size unchanged.
+
+A nonzero exit means the check failed. Keep both copies and investigate the reported files before
+restoring. A newer ledger can also explain a difference. Never shorten either ledger to make them
+match. The check cannot spot a forecast absent from both records. It does not check upload times,
+decide which forecasts count, or replace a replay.
 
 ## After losing the disk
 
