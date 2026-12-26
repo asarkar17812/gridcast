@@ -88,7 +88,7 @@ The hidden state needs no approximation, because the Kalman filter gives its dis
 - **Convergence is not information.** From 2023 the drift lasts 10 days, with a 90% interval of 4 to 49. A wider prior (standard deviation 1.0 instead of 0.7) would give 7 days, 3 to 66†.
 - **The forecast hardly changes.** Range loss in 2024 is 27.54 MW, against 27.51 with the unconverged draws.
 
-**The joint of states and parameters** can be fitted too. Written as $q(\theta)\,\mathbb P(v \mid \theta, Y)$, with the exact smoother as second factor, it is the same fit as above: by (15.23) to (15.25), p. 337, the state then adds nothing to the divergence. Treating the two as independent is much worse. The divergence rises to 6.7, and the drift appears known to within 5 to 8 days†.
+**The joint of states and parameters** can be fitted too. Written as $q(\theta) \mathbb P(v \mid \theta, Y)$, with the exact smoother as second factor, it is the same fit as above: by (15.23) to (15.25), p. 337, the state then adds nothing to the divergence. Treating the two as independent is much worse. The divergence rises to 6.7, and the drift appears known to within 5 to 8 days†.
 
 ### Ensemble and particle filters, for the state
 
