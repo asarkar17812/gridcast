@@ -13,8 +13,8 @@ COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy UV_NO_CACHE=1
 RUN uv python install 3.10.11 && uv venv --python 3.10.11 /opt/venv
 ENV PATH=/opt/venv/bin:$PATH PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-# One thread for matrix products: a container with few processors otherwise spends its time switching between threads
-ENV OPENBLAS_NUM_THREADS=1
+# One thread for matrix products, and waiting threads that sleep: measured in docs/container.md
+ENV OPENBLAS_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE
 
 WORKDIR /app
 COPY requirements-lock.txt .
