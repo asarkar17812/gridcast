@@ -109,8 +109,8 @@ def test_what_a_forecast_was_made_from_is_copied_too(folder):
     (bronze.SILVER / "other.parquet").write_bytes(b"can be built again")
     copied, problems = second_copy.update(folder)
     assert problems == [] and second_copy.update(folder) == ([], [])
-    assert copied[-8:] == ["inputs/2027-02-11.parquet", "inputs/2027-02-12.main.parquet", "train_2027-02.parquet", *(f"history/{n}.parquet" for n in second_copy.HISTORY)]
-    assert all((folder / n).read_bytes() == (live.LIVE / n).read_bytes() for n in copied[-8:-5])
+    assert copied[-9:] == ["inputs/2027-02-11.parquet", "inputs/2027-02-12.main.parquet", "train_2027-02.parquet", *(f"history/{n}.parquet" for n in second_copy.HISTORY)]
+    assert all((folder / n).read_bytes() == (live.LIVE / n).read_bytes() for n in copied[-9:-6])
     assert sorted(p.name for p in (folder / "history").iterdir()) == sorted(f"{n}.parquet" for n in second_copy.HISTORY)
 
 
@@ -127,6 +127,15 @@ def test_damaged_or_lost_inputs_are_reported_and_never_replace_a_good_copy(folde
                         "inputs/2027-02-12.main.parquet does not match the ledger, so it was not copied",
                         "train_2027-02.parquet is missing here, but the second copy has it"]
     assert (folder / "inputs" / "2027-02-11.main.parquet").read_bytes() == b"inputs of c" and (folder / "train_2027-02.parquet").read_bytes() == b"table"
+
+
+def test_the_fixed_history_is_compared_in_full_each_time(folder):
+    bronze.SILVER.mkdir()
+    (bronze.SILVER / "load_inputs.parquet").write_bytes(b"joined")
+    assert "history/load_inputs.parquet" in second_copy.update(folder)[0]
+    (bronze.SILVER / "load_inputs.parquet").write_bytes(b"JOINED")  # the same size
+    assert second_copy.update(folder) == ([], ["history/load_inputs.parquet differs from its second copy, which was left alone"])
+    assert (folder / "history" / "load_inputs.parquet").read_bytes() == b"joined"
 
 
 def test_a_full_disk_costs_the_large_files_before_the_record(folder, monkeypatch):
