@@ -165,6 +165,43 @@ def test_an_unfinished_day_and_a_missing_set_are_said_and_are_no_success(script,
     assert "the shadow lacks 2027-02-10 filter" in said and "cannot be read" in said
 
 
+def test_the_official_second_copy_never_receives_a_shadow_day(script, tmp_path):
+    copy, places = tmp_path / "copy", ["--shadow", str(tmp_path / "shadow"), "--official", str(tmp_path / "official")]
+    copy.mkdir()
+    (copy / "ledger.jsonl").write_text('{"system": "Solaris sparc"}\n')
+    with pytest.raises(SystemExit, match="must not add to it"):
+        script.main([*places, "--copy-to", str(copy)])
+    with pytest.raises(SystemExit, match="overlaps"):
+        script.main([*places, "--copy-to", str(tmp_path / "official" / "copy")])
+    assert not (tmp_path / "shadow").exists() and len(list(copy.iterdir())) == 1
+
+
+def test_a_shadow_run_keeps_a_second_copy_and_says_if_only_that_failed(script, tmp_path, monkeypatch):
+    monkeypatch.setattr(bronze, "SILVER", tmp_path / "silver")
+    places = ["--shadow", str(tmp_path / "shadow"), "--official", str(tmp_path / "official"), "--copy-to"]
+    home = live.OUT, live.LIVE
+
+    def run():
+        x = table()
+        live.LIVE.mkdir(parents=True, exist_ok=True)
+        x.iloc[:24].to_parquet(live.LIVE / "train_2027-02.parquet")
+        return [live.save(live.forecast(x, DAY, live.SETS["main"]), "main", x, DAY, pd.Timestamp("2027-02-09 09:35", tz=live.EASTERN), [])]
+
+    monkeypatch.setattr(live, "run", run)
+    assert script.main([*places, str(tmp_path / "copy")]) == 0
+    assert sorted(p.relative_to(tmp_path / "copy").as_posix() for p in (tmp_path / "copy").rglob("*.*")) == ["2027-02-10.main.csv", "inputs/2027-02-10.main.parquet", "ledger.jsonl", "train_2027-02.parquet"]
+    monkeypatch.setattr(live, "run", lambda: [])
+    live.OUT, live.LIVE = home  # as in a new process
+    assert script.main([*places, str(tmp_path / "no such disk" / "copy")]) == 2
+
+
+def test_a_shadow_run_stops_before_it_saves_on_an_unfit_disk(script, tmp_path, monkeypatch):
+    monkeypatch.setattr(script.storage, "broken_promises", lambda folder: ["two runs can hold the lock at once"])
+    monkeypatch.setattr(live, "run", lambda: pytest.fail("must not run"))
+    assert script.main(["--shadow", str(tmp_path / "shadow"), "--official", str(tmp_path / "official")]) == 1
+    assert "two runs can hold the lock at once" in (tmp_path / "shadow" / "live" / "run.log").read_text(encoding="utf-8")
+
+
 def test_nothing_to_compare_is_not_a_success(script, tmp_path):
     script.own_folder(tmp_path / "shadow", tmp_path / "official")
     assert script.compare(tmp_path / "official") == 2

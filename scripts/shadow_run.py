@@ -1,6 +1,7 @@
 """Practise the whole daily run on another system: download, check, join, forecast, save. Never touches the official record.
 
     python scripts/shadow_run.py                       make and save tomorrow's forecasts in this run's own folder
+    python scripts/shadow_run.py --copy-to FOLDER      also keep a second copy there, as the official run does
     python scripts/shadow_run.py --compare             every shadow day against the official one
     python scripts/shadow_run.py --replay 2026-12-26   a past day again, offline, from the files fetched before each of its
                                                        official forecasts. Needs the official data/bronze, not the shadow's own
@@ -8,11 +9,11 @@
 The official record is written on one Windows computer only. This run works in SHADOW (--shadow, /shadow), reads the
 official files in OFFICIAL (--official, /official: its forecasts and data/live, mounted read-only), and has no way to
 upload. Its code, its 10:00 cut-off and its frozen models are the official ones. It refuses a folder that overlaps the
-official ones or whose ledger holds lines from another system. If data/bronze is empty, --seed FOLDER copies the
-downloads of the official computer once.
+official ones or whose ledger holds lines from another system, and a disk without the locks and names that saving rests
+on (storage.py). If data/bronze is empty, --seed FOLDER copies the downloads of the official computer once.
 
 Ends with 0 if all is well, 1 if a run failed or something differs from the official files, 2 if there is nothing or not
-everything to compare, and 3 if the inputs agree only up to rounding: the rule for moving the daily run asks for equal inputs.
+everything to compare or if only the second copy has a problem, and 3 if the inputs agree only up to rounding: the rule for moving the daily run asks for equal inputs.
 """
 import argparse
 import os
@@ -27,8 +28,9 @@ import requests
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
 import forecast_tomorrow  # noqa: E402
-from gridcast import live  # noqa: E402
+from gridcast import live, storage  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
+from gridcast.second_copy import files_of  # noqa: E402
 
 LIMIT = 1.0  # MW, mean absolute difference for each day, level and method: the rule in forecasts/README.md
 ROUNDING = 1e-9  # a table that differs by less was computed alike, and is reported as "equal up to rounding", never as equal
@@ -36,15 +38,20 @@ HERE = f"{platform.system()} {platform.machine()}"
 FROZEN = live.OUT / "frozen.json"
 
 
-def own_folder(shadow: Path, official: Path) -> None:
-    """Point the daily run at the shadow's own folder, after making sure that it is one."""
-    mine = shadow.resolve()
+def refuse_others(folder: Path, ledger: str, official: Path) -> None:
+    """Stop if ``folder`` overlaps the official files, or if the ledger in it comes from another system."""
+    mine = folder.resolve()
     for theirs in (live.OUT.resolve(), live.LIVE.resolve(), (bronze.ROOT / "data").resolve(), official.resolve()):
         if mine == theirs or theirs in mine.parents or mine in theirs.parents:
-            raise SystemExit(f"{shadow} overlaps the official files in {theirs}")
-    others = {e.get("system", "unknown") for _, e in bronze.read_jsonl(shadow / "forecasts" / "ledger.jsonl")} - {HERE}
+            raise SystemExit(f"{folder} overlaps the official files in {theirs}")
+    others = {e.get("system", "unknown") for _, e in bronze.read_jsonl(folder / ledger)} - {HERE}
     if others:
-        raise SystemExit(f"the ledger in {shadow} holds lines from {', '.join(sorted(others))}: a shadow run must not add to it")
+        raise SystemExit(f"the ledger in {folder} holds lines from {', '.join(sorted(others))}: a shadow run must not add to it")
+
+
+def own_folder(shadow: Path, official: Path) -> None:
+    """Point the daily run at the shadow's own folder, after making sure that it is one."""
+    refuse_others(shadow, "forecasts/ledger.jsonl", official)
     live.OUT, live.LIVE = shadow / "forecasts", shadow / "live"
     live.OUT.mkdir(parents=True, exist_ok=True)
 
@@ -90,13 +97,6 @@ def verdict(a: pd.DataFrame, b: pd.DataFrame) -> tuple[int, str]:
         return 0, "equal"
     close = all(d <= ROUNDING for _, d in unlike.values())
     return 3 if close else 1, ("equal up to rounding: " if close else "DIFFERENT: ") + ", ".join(f"{c} ({n}, up to {d:.1g})" for c, (n, d) in unlike.items())
-
-
-def files_of(forecasts: Path, data: Path, day: str, name: str) -> dict[str, Path]:
-    """A saved day's files by the name of their checksum in the ledger. The first official day has an older name for its inputs."""
-    inputs = data / "inputs" / f"{day}.{name}.parquet"
-    old = data / "inputs" / f"{day}.parquet"
-    return {"forecast_sha256": forecasts / f"{day}.{name}.csv", "inputs_sha256": inputs if inputs.exists() or not old.exists() else old, "training_sha256": data / f"train_{day[:7]}.parquet"}
 
 
 def official_lines(official: Path) -> dict[tuple[str, str], dict]:
@@ -205,6 +205,7 @@ def main(arguments: list[str] | None = None) -> int:
     a.add_argument("--shadow", type=Path, default=Path("/shadow"))
     a.add_argument("--official", type=Path, default=Path("/official"))
     a.add_argument("--seed", type=Path)
+    a.add_argument("--copy-to", type=Path)
     what = a.add_mutually_exclusive_group()
     what.add_argument("--replay", metavar="DAY")
     what.add_argument("--compare", action="store_true")
@@ -214,10 +215,14 @@ def main(arguments: list[str] | None = None) -> int:
             own_folder(Path(folder) / "replay", options.official)
             shutil.copy(FROZEN, live.OUT)
             return replay(options.replay, options.official)
+    if options.copy_to:  # before anything points elsewhere: the official second copy must not receive a shadow day
+        refuse_others(options.copy_to, "ledger.jsonl", options.official)
     own_folder(options.shadow, options.official)
     if options.compare:
         return compare(options.official)
     try:
+        if bad := storage.broken_promises(options.shadow):
+            raise RuntimeError(f"the disk of {options.shadow} is not fit for this: {'; '.join(bad)}")
         with live.only_one_run():
             shutil.copy(FROZEN, live.OUT)
             if options.seed:
@@ -225,7 +230,9 @@ def main(arguments: list[str] | None = None) -> int:
     except Exception as exc:
         forecast_tomorrow.log(f"FAILED before the run: {exc!r}")
         return 1
-    return 0 if forecast_tomorrow.make_forecast() else 1
+    made = forecast_tomorrow.make_forecast()
+    problems = forecast_tomorrow.copy(options.copy_to) if options.copy_to else []
+    return 1 if not made else 2 if problems else 0
 
 
 if __name__ == "__main__":
