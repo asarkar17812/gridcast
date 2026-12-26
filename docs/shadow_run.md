@@ -64,7 +64,7 @@ and to object storage around each run was the other choice. It would need its ow
 
 | Check | Result |
 |---|---|
-| Tests on Linux | 392 passed, none skipped |
+| Tests on Linux | 399 passed, none skipped |
 | Replay of both official days (25 and 26 December) from the raw downloads | All four forecasts are the same files, byte for byte |
 | Inputs built on Linux in those replays | **Equal only up to rounding:** at most 7e-15 in a few columns, mostly wet-bulb temperature. The first official file holds only its own day, so the rest of that day's inputs could not be compared |
 | A run killed after each of the 170 steps of a save, on Linux | The next run completed the day every time, with an intact ledger |

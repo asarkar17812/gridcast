@@ -9,8 +9,9 @@
 The copy only grows. A file is copied once, after its checksum matches the ledger or, for the history, the list
 below, and that copy is never replaced; the copy of the ledger is replaced only by one that continues it, and that
 of the upload times only by one that holds every line it has. So damage here cannot spread to the copy. Anything
-that does not fit is reported and left alone. Inputs and training tables are read in full when they are copied and
-only measured later: damage that keeps their length shows when they are used (remake_days.py), not here.
+that does not fit is reported and left alone. What a finished forecast was made from is reported too if neither
+disk has it. Inputs and training tables are read in full when they are copied and only measured later: damage that
+keeps their length shows when they are used (remake_days.py), not here.
 """
 from __future__ import annotations
 
@@ -58,6 +59,18 @@ def _write_once_complete(path: Path, data: bytes) -> None:
         raise
 
 
+def _finished(lines: list[dict], *places: Path) -> list[dict]:
+    """The ledger lines that a finished forecast can rest on: those that its file matches or, if it is damaged, all of them.
+
+    None if it has no file here or in the copy. Then its save was cut off, and the next run makes it again, perhaps from other inputs.
+    """
+    try:
+        seen = {live.sha(p.read_bytes()) for p in places if p.exists()}
+    except OSError:  # held by another program, so it is there
+        return lines
+    return [e for e in lines if e["forecast_sha256"] in seen] or (lines if seen else [])
+
+
 def update(folder: Path) -> tuple[list[str], list[str]]:
     """Copy what is new. Returns the names copied and the problems found."""
     folder.mkdir(exist_ok=True)  # not its parents: a missing drive or folder is a problem to report
@@ -69,18 +82,18 @@ def update(folder: Path) -> tuple[list[str], list[str]]:
         _write_once_complete(there, data)
         copied.append(name)
 
-    def once(name: str, here: Path, checksum: str) -> None:
+    def once(name: str, here: Path, checksums: set[str]) -> None:
         there = folder / name
         if not here.exists():
             if there.exists():  # if it is gone from both, live_report.py or remake_days.py says so
                 problems.append(f"{name} is missing here, but the second copy has it")
             return
-        if there.exists() and here.suffix == ".parquet":  # by the end of a year nearly a gigabyte: read in full only once
+        if there.exists() and here.suffix == ".parquet" and len(checksums) == 1:  # by the end of a year nearly a gigabyte: read in full only once
             if there.stat().st_size != here.stat().st_size:
                 problems.append(f"{name} differs from its second copy, which was left alone")
             return
         data = here.read_bytes()
-        if live.sha(data) != checksum:
+        if live.sha(data) not in checksums:
             problems.append(f"{name} does not match the ledger, so it was not copied")
         elif not there.exists():
             write(name, data)
@@ -96,10 +109,18 @@ def update(folder: Path) -> tuple[list[str], list[str]]:
         elif data != old:
             write(name, data)
 
-    def behind(name: str, here: Path, checksum: str, forecast: Path, its_checksum: str) -> None:
-        """An attempt whose forecast never got its final name is made again, perhaps from other inputs, so it is not copied."""
-        if (folder / name).exists() or (forecast.exists() and live.sha(forecast.read_bytes()) == its_checksum):
-            once(name, here, checksum)
+    def behind(name: str, here: Path, needed: dict[str, set[str]]) -> None:
+        """A file that finished forecasts were made from. ``needed`` holds the checksums that the ledger gives it for each of them."""
+        there = folder / name
+        if not here.exists() and not there.exists():
+            first, *others = needed
+            problems.append(f"{name} is missing here and has no second copy: {first}" + (f" and {len(others)} more" if others else "") + " cannot be made again")
+            return
+        checksums = set().union(*needed.values())
+        once(name, here, checksums)
+        if len(checksums) > 1:  # it changed between two forecasts
+            kept = {live.sha(p.read_bytes()) for p in (here, there) if p.exists()}
+            problems.extend(f"{name} is not the one that {forecast} was made from" for forecast, its in needed.items() if not its & kept)
 
     def fixed(name: str, here: Path, checksum: str) -> None:
         there = folder / name
@@ -112,12 +133,19 @@ def update(folder: Path) -> tuple[list[str], list[str]]:
         if kept is False:
             problems.append(f"the second copy of {here.name} is damaged and was left alone")
 
-    record, large = {}, {}
+    lines: dict[str, list[dict]] = {}
     for _, e in bronze.read_jsonl(live.OUT / "ledger.jsonl"):
-        files = files_of(live.OUT, live.LIVE, e["day"], e["set"])
-        forecast = files.pop("forecast_sha256")
-        record[forecast.name] = once, forecast, e["forecast_sha256"]
-        large |= {here.relative_to(live.LIVE).as_posix(): (behind, here, e[key], forecast, e["forecast_sha256"]) for key, here in files.items() if key in e}
+        lines.setdefault(live.file_of(e["day"], e["set"]).name, []).append(e)
+    record = {name: (once, live.OUT / name, {some[-1]["forecast_sha256"]}) for name, some in lines.items()}
+    large: dict[str, tuple] = {}
+    for forecast, some in sorted(lines.items()):
+        for e in _finished(some, live.OUT / forecast, folder / forecast):
+            here = files_of(live.OUT, live.LIVE, e["day"], e["set"])
+            there = files_of(folder, folder, e["day"], e["set"])
+            for key in ("inputs_sha256", "training_sha256"):
+                if key in e:  # the older name of the first inputs may be left in the copy only
+                    name = here[key].relative_to(live.LIVE) if here[key].exists() else there[key].relative_to(folder)
+                    large.setdefault(name.as_posix(), (behind, live.LIVE / name, {}))[2].setdefault(forecast, set()).add(e[key])
     steps: list[tuple[str, Callable, tuple]] = [(name, step, rest) for name, (step, *rest) in sorted(record.items())]
     steps += [(here.name, growing, (here,)) for here in (live.OUT / "ledger.jsonl", live.LIVE / "uploads.jsonl")]
     # the large ones last: a full disk must not cost the record above its copy

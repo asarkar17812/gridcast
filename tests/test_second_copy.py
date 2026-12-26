@@ -91,15 +91,15 @@ def test_a_copy_cut_off_half_way_is_finished_next_time(folder, monkeypatch):
     assert len(second_copy.update(folder)[0]) == 3 and not list(folder.glob("*.part"))
 
 
-def behind(day, name, text, file=None):
+def behind(day, name, text, file=None, table=b"table"):
     """A forecast with the inputs and the training table it was made from."""
-    snapshot, table = live.LIVE / "inputs" / (file or f"{day}.{name}.parquet"), live.LIVE / f"train_{day[:7]}.parquet"
+    snapshot, training = live.LIVE / "inputs" / (file or f"{day}.{name}.parquet"), live.LIVE / f"train_{day[:7]}.parquet"
     snapshot.parent.mkdir(parents=True, exist_ok=True)
     snapshot.write_bytes(f"inputs of {text}".encode())
-    table.write_bytes(b"table")
+    training.write_bytes(table)
     live.file_of(day, name).write_bytes(text.encode())
     bronze.append_jsonl(live.OUT / "ledger.jsonl", {"day": day, "set": name, "forecast_sha256": live.sha(text.encode()),
-                                                    "inputs_sha256": live.sha(snapshot.read_bytes()), "training_sha256": live.sha(b"table")})
+                                                    "inputs_sha256": live.sha(snapshot.read_bytes()), "training_sha256": live.sha(table)})
 
 
 def test_what_a_forecast_was_made_from_is_copied_too(folder):
@@ -235,6 +235,65 @@ def test_a_copy_that_reads_back_wrong_is_not_kept(folder, monkeypatch):
         copied, problems = second_copy.update(folder)
     assert copied == [] and len(problems) == 3 and "reads back differently" in problems[0] and list(folder.iterdir()) == []
     assert len(second_copy.update(folder)[0]) == 3
+
+
+def test_a_save_cut_off_at_the_end_does_not_keep_the_earlier_files_from_their_first_copy(folder):
+    behind("2027-02-11", "main", "c")
+    behind("2027-02-12", "main", "d")
+    behind("2027-02-13", "main", "cut off")
+    live.file_of("2027-02-13", "main").unlink()  # its ledger line is the last of the month, its file never got its name
+    copied, problems = second_copy.update(folder)
+    assert problems == [] and copied[-3:] == ["inputs/2027-02-11.main.parquet", "inputs/2027-02-12.main.parquet", "train_2027-02.parquet"]
+    assert (folder / "train_2027-02.parquet").read_bytes() == b"table"
+
+
+def test_a_file_behind_a_finished_forecast_that_is_on_neither_disk_is_reported_every_time(folder):
+    behind("2027-02-11", "main", "c")
+    behind("2027-02-12", "main", "d")
+    (live.LIVE / "inputs" / "2027-02-11.main.parquet").unlink()
+    (live.LIVE / "train_2027-02.parquet").unlink()
+    copied, problems = second_copy.update(folder)
+    assert problems == ["inputs/2027-02-11.main.parquet is missing here and has no second copy: 2027-02-11.main.csv cannot be made again",
+                        "train_2027-02.parquet is missing here and has no second copy: 2027-02-11.main.csv and 1 more cannot be made again"]
+    assert "inputs/2027-02-12.main.parquet" in copied and "ledger.jsonl" in copied
+    assert second_copy.update(folder) == ([], problems)
+    live.file_of("2027-02-12", "main").unlink()  # its copy still shows that it was finished
+    assert problems[1] in second_copy.update(folder)[1]
+
+
+def test_nothing_is_missed_of_an_attempt_that_was_never_finished(folder):
+    behind("2027-03-01", "main", "cut off")  # the first of its month, so no other forecast needs the table
+    live.file_of("2027-03-01", "main").unlink()
+    assert second_copy.update(folder)[1] == [] and not (folder / "train_2027-03.parquet").exists()
+    (live.LIVE / "train_2027-03.parquet").unlink()
+    (live.LIVE / "inputs" / "2027-03-01.main.parquet").unlink()
+    assert second_copy.update(folder) == ([], [])
+
+
+def test_a_damaged_forecast_still_gets_its_inputs_copied(folder):
+    behind("2027-02-11", "main", "c")
+    live.file_of("2027-02-11", "main").write_bytes(b"damaged")  # now they are what can bring it back
+    copied, problems = second_copy.update(folder)
+    assert problems == ["2027-02-11.main.csv does not match the ledger, so it was not copied"]
+    assert {"inputs/2027-02-11.main.parquet", "train_2027-02.parquet"} <= set(copied)
+
+
+@pytest.mark.parametrize("new", [b"other", b"another one"], ids=["same length", "other length"])
+def test_a_training_table_that_changed_within_the_month_is_reported_for_the_forecasts_that_lost_theirs(folder, new):
+    behind("2027-02-11", "main", "c")
+    behind("2027-02-12", "main", "d", table=new)
+    copied, problems = second_copy.update(folder)
+    assert "train_2027-02.parquet" in copied and problems == ["train_2027-02.parquet is not the one that 2027-02-11.main.csv was made from"]
+    (folder / "train_2027-02.parquet").write_bytes(b"table")  # the copy was made before the change
+    copied, problems = second_copy.update(folder)
+    assert copied == [] and problems == ["train_2027-02.parquet differs from its second copy, which was left alone"]  # each has its table, but only once
+
+
+def test_the_older_name_of_the_first_inputs_is_known_in_the_copy_too(folder):
+    behind("2027-02-11", "main", "c", file="2027-02-11.parquet")
+    second_copy.update(folder)
+    (live.LIVE / "inputs" / "2027-02-11.parquet").unlink()
+    assert second_copy.update(folder)[1] == ["inputs/2027-02-11.parquet is missing here, but the second copy has it"]
 
 
 def test_inputs_of_an_attempt_that_failed_do_not_block_the_right_ones(folder):
