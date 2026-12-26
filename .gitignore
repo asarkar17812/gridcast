@@ -7,6 +7,13 @@ __pycache__/
 # Settings and secrets
 .env
 
+# Private working files of coding assistants
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+.worktreeinclude
+
 # Source data: re-downloadable, and NYISO grants no licence to republish it
 data/bronze/
 data/silver/
