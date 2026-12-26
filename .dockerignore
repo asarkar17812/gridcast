@@ -1,0 +1,33 @@
+# Only what is named here reaches the image. Source data and the daily forecasts hold NYISO's values: never add them.
+*
+!.dockerignore
+!.gitignore
+!LICENSE
+!README.md
+!pyproject.toml
+!requirements-lock.txt
+!docs
+!scripts
+!src
+!tests
+!data/README.md
+# the same audit files as in .gitignore: others quote source data
+!data/audit/baselines.json
+!data/audit/skill.json
+!data/audit/headroom.json
+!data/audit/shortrange_2024.json
+!data/audit/shortrange_2025.json
+!data/audit/load_2024.json
+!data/audit/load_2025.json
+!data/audit/load_2026.json
+!data/audit/load_2027.json
+!data/audit/load_days_2026.json
+!data/audit/load_frozen.txt
+!data/audit/assimilation.json
+!data/audit/filter_alternatives.json
+!forecasts/README.md
+!forecasts/frozen.json
+!forecasts/ledger.jsonl
+**/__pycache__
+**/*.pyc
+**/*.egg-info

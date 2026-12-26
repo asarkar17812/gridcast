@@ -61,7 +61,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install --no-deps -e .
 ```
 
-`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). It should also install on 3.11 to 3.13, but not on 3.14. For newer versions use `pip install -e ".[dev]"` instead; the numbers may then differ slightly. On Linux only the tests have been run, with Python 3.12; nothing has been run on a Mac. Only the daily run needs Windows, and the tests that take its file lock are skipped elsewhere.
+`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). It should also install on 3.11 to 3.13, but not on 3.14. For newer versions use `pip install -e ".[dev]"` instead; the numbers may then differ slightly. On Linux, a [container](docs/container.md) with the same versions made the first two saved days again, byte for byte, and GitHub runs the tests there with Python 3.12. Nothing has been run on a Mac. Only the daily run needs Windows, and the tests that take its file lock are skipped elsewhere.
 
 ## Reproduce
 
@@ -82,6 +82,7 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 | `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check |
 | `scripts/audit_healthcare.py` | The same audit for the healthcare alternative |
 | `scripts/readme_chart.py` | Draws the chart above from the saved 2026 scores |
+| `scripts/remake_days.py` | Makes saved daily forecasts again and measures the difference. Needs the private daily files |
 | `-m pytest` | Offline tests |
 
 ## The daily forecast
