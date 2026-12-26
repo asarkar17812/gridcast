@@ -18,6 +18,7 @@ def save(day, name, text):
 def folder(tmp_path, monkeypatch):
     monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
     monkeypatch.setattr(live, "LIVE", tmp_path / "live")
+    monkeypatch.setattr(bronze, "SILVER", tmp_path / "silver")
     live.OUT.mkdir()
     save("2027-02-10", "main", "a,1\n")
     save("2027-02-10", "filter", "b,2\n")
@@ -86,6 +87,61 @@ def test_a_copy_cut_off_half_way_is_finished_next_time(folder, monkeypatch):
             second_copy.update(folder)
     assert not list(folder.glob("*.csv"))
     assert len(second_copy.update(folder)[0]) == 3 and not list(folder.glob("*.part"))
+
+
+def behind(day, name, text, file=None):
+    """A forecast with the inputs and the training table it was made from."""
+    snapshot, table = live.LIVE / "inputs" / (file or f"{day}.{name}.parquet"), live.LIVE / f"train_{day[:7]}.parquet"
+    snapshot.parent.mkdir(parents=True, exist_ok=True)
+    snapshot.write_bytes(f"inputs of {text}".encode())
+    table.write_bytes(b"table")
+    live.file_of(day, name).write_bytes(text.encode())
+    bronze.append_jsonl(live.OUT / "ledger.jsonl", {"day": day, "set": name, "forecast_sha256": live.sha(text.encode()),
+                                                    "inputs_sha256": live.sha(snapshot.read_bytes()), "training_sha256": live.sha(b"table")})
+
+
+def test_what_a_forecast_was_made_from_is_copied_too(folder):
+    behind("2027-02-11", "main", "c", file="2027-02-11.parquet")  # the first official day has this older name
+    behind("2027-02-12", "main", "d")
+    bronze.SILVER.mkdir()
+    for name in second_copy.HISTORY:
+        (bronze.SILVER / f"{name}.parquet").write_bytes(name.encode())
+    (bronze.SILVER / "other.parquet").write_bytes(b"can be built again")
+    copied, problems = second_copy.update(folder)
+    assert problems == [] and second_copy.update(folder) == ([], [])
+    assert copied[-8:] == ["inputs/2027-02-11.parquet", "inputs/2027-02-12.main.parquet", "train_2027-02.parquet", *(f"history/{n}.parquet" for n in second_copy.HISTORY)]
+    assert all((folder / n).read_bytes() == (live.LIVE / n).read_bytes() for n in copied[-8:-5])
+    assert sorted(p.name for p in (folder / "history").iterdir()) == sorted(f"{n}.parquet" for n in second_copy.HISTORY)
+
+
+def test_damaged_or_lost_inputs_are_reported_and_never_replace_a_good_copy(folder):
+    behind("2027-02-11", "main", "c")
+    second_copy.update(folder)
+    behind("2027-02-12", "main", "d")
+    (live.LIVE / "inputs" / "2027-02-12.main.parquet").write_bytes(b"damaged")
+    (live.LIVE / "inputs" / "2027-02-11.main.parquet").write_bytes(b"cut")
+    (live.LIVE / "train_2027-02.parquet").unlink()
+    copied, problems = second_copy.update(folder)
+    assert copied == ["2027-02-12.main.csv", "ledger.jsonl"]
+    assert problems == ["inputs/2027-02-11.main.parquet differs from its second copy, which was left alone",
+                        "inputs/2027-02-12.main.parquet does not match the ledger, so it was not copied",
+                        "train_2027-02.parquet is missing here, but the second copy has it"]
+    assert (folder / "inputs" / "2027-02-11.main.parquet").read_bytes() == b"inputs of c" and (folder / "train_2027-02.parquet").read_bytes() == b"table"
+
+
+def test_a_full_disk_costs_the_large_files_before_the_record(folder, monkeypatch):
+    behind("2027-02-11", "main", "c")
+    write = second_copy._write_once_complete
+
+    def full(path, data):
+        if path.suffix == ".parquet":
+            raise OSError("disk full")
+        write(path, data)
+
+    monkeypatch.setattr(second_copy, "_write_once_complete", full)
+    with pytest.raises(OSError):
+        second_copy.update(folder)
+    assert same(folder, "2027-02-11.main.csv", "ledger.jsonl")
 
 
 # ---- the daily script ----
