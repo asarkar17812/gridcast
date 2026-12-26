@@ -1,0 +1,39 @@
+# Looks every evening whether tomorrow's forecast has reached the public ledger. If not, this run fails, and GitHub
+# tells the author by e-mail, if their notification settings say so. What it checks: scripts/evening_check.py.
+# GitHub may start these runs late or drop one, so there are three. No e-mail is therefore no proof that all is well.
+name: Evening check
+
+on:
+  schedule:
+    - {cron: "23 18 * * *", timezone: America/New_York}
+    - {cron: "23 20 * * *", timezone: America/New_York}
+    - {cron: "23 22 * * *", timezone: America/New_York}
+  workflow_dispatch:
+    inputs:
+      rehearsal:
+        description: Fail on purpose, to see whether the e-mail arrives
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Is tomorrow's forecast on GitHub?
+    if: github.repository == 'asarkar17812/gridcast'  # not in copies of the project
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main  # the newest ledger, also if this run starts late
+          persist-credentials: false
+          sparse-checkout: |
+            forecasts
+            scripts
+      - run: python3 scripts/evening_check.py
+      - if: inputs.rehearsal
+        run: |
+          echo "::error title=Rehearsal::Nothing is wrong. This run fails on purpose."
+          exit 1
