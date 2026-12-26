@@ -143,4 +143,4 @@ Most of the study's Phase 1 is in place: ingestion, checksummed raw files, Parqu
 
 1. Move from Python 3.10, which is past its end of support, to 3.12. The daily forecasts must stay on 3.10 until the 2027 test ends, because its rules allow no package changes, so this needs a separate environment.
 2. Keep the daily load forecast running (started 24 December 2026). New days are the only clean test left for it, and for any improved version.
-3. Start a daily capture of first-published files now. NYISO keeps daily files for only about 10 days, and first versions cannot be recovered later.
+3. Start a daily capture of first-published files now. NYISO keeps daily files for only about 10 days, and first versions cannot be recovered later. The program is `scripts/capture_nyiso.py` ([notes](daily_run.md#first-versions-of-other-nyiso-files)). It covers the days from when its scheduled task is set up.

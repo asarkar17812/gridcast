@@ -1,10 +1,11 @@
 # Data
 
-`bronze/`, `silver/` and `live/` are not in version control, because they hold source data. Recreate the first two with the scripts in the main README. The same goes for the daily files in [forecasts/](../forecasts/README.md), which contain NYISO's published Zone J load forecast: only the ledger with their checksums is tracked. This project is not affiliated with NYISO.
+`bronze/`, `silver/` and `live/` are not in version control, because they hold source data. Recreate the first two, except `bronze/nyiso_first/`, with the scripts in the main README. The same goes for the daily files in [forecasts/](../forecasts/README.md), which contain NYISO's published Zone J load forecast: only the ledger with their checksums is tracked. This project is not affiliated with NYISO.
 
 | Folder | Content |
 |---|---|
 | `bronze/` | Files exactly as downloaded, named by checksum, with one `manifest.jsonl` per source (URL, checksum, size, retrieval time) |
+| `bronze/nyiso_first/` | First versions of NYISO files that its archive may later replace, and their revisions, saved by [their own daily task](../docs/daily_run.md#first-versions-of-other-nyiso-files). They cannot be downloaded again |
 | `silver/` | Parsed Parquet tables, one row per source row |
 | `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
 | `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
@@ -13,7 +14,7 @@
 
 | Source | Used for | Terms |
 |---|---|---|
-| NYISO public archive and OASIS portal | Load, prices, ISO load forecast | [Legal notice](https://www.nyiso.com/legal-notice) grants no licence. Do not republish raw files without asking NYISO. |
+| NYISO public archive and OASIS portal | Load, prices, ISO load forecast | [Legal notice](https://www.nyiso.com/legal-notice) grants no licence. Do not republish raw files without asking NYISO. It says nothing about keeping data files (read on 26 December 2026), so saved copies stay private. |
 | NYISO look-ahead (`EXT_RTO_CTS_PRICE`, portal only) | Short-range price test | As above; archive starts 6 December 2025 |
 | NWS National Blend of Models, via Iowa Environmental Mesonet | Archived day-ahead weather forecasts | US government data; the archive limits request rates |
 | Open-Meteo | ECMWF forecasts, ERA5 reanalysis | [CC BY 4.0](https://open-meteo.com/en/terms), link required wherever the data is shown; the free API is non-commercial |

@@ -54,6 +54,41 @@ ledger line that meets every rule:
 
 This has been tested on made-up days only. Note it in the change list of the [test rules](../forecasts/README.md).
 
+## First versions of other NYISO files
+
+NYISO takes a daily file offline after about ten days, and its archive then holds only the newest version. The forecast's own files are kept as they were
+first fetched. [`scripts/capture_nyiso.py`](../scripts/capture_nyiso.py) does the same for seven files that the forecast does not use: day-ahead prices,
+hourly and 5-minute real-time prices, 5-minute load, reserve prices, event messages and NYISO's look-ahead.
+
+**How often it matters.** Days from 2023 to 2026 whose archived file was written again more than 12 hours after the day ended, by the archive's file times. That does not show whether a value changed:
+
+| File | Days | Latest |
+|---|---|---|
+| Real-time prices, hourly | 72 of 1,434 | 51 days later |
+| Real-time prices, 5-minute | 82 of 1,430 | 115 days later |
+| Load, 5-minute | 64 of 1,412 | 17 days later |
+| Reserve prices | 37 of 1,430 | 6 days later |
+| Event messages | 60 of 1,429 | 302 days later |
+| Day-ahead prices | none of 1,453 | |
+
+- **It is apart from the forecast.** It has its own task, folder (`data/bronze/nyiso_first`), list, lock and log, and changes nothing that the forecast reads. It
+  saves nothing if less than 5 GB is free on the disk.
+- **A saved version is never written again.** A revision gets a file of its own next to the first. Each line of `manifest.jsonl` holds NYISO's own time for the file:
+  if the first one is long after its day, the file had been revised before it was fetched here.
+- **Files that grow are fetched once their day is over,** so what they showed during the day is not kept. A revision made after the file went offline is not seen either.
+- **A failed run is made good by the next one.** A message box appears only if a file has no copy after seven days. The evening check does not cover this task.
+- **Size:** about 1 MB a day. These files cannot be downloaded again, so keep the second copy on another disk. It holds NYISO's values and stays private.
+- **After losing the disk,** copy the second copy back to `data/bronze/nyiso_first` before the next run.
+
+To set up its task, in PowerShell from the project folder, on a computer that keeps New York time:
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\capture_nyiso.py --copy-to "FOLDER"' -WorkingDirectory "$PWD"
+$times = '3:00', '11:30', '19:00' | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast first NYISO files' -Action $run -Trigger $times -Settings $rules
+```
+
 ## Check an existing backup
 
 Between daily runs, use `python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an
