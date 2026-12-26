@@ -177,7 +177,7 @@ def test_the_official_second_copy_never_receives_a_shadow_day(script, tmp_path):
 
 
 def test_a_shadow_run_keeps_a_second_copy_and_says_if_only_that_failed(script, tmp_path, monkeypatch):
-    monkeypatch.setattr(bronze, "SILVER", tmp_path / "silver")
+    monkeypatch.setattr("gridcast.second_copy.HISTORY", {})
     places = ["--shadow", str(tmp_path / "shadow"), "--official", str(tmp_path / "official"), "--copy-to"]
     home = live.OUT, live.LIVE
 

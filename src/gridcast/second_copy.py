@@ -6,7 +6,7 @@
 - ``history/``                               the fixed tables up to November 2026 that every run starts from, and
   the joined one that remaking a day of the filter needs. Built again, they could differ in some byte
 
-The copy only grows. A file is copied once, after its checksum matches the ledger, and that copy is never
+The copy only grows. A file is copied once, after its checksum matches the ledger or, for the history, the list below, and that copy is never
 replaced; the copy of the ledger is replaced only by one that continues it, and that of the upload times
 only by one that holds every line it has. So damage here cannot spread to the copy. Anything that does not
 fit is reported and left alone.
@@ -19,7 +19,16 @@ from pathlib import Path
 from gridcast import live
 from gridcast.ingestion import bronze
 
-HISTORY = ("load_iso_weather", "load_solar", "load_blend", "nyiso_load_forecast", "panel_zone_j", "load_inputs")  # what load_inputs.py and remake_days.py read
+# The tables that load_inputs.py and remake_days.py read, with their checksums. That of load_inputs is the one noted when the model
+# was frozen (data/audit/load_frozen.txt). The others were taken on 26 December 2026, when a run from these copies gave the official files.
+HISTORY = {
+    "load_iso_weather": "88c1523c64634e12ecaf12ee1caa71244d89d2b37f685c21fe36107a8d0ef7d7",
+    "load_solar": "0ed8a5abfacc3199d4ef74adcdfdb85ab36ca5d7aef32697bdd00993681502ac",
+    "load_blend": "d12874fe4fd9f953bafedbc6cc1169134147bae5aed4e39ede7a69f856039831",
+    "nyiso_load_forecast": "9602b26ac7a7159c2e0bd96f83e92bae215a04e7d93cc5c93dcb0db56d1ec79b",
+    "panel_zone_j": "057c68f13ffc3fb90cd9de7426c6224b04d237a9ede2a6b85120227892ee1498",
+    "load_inputs": "68cc6058521b4bb4742248399a1a9d4e4a5b720a22702ca9444aa01f98074ceb",
+}
 
 
 def files_of(forecasts: Path, data: Path, day: str, name: str) -> dict[str, Path]:
@@ -46,18 +55,18 @@ def update(folder: Path) -> tuple[list[str], list[str]]:
     folder.mkdir(exist_ok=True)  # not its parents: a missing drive or folder is a problem to report
     copied, problems = [], []
 
-    def once(name: str, here: Path, checksum: str | None) -> None:
+    def once(name: str, here: Path, checksum: str) -> None:
         there = folder / name
         if not here.exists():
             if there.exists():  # if it is gone from both, live_report.py or remake_days.py says so
                 problems.append(f"{name} is missing here, but the second copy has it")
             return
-        if checksum and there.exists() and here.suffix == ".parquet":  # by the end of a year nearly a gigabyte: read in full only once
+        if there.exists() and here.suffix == ".parquet":  # by the end of a year nearly a gigabyte: read in full only once
             if there.stat().st_size != here.stat().st_size:
                 problems.append(f"{name} differs from its second copy, which was left alone")
             return
         data = here.read_bytes()
-        if checksum and live.sha(data) != checksum:
+        if live.sha(data) != checksum:
             problems.append(f"{name} does not match the ledger, so it was not copied")
         elif not there.exists():
             there.parent.mkdir(exist_ok=True)
@@ -87,6 +96,16 @@ def update(folder: Path) -> tuple[list[str], list[str]]:
     # last, because these are the large ones: a full disk must not cost the record above its copy
     for name, (here, checksum) in sorted(behind.items()):
         once(name, here, checksum)
-    for name in HISTORY:
-        once(f"history/{name}.parquet", bronze.SILVER / f"{name}.parquet", None)
+    for name, checksum in HISTORY.items():
+        here, there = bronze.SILVER / f"{name}.parquet", folder / "history" / f"{name}.parquet"
+        good, kept = (live.sha(p.read_bytes()) == checksum if p.exists() else None for p in (here, there))
+        if not good:
+            state = "is missing" if good is None else "is not the fixed table"
+            problems.append(f"{here.name} {state} here, " + ("but the second copy is good" if kept else "and there is no good second copy"))
+        elif kept is None:
+            there.parent.mkdir(exist_ok=True)
+            _write_once_complete(there, here.read_bytes())
+            copied.append(f"history/{here.name}")
+        if kept is False:
+            problems.append(f"the second copy of {here.name} is damaged and was left alone")
     return copied, problems

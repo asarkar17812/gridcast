@@ -80,7 +80,7 @@ and to object storage around each run was the other choice. It would need its ow
 | Two systems at once | The second is refused, and cannot replace a day that the first saved |
 | A run is killed | Its lock is free at once |
 | Its computer drops off the network | Its lock is free after 88 seconds |
-| A complete run from the six tables and its own downloads | 81 seconds, both forecasts within 0.0000 MW of the official ones, inputs equal only up to rounding |
+| A complete run from the six tables and its own downloads | 81 seconds, both forecasts the same files as the official ones, inputs equal only up to rounding |
 
 **The rule for moving the daily run is not met as written.** It asks for equal inputs ([test rules](../forecasts/README.md)). Windows
 and Linux compute functions such as the arctangent slightly differently, so this image will keep giving the same answer.

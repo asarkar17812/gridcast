@@ -31,7 +31,9 @@ With `--copy-to`, each run brings a second folder, best on another disk, up to d
 | `history/` | the fixed tables that every run starts from | `data/silver/` |
 
 Nothing in the copy is ever replaced, except the ledger and the upload list by longer ones. Forecasts, inputs and training tables are copied only if
-they match the ledger. The whole is 17 MB today and will grow to nearly 1 GB by the end of 2027, because each day keeps all inputs since
+they match the ledger, and the fixed tables only if they match the checksums in `second_copy.py`. Those are checked in full at every run, here and in the
+copy, so a missing or damaged one is reported even before the first copy. Inputs and training tables are read in full only when they are copied, and by
+their size later. The whole is 17 MB today and will grow to nearly 1 GB by the end of 2027, because each day keeps all inputs since
 November 2026. The downloads in `data/bronze` are not in it: a run fetches what it needs again. The copy holds NYISO's
 values, so it stays private.
 

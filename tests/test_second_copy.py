@@ -1,5 +1,6 @@
 import importlib.util
 import os
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -19,6 +20,7 @@ def folder(tmp_path, monkeypatch):
     monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
     monkeypatch.setattr(live, "LIVE", tmp_path / "live")
     monkeypatch.setattr(bronze, "SILVER", tmp_path / "silver")
+    monkeypatch.setattr(second_copy, "HISTORY", {})
     live.OUT.mkdir()
     save("2027-02-10", "main", "a,1\n")
     save("2027-02-10", "filter", "b,2\n")
@@ -103,15 +105,10 @@ def behind(day, name, text, file=None):
 def test_what_a_forecast_was_made_from_is_copied_too(folder):
     behind("2027-02-11", "main", "c", file="2027-02-11.parquet")  # the first official day has this older name
     behind("2027-02-12", "main", "d")
-    bronze.SILVER.mkdir()
-    for name in second_copy.HISTORY:
-        (bronze.SILVER / f"{name}.parquet").write_bytes(name.encode())
-    (bronze.SILVER / "other.parquet").write_bytes(b"can be built again")
     copied, problems = second_copy.update(folder)
     assert problems == [] and second_copy.update(folder) == ([], [])
-    assert copied[-9:] == ["inputs/2027-02-11.parquet", "inputs/2027-02-12.main.parquet", "train_2027-02.parquet", *(f"history/{n}.parquet" for n in second_copy.HISTORY)]
-    assert all((folder / n).read_bytes() == (live.LIVE / n).read_bytes() for n in copied[-9:-6])
-    assert sorted(p.name for p in (folder / "history").iterdir()) == sorted(f"{n}.parquet" for n in second_copy.HISTORY)
+    assert copied[-3:] == ["inputs/2027-02-11.parquet", "inputs/2027-02-12.main.parquet", "train_2027-02.parquet"]
+    assert all((folder / n).read_bytes() == (live.LIVE / n).read_bytes() for n in copied[-3:])
 
 
 def test_damaged_or_lost_inputs_are_reported_and_never_replace_a_good_copy(folder):
@@ -129,13 +126,67 @@ def test_damaged_or_lost_inputs_are_reported_and_never_replace_a_good_copy(folde
     assert (folder / "inputs" / "2027-02-11.main.parquet").read_bytes() == b"inputs of c" and (folder / "train_2027-02.parquet").read_bytes() == b"table"
 
 
-def test_the_fixed_history_is_compared_in_full_each_time(folder):
+@pytest.fixture
+def history(folder, monkeypatch):
+    """Two made-up tables with known checksums. Returns their places here and in the copy."""
+    monkeypatch.setattr(second_copy, "HISTORY", {n: live.sha(f"good {n}".encode()) for n in ("joined", "other")})
     bronze.SILVER.mkdir()
-    (bronze.SILVER / "load_inputs.parquet").write_bytes(b"joined")
-    assert "history/load_inputs.parquet" in second_copy.update(folder)[0]
-    (bronze.SILVER / "load_inputs.parquet").write_bytes(b"JOINED")  # the same size
-    assert second_copy.update(folder) == ([], ["history/load_inputs.parquet differs from its second copy, which was left alone"])
-    assert (folder / "history" / "load_inputs.parquet").read_bytes() == b"joined"
+    for name in second_copy.HISTORY:
+        (bronze.SILVER / f"{name}.parquet").write_bytes(f"good {name}".encode())
+    (bronze.SILVER / "unlisted.parquet").write_bytes(b"can be built again")
+    return bronze.SILVER / "joined.parquet", folder / "history" / "joined.parquet"
+
+
+BAD = {"missing": None, "empty": b"", "cut off": b"good j", "changed, same size": b"good JOINED"}
+
+
+def put(path, data):
+    path.unlink() if data is None else path.write_bytes(data)
+
+
+def test_the_fixed_history_is_copied_once(folder, history):
+    assert second_copy.update(folder)[0][-2:] == ["history/joined.parquet", "history/other.parquet"]
+    assert second_copy.update(folder) == ([], []) and history[1].read_bytes() == b"good joined"
+    assert sorted(p.name for p in history[1].parent.iterdir()) == ["joined.parquet", "other.parquet"]
+
+
+@pytest.mark.parametrize("bad", BAD.values(), ids=BAD)
+def test_bad_history_before_the_first_copy_is_reported_and_not_copied(folder, history, bad):
+    here, there = history
+    put(here, bad)
+    copied, problems = second_copy.update(folder)
+    assert "history/other.parquet" in copied and not there.exists()  # the rest is still saved
+    said = "is missing" if bad is None else "is not the fixed table"
+    assert problems == [f"joined.parquet {said} here, and there is no good second copy"] == second_copy.update(folder)[1]  # every time, not once
+    here.write_bytes(b"good joined")
+    assert second_copy.update(folder) == (["history/joined.parquet"], [])
+
+
+@pytest.mark.parametrize("bad", BAD.values(), ids=BAD)
+def test_bad_history_later_leaves_the_good_copy_alone(folder, history, bad):
+    here, there = history
+    second_copy.update(folder)
+    put(here, bad)
+    copied, problems = second_copy.update(folder)
+    assert copied == [] and len(problems) == 1 and problems[0].endswith("here, but the second copy is good")
+    assert there.read_bytes() == b"good joined"
+
+
+@pytest.mark.parametrize("bad", [b for b in BAD.values() if b is not None], ids=[n for n in BAD if n != "missing"])
+def test_a_bad_copy_of_the_history_is_never_taken_for_a_good_one(folder, history, bad):
+    here, there = history
+    second_copy.update(folder)
+    there.write_bytes(bad)
+    assert second_copy.update(folder) == ([], ["the second copy of joined.parquet is damaged and was left alone"])
+    here.write_bytes(bad)  # both damaged alike: they are equal, and that must not reassure
+    assert second_copy.update(folder) == ([], ["joined.parquet is not the fixed table here, and there is no good second copy", "the second copy of joined.parquet is damaged and was left alone"])
+    here.unlink()
+    assert second_copy.update(folder)[1][0] == "joined.parquet is missing here, and there is no good second copy" and there.read_bytes() == bad
+
+
+def test_the_joined_table_has_the_checksum_noted_when_the_model_was_frozen():
+    noted = (Path(__file__).parents[1] / "data" / "audit" / "load_frozen.txt").read_text(encoding="utf-8").splitlines()
+    assert [line.split()[0] for line in noted if line.endswith("data/silver/load_inputs.parquet")] == [second_copy.HISTORY["load_inputs"]]
 
 
 def test_a_full_disk_costs_the_large_files_before_the_record(folder, monkeypatch):
