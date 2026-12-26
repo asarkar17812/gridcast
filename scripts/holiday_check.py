@@ -27,7 +27,7 @@ import json  # noqa: E402
 import sys  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor  # noqa: E402
 from contextlib import contextmanager  # noqa: E402
-from functools import lru_cache  # noqa: E402
+from functools import lru_cache, partial  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from gridcast import load_inputs, load_models, load_next  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.ingestion import bronze, nyiso  # noqa: E402
+from gridcast.load_models import trees  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # NYISO reports the city apart from Long Island since 31 January 2005. The end is before the pandemic and clear of the sealed 2021 and 2022
@@ -205,6 +206,7 @@ def strength() -> None:
     with ProcessPoolExecutor(CORES) as pool:
         out = dict(zip(jobs, pool.map(fall, *zip(*jobs.values()))))
     out = {"first day": START, "last day": END, "strength": choose(out["load"])} | out
+    del out["load against NYISO's forecast"]["ratio"]  # marked days do not differ there, so a share of them means nothing
     out["each weekend holiday, fall in %"] = one_by_one(d, load)
     out["each weekend holiday, load below NYISO's forecast in %"] = one_by_one(d, miss)
     record("strength", out)
@@ -215,6 +217,8 @@ def strength() -> None:
 
 MONTHS = [pd.Period("2023-11", "M"), *pd.period_range("2024-01", "2026-11", freq="M")]
 FULL = 1.0  # the mark that the notes on the frozen model ask for
+# four fits run at once, so each gets one thread: the forecasts are the same, and four times four threads block each other
+PARTS = load_models.PARTS | {"boosted trees": partial(trees.fit_predict, cfg={"threads": 1})}
 KINDS = ["weekend holiday", "holiday as observed", "day after", "24 December to 2 January", "ordinary weekend", "ordinary weekday"]
 
 
@@ -237,17 +241,18 @@ def one_month(job) -> pd.DataFrame:
     x = inputs()
     day, z = x["local_day"], x.drop(columns="load")
     train, now = ls.usable(x) & (day < month.start_time - 2 * DAY), (day >= month.start_time) & (day <= month.end_time)
-    q = load_next.with_marks(load_models.PARTS[part], strength)(z[train].copy(), x.loc[train, "load"].copy(), z[now].copy())
+    q = load_next.with_marks(PARTS[part], strength)(z[train].copy(), x.loc[train, "load"].copy(), z[now].copy())
     return pd.DataFrame(q, index=x.index[now], columns=ls.LEVELS)
 
 
 def errors(f: pd.DataFrame, base: pd.DataFrame, rows: pd.DatetimeIndex) -> dict:
-    """Mean error and range loss with (``f``) and without (``base``) the mark, and the cut in each with its interval."""
+    """Mean error and range loss with (``f``) and without (``base``) the mark, and the cut in each. The interval needs ten weeks or more."""
     y, a, b = inputs().loc[rows, "load"].to_numpy(), f.loc[rows].to_numpy(), base.loc[rows].to_numpy()
-    out = {"days": int(inputs().loc[rows, "local_day"].nunique())}
+    days = pd.DatetimeIndex(inputs().loc[rows, "local_day"].unique())
+    out, enough = {"days": len(days)}, days.to_period("W").nunique() >= 10
     for name, loss in (("mean error, MW", lambda q: np.abs(q[:, ls.MIDDLE] - y)), ("range loss, MW", lambda q: ls.pinball(y, q))):
         new, old = loss(a), loss(b)
-        out[name] = {"without": float(old.mean()), "with": float(new.mean()), "cut by the mark": ls.gain(new, old, rows)}
+        out[name] = {"without": float(old.mean()), "with": float(new.mean()), "cut by the mark": ls.gain(new, old, rows)[: 3 if enough else 1]}
     out["largest change of the middle, MW"] = float(np.abs(a[:, ls.MIDDLE] - b[:, ls.MIDDLE]).max())
     return out
 
@@ -256,7 +261,7 @@ def compare() -> None:
     """Without the mark, the average is the frozen model's own saved forecast. One month is made again to check that it is the same."""
     saved = pd.concat([pd.read_parquet(bronze.SILVER / f"load_model_{y}.parquet") for y in (2024, 2025, 2026)]).set_axis(ls.LEVELS, axis=1)
     again = [MONTHS[0], pd.Period("2026-07", "M")]  # the first is not among the saved ones
-    parts = list(load_models.PARTS)
+    parts = list(PARTS)
     jobs = [(p, s, m) for m in MONTHS for p in parts for s in (0.0, FULL) if s or p == "weather-driven" or m in again]
     jobs.sort(key=lambda j: (j[0] != "boosted trees", -j[2].ordinal))  # the slowest first
     with ProcessPoolExecutor(CORES) as pool:

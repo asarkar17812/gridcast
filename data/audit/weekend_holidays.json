@@ -36,11 +36,6 @@
     0.0683738062244355,
     -0.5016369655759073,
     0.6930979809888479
-   ],
-   "ratio": [
-    -43.916243940321145,
-    -158.25958183422875,
-    131.6977343095893
    ]
   },
   "without the weeks of Hurricane Sandy": {
@@ -158,6 +153,402 @@
    "Sun 01 Jan 2017": -1.0,
    "Sat 11 Nov 2017": -0.0,
    "Sun 11 Nov 2018": 2.3
+  }
+ },
+ "compare": {
+  "strength": 1.0,
+  "July 2026 made again, largest difference from the saved forecast, MW": 5.4569682106375694e-12,
+  "average of three": {
+   "all days": {
+    "days": 1095,
+    "mean error, MW": {
+     "without": 102.9367656600823,
+     "with": 102.93930327143902,
+     "cut by the mark": [
+      -2.4652138042702276e-05,
+      -0.0008398547524561595,
+      0.0007628067445789672
+     ]
+    },
+    "range loss, MW": {
+     "without": 29.93500171666678,
+     "with": 29.935445752811507,
+     "cut by the mark": [
+      -1.483334288532312e-05,
+      -0.00036798380434235336,
+      0.0004294703952572784
+     ]
+    },
+    "largest change of the middle, MW": 72.99271156116538
+   },
+   "ordinary days": {
+    "days": 1015,
+    "mean error, MW": {
+     "without": 102.57596051500083,
+     "with": 102.59182400309938,
+     "cut by the mark": [
+      -0.00015465112896695388,
+      -0.0003010927349250458,
+      -9.754373618442433e-06
+     ]
+    },
+    "range loss, MW": {
+     "without": 29.82457455922895,
+     "with": 29.830352361298925,
+     "cut by the mark": [
+      -0.00019372621924573785,
+      -0.0003210746790013319,
+      -7.046097250780756e-05
+     ]
+    },
+    "largest change of the middle, MW": 3.5411165802088362
+   },
+   "weekend holiday": {
+    "days": 2,
+    "mean error, MW": {
+     "without": 211.19986150695635,
+     "with": 210.92577901982372,
+     "cut by the mark": [
+      0.0012977398999080014
+     ]
+    },
+    "range loss, MW": {
+     "without": 57.52308267566303,
+     "with": 56.13409964393204,
+     "cut by the mark": [
+      0.024146533306683704
+     ]
+    },
+    "largest change of the middle, MW": 72.99271156116538
+   },
+   "holiday as observed": {
+    "days": 34,
+    "mean error, MW": {
+     "without": 121.20144718283773,
+     "with": 121.01802931227876,
+     "cut by the mark": [
+      0.0015133306971349958,
+      -0.0007880437915978089,
+      0.004074639135512962
+     ]
+    },
+    "range loss, MW": {
+     "without": 34.73348968710918,
+     "with": 34.67392613230531,
+     "cut by the mark": [
+      0.001714873896646374,
+      -0.0006082027502601339,
+      0.004318881799625424
+     ]
+    },
+    "largest change of the middle, MW": 5.7356126459953884
+   },
+   "day after": {
+    "days": 32,
+    "mean error, MW": {
+     "without": 99.89049153190346,
+     "with": 99.69101568950948,
+     "cut by the mark": [
+      0.0019969452480895766,
+      -0.0010157450960782965,
+      0.0059777420791363
+     ]
+    },
+    "range loss, MW": {
+     "without": 29.558590731696388,
+     "with": 29.539658526713083,
+     "cut by the mark": [
+      0.0006404975512923627,
+      -0.0011842956655654323,
+      0.0025449292943620586
+     ]
+    },
+    "largest change of the middle, MW": 5.0877508143857995
+   },
+   "24 December to 2 January": {
+    "days": 12,
+    "mean error, MW": {
+     "without": 71.77195694465348,
+     "with": 71.75948994416484,
+     "cut by the mark": [
+      0.0001737029477718588
+     ]
+    },
+    "range loss, MW": {
+     "without": 22.081497724150804,
+     "with": 22.08424192133311,
+     "cut by the mark": [
+      -0.00012427586283236813
+     ]
+    },
+    "largest change of the middle, MW": 2.4473100248142146
+   },
+   "ordinary weekend": {
+    "days": 304,
+    "mean error, MW": {
+     "without": 95.40063378816555,
+     "with": 95.42721661061925,
+     "cut by the mark": [
+      -0.0002786440865027995,
+      -0.0006604666899570122,
+      0.00011175514842044502
+     ]
+    },
+    "range loss, MW": {
+     "without": 28.212306068862127,
+     "with": 28.22025444871633,
+     "cut by the mark": [
+      -0.00028173449681134777,
+      -0.0006172743039476791,
+      4.313524556643919e-05
+     ]
+    },
+    "largest change of the middle, MW": 3.5411165802088362
+   },
+   "ordinary weekday": {
+    "days": 711,
+    "mean error, MW": {
+     "without": 105.6462917837346,
+     "with": 105.6575684552736,
+     "cut by the mark": [
+      -0.00010673987083342773,
+      -0.0002484196329562927,
+      2.8392063588048037e-05
+     ]
+    },
+    "range loss, MW": {
+     "without": 30.514466260056178,
+     "with": 30.519315269181128,
+     "cut by the mark": [
+      -0.00015890853484434864,
+      -0.00029240667310741485,
+      -2.77920744561344e-05
+     ]
+    },
+    "largest change of the middle, MW": 3.2018083034645315
+   },
+   "each weekend holiday": {
+    "Sat 11 Nov 2023": {
+     "without": {
+      "forecast above load, MW": -18.299494998815742,
+      "mean error, MW": 22.112165168860127,
+      "range loss, MW": 11.52778162843975
+     },
+     "with": {
+      "forecast above load, MW": -52.77309869619154,
+      "mean error, MW": 52.77309869619154,
+      "range loss, MW": 14.140042184309157
+     }
+    },
+    "Sat 04 Jul 2026": {
+     "without": {
+      "forecast above load, MW": 400.28755784505256,
+      "mean error, MW": 400.28755784505256,
+      "range loss, MW": 103.51838372288631
+     },
+     "with": {
+      "forecast above load, MW": 369.07845934345596,
+      "mean error, MW": 369.07845934345596,
+      "range loss, MW": 98.1281571035549
+     }
+    }
+   }
+  },
+  "weather-driven part": {
+   "all days": {
+    "days": 1095,
+    "mean error, MW": {
+     "without": 102.80220249358872,
+     "with": 102.81142687857077,
+     "cut by the mark": [
+      -8.972944896390445e-05,
+      -0.001930906298473639,
+      0.0016163648283204306
+     ]
+    },
+    "range loss, MW": {
+     "without": 29.973183602667643,
+     "with": 29.976262188439676,
+     "cut by the mark": [
+      -0.00010271133733530391,
+      -0.001029386791120712,
+      0.0006880304943697819
+     ]
+    },
+    "largest change of the middle, MW": 150.33624162748947
+   },
+   "ordinary days": {
+    "days": 1015,
+    "mean error, MW": {
+     "without": 102.11585041133607,
+     "with": 102.14150893391943,
+     "cut by the mark": [
+      -0.0002512687548503756,
+      -0.0006734599857448953,
+      0.0001848465460705885
+     ]
+    },
+    "range loss, MW": {
+     "without": 29.745946363011342,
+     "with": 29.753062142245533,
+     "cut by the mark": [
+      -0.0002392184517296947,
+      -0.0005690123918814683,
+      8.917205852669603e-05
+     ]
+    },
+    "largest change of the middle, MW": 10.496760841914693
+   },
+   "weekend holiday": {
+    "days": 2,
+    "mean error, MW": {
+     "without": 218.32501005845924,
+     "with": 220.91032820289152,
+     "cut by the mark": [
+      -0.011841603230615005
+     ]
+    },
+    "range loss, MW": {
+     "without": 60.69750109578424,
+     "with": 62.493870657480244,
+     "cut by the mark": [
+      -0.029595445105083273
+     ]
+    },
+    "largest change of the middle, MW": 150.33624162748947
+   },
+   "holiday as observed": {
+    "days": 34,
+    "mean error, MW": {
+     "without": 125.29032207610749,
+     "with": 124.49550909162484,
+     "cut by the mark": [
+      0.006343769984084036,
+      -0.0003767468337210144,
+      0.013724990460677008
+     ]
+    },
+    "range loss, MW": {
+     "without": 36.852813017794205,
+     "with": 36.5823517105855,
+     "cut by the mark": [
+      0.0073389596359472176,
+      -0.0005793562460259472,
+      0.016298557195936494
+     ]
+    },
+    "largest change of the middle, MW": 19.260858278696105
+   },
+   "day after": {
+    "days": 32,
+    "mean error, MW": {
+     "without": 106.26028897230856,
+     "with": 106.36406166834983,
+     "cut by the mark": [
+      -0.0009765896276483499,
+      -0.004544145332441557,
+      0.0026708693851241086
+     ]
+    },
+    "range loss, MW": {
+     "without": 31.206473317613504,
+     "with": 31.226918868030612,
+     "cut by the mark": [
+      -0.0006551701696320134,
+      -0.004408934357616179,
+      0.002693885365440965
+     ]
+    },
+    "largest change of the middle, MW": 6.618526597095297
+   },
+   "24 December to 2 January": {
+    "days": 12,
+    "mean error, MW": {
+     "without": 68.64061376007183,
+     "with": 68.85698272680344,
+     "cut by the mark": [
+      -0.003152200350188039
+     ]
+    },
+    "range loss, MW": {
+     "without": 21.284001110096725,
+     "with": 21.375576557594123,
+     "cut by the mark": [
+      -0.004302548521008864
+     ]
+    },
+    "largest change of the middle, MW": 7.465643394371909
+   },
+   "ordinary weekend": {
+    "days": 304,
+    "mean error, MW": {
+     "without": 94.50955394791605,
+     "with": 94.55768684465644,
+     "cut by the mark": [
+      -0.000509291333307349,
+      -0.0015972239572667525,
+      0.0006403883967739888
+     ]
+    },
+    "range loss, MW": {
+     "without": 27.806675776663898,
+     "with": 27.820872037460035,
+     "cut by the mark": [
+      -0.0005105342655900014,
+      -0.0014075455688690563,
+      0.00038774490571808206
+     ]
+    },
+    "largest change of the middle, MW": 10.496760841914693
+   },
+   "ordinary weekday": {
+    "days": 711,
+    "mean error, MW": {
+     "without": 105.37059416865593,
+     "with": 105.38663587846594,
+     "cut by the mark": [
+      -0.00015224085938370102,
+      -0.0005499875175435653,
+      0.00023246296420655624
+     ]
+    },
+    "range loss, MW": {
+     "without": 30.575762669149697,
+     "with": 30.579848701479673,
+     "cut by the mark": [
+      -0.00013363631756924121,
+      -0.0004594105716449415,
+      0.00020173946804169518
+     ]
+    },
+    "largest change of the middle, MW": 9.8982854917831
+   },
+   "each weekend holiday": {
+    "Sat 11 Nov 2023": {
+     "without": {
+      "forecast above load, MW": -15.298959559617666,
+      "mean error, MW": 27.222819911419265,
+      "range loss, MW": 12.681292287464842
+     },
+     "with": {
+      "forecast above load, MW": -98.25933568665118,
+      "mean error, MW": 98.25933568665118,
+      "range loss, MW": 23.11234343175148
+     }
+    },
+    "Sat 04 Jul 2026": {
+     "without": {
+      "forecast above load, MW": 409.4272002054992,
+      "mean error, MW": 409.4272002054992,
+      "range loss, MW": 108.71370990410362
+     },
+     "with": {
+      "forecast above load, MW": 343.56132071913186,
+      "mean error, MW": 343.56132071913186,
+      "range loss, MW": 101.875397883209
+     }
+    }
+   }
   }
  }
 }
