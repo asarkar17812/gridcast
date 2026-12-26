@@ -6,6 +6,7 @@
 !README.md
 !pyproject.toml
 !requirements-lock.txt
+!.github
 !docs
 !scripts
 !src
