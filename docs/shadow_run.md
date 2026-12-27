@@ -56,7 +56,7 @@ and to object storage around each run was the other choice. It would need its ow
 - **The disk is checked first.** Each run tries on it what saving needs: a name that cannot be taken twice, and a lock that a second
   process sees ([`storage.py`](../src/gridcast/storage.py)). If either fails, it stops before saving anything. A mounted S3 bucket has neither.
 - **What it needs to start:** the six tables of `history/` in the [second copy](daily_run.md), as `data/silver`. It downloads the rest.
-- **Second copy:** `--copy-to FOLDER`, best on another disk. The official copy is refused.
+- **Second copy:** `--copy-to FOLDER`, a folder mounted into the container, best on another disk. The official copy is refused.
 - **Alert:** a failed run ends with 1. That it did not run at all is seen by
   `python scripts/evening_check.py --ledger /shadow/forecasts/ledger.jsonl`, started on a schedule of its own.
 

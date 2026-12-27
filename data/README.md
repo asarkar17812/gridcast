@@ -1,24 +1,26 @@
 # Data
 
-`bronze/`, `silver/` and `live/` are not in version control, because they hold source data. Recreate the first two, except `bronze/nyiso_first/`, with the scripts in the main README. The same goes for the daily files in [forecasts/](../forecasts/README.md), which contain NYISO's published Zone J load forecast: only the ledger with their checksums is tracked. This project is not affiliated with NYISO.
+`bronze/`, `silver/`, `live/`, `evening/` and `today/` are not in version control, because they hold source data. Recreate the first two, except `bronze/nyiso_first/`, with the scripts in the main README. (The computer that keeps the daily record restores them [from its second copy](../docs/daily_run.md#after-losing-the-disk) instead, because rebuilt tables may differ slightly.) The daily files in [forecasts/](../forecasts/README.md) are not tracked either, because they contain NYISO's published Zone J load forecast: only the ledger with their checksums is. This project is not affiliated with NYISO.
 
 | Folder | Content |
 |---|---|
-| `bronze/` | Files exactly as downloaded, named by checksum, with one `manifest.jsonl` per source (URL, checksum, size, retrieval time) |
+| `bronze/` | Files as downloaded (of a few large ones only the part used), named by checksum, with one `manifest.jsonl` per source (URL, checksum, size, retrieval time) |
 | `bronze/nyiso_first/` | First versions of NYISO files that its archive may later replace, and their revisions, saved by [their own daily task](../docs/daily_run.md#first-versions-of-other-nyiso-files). They cannot be downloaded again |
-| `silver/` | Parsed Parquet tables, one row per source row |
+| `silver/` | Parquet tables: the parsed sources, one row per source row, and tables joined from them |
 | `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
 | `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
+| `evening/`, `today/` | Downloads, forecasts, ledger and log of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts |
 
 ## Sources and terms
 
 | Source | Used for | Terms |
 |---|---|---|
-| NYISO public archive and OASIS portal | Load, prices, ISO load forecast | [Legal notice](https://www.nyiso.com/legal-notice) grants no licence. Do not republish raw files without asking NYISO. It says nothing about keeping data files (read on 26 December 2026), so saved copies stay private. |
+| NYISO public archive and OASIS portal | Load, prices, ISO load forecast, NYISO's weather and rooftop-solar forecasts | [Legal notice](https://www.nyiso.com/legal-notice) grants no licence. Do not republish raw files without asking NYISO. It says nothing about keeping data files (read on 26 December 2026), so saved copies stay private. |
 | NYISO look-ahead (`EXT_RTO_CTS_PRICE`, portal only) | Short-range price test | As above; archive starts 6 December 2025 |
-| NWS National Blend of Models, via Iowa Environmental Mesonet | Archived day-ahead weather forecasts | US government data; the archive limits request rates |
+| NWS National Blend of Models: the archive from Iowa Environmental Mesonet, the daily run's bulletins from NOAA's public bucket | Day-ahead weather forecasts | US government data; the Mesonet limits request rates |
 | Open-Meteo | ECMWF forecasts, ERA5 reanalysis | [CC BY 4.0](https://open-meteo.com/en/terms), link required wherever the data is shown; the free API is non-commercial |
-| EIA-930 | Cross-check of load | Public domain, with a dated acknowledgment |
+| EIA-930 | Cross-check of load; the [app's live page](../app/README.md#the-live-page) | Public domain, with a dated acknowledgment |
+| National Weather Service API, and station readings via Iowa Environmental Mesonet | The app's live page | US government data |
 | NYS Open Data, CDC, HHS archive | Healthcare alternative | Open NY terms; US government data |
 
 ## Traps

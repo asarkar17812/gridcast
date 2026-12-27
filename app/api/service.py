@@ -1,4 +1,4 @@
-"""What the app shows, worked out from files that are public in this repository.
+"""What the app shows, worked out from files that are public in this repository and, for the live page, from city.py's data.
 
 Four functions, one for each screen: `examples`, `live`, `scores` and `record`. Each takes `read`, a function that returns a
 file by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
