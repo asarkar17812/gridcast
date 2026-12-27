@@ -1,6 +1,37 @@
 # Narrower ranges for the same-day forecast
 
-*Plan written on 27 December 2026, before anything below was computed. Exploratory: 2025 and January to November 2026 have been looked at many times. The three forecasts, their records and tests are not touched.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times. The three forecasts, their records and tests are not touched.*
+
+**In short:** narrower ranges did not pass. Over all hours they lowered the range loss by 1.4% (0.7 to 2.2), but not in every case. On days of 9,000 MW or more the cut was -0.5% (-1.8 to 1.4), and there the ranges were too narrow before. Nothing is built, and the same-day forecast stays as it is.
+
+## Results
+
+Cut in range loss against the forecast of 06:00 on the hours from 06:00 to 23:00, 2025 and January to November 2026, with 95% intervals. The last two columns give the percentage of hours inside the 50%, 80% and 90% ranges.
+
+| Case | Hours | Cut | Inside, before | Inside, narrowed |
+|---|---|---|---|---|
+| All hours | 12,577 | 1.4% (0.7 to 2.2) | 58.2 / 86.9 / 93.7 | 49.7 / 79.8 / 89.7 |
+| 2025 | 6,565 | 1.7% (0.3 to 3.0) | 58.9 / 87.4 / 94.7 | 49.7 / 80.1 / 90.5 |
+| 2026 | 6,012 | 1.2% (0.3 to 2.1) | 57.5 / 86.3 / 92.6 | 49.7 / 79.4 / 88.7 |
+| December to February | 2,682 | 0.7% (-1.1 to 2.9) | 55.1 / 84.1 / 92.1 | 46.7 / 75.0 / 86.8 |
+| March to May | 3,307 | 0.1% (-1.0 to 1.5) | 52.5 / 83.7 / 91.4 | 44.0 / 75.8 / 86.8 |
+| June to August | 3,312 | 1.3% (-0.0 to 2.7) | 58.7 / 85.8 / 92.8 | 49.6 / 80.3 / 89.4 |
+| September to November | 3,276 | 4.1% (3.2 to 5.1) | 66.2 / 93.5 / 98.2 | 57.9 / 87.1 / 95.3 |
+| Peak below 7,000 MW | 9,265 | 1.5% (0.6 to 2.5) | 57.7 / 87.3 / 94.1 | 49.4 / 79.6 / 89.9 |
+| 7,000 to 8,000 MW | 1,836 | 1.9% (0.5 to 3.4) | 60.9 / 87.3 / 93.7 | 51.5 / 82.0 / 90.6 |
+| 8,000 to 9,000 MW | 900 | 2.3% (0.1 to 4.7) | 62.2 / 87.1 / 93.4 | 54.6 / 82.9 / 90.6 |
+| 9,000 MW or more | 576 | -0.5% (-1.8 to 1.4) | 51.4 / 78.3 / 87.2 | 41.5 / 71.0 / 82.3 |
+| 5% of hours forecast highest | 632 | -0.9% (-2.0 to 0.5) | 53.2 / 79.4 / 88.1 | 45.6 / 74.2 / 83.4 |
+
+- **It fails the rule fixed below** in two ways: the cut is below zero on days of 9,000 MW or more, and in June to August its interval reaches zero.
+- **The factors** were steady: 0.60 to 0.70 at 06:00 and 0.85 to 0.95 from 14:00 on. From all months they are 0.60 and 0.90.
+- **Nearly all of the gain is in the first hours:** 7.8% (5.7 to 9.9) for the next 4 hours, 1.0% (-0.1 to 2.2) for 4 to 8 hours ahead, 0.1% (-0.5 to 0.7) later. On the hours from 07:00 it is 1.1% (0.3 to 1.9).
+- **One factor for all days does not fit all days.** Over all hours the narrowed ranges hold what they claim. But before narrowing they were too wide in September to November and already too narrow on days of 9,000 MW or more, where the 90% range held 87.2% of hours.
+  Narrowing took that to 82.3%. From December to May the narrowed 90% range holds 86.8%.
+- **The simple rule gains about as much:** 1.2% (0.8 to 1.7) from its own two numbers. With both narrowed, the forecast is ahead of the rule by 5.0% (2.5 to 7.6) over all hours, against 4.8% (2.6 to 7.2) with neither narrowed.
+  In June to August that lead is 1.0% (-3.3 to 5.6), and on days of 7,000 to 8,000 MW -0.3% (-7.2 to 5.6): still not established.
+
+No other version was tried. A factor that depends on the load level is a different question, and these years have now been used often enough that a new look at them would show little.
 
 ## The plan
 

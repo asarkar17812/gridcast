@@ -51,6 +51,8 @@ evening forecast is 9.9% (7.4 to 12.1).
 
 *Added on 27 December 2026:* the forecast of 06:00 is now made every morning as Gridcast's [same-day forecast](today_forecast.md), with fixed weights and its own record.
 
+*Added on 27 December 2026:* [narrower ranges](narrow_ranges.md) were then tried once, on the same years, and did not pass: 1.4% (0.7 to 2.2) over all hours, but worse on days of 9,000 MW or more.
+
 ## What this does not show
 
 - **How it does live.** The load here is NYISO's final version, and each hour is taken as known two hours after it starts. A live run sees the first published values.
