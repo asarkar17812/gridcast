@@ -171,3 +171,24 @@ def test_percent_per_degree_is_recovered_beside_what_is_held(rng):
     out = hot.per_degree(y, z, held, draws=200)
     for name, true in (("told", 1.0), ("rest", 3.0)):
         assert out[name][1] < true < out[name][2] and out[name][0] == pytest.approx(true, abs=0.15)
+
+
+def test_the_best_blend_of_the_known_sources_uses_nothing_after_two_days_before(rng):
+    make = lambda: pd.DataFrame(rng.normal(22, 3, (len(DAYS), 2)), index=DAYS, columns=list(hot.KINDS))  # noqa: E731
+    truth, anchor, own, d = make(), make(), make(), pd.Timestamp("2016-07-15")
+    late = truth.copy()
+    late.loc[d - hot.DAY :] = 99
+    a, b = (hot.more_from_known(t, anchor, {"NYISO": own}, "wet") for t in (truth, late))
+    assert len(a) == 6
+    for k in a:
+        assert a[k].loc[d] == b[k].loc[d]
+    assert a["D-2"].loc[d] - anchor["wet"].loc[d] == pytest.approx((truth["wet"] - anchor["wet"]).loc[d - 2 * hot.DAY])
+
+
+def test_leaving_out_a_week_at_a_time_is_centred_on_the_whole(rng):
+    from scipy.stats import norm
+    z, week = rng.normal(size=1400), np.repeat(np.arange(14), 100)
+    y = 100 * np.exp(0.4 * z) * rng.normal(size=1400)
+    base = pd.DataFrame(100 * norm.ppf(hot.ls.LEVELS) * np.ones((1400, 1)), columns=hot.ls.LEVELS)
+    g, low, high = hot.without_a_week(base, y, z, week)
+    assert low < 0.4 < high and g == pytest.approx((low + high) / 2) and high - low < 0.4

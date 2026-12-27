@@ -388,6 +388,13 @@ def warned(base: pd.DataFrame, x: pd.DataFrame, s: pd.Series, heat: pd.Series) -
     return out, used
 
 
+def summer_rows(x: pd.DataFrame, s: pd.Series, heat: pd.Series) -> tuple[pd.DatetimeIndex, np.ndarray, np.ndarray]:
+    """The scored hours of both summers with their warning and their week."""
+    day = x["local_day"]
+    rows = x.index[ls.usable(x) & day.dt.year.isin(four_ideas.SCORED) & day.dt.month.isin([6, 7, 8]) & day.map(s).notna()]
+    return rows, ((day.map(s) - s[heat > 0].mean()) * day.map(heat))[rows].to_numpy(), day[rows].dt.to_period("W-SUN").factorize()[0]
+
+
 def recent() -> None:
     base, x, history = four_ideas.load()
     sources, truth = recent_sources(history)
@@ -396,8 +403,7 @@ def recent() -> None:
     r = four_ideas.compare(new, base, x)
     cut = lambda k: r[k]["range loss"]  # noqa: E731
     r["passes"] = bool(cut("summer")[1] > 0 and cut("summer 2025")[0] > 0 and cut("summer 2026")[0] > 0 and cut("other months")[0] >= -0.003)
-    rows = x.index[ls.usable(x) & x["local_day"].dt.year.isin(four_ideas.SCORED) & x["local_day"].dt.month.isin([6, 7, 8]) & x["local_day"].map(s).notna()]
-    z, week = ((x["local_day"].map(s) - s[heat > 0].mean()) * x["local_day"].map(heat))[rows].to_numpy(), x.loc[rows, "local_day"].dt.to_period("W-SUN").factorize()[0]
+    rows, z, week = summer_rows(x, s, heat)
     y, rng = x.loc[rows, "load"].to_numpy(), np.random.default_rng(0)
     each = [strength(base.loc[rows], y, z, np.bincount(rng.integers(0, week.max() + 1, week.max() + 1), minlength=week.max() + 1)[week] + 1e-12) for _ in range(500)]
     r["g over both summers"] = [strength(base.loc[rows], y, z), *map(float, np.quantile(each, [0.025, 0.975]))]
@@ -419,13 +425,21 @@ def weighted_cut(new: pd.Series, before: pd.Series, weight: pd.Series, half: pd.
     return {"days": int(ok.sum()), "cut": ls.gain(a, b, stamps(days)), "first half": part(early), "second half": part(~early), "error before": float(np.sqrt(b.sum() / weight[ok].sum()))}
 
 
-def weather_gain(truth: pd.DataFrame, anchor: pd.DataFrame, held: dict, new: dict, first: pd.Timestamp, days: pd.DatetimeIndex, half: pd.Timestamp) -> dict:
-    """The blend of all sources against the blend of those the forecast holds: squared error of the mean of dry and wet bulb. No load."""
-    add = more_models(truth, anchor, held, new, first)
-    known = pd.DataFrame({k: blend(truth[k], anchor[k], {n: s[k] for n, s in held.items()}, first) for k in KINDS})
-    left = sum(unusual(truth[k] - anchor[k]) - known[k] for k in KINDS) / 2
-    heat = warm(anchor["dry"]).fillna(0).reindex(days)
-    return weighted_cut((left - add.mean(axis=1)).reindex(days), left.reindex(days), heat, half)
+def more_from_known(truth: pd.DataFrame, anchor: pd.DataFrame, held: dict, kind: str) -> dict[str, pd.Series]:
+    """What a better blend could still take from the sources the forecast holds: the anchor's errors of D-2 and D-3, its level and change,
+    and the other bulb. ``blend`` uses each series less the anchor."""
+    a, other = anchor[kind], KINDS[1 - KINDS.index(kind)]
+    return {"D-2": a + (truth[kind] - a).shift(2), "D-3": a + (truth[kind] - a).shift(3), "level": a + unusual(a), "change": a + (a - a.shift(1)), "other bulb": a + unusual(anchor[other]),
+            **{f"{n} other bulb": a + unusual(s[other] - anchor[other]) for n, s in held.items()}}
+
+
+def weather_gain(truth: pd.DataFrame, anchor: pd.DataFrame, held: dict, new: dict, first: pd.Timestamp, days: pd.DatetimeIndex, half: pd.Timestamp, best: bool = False) -> dict:
+    """The blend of all sources against the blend of those the forecast holds: squared error of the mean of dry and wet bulb. No load.
+    With ``best``, both blends also hold ``more_from_known``."""
+    def error(sources: dict) -> pd.Series:
+        each = {k: {n: s[k] for n, s in sources.items()} | (more_from_known(truth, anchor, held, k) if best else {}) for k in KINDS}
+        return sum(unusual(truth[k] - anchor[k]) - blend(truth[k], anchor[k], each[k], first) for k in KINDS) / 2
+    return weighted_cut(error(held | new).reindex(days), error(held).reindex(days), warm(anchor["dry"]).fillna(0).reindex(days), half)
 
 
 def explained(left: pd.Series, z: pd.DataFrame) -> float:
@@ -440,13 +454,15 @@ def per_degree(y: pd.Series, z: pd.DataFrame, held: np.ndarray, draws: int = 100
     rows, rng, a, v = [np.flatnonzero(week == w) for w in range(week.max() + 1)], np.random.default_rng(0), np.c_[z.to_numpy(), held], y.to_numpy()
     fit = lambda r: np.linalg.lstsq(a[r], v[r], rcond=None)[0][: z.shape[1]]  # noqa: E731
     each = [fit(np.concatenate([rows[i] for i in rng.integers(0, len(rows), len(rows))])) for _ in range(draws)]
-    return {c: [float(b), *map(float, q)] for c, b, q in zip(z.columns, fit(np.arange(len(v))), np.quantile(each, [0.025, 0.975], axis=0).T)}
+    whole, each = fit(np.arange(len(v))), np.array(each)
+    out = {c: [float(whole[i]), *map(float, np.quantile(each[:, i], [0.025, 0.975]))] for i, c in enumerate(z.columns)}
+    return out | {f"{b} less {a}": [float(whole[j] - whole[i]), *map(float, np.quantile(each[:, j] - each[:, i], [0.025, 0.975]))] for (i, a), (j, b) in [tuple(enumerate(z.columns))[:2]]}
 
 
 def foreseeable(m: pd.DataFrame, base: pd.DataFrame, w: dict) -> dict:
     """Split the error of the first blend into what NAM foresaw and the rest, both as mean of dry and wet bulb in degrees C, and see what
-    the miss, the load and NYISO's own load forecast (all in %) do with each. If NYISO's forecast knew only its published weather, the miss would
-    answer to both alike, and its forecast to neither."""
+    the load, NYISO's own load forecast and its miss (all in %) do with each, beside the same controls. Only the difference in NYISO's forecast could
+    say that the operator knew the news: the load cannot know who foresaw what."""
     first, held = pd.Timestamp("2009-06-01"), {"NYISO": w["NYISO"]}
     known = pd.DataFrame({k: blend(w["seen"][k], w["GFS"][k], {"NYISO": w["NYISO"][k]}, first) for k in KINDS})
     error = pd.DataFrame({k: unusual(w["seen"][k] - w["GFS"][k]) - known[k] for k in KINDS}).reindex(m.index).mean(axis=1, skipna=False)
@@ -457,13 +473,21 @@ def foreseeable(m: pd.DataFrame, base: pd.DataFrame, w: dict) -> dict:
     years = pd.get_dummies(m.index[ok].year).to_numpy(float)
     bends = [unit((s[k] - s[k].mean()) ** 2) for s in (w["GFS"].reindex(m.index), w["NYISO"].reindex(m.index)) for k in KINDS]
     level = np.c_[years, unit(base), np.column_stack(bends)]
-    return {"spread of the part foreseen, C": float(z["foreseen by NAM"].std()), "spread of the rest, C": float(z["not foreseen"].std()), "miss, % per C": per_degree(m["miss"][ok], z, np.c_[np.ones(ok.sum()), unit(base)]),
-            "load, % per C": per_degree(100 * np.log(m["load"][ok]), z, level), "NYISO's load forecast, % per C": per_degree(100 * np.log(m["iso"][ok]), z, level)}
+    each = {"load": 100 * np.log(m["load"]), "NYISO's load forecast": 100 * np.log(m["iso"]), "miss": m["miss"]}
+    return {"spread of the part foreseen, C": float(z["foreseen by NAM"].std()), "spread of the rest, C": float(z["not foreseen"].std())} | {f"{k}, % per C": per_degree(v[ok], z, level) for k, v in each.items()}
+
+
+def without_a_week(base: pd.DataFrame, y: np.ndarray, z: np.ndarray, week: np.ndarray) -> list[float]:
+    """The strength g with an interval from leaving out one week at a time, for a period of few weeks."""
+    n = week.max() + 1
+    each = np.array([strength(base[week != w], y[week != w], z[week != w]) for w in range(n)])
+    g, wide = strength(base, y, z), stats.t.ppf(0.975, n - 1) * np.sqrt((n - 1) / n * ((each - each.mean()) ** 2).sum())
+    return [g, g - wide, g + wide]
 
 
 def after() -> None:
     w = old_weather()
-    m, base, _, _ = table(w)
+    m, base, ideas, extra = table(w)
     left, days = m["miss"] - left_out(base, m["miss"]), m.index
     ports, park, newark = (seen(w["seen hours"], s) for s in (["KLGA", "KJFK"], ["KNYC"], [NEWARK]))
     error = lambda t: unusual(t - w["NYISO"]).reindex(days)  # noqa: E731
@@ -473,16 +497,24 @@ def after() -> None:
                "with Newark as well": explained(left, first.join(error(newark).add_prefix("newark "))),
                "with both": explained(left, first.join(error(park).add_prefix("park ")).join(error(newark).add_prefix("newark "))),
                "weather, NAM added to GFS and NYISO": weather_gain(w["seen"], w["GFS"], {"NYISO": w["NYISO"]}, {"NAM": w["NAM"]}, pd.Timestamp("2009-06-01"), days, pd.Timestamp("2014-12-31"))}
+    old_out["the same beside the best blend of the known sources"] = weather_gain(w["seen"], w["GFS"], {"NYISO": w["NYISO"]}, {"NAM": w["NAM"]}, pd.Timestamp("2009-06-01"), days, pd.Timestamp("2014-12-31"), best=True)
     old_out["what the extra model foresaw"] = foreseeable(m, base, w)
-    _, _, history = four_ideas.load()
+    s, year, e = (ideas[IDEAS[3]]["s"] - ideas[IDEAS[3]]["s"].mean()).fillna(0), days.year, left.to_numpy()
+    z = np.c_[np.ones(len(m)), extra["above"], s]
+    old_out["idea 4"] = {"g without 2019": float(widths(e[year != 2019], z[year != 2019])[2]),
+                         "g with the season and a level for every summer in the width": float(widths(e, np.c_[z, base[["season", "season2"]], pd.get_dummies(year).to_numpy(float)[:, 1:]])[2])}
+    frozen, x, history = four_ideas.load()
     sources, truth = recent_sources(history)
     held, scored = {"NYISO": sources["NYISO"]}, truth.index[truth.index.month.isin(range(4, 11)) & (truth.index.year >= 2024)]
-    trial = lambda names, d: weather_gain(truth, sources["NBM"], held, {n: sources[n] for n in names}, pd.Timestamp("2024-04-01"), d, pd.Timestamp("2025-07-15"))  # noqa: E731
+    trial = lambda names, d, best=False: weather_gain(truth, sources["NBM"], held, {n: sources[n] for n in names}, pd.Timestamp("2024-04-01"), d, pd.Timestamp("2025-07-15"), best)  # noqa: E731
     free = ("GFS", "GEFS", "HRRR")
     new_out = {"without ECMWF: GFS, GEFS and HRRR": trial(free, scored)} | {f"{n} alone": trial((n,), scored) for n in free}
     late = scored[scored.year >= 2025]
     new_out |= {"2025 and 2026: ECMWF alone": trial(("ECMWF",), late), "2025 and 2026: all four": trial((*free, "ECMWF"), late), "2025 and 2026: without ECMWF": trial(free, late)}
-    record("in hindsight", {"old summers": old_out, "recent years, weather only": new_out})
+    new_out |= {"GFS, GEFS and HRRR beside the best blend of the known sources": trial(free, scored, True), "2025 and 2026: all four beside the best blend of the known sources": trial((*free, "ECMWF"), late, True)}
+    rows, z, week = summer_rows(x, disagreement(truth, sources), warm(sources["NBM"]["dry"]))
+    new_out["idea 4: g over both summers, leaving out one week at a time"] = without_a_week(frozen.loc[rows], x.loc[rows, "load"].to_numpy(), z, week)
+    record("in hindsight", {"old summers": old_out, "recent years": new_out})
     print(json.dumps({"old": old_out, "new": new_out}, indent=1))
 
 

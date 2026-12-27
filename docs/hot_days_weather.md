@@ -1,6 +1,87 @@
 # Better weather for hot days
 
-*Plan of 27 December 2026, committed before anything was computed. Exploratory where it uses 2025 and January to November 2026, which have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md), the record and the forecasts that run every day are not touched.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory where it uses 2025 and January to November 2026, which have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md), the record and the forecasts that run every day are not touched.*
+
+**In short:** none of the four ideas makes the summer forecast clearly better, and nothing changes. More weather models cut the error of the weather forecast by an eighth to a sixth, but not that of the load forecast. The sea breeze came closest: 0.8% in eleven old summers, where 1% was asked. Wider ranges when the weather forecasts disagree
+passed there with a small gain, and gained 0.3% (-0.4 to 1.0) in the summers of 2025 and 2026, which is not established.
+
+The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. Brackets are 95% intervals from resampled weeks.
+
+## Results
+
+### Eleven old summers
+
+June to August 2009 to 2019, 1,012 days in 154 weeks. Each summer is forecast from the other ten. The simple base forecast that the ideas are added to misses by 13.0% (9.0 to 16.6) less than NYISO's own forecast.
+
+| | Cut in the mean daily miss | 2009 to 2014 | 2015 to 2019 | Slope (1 is the right size) | Passes |
+|---|---|---|---|---|---|
+| 1. More weather models | -0.2% (-1.1 to 0.9) | 0.2% | -0.6% | 0.65 (0.04 to 1.28) | No |
+| 2. Heat of the past week | -0.1% (-0.3 to 0.0) | -0.1% | -0.1% | -3.2 (-7.4 to 1.2) | No |
+| 3. More stations, sea breeze | 0.8% (-0.4 to 1.8) | 0.7% | 0.8% | 0.82 (0.30 to 1.34) | No, 1% was asked |
+| 4. Disagreement as a warning | range loss: 0.3% (-0.2 to 0.7) | 0.3% | 0.2% | $g$: 0.19 (0.10 to 0.27) | **Yes** |
+
+- **Without 2019,** whose weather files carry a wrong date, the cuts are -0.1%, -0.2% and 0.8%, and $g$ is 0.20.
+- **Forecast in time only,** 2012 to 2019 from earlier summers, the cuts are -0.7% (-2.2 to 0.8), -0.2% (-0.5 to 0.0) and 0.9% (-0.6 to 2.5).
+- **With the terms of another summer,** ten times over, ideas 1 to 3 never passed and idea 4 passed once.
+- **Idea 3 is the sea breeze.** Kennedy less LaGuardia alone gives 0.7%, and Newark adds nothing.
+- **Idea 4 owes a little to the calendar,** since forecasts disagree more at some times of the summer. With the season and a level for every summer in the width, $g$ is 0.16.
+
+### 2025 and 2026
+
+Only idea 4 went on, with $g$ learned every month from past days (0.19 to 0.31). Cut in range loss against the frozen forecast:
+
+| Case | Cut | Case | Cut |
+|---|---|---|---|
+| **June to August** | **0.3% (-0.4 to 1.0)** | All hours | 0.1% (-0.3 to 0.5) |
+| Summer 2025 | 0.3% (-1.0 to 1.5) | 8,000 to 9,000 MW | -0.9% (-2.2 to 0.5) |
+| Summer 2026 | 0.3% (-0.4 to 0.9) | 9,000 MW or more | 1.3% (-0.5 to 3.0) |
+| Other months | -0.1% (-0.5 to 0.3) | September to November | -0.5% (-1.2 to 0.1) |
+
+It does not pass. By the wording of the plan it is "supported, not shown", because $g$ over both summers is 0.23 (0.02 to 0.46), much as in the old summers. That label is weak. These are 28 weeks, and an interval from leaving out one week at a time runs from -0.05 to 0.50. The share of summer hours inside the 90% range goes from 87.4 to 87.5%.
+
+## Why better weather gave no better load
+
+*Computed after the results. It decides nothing, and apart from the first point it was not planned.*
+
+- **The weather matters.** The errors of NYISO's weather forecast at LaGuardia and Kennedy go with 32% of the squared daily miss of the old summers. Adding Central Park and Newark gives 34%, so more stations explain little more.
+- **The extra models do forecast the weather better.** Squared error of the mean of dry and wet bulb on warm days:
+
+| | Against the plan's blend of the known sources | Against a better blend of the same sources |
+|---|---|---|
+| NAM, 2009 to 2019 | 17% (11 to 23) | 12% (7 to 16) |
+| GFS, GEFS and HRRR, April to October 2024 to 2026 | 20% (11 to 28) | 16% (8 to 23) |
+| The same and ECMWF, 2025 and 2026 | 22% (11 to 32) | 16% (6 to 25), of which 3% before 15 July 2025 |
+
+- **But the load follows that part less.** Split the error of the first blend in the old summers into the part NAM foresaw and the rest. Per degree the load moves 1.9% (1.4 to 2.5) with the first and 3.2% (2.9 to 3.5) with the second, a difference of 1.3 (0.7 to 1.8). The part foreseen is also small, 0.31 °C against 0.73 °C. Used perfectly, it would have cut the mean miss by about 1%,
+  before the cost of learning it. This is a rough calculation.
+- **Why the load follows it less is not known.** One reading is that part of the news is about the three stations and not the whole city. The figures do not show that NYISO's operators already knew it: their forecast moves about as much with one part as with the other.
+
+This agrees with the 0.9% from [ECMWF](four_ideas.md) and the 0.2% from a [fresher bulletin](fresher_bulletin_ten.md) in recent summers.
+
+## Checks and corrections
+
+An independent check, with its own code from the raw files, gave the same cuts, slopes and $g$ and found no use of information from after 10:00. It changed two readings: a first draft said that the operators already knew part of the news, and it measured the gain of the extra models only against the plan's blend.
+
+*Corrections to the plan:*
+
+- The base range of idea 4 widens with warm × degrees above 20 °C, not with the degrees alone.
+- The scalings of the terms (0.5, 3 and 1 °C) do nothing in the old summers, because the regression brings all terms to unit size.
+- The spread among the 31 GEFS runs was downloaded and is in no idea. Idea 4 uses the disagreement between models.
+
+*Limits:*
+
+- The old summers had other weather models and another NYISO forecast than today. They do not say how much an idea would bring now.
+- Whether NYISO's weather files of 2019 were out by 10:00 cannot be proved. No verdict depends on them.
+- Ideas 1 to 3 were not tried on the load of 2025 and 2026, as the plan asks.
+- The shares for the sea breeze alone come from the independent check and are not in the saved results.
+
+## What follows
+
+Four ideas, one version each: four tried on the old summers, one on 2025 and 2026. None earns a forward test, and by the plan none gets a second version.
+
+- **More free weather models look unlikely to help much** in summer. The data can be had every day, but going by the old summers about 1% is the most to expect.
+- **The sea breeze** is the only lead with a steady sign. It is too small for a test on two summers. If a later version of the model learns from many summers, Kennedy less LaGuardia in the afternoon belongs in the list of its inputs.
+- **Not tested:** the spread inside one ensemble, measurements from inside the city, and a better forecast of cloud and sun. All four ideas use temperature and humidity only.
 
 ## The plan
 
@@ -63,3 +144,14 @@ Only ideas that passed stage 1. The correction has the form of the earlier scree
 A pass earns a forward test and nothing more. No idea gets a second version. With four ideas, up to one in ten such studies would pass something at stage 1 by luck alone if none were any good. As a check, stage 1 is run again with each summer given the terms of another summer, for all ten rotations, and the number of passes is reported.
 
 **In hindsight, deciding nothing,** computed after the verdicts of stage 1: how much of the squared daily miss of the old summers goes with the errors of NYISO's weather forecast, and how much more with those at Central Park and Newark.
+
+## Reproduce
+
+```powershell
+.venv\Scripts\python scripts/school_days.py download          # NYISO's load and forecasts of 2005 to 2019
+.venv\Scripts\python scripts/hot_weather_data.py              # the weather, into data/research/hot
+.venv\Scripts\python scripts/hot_days_weather.py old          # then recent, then after
+.venv\Scripts\python -m pytest tests/test_hot_weather_data.py tests/test_hot_days_weather.py -q
+```
+
+The results are in [hot_days_weather.json](../data/audit/hot_days_weather.json). The part on 2025 and 2026 also needs what `scripts/four_ideas.py` needs.
