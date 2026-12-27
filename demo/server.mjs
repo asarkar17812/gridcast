@@ -21,7 +21,7 @@ const TYPES = {
   '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.jsonl': 'text/plain; charset=utf-8',
 };
 export const FILES = [
-  'index.html', 'styles.css', 'app.mjs', 'example.mjs', 'icon.svg', 'archivo.woff2', 'archivo-licence.txt', 'ledger.jsonl',
+  'index.html', 'styles.css', 'app.mjs', 'parts.mjs', 'icon.svg', 'archivo.woff2', 'archivo-licence.txt', 'ledger.jsonl',
   'vendor/preact.mjs', 'vendor/preact-licence.txt', 'vendor/htm.mjs', 'vendor/htm-licence.txt',
 ];
 const PUBLIC = path.join(import.meta.dirname, 'public');

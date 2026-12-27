@@ -59,7 +59,7 @@ affiliated with or endorsed by NYISO.
 
 ## The page
 
-<img src="docs/images/page.png" width="820" alt="The top of the Gridcast web page. Under the heading New York City's electricity use, forecast a day ahead, striped tape marks an example with made-up numbers: a chart of a hot day with the hourly forecast, its 90% range, and dots for what happened.">
+<img src="docs/images/page.png" width="820" alt="The top of the Gridcast web page. Under the heading How much electricity will New York City use tomorrow, a striped box holds an example with made-up numbers: a chart of a hot day with the hourly forecast, its 50% and 90% ranges and what happened, and beside it the numbers for 5 PM.">
 
 It is at <https://asarkar17812.github.io/gridcast/>. To run it on your own computer, with
 [Node](https://nodejs.org) 24 and nothing else to install:
@@ -68,12 +68,12 @@ It is at <https://asarkar17812.github.io/gridcast/>. To run it on your own compu
 node demo/server.mjs
 ```
 
-Then open <http://127.0.0.1:4173>. Between the striped tapes are three invented days, because the real forecasts start
-from NYISO's and may not be republished. The rest is real: the scores come from [data/audit](data/audit) and the record
+Then open <http://127.0.0.1:4173>. In the striped box are four invented days, because the real forecasts start from
+NYISO's and may not be republished. The rest is real: the scores come from [data/audit](data/audit) and the record
 from the [public ledger](forecasts/ledger.jsonl), whose checksums the page can check in your browser.
 
-The page is plain HTML, CSS and JavaScript, and can be read before any script has run. Only the controls of the example
-use a library, [Preact](https://preactjs.com) with [htm](https://github.com/developit/htm), both kept in
+The page is plain HTML, CSS and JavaScript, and can be read before any script has run. Only the example and the check
+of the record use a library, [Preact](https://preactjs.com) with [htm](https://github.com/developit/htm), both kept in
 [demo/public/vendor](demo/public/vendor). It is made for everyone: keyboard, screen reader, large text, high contrast,
 small screens and slow connections.
 

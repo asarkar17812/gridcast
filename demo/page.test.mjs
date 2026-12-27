@@ -65,13 +65,21 @@ async function open(url, { width = 1280, height = 900 } = {}) {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, windowsVirtualKeyCode: code, ...(name === ' ' && { text: ' ' }) }, sessionId);
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, windowsVirtualKeyCode: code }, sessionId);
   };
-  return { run, until, text, press, key, problems };
+  /** A mouse that moves, or a finger that taps. */
+  const point = async (act, x, y) => {
+    if (act !== 'tap') return send('Input.dispatchMouseEvent', { type: act, x, y }, sessionId);
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }, sessionId);
+    return send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, sessionId);
+  };
+  return { run, until, text, press, key, point, problems };
 }
 
-const READY = "document.querySelector('.slider')?.disabled === false && !document.getElementById('check').disabled";
+const READY = "['hour', 'reveal', 'check'].every((id) => document.getElementById(id)?.disabled === false)";
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
 const days = (await readdir(FIXTURES)).sort().map((name) => JSON.parse(readFileSync(path.join(FIXTURES, name), 'utf8')));
 const choose = (day) => `input[value="${day.date}"]`;
+const first = days.find((day) => day.date === '2026-07-15');
 
 before(async () => {
   if (skip) return;
@@ -111,13 +119,13 @@ after(async () => {
 });
 
 test('the page has no errors, fits any screen and grows with the text size', { skip }, async () => {
-  for (const [width, size] of [[320, 100], [390, 100], [1280, 100], [390, 200], [1280, 200]]) {
+  for (const [width, size] of [[320, 100], [390, 100], [768, 100], [1280, 100], [320, 200], [390, 200], [1280, 200]]) {
     const page = await open(home, { width });
     await page.until(READY);
     await page.run(`document.documentElement.style.fontSize = '${size}%'; document.querySelectorAll('details').forEach((d) => { d.open = true; })`);
     const at = `${width} pixels wide, text at ${size}%`;
     assert.ok(await page.run('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), `${at}: nothing sticks out`);
-    assert.ok(await page.run("[...document.querySelectorAll('button, summary, label, .slider, header a, footer a')].every((e) => e.getBoundingClientRect().height >= 43.9)"), `${at}: easy to hit`);
+    assert.ok(await page.run("[...document.querySelectorAll('button, summary, label, #hour, header a')].every((e) => e.getBoundingClientRect().height >= 43.9)"), `${at}: easy to hit`);
     const perMegawatt = await page.run("[...document.querySelectorAll('.scores b')].map((b) => b.firstChild.getBoundingClientRect().width / Number(b.textContent))");
     assert.equal(perMegawatt.length, 8);
     assert.ok(Math.max(...perMegawatt) / Math.min(...perMegawatt) < 1.02, `${at}: the bars are as long as their numbers say`);
@@ -129,41 +137,37 @@ test('the browser takes over the example that is already in the page, and does n
   const page = await open(home);
   await page.until(READY);
   const count = (selector) => page.run(`document.querySelectorAll('${selector}').length`);
-  assert.deepEqual([await count('[type=radio]'), await count('[type=range]'), await count('.forecast'), await count('#example tbody tr')], [days.length, 1, 1, days[0].hours.length]);
+  assert.deepEqual([await count('[type=radio]'), await count('[type=range]'), await count('.ours'), await count('.hours tbody tr'), await count('#check')], [days.length, 1, 1, first.hours.length, 1]);
 });
 
 test('what happened is shown on request, and the count of hours is right', { skip }, async () => {
   const page = await open(home);
   await page.until(READY);
-  const circles = (selector) => page.run(`document.querySelectorAll('.actual ${selector}').length`);
+  const circles = (selector) => page.run(`document.querySelectorAll('.real ${selector}').length`);
   for (const day of days) {
     await page.press(choose(day));
-    assert.equal(await page.text('#note'), day.note);
+    assert.equal(await page.text('#dayTitle + p'), day.note);
     assert.equal(await circles('circle'), 0);
-    await page.press('#shown');
+    await page.press('#reveal');
     const out = day.hours.filter((r) => r.outcome < r.q05 || r.outcome > r.q95).length;
     assert.deepEqual([await circles('circle'), await circles('.out')], [day.hours.length, out]);
-    assert.ok((await page.text('#note')).startsWith(out ? `${day.hours.length - out} of ${day.hours.length} hours` : `All ${day.hours.length} hours`), day.date);
-    assert.equal(await page.run("document.querySelectorAll('#example tbody tr').length"), day.hours.length);
-    await page.press('#shown');
+    assert.ok((await page.text('#verdict')).startsWith(out ? `${day.hours.length - out} of ${day.hours.length} hours` : `All ${day.hours.length} hours`), day.date);
+    assert.equal(await page.run("document.querySelectorAll('.hours tbody tr').length"), day.hours.length);
   }
 });
 
 test('the example is used with the keyboard alone, and the hour that comes twice is told apart', { skip }, async () => {
   const page = await open(home);
   await page.until(READY);
-  const focused = () => page.run("document.activeElement.value ?? document.activeElement.textContent");
+  const focused = () => page.run('document.activeElement.value || document.activeElement.textContent');
   const now = async () => (await page.text('.now')).replaceAll('\u202f', ' ');
   await page.key('Tab');
   assert.equal(await focused(), 'Skip to the forecast');
-  await page.run("document.querySelector('[type=radio]').focus()");
-  for (const day of days.slice(1)) {
+  await page.run(`document.querySelector('${choose(first)}').focus()`);
+  for (const day of days.slice(days.indexOf(first) + 1)) {
     await page.key('ArrowRight');
     assert.equal(await focused(), day.date);
   }
-  await page.key('Tab');
-  await page.key(' ');
-  assert.equal(await page.run("document.getElementById('shown').checked"), true);
   await page.key('Tab');
   await page.key('Home');
   assert.match(await now(), /^12 AM/);
@@ -171,9 +175,26 @@ test('the example is used with the keyboard alone, and the hour that comes twice
   assert.match(await now(), /^1 AM EDT/);
   await page.key('ArrowRight');
   assert.match(await now(), /^1 AM EST/);
-  assert.match(await page.run("document.querySelector('.slider').getAttribute('aria-valuetext')"), /^1\sAM EST: [\d,]+ megawatts, 90% range [\d,]+ to [\d,]+, what happened [\d,]+/);
+  await page.key('Tab');
+  await page.key(' ');
+  assert.equal(await focused(), 'Hide what happened');
+  assert.match(await page.run("document.getElementById('hour').getAttribute('aria-valuetext')"), /^1\sAM EST: forecast [\d,]+ MW, 90% range [\d,]+ to [\d,]+, what happened [\d,]+/);
+  await page.run("document.getElementById('hour').focus()");
   await page.key('End');
   assert.match(await now(), /^11 PM/);
+});
+
+test('the hour that is pointed at or tapped is the hour that is shown', { skip }, async () => {
+  for (const width of [390, 1280]) {
+    const page = await open(home, { width });
+    await page.until(READY);
+    const box = await page.run("(({ x, y, width, height }) => ({ x, y, width, height }))((document.getElementById('days').scrollIntoView({ behavior: 'instant' }), document.querySelector('.chart').getBoundingClientRect()))");
+    for (const [i, act] of [[3, 'mouseMoved'], [20, 'mouseMoved'], [9, 'tap'], [23, 'tap'], [0, 'tap']]) {
+      await page.point(act, box.x + Math.min(box.width - 1, (box.width * i) / 23), box.y + box.height / 2);
+      await page.until(`document.getElementById('hour').value === '${i}'`);
+      assert.equal((await page.text('.now')).startsWith(await page.run(`document.querySelectorAll('.hours tbody th')[${i}].textContent`)), true, `${act} at hour ${i}, ${width} pixels wide`);
+    }
+  }
 });
 
 test('the CSV holds every hour and says that it is made up', { skip }, async () => {
@@ -181,11 +202,11 @@ test('the CSV holds every hour and says that it is made up', { skip }, async () 
   await page.until(READY);
   const csv = await page.run(`new Promise((resolve) => {
     URL.createObjectURL = (blob) => { blob.text().then(resolve); return '#'; };
-    document.querySelector('.download').click();
+    document.querySelector('.link').click();
   })`);
   const [head, ...rows] = csv.trimEnd().split('\r\n').map((line) => line.split(','));
   assert.deepEqual(new Set(rows.map((row) => row[head.indexOf('simulated')])), new Set(['true']));
-  assert.deepEqual(rows.map((row) => Number(row[head.indexOf('outcome_mw')])), days[0].hours.map((r) => r.outcome));
+  assert.deepEqual(rows.map((row) => Number(row[head.indexOf('outcome_mw')])), first.hours.map((r) => r.outcome));
 });
 
 test('the browser finds a changed entry in the record, and says so if it cannot check', { skip }, async () => {
@@ -199,12 +220,12 @@ test('the browser finds a changed entry in the record, and says so if it cannot 
     await page.until(READY);
     const verdict = async () => {
       await page.press('#check');
-      await page.until("!document.getElementById('check').disabled");
+      await page.until("document.getElementById('checked').textContent !== 'Checking.'");
       return page.text('#checked');
     };
     const file = path.join(root, 'forecasts', 'ledger.jsonl');
     const lines = (await readFile(file, 'utf8')).split('\n');
-    assert.equal(await verdict(), `All ${lines.length - 1} entries fit together.`);
+    assert.ok((await verdict()).startsWith(`All ${lines.length - 1} entries fit together.`));
     lines[2] = lines[2].replace('"by_10am": true', '"by_10am": false');
     await writeFile(file, lines.join('\n'));
     assert.match(await verdict(), /^Entry 4 does not fit the one before it\./);
@@ -235,7 +256,7 @@ test('the exported files are what the server gives and nothing else, and work in
     const page = await open(`${url}gridcast/`);
     await page.until(READY);
     await page.press('#check');
-    await page.until("document.getElementById('checked').textContent.endsWith('entries fit together.')");
+    await page.until("document.getElementById('checked').textContent.includes('entries fit together.')");
     assert.deepEqual(page.problems, []);
   } finally {
     plain.close();
