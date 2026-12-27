@@ -2,10 +2,311 @@
  "examples": {
   "days": [
    {
+    "date": "2026-01-14",
+    "name": "Winter day",
+    "title": "An ordinary winter day",
+    "note": "Use is highest around 6 PM, when it is dark and people come home.",
+    "peak": 18,
+    "hours": [
+     {
+      "q05": 4849,
+      "q25": 4946,
+      "q50": 5014,
+      "q75": 5089,
+      "q95": 5200,
+      "baseline": 5069,
+      "outcome": 4924,
+      "clock": 0,
+      "name": "12 AM",
+      "outside": false
+     },
+     {
+      "q05": 4629,
+      "q25": 4722,
+      "q50": 4787,
+      "q75": 4859,
+      "q95": 4964,
+      "baseline": 4849,
+      "outcome": 4758,
+      "clock": 1,
+      "name": "1 AM",
+      "outside": false
+     },
+     {
+      "q05": 4498,
+      "q25": 4589,
+      "q50": 4652,
+      "q75": 4722,
+      "q95": 4824,
+      "baseline": 4708,
+      "outcome": 4569,
+      "clock": 2,
+      "name": "2 AM",
+      "outside": false
+     },
+     {
+      "q05": 4439,
+      "q25": 4529,
+      "q50": 4591,
+      "q75": 4660,
+      "q95": 4761,
+      "baseline": 4632,
+      "outcome": 4512,
+      "clock": 3,
+      "name": "3 AM",
+      "outside": false
+     },
+     {
+      "q05": 4456,
+      "q25": 4546,
+      "q50": 4608,
+      "q75": 4677,
+      "q95": 4778,
+      "baseline": 4631,
+      "outcome": 4527,
+      "clock": 4,
+      "name": "4 AM",
+      "outside": false
+     },
+     {
+      "q05": 4606,
+      "q25": 4699,
+      "q50": 4763,
+      "q75": 4834,
+      "q95": 4939,
+      "baseline": 4758,
+      "outcome": 4700,
+      "clock": 5,
+      "name": "5 AM",
+      "outside": false
+     },
+     {
+      "q05": 4930,
+      "q25": 5034,
+      "q50": 5106,
+      "q75": 5186,
+      "q95": 5303,
+      "baseline": 5065,
+      "outcome": 5091,
+      "clock": 6,
+      "name": "6 AM",
+      "outside": false
+     },
+     {
+      "q05": 5401,
+      "q25": 5520,
+      "q50": 5602,
+      "q75": 5693,
+      "q95": 5827,
+      "baseline": 5529,
+      "outcome": 5638,
+      "clock": 7,
+      "name": "7 AM",
+      "outside": false
+     },
+     {
+      "q05": 5711,
+      "q25": 5841,
+      "q50": 5931,
+      "q75": 6031,
+      "q95": 6178,
+      "baseline": 5860,
+      "outcome": 5849,
+      "clock": 8,
+      "name": "8 AM",
+      "outside": false
+     },
+     {
+      "q05": 5825,
+      "q25": 5962,
+      "q50": 6057,
+      "q75": 6162,
+      "q95": 6317,
+      "baseline": 6015,
+      "outcome": 5993,
+      "clock": 9,
+      "name": "9 AM",
+      "outside": false
+     },
+     {
+      "q05": 5874,
+      "q25": 6016,
+      "q50": 6114,
+      "q75": 6223,
+      "q95": 6384,
+      "baseline": 6108,
+      "outcome": 6058,
+      "clock": 10,
+      "name": "10 AM",
+      "outside": false
+     },
+     {
+      "q05": 5883,
+      "q25": 6028,
+      "q50": 6129,
+      "q75": 6241,
+      "q95": 6405,
+      "baseline": 6154,
+      "outcome": 6040,
+      "clock": 11,
+      "name": "11 AM",
+      "outside": false
+     },
+     {
+      "q05": 5863,
+      "q25": 6010,
+      "q50": 6112,
+      "q75": 6225,
+      "q95": 6391,
+      "baseline": 6155,
+      "outcome": 5908,
+      "clock": 12,
+      "name": "12 PM",
+      "outside": false
+     },
+     {
+      "q05": 5826,
+      "q25": 5974,
+      "q50": 6076,
+      "q75": 6190,
+      "q95": 6356,
+      "baseline": 6125,
+      "outcome": 6000,
+      "clock": 13,
+      "name": "1 PM",
+      "outside": false
+     },
+     {
+      "q05": 5801,
+      "q25": 5949,
+      "q50": 6051,
+      "q75": 6164,
+      "q95": 6331,
+      "baseline": 6087,
+      "outcome": 6027,
+      "clock": 14,
+      "name": "2 PM",
+      "outside": false
+     },
+     {
+      "q05": 5833,
+      "q25": 5981,
+      "q50": 6083,
+      "q75": 6197,
+      "q95": 6363,
+      "baseline": 6089,
+      "outcome": 6109,
+      "clock": 15,
+      "name": "3 PM",
+      "outside": false
+     },
+     {
+      "q05": 5974,
+      "q25": 6124,
+      "q50": 6228,
+      "q75": 6343,
+      "q95": 6513,
+      "baseline": 6191,
+      "outcome": 6294,
+      "clock": 16,
+      "name": "4 PM",
+      "outside": false
+     },
+     {
+      "q05": 6224,
+      "q25": 6378,
+      "q50": 6484,
+      "q75": 6602,
+      "q95": 6776,
+      "baseline": 6406,
+      "outcome": 6466,
+      "clock": 17,
+      "name": "5 PM",
+      "outside": false
+     },
+     {
+      "q05": 6285,
+      "q25": 6437,
+      "q50": 6542,
+      "q75": 6659,
+      "q95": 6830,
+      "baseline": 6450,
+      "outcome": 6483,
+      "clock": 18,
+      "name": "6 PM",
+      "outside": false
+     },
+     {
+      "q05": 6190,
+      "q25": 6336,
+      "q50": 6437,
+      "q75": 6549,
+      "q95": 6713,
+      "baseline": 6366,
+      "outcome": 6398,
+      "clock": 19,
+      "name": "7 PM",
+      "outside": false
+     },
+     {
+      "q05": 6038,
+      "q25": 6176,
+      "q50": 6271,
+      "q75": 6377,
+      "q95": 6532,
+      "baseline": 6233,
+      "outcome": 6255,
+      "clock": 20,
+      "name": "8 PM",
+      "outside": false
+     },
+     {
+      "q05": 5812,
+      "q25": 5940,
+      "q50": 6028,
+      "q75": 6126,
+      "q95": 6270,
+      "baseline": 6034,
+      "outcome": 6024,
+      "clock": 21,
+      "name": "9 PM",
+      "outside": false
+     },
+     {
+      "q05": 5497,
+      "q25": 5613,
+      "q50": 5693,
+      "q75": 5782,
+      "q95": 5913,
+      "baseline": 5727,
+      "outcome": 5616,
+      "clock": 22,
+      "name": "10 PM",
+      "outside": false
+     },
+     {
+      "q05": 5134,
+      "q25": 5237,
+      "q50": 5309,
+      "q75": 5389,
+      "q95": 5505,
+      "baseline": 5357,
+      "outcome": 5210,
+      "clock": 23,
+      "name": "11 PM",
+      "outside": false
+     }
+    ],
+    "odd": false,
+    "summary": "Highest: about 6,540 MW at 6 PM. Lowest: about 4,590 MW at 3 AM.",
+    "caution": null,
+    "verdict": "The line with dots is what happened. All 24 hours landed in the blue band. The forecast was furthest off at 12 PM, by about 200 MW."
+   },
+   {
     "date": "2026-07-15",
     "name": "Hot summer day",
-    "title": "Wednesday, July 15, 2026",
-    "note": "Air conditioners push demand to a peak at 5 PM.",
+    "title": "A hot summer day",
+    "note": "Air conditioners push use up until 5 PM.",
     "peak": 17,
     "hours": [
      {
@@ -297,13 +598,15 @@
       "outside": false
      }
     ],
-    "summary": "Highest: 9,148 MW at 5 PM. Lowest: 5,518 MW at 4 AM.",
-    "verdict": "All 24 hours landed in the light band. The forecast was furthest off at 1 PM, by 356 MW."
+    "odd": false,
+    "summary": "Highest: about 9,150 MW at 5 PM. Lowest: about 5,520 MW at 4 AM.",
+    "caution": "On days this busy the band is less reliable. In 2026, on the 14 days expected to be busiest, the real number landed in Gridcast's band 75% of the time, not 90%.",
+    "verdict": "The line with dots is what happened. All 24 hours landed in the blue band. The forecast was furthest off at 1 PM, by about 360 MW."
    },
    {
     "date": "2026-08-12",
-    "name": "Storm ends the heat",
-    "title": "Wednesday, August 12, 2026",
+    "name": "Storm in summer",
+    "title": "A storm on a hot day",
     "note": "The forecast expects a hot evening.",
     "peak": 17,
     "hours": [
@@ -596,14 +899,16 @@
       "outside": false
      }
     ],
-    "summary": "Highest: 9,290 MW at 5 PM. Lowest: 5,584 MW at 4 AM.",
-    "verdict": "18 of 24 hours landed in the light band. The forecast was furthest off at 7 PM, by 1,281 MW. A storm cooled the city at 6 PM. The real model misses these too."
+    "odd": false,
+    "summary": "Highest: about 9,290 MW at 5 PM. Lowest: about 5,580 MW at 4 AM.",
+    "caution": "On days this busy the band is less reliable. In 2026, on the 14 days expected to be busiest, the real number landed in Gridcast's band 75% of the time, not 90%.",
+    "verdict": "The line with dots is what happened. 18 of 24 hours landed in the blue band. The red dots did not. The forecast was furthest off at 7 PM, by about 1,280 MW. A storm cooled the city at 6 PM. The real model misses these too."
    },
    {
     "date": "2026-03-08",
     "name": "Clocks go forward",
-    "title": "Sunday, March 8, 2026",
-    "note": "The clocks go forward, so there is no 2 AM.",
+    "title": "The day the clocks go forward",
+    "note": "There is no 2 AM, so the day has 23 hours.",
     "peak": 18,
     "hours": [
      {
@@ -883,14 +1188,16 @@
       "outside": false
      }
     ],
-    "summary": "Highest: 6,061 MW at 7 PM. Lowest: 4,412 MW at 4 AM.",
-    "verdict": "All 23 hours landed in the light band. The forecast was furthest off at 6 PM, by 197 MW."
+    "odd": true,
+    "summary": "Highest: about 6,060 MW at 7 PM. Lowest: about 4,410 MW at 4 AM.",
+    "caution": null,
+    "verdict": "The line with dots is what happened. All 23 hours landed in the blue band. The forecast was furthest off at 6 PM, by about 200 MW."
    },
    {
     "date": "2026-11-01",
     "name": "Clocks go back",
-    "title": "Sunday, November 1, 2026",
-    "note": "The clocks go back, so 1 AM comes twice.",
+    "title": "The day the clocks go back",
+    "note": "1 AM comes twice, so the day has 25 hours.",
     "peak": 19,
     "hours": [
      {
@@ -1194,46 +1501,48 @@
       "outside": true
      }
     ],
-    "summary": "Highest: 5,927 MW at 6 PM. Lowest: 4,053 MW at 4 AM.",
-    "verdict": "14 of 25 hours landed in the light band. The forecast was furthest off at 7 PM, by 435 MW."
+    "odd": true,
+    "summary": "Highest: about 5,930 MW at 6 PM. Lowest: about 4,050 MW at 4 AM.",
+    "caution": null,
+    "verdict": "The line with dots is what happened. 14 of 25 hours landed in the blue band. The red dots did not. The forecast was furthest off at 7 PM, by about 440 MW."
    }
   ]
  },
  "scores": {
-  "summary": "On average, Gridcast was off by 119 megawatts and the grid operator's own forecast by 130. Overall: 8% better. In summer: no clear difference.",
+  "summary": "The grid operator's forecast missed by 130 megawatts on average, and Gridcast by 119. Overall, its misses were 8% smaller. In summer, there was no clear difference.",
   "groups": [
    {
     "name": "All hours",
     "operator_mw": 130,
     "gridcast_mw": 119,
-    "verdict": "8% better",
-    "interval": "4 to 13% better"
+    "verdict": "8% smaller misses",
+    "interval": "4 to 13% smaller"
    },
    {
     "name": "Outside summer",
     "operator_mw": 104,
     "gridcast_mw": 90,
-    "verdict": "14% better",
-    "interval": "8 to 19% better"
+    "verdict": "14% smaller misses",
+    "interval": "8 to 19% smaller"
    },
    {
     "name": "Summer (June to August)",
     "operator_mw": 197,
     "gridcast_mw": 196,
     "verdict": "No clear difference",
-    "interval": "3% worse to 5% better"
+    "interval": "3% larger to 5% smaller"
    },
    {
     "name": "Busiest 5% of hours",
     "operator_mw": 317,
     "gridcast_mw": 325,
     "verdict": "No clear difference",
-    "interval": "9% worse to 5% better"
+    "interval": "9% larger to 5% smaller"
    }
   ],
   "simple_rule": {
-   "verdict": "4% better",
-   "interval": "3 to 6% better"
+   "verdict": "4% smaller misses",
+   "interval": "3 to 6% smaller"
   },
   "inside_90": 89,
   "hottest": {

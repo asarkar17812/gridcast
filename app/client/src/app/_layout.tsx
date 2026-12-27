@@ -1,13 +1,10 @@
-import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
-import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
-import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
-import { useFonts } from 'expo-font';
 import { TabList, type TabListProps, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { useAppFonts } from '../fonts';
 import { T } from '../parts/basics';
 import { useColors, useWide } from '../theme';
 
@@ -59,6 +56,7 @@ function App() {
           <TabTrigger name="index" href="/" asChild><Tab>Forecast</Tab></TabTrigger>
           <TabTrigger name="scores" href="/scores" asChild><Tab>Accuracy</Tab></TabTrigger>
           <TabTrigger name="record" href="/record" asChild><Tab>Record</Tab></TabTrigger>
+          <TabTrigger name="about" href="/about" asChild><Tab>About</Tab></TabTrigger>
         </Bar>
       </TabList>
       <TabSlot style={styles.screen}/>
@@ -67,7 +65,7 @@ function App() {
 }
 
 export default function Layout() {
-  useFonts({ Archivo_400Regular, Archivo_600SemiBold, Archivo_700Bold }); // until they are here, the device's own font stands in
+  useAppFonts();
   return <SafeAreaProvider><App/></SafeAreaProvider>;
 }
 
@@ -77,8 +75,8 @@ const styles = StyleSheet.create({
   bar: { borderTopWidth: 1 },
   barWide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 14 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tabs: { flexDirection: 'row', gap: 12 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap' },
   spread: { justifyContent: 'space-around' },
-  tab: { minWidth: 88, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
+  tab: { paddingHorizontal: 12, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   under: { position: 'absolute', bottom: 4, height: 3, width: 36, borderRadius: 2 },
 });

@@ -8,6 +8,7 @@ on:
       - .github/workflows/app.yml
       - app/**
       - demo/fixtures/**
+      - demo/outcomes.mjs
       - data/audit/load_2026.json
       - data/audit/load_days_2026.json
   pull_request:

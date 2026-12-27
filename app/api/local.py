@@ -17,17 +17,17 @@ import service
 ROOT = Path(__file__).resolve().parents[2]
 WEBSITE = Path(__file__).resolve().parents[1] / "client" / "dist"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json",
-         ".ico": "image/x-icon", ".png": "image/png", ".svg": "image/svg+xml", ".ttf": "font/ttf"}
-FOLDERS = {"examples": ROOT / "demo" / "fixtures", "ledger.jsonl": ROOT / "forecasts"}  # everything else: data/audit
+         ".ico": "image/x-icon", ".png": "image/png", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
+EXAMPLES = {f"examples/{path.name}": path  # the web page's example days, and one that only the app has
+            for folder in (ROOT / "demo" / "fixtures", Path(__file__).with_name("examples")) for path in folder.glob("????-??-??.json")}
 
 
 def read(name):
-    folder, _, file = name.rpartition("/")
-    return (FOLDERS.get(folder or name, ROOT / "data" / "audit") / file).read_bytes()
+    return (EXAMPLES.get(name) or ROOT / ("forecasts" if name == service.LEDGER else "data/audit") / name).read_bytes()
 
 
 def example_names():
-    return [f"examples/{path.name}" for path in FOLDERS["examples"].glob("????-??-??.json")]
+    return list(EXAMPLES)
 
 
 ROUTES = {

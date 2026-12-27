@@ -12,8 +12,10 @@ export default function Html({ children }: PropsWithChildren) {
         <meta charSet="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta name="color-scheme" content="light dark"/>
+        <link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
         <ScrollViewStyleReset/>
-        <style>{`${colorNames}body{background:var(--page);color:var(--ink);display:flex;flex-direction:column}#root{min-height:0}:focus-visible{outline:3px solid var(--ours);outline-offset:3px;border-radius:4px}
+        <style>{`@font-face{font-family:Archivo;src:url(/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+          ${colorNames}body{background:var(--page);color:var(--ink);display:flex;flex-direction:column}#root{min-height:0}:focus-visible{outline:3px solid var(--ours);outline-offset:3px;border-radius:4px}
           noscript{display:block;padding:24px;font:16px/1.5 system-ui,sans-serif}noscript a{color:var(--link)}`}</style>
         {headNodes}
       </head>

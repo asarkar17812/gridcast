@@ -5,7 +5,7 @@ import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import type { Day, Hour } from '../api';
 import { useColors, useWide } from '../theme';
 import { Button, T } from './basics';
-import { Chart, mw, range } from './chart';
+import { about, Chart, mw, range, type Shown } from './chart';
 
 /** Everything below it, down to the end of its box, is made up. */
 export function Tape() {
@@ -23,78 +23,70 @@ export function Tape() {
   );
 }
 
-export function DayButtons({ days, day, onDay }: { days: Day[]; day: Day; onDay: (day: Day) => void }) {
+function Choice({ name, chosen, onPress }: { name: string; chosen: boolean; onPress: () => void }) {
   const colors = useColors();
   const wide = useWide();
   return (
-    <View role="radiogroup" aria-label="Example day" style={styles.days}>
-      {days.map((each) => {
-        const chosen = each === day;
-        return (
-          <Pressable key={each.date} role="radio" aria-checked={chosen} onPress={() => onDay(each)}
-            style={({ pressed }) => [styles.day, !wide && styles.halfDay, chosen ? { borderColor: colors.ink, backgroundColor: colors.ink } : { borderColor: colors.line, backgroundColor: pressed ? colors.press : 'transparent' }]}>
-            <T kind="strong" color={chosen ? colors.panel : colors.ink} style={styles.dayName}>{each.name}</T>
-          </Pressable>
-        );
-      })}
+    <Pressable role="radio" aria-checked={chosen} onPress={onPress}
+      style={({ pressed }) => [styles.day, !wide && styles.halfDay, chosen ? { borderColor: colors.ink, backgroundColor: colors.ink } : { borderColor: colors.control, backgroundColor: pressed ? colors.press : 'transparent' }]}>
+      <T kind="strong" color={chosen ? colors.panel : colors.ink} style={styles.dayName}>{name}</T>
+    </Pressable>
+  );
+}
+
+function DayButtons({ days, day, onDay }: { days: Day[]; day: Day; onDay: (day: Day) => void }) {
+  const wide = useWide();
+  const [more, setMore] = useState(false);
+  return (
+    <View style={wide && styles.daysOnTop}>
+      <View role="radiogroup" aria-label="Example day" style={styles.days}>
+        {days.filter((each) => more || !each.odd).map((each) => <Choice key={each.date} name={each.name} chosen={each === day} onPress={() => onDay(each)}/>)}
+      </View>
+      {!day.odd && <Button quiet label={more ? 'Fewer days' : 'More days'} aria-expanded={more} onPress={() => setMore(!more)}/>}
     </View>
   );
 }
 
-function Key({ shown }: { shown: boolean }) {
-  const colors = useColors();
-  const items = [
-    ["Gridcast's forecast", { height: 3, backgroundColor: colors.ours }],
-    ['5 in 10 chance', { height: 13, backgroundColor: colors.range50 }],
-    ['9 in 10 chance', { height: 13, backgroundColor: colors.range90 }],
-    ["Grid operator's forecast", { height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.other }],
-    ...(shown ? [
-      ['What happened', { height: 2, backgroundColor: colors.ink }],
-      ['Outside the light band', { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.out }],
-    ] as const : []),
-  ] as const;
-  return (
-    <View style={styles.key}>
-      {items.map(([name, look]) => <View key={name} style={styles.keyItem}><View style={[styles.mark, look]}/><T kind="small">{name}</T></View>)}
-    </View>
-  );
-}
-
-function Reading({ day, at, shown }: { day: Day; at: number; shown: boolean }) {
+/** The chosen hour in numbers. The chart says the same to a screen reader. */
+function Reading({ hour, shown }: { hour: Hour; shown: Shown }) {
   const wide = useWide();
-  const hour = day.hours[at];
-  const facts = [
-    ['9 in 10 chance of', range(hour.q05, hour.q95)],
-    ['5 in 10 chance of', range(hour.q25, hour.q75)],
-    ['Grid operator', mw(hour.baseline)],
-    ...(shown ? [['What happened', mw(hour.outcome) + (hour.outside ? ', outside' : '')]] : []),
+  const more = [
+    ['Blue band', range(hour.q05, hour.q95)],
+    ...(shown.outcome ? [['What happened', about(hour.outcome) + (hour.outside ? ', outside' : '')]] : []),
+    ...(shown.operator ? [['Grid operator', about(hour.baseline)]] : []),
   ];
-  return ( // the chart says the same to a screen reader
-    <View aria-hidden style={wide ? styles.readingWide : styles.reading}>
+  if (!wide) {
+    return (
+      <T aria-hidden style={styles.reading}>
+        <T kind="strong">{hour.name}: about {about(hour.q50)} MW. </T>{more.map(([name, value]) => `${name}: ${value}.`).join(' ')}
+      </T>
+    );
+  }
+  return (
+    <View aria-hidden style={styles.panel}>
       <View>
-        <T kind="strong">{hour.name}{at === day.peak ? ', the peak' : ''}</T>
-        <T kind="huge">{mw(hour.q50)} <T soft>MW</T></T>
+        <T kind="strong">{hour.name}, about</T>
+        <T kind="huge">{about(hour.q50)} <T soft>MW</T></T>
       </View>
-      <View style={wide ? styles.factsWide : styles.facts}>
-        {facts.map(([name, value]) => <View key={name} style={!wide && styles.fact}><T kind="small" soft>{name}</T><T kind="strong">{value}</T></View>)}
-      </View>
+      {more.map(([name, value]) => <View key={name}><T kind="small" soft>{name}</T><T kind="strong">{value}</T></View>)}
     </View>
   );
 }
 
-function Hours({ day, at, shown }: { day: Day; at: number; shown: boolean }) {
+function Hours({ day, at, shown }: { day: Day; at: number; shown: Shown }) {
   const colors = useColors();
   const wide = useWide();
-  const columns: [string, (hour: Hour) => string, number][] = [
+  type Column = [name: string, value: (hour: Hour) => string, flex: number];
+  const columns: Column[] = [
     ['Hour', (hour) => hour.name, 1.1],
     ['Forecast', (hour) => mw(hour.q50), 1],
-    ['9 in 10 chance of', (hour) => range(hour.q05, hour.q95), 1.8],
-    ...(wide ? [['5 in 10 chance of', (hour: Hour) => range(hour.q25, hour.q75), 1.8] as [string, (hour: Hour) => string, number]] : []),
-    ...(wide ? [['Operator', (hour: Hour) => mw(hour.baseline), 1] as [string, (hour: Hour) => string, number]] : []),
-    ...(shown ? [['Happened', (hour: Hour) => mw(hour.outcome), 1.1] as [string, (hour: Hour) => string, number]] : []),
+    ...(wide ? [['Inner band', (hour) => range(hour.q25, hour.q75, mw), 1.8] satisfies Column] : []),
+    ['Blue band', (hour) => range(hour.q05, hour.q95, mw), 1.8],
+    ...(wide ? [['Grid operator', (hour) => mw(hour.baseline), 1.2] satisfies Column] : []),
+    ...(shown.outcome ? [['Happened', (hour) => mw(hour.outcome), 1.1] satisfies Column] : []),
   ];
   return (
-    <View role="table" aria-label="All hours, in MW">
+    <View role="table" aria-label="All hours, in megawatts">
       <View role="row" style={[styles.row, { borderColor: colors.line }]}>
         {columns.map(([name, , flex], i) => <T key={name} role="columnheader" kind="small" soft style={[styles.cell, { flex }, i > 0 && styles.number]}>{name}</T>)}
       </View>
@@ -109,31 +101,49 @@ function Hours({ day, at, shown }: { day: Day; at: number; shown: boolean }) {
   );
 }
 
-export function DayForecast({ day }: { day: Day }) {
+/** One example day: the chart first, and everything else below it. On a wide screen the days are on top. */
+export function DayForecast({ days, onDay }: { days: Day[]; onDay: () => void }) {
   const wide = useWide();
-  const [at, setAt] = useState(day.peak);
-  const [shown, setShown] = useState(false);
+  const [date, setDate] = useState(days[0].date);
+  const [picked, setPicked] = useState<number>(); // until an hour is picked, the busiest one shows
+  const [shown, setShown] = useState<Shown>({ outcome: false, operator: false });
   const [table, setTable] = useState(false);
+  const day = days.find((each) => each.date === date) ?? days[0];
+  const at = picked ?? day.peak;
+  const choose = (next: Day) => {
+    setDate(next.date);
+    setPicked(undefined);
+    setShown({ ...shown, outcome: false });
+    onDay();
+  };
+  const buttons = <DayButtons days={days} day={day} onDay={choose}/>;
   return (
     <>
-      <View style={styles.about}>
+      {wide && buttons}
+      <View aria-live="polite" style={styles.about}>
         <T kind="heading">{day.title}</T>
-        <T>{day.note}</T>
-        <T>{day.summary}</T>
-        <T kind="small" soft>The blue line is the forecast. The city's real use should land in the light band 9 times out of 10. One megawatt (MW) runs about 1,000 room air conditioners.</T>
+        <T>{day.note} The real number should land in the blue band 9 times out of 10 (90%).</T>
       </View>
-      <Key shown={shown}/>
-      <View style={wide ? styles.columns : styles.stack}>
-        <View style={wide && styles.main}><Chart day={day} at={at} shown={shown} height={wide ? 360 : 270} onHour={setAt}/></View>
-        <Reading day={day} at={at} shown={shown}/>
+      <View style={wide && styles.columns}>
+        <View style={wide && styles.main}><Chart day={day} at={at} shown={shown} height={wide ? 360 : 230} onHour={setPicked}/></View>
+        <Reading hour={day.hours[at]} shown={shown}/>
       </View>
-      <View style={[wide ? styles.revealWide : styles.stack, styles.reveal]}>
-        <Button main label={shown ? 'Hide what happened' : 'Show what happened'} onPress={() => setShown(!shown)}/>
-        <T aria-live="polite" style={styles.verdict}>{shown ? day.verdict : 'Move along the chart to read any hour.'}</T>
+      <View style={[styles.reveal, wide && styles.revealWide]}>
+        <Button main label={shown.outcome ? 'Hide what happened' : 'Show what happened'} onPress={() => setShown({ ...shown, outcome: !shown.outcome })}/>
+        <T aria-live="polite" style={styles.verdict}>{shown.outcome ? day.verdict : 'Move along the chart to read any hour.'}</T>
       </View>
-      <View style={styles.table}>
+      {day.caution && <T style={styles.caution}>{day.caution}</T>}
+      {!wide && <View style={styles.daysBelow}><T kind="strong">Another day</T>{buttons}</View>}
+      <View style={wide && styles.linksWide}>
+        <Button quiet label={shown.operator ? "Hide the grid operator's line" : 'Compare with the grid operator'} aria-expanded={shown.operator} onPress={() => setShown({ ...shown, operator: !shown.operator })}/>
         <Button quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Hours day={day} at={at} shown={shown}/>}
+      </View>
+      {shown.operator && <T style={styles.caution}>The dashed line is the grid operator's forecast, which Gridcast starts from and corrects. Here it is made up too.</T>}
+      {table && <Hours day={day} at={at} shown={shown}/>}
+      <View style={styles.small}>
+        <T kind="small" soft>{day.summary}</T>
+        <T kind="small" soft>One megawatt (MW) runs roughly 1,000 to 3,000 window air conditioners.</T>
+        <T kind="small" soft>The stronger blue in the middle is the inner band. The real number should land there 5 times out of 10.</T>
       </View>
     </>
   );
@@ -141,25 +151,22 @@ export function DayForecast({ day }: { day: Day }) {
 
 const styles = StyleSheet.create({
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  day: { flexGrow: 1, maxWidth: 220, minHeight: 46, paddingHorizontal: 12, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  halfDay: { flexBasis: '40%', maxWidth: '100%', paddingVertical: 8 },
+  day: { minHeight: 46, paddingHorizontal: 18, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  halfDay: { flexBasis: '40%', flexGrow: 1, paddingHorizontal: 10, paddingVertical: 8 },
   dayName: { textAlign: 'center' },
-  about: { gap: 6, marginTop: 22, marginBottom: 14, maxWidth: 680 },
-  key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginBottom: 26 },
-  keyItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  mark: { width: 20 },
+  daysOnTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 20, marginBottom: 20 },
+  daysBelow: { gap: 8, marginTop: 22 },
+  about: { gap: 4, marginBottom: 18, maxWidth: 680 },
   columns: { flexDirection: 'row', gap: 34 },
   main: { flex: 1 },
-  stack: { gap: 14 },
-  reading: { gap: 8 },
-  readingWide: { width: 190, paddingTop: 20, gap: 12 },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
-  factsWide: { gap: 9 },
-  fact: { width: '50%' },
-  reveal: { marginTop: 18 },
-  revealWide: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  verdict: { flexShrink: 1, minHeight: 24 },
-  table: { gap: 12, marginTop: 14 },
+  reading: { marginTop: 12 },
+  panel: { width: 190, paddingTop: 20, gap: 12 },
+  reveal: { gap: 12, marginTop: 14 },
+  revealWide: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 18 },
+  verdict: { flexShrink: 1, minHeight: 24, maxWidth: 680 },
+  caution: { marginTop: 12, maxWidth: 680 },
+  linksWide: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', columnGap: 32 },
+  small: { gap: 4, marginTop: 14, maxWidth: 680 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, borderBottomWidth: 1 },
   cell: { minWidth: 0 },
   number: { textAlign: 'right' },

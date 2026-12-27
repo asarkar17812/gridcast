@@ -13,6 +13,11 @@ codebase makes the website, the iPhone app and the Android app. The website is o
 All scores and verdicts are worked out in [`api/service.py`](api/service.py). The client only shows them.
 It carries the examples and the scores with it, so they show at once on a slow connection, and also without one.
 
+The example days are the web page's ([`demo/fixtures`](../demo/fixtures)) and one ordinary winter day of its own
+([`api/examples`](api/examples)). Nobody picks what happened on them: [`demo/outcomes.mjs`](../demo/outcomes.mjs) draws it.
+The website's typeface (`client/public/archivo.woff2`) and the picture for shared links (`client/public/preview.png`) are
+plain files.
+
 NYISO's values may not be republished, so the app holds none. It reads only files that are public in this repository.
 
 ## Run it here

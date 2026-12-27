@@ -2,11 +2,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { type Scores as Data, useApi } from '../api';
 import { Note, Out, Screen, T, Waiting } from '../parts/basics';
+import { page } from '../page';
 import { size, useColors, useWide } from '../theme';
 
 const TAB = 'Accuracy | Gridcast';
 const TITLE = 'How far off was it in 2026?';
-export const generateMetadata = () => ({ title: TAB, description: 'How far off Gridcast was in 2026, next to the forecast of the grid operator.' });
+export const generateMetadata = () => page('/scores', TAB, 'How far off Gridcast was in 2026, next to the forecast of the grid operator.');
 
 function Bar({ name, value, most, color }: { name: string; value: number; most: number; color: string }) {
   return (
@@ -24,7 +25,7 @@ export default function Scores() {
   if (!data) return <Screen tab={TAB} title={TITLE}><Waiting failed={failed} retry={retry}/></Screen>;
   const most = Math.max(...data.groups.flatMap((group) => [group.operator_mw, group.gridcast_mw]));
   return (
-    <Screen tab={TAB} title={TITLE} lead={data.summary}>
+    <Screen tab={TAB} title={TITLE} lead={`${data.summary} Both miss by about 2% of what the city uses.`}>
       <View style={[styles.box, { backgroundColor: colors.panel, borderColor: colors.line }]}>
         <T kind="strong">Average miss in megawatts, January to November. Shorter is better.</T>
         {data.groups.map((group) => (
@@ -43,9 +44,8 @@ export default function Scores() {
       </View>
       <View style={styles.notes}>
         <Note title="What to keep in mind">
-          <T>On average, both forecasts miss by about 2% of what the city uses.</T>
-          <T>Part of the gain is timing: Gridcast runs about two and a half hours after the operator's forecast, with newer data. A simple correction of that forecast also gets part of the gain. Compared with the corrected one, Gridcast was {data.simple_rule.verdict}.</T>
-          <T>The light band should hold the real figure 9 times out of 10, or 90%. It did so {data.inside_90}% of the time, but only {data.hottest.inside_90}% on the {data.hottest.days} days expected to be busiest.</T>
+          <T>Part of the gain is timing: Gridcast runs about two and a half hours after the operator's forecast, with newer data. A simple correction of that forecast also gets part of the gain. Next to the corrected one, Gridcast had {data.simple_rule.verdict}.</T>
+          <T>The blue band should hold the real number 9 times out of 10 (90%). It did so {data.inside_90}% of the time, but only {data.hottest.inside_90}% on the {data.hottest.days} days expected to be busiest.</T>
           <T>The model was fixed before it was scored on 2026. That rests on the author's word, so a second test runs in public over 2027.</T>
           <Out href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Notes on the model and its limits</Out>
         </Note>
