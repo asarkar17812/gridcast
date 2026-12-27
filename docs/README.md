@@ -16,10 +16,12 @@ Find a question below, read its answer in the line, and open the page for the ev
 
 | Page | In short |
 |---|---|
+| [Reproduce the results](reproduce.md) | Setup, the commands behind every number on the front page, the daily programs, and the rules the code enforces |
 | [Alerts, copies and recovery](daily_run.md) | The scheduled tasks and their hours, who notices a failure, what is kept twice, and what to do after losing the disk |
 | [Linux container](container.md) | Made the first two saved days again, byte for byte. On 26 December 2026 the rule for moving the daily run was not met |
 | [Daily run in shadow on Linux](shadow_run.md) | Gave the same forecasts as Windows on one live day. Inputs were equal only up to rounding, so the official run stays on Windows |
 | [The app](../app/README.md) | What it shows, how to run it and put it on Amazon, and what is not done |
+| [The first web page](../demo/README.md) | Example forecasts with made-up numbers. How to run it and where it is online |
 
 ## Rules fixed before 2027
 
@@ -50,7 +52,10 @@ In the order they were made. They are exploratory: most use 2025 and 2026, which
 | [Narrower ranges](narrow_ranges.md) | **Failed.** 1.4% (0.7 to 2.2) better over all hours, but worse on days of 9,000 MW or more |
 | [Fresher bulletin, later forecasts](fresher_bulletin.md) | Passed, with small gains: evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2). Both forecasts use it from their first day that counts |
 | [Fresher bulletin at 10:00](fresher_bulletin_ten.md) | **Failed.** Freshness added 0.2% (-0.1 to 0.5), and the summer gain was not established |
-| [Another structure](structure.md) | **Evening: yes.** A gain for every known hour, with new weights, was 5.4% (4.4 to 6.5) better on 2015 to 2019, years not used before. At 06:00 it passed but is less sure on recent years. New weights passed narrowly, and learning from all years failed |
+| [How wide the range should be](range_width.md) | **No rule passed.** On forecasts made again for 2010 to 2019 the ranges of 10:00 were right, also on the busiest days. Narrower ranges at 06:00 gained 1.7% (1.4 to 2.1), but nothing in spring |
+| [Better weather for hot days](hot_days_weather.md) | **None of four ideas helped clearly.** More weather models forecast the weather better, but not the load. The sea breeze gave 0.8% (-0.4 to 1.8) in 2009 to 2019, below the mark of 1% |
+| [Data other than weather](new_data.md) | **Nothing added.** What electricity buyers had ordered cut 3.3% (98.75% interval 0.7 to 5.7) in 2016 to 2019, but showed no reliable gain in 2026. Other zones, subway riders and the United Nations week failed |
+| [Another structure](structure.md) | **Evening: yes.** A gain for every known hour, with new weights, was 5.4% (4.4 to 6.5) better on 2015 to 2019, years the model had not seen. At 06:00 it passed but is less sure on recent years. New weights passed narrowly, and learning from all years failed |
 
 ## Feasibility and the battery
 

@@ -1,8 +1,15 @@
 # The app
 
-Gridcast as an app: example forecasts with made-up numbers, a live estimate of what the city uses right now, average
-days for each month and weather, the 2026 scores, and the record of daily forecasts. One codebase makes the website, the iPhone app and the Android app. The website
-is online, on Amazon: <https://gridcastnyc.org>. It also runs on your own computer, for free.
+Gridcast as an app. One codebase makes the website, the iPhone app and the Android app. The website is online, on Amazon:
+<https://gridcastnyc.org>. It also runs on your own computer, for free.
+
+| Page | What it shows |
+|---|---|
+| Live | What the city uses right now, estimated, and what appliances use and cost at home |
+| How it works | An example forecast with made-up numbers, one day of Gridcast, average days for each month and weather, and the limits |
+| Accuracy | The 2026 test, and from January 2027 the score of each day |
+| Record | The daily forecasts saved so far, with their check codes |
+| About | Who made it, and why |
 
 | Folder | What it is | Made with |
 |---|---|---|
@@ -37,9 +44,9 @@ That test used measured temperatures. The live page also relies on forecast ones
 The two misses are not measured alike: 211 is against the EIA's figures for 2026, as far as published when the rule was
 fitted in late December, and Gridcast's 119 is against NYISO's for January to November.
 
-### The year page
+### The year
 
-It shows an average weekday of each month: a normal, a hot, a stormy or a snowy one. The numbers come from the same public
+How it works shows an average weekday of each month: a normal, a hot, a stormy or a snowy one. The numbers come from the same public
 data, from 2022 on, and [`api/typical.py`](api/typical.py) works them out into `api/year.json`. It says there what counts as
 hot or stormy. Weekends and federal holidays are left out, and so is any kind of day that a month had fewer than four times.
 Nothing updates this file by itself. To do it, run `python app/api/typical.py some-folder`, then `local.py --save`.
@@ -47,7 +54,20 @@ Nothing updates this file by itself. To do it, run `python app/api/typical.py so
 The street around the numbers is only a drawing. Its season and weather follow the page, but the lit windows, the people
 and the rat measure nothing.
 
-The app takes nothing from NYISO's own files, which may not be republished. The city's use on the live and the year page is
+### Appliances
+
+[`api/appliances.py`](api/appliances.py) reads the middle values from the U.S. government's lists of efficient products, and
+says how the price of 33 cents follows from Con Edison's average bills. It prints them. `service.py` holds the numbers, from
+27 December 2026, so a new price has to be written there by hand.
+
+### The daily scores
+
+From 2 January 2027 on, [`scripts/daily_score.py`](../scripts/daily_score.py) uploads how far off each forecast was on each
+day. The app copies that file every hour and shows it on the Accuracy page. The score is unfinished and decides nothing: the
+[rules of the test](../forecasts/README.md#the-daily-score) say so, and so does the page. Until the first score, the page
+says when it comes. To see it filled, put a file with made-up lines at `api/.score.jsonl`. Git ignores it.
+
+The app takes nothing from NYISO's own files, which may not be republished. The city's use on the Live page and in the year is
 what the U.S. government publishes. Everything else comes from files that are public in this repository.
 
 ## Run it here
@@ -131,16 +151,16 @@ the first [hourly gathering](#the-hourly-gathering).
   `email = "you@example.com"`. Git ignores that file too.
 - **Keep `domain` and `github` in that file** once you use them (below). Terraform does not ask for them, and an
   `apply` without them removes the address and GitHub's access.
-- **In a copy of this project,** change `LEDGER_URL` in [`api/aws.py`](api/aws.py), or the record page shows this
+- **In a copy of this project,** change `LEDGER_URL` and `DAILY_URL` in [`api/aws.py`](api/aws.py), or the record page shows this
   repository's ledger, and `SITE` in [`client/src/page.ts`](client/src/page.ts), which names gridcastnyc.org.
 
 ### The hourly gathering
 
 EventBridge Scheduler starts the function `gridcast-refresh` at 40 minutes past every hour, New York time. It writes
-`ledger.jsonl` and `city.json` to the data bucket. If one of the two parts fails, the other still runs, the error stands
-in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger on GitHub that does
-not continue the copy is refused, and the copy stays. **Nobody is told:** `infra` sets up no alarm, so look at the record and
-live pages. To stop it, disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
+`ledger.jsonl`, `score.jsonl` and `city.json` to the data bucket. If one of the three parts fails, the others still run, the
+error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger or a list of
+scores on GitHub that does not continue the copy is refused, and the copy stays. **Nobody is told:** `infra` sets up no alarm,
+so look at the pages. To stop it, disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
 `terraform apply` turns it on again.
 
 ### Give it an address of your own

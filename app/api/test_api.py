@@ -36,6 +36,23 @@ def ledger(*days, late=()):
     return b"".join(lines)
 
 
+def daily_scores(*lines):
+    """The record that scripts/daily_score.py makes, from made-up misses: three numbers, or the reason why a day doesn't count."""
+    out, before, scored = [], None, []
+    for i, line in enumerate(lines):
+        entry = {"day": f"2027-01-{i + 1:02d}", "counts": not isinstance(line, str)}
+        if isinstance(line, str):
+            entry["why"] = line
+        else:
+            entry |= {"hours": 24 if line else 0, "mean_miss_mw": dict(zip(service.WHO, line)) if line else None}
+            scored += [line] if line else []
+        means = {who: round(sum(miss[k] for miss in scored) / len(scored), 2) for k, who in enumerate(service.WHO)} if scored else None
+        entry |= {"so_far": {"days": sum(not isinstance(each, str) for each in lines[:i + 1]), "hours": 24 * len(scored), "mean_miss_mw": means}, "unfinished": True}
+        out.append(json.dumps(entry | {"previous_line_sha256": before}).encode())
+        before = hashlib.sha256(out[-1]).hexdigest()
+    return b"".join(line + b"\n" for line in out)
+
+
 def test_new_york_time_agrees_with_the_time_zone_tables():
     tables = ZoneInfo("America/New_York")
     start = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -81,7 +98,7 @@ def test_the_scores_are_the_ones_in_the_readme():
         ("All hours", 130, 119, "8% smaller"),
         ("Outside summer", 104, 90, "14% smaller"),
         ("Summer, June to August", 197, 196, "No clear difference"),
-        ("The 5% expected to be busiest", 317, 325, "No clear difference"),
+        ("The 5% of hours expected to be busiest", 317, 325, "No clear difference"),
     ]
     assert got["summary"] == ("Gridcast missed by 119 megawatts on average, the grid operator by 130. "
                               "That's 8% less overall, but no clear difference in summer or in the busiest hours.")
@@ -269,6 +286,30 @@ def test_the_year_is_ready_to_show():
 
 # The record --------------------------------------------------------------------------------------------------------------
 
+def test_the_home_table_adds_up():
+    home = local.ROUTES["/api/year"]()["home"]
+    rows = {row["key"]: row for row in home["rows"]}
+    assert (rows["heater"]["kwh"], rows["heater"]["day"], rows["heater"]["month"], rows["heater"]["share"]) == ("12", "$3.96", "$119", 1)  # 1.5 kW x 8 hours x 33 cents
+    assert (rows["cooler"]["kwh"], rows["cooler"]["day"], rows["cooler"]["month"]) == ("4.3", "$1.41", "$42")
+    assert (rows["fridge"]["kwh"], rows["laptop"]["kwh"], rows["laptop"]["day"]) == ("1.0", "0.04", "1¢")
+    assert "about 1,900 window air conditioners" in home["city"] and "2.3 million" in home["city"]
+
+
+def test_the_daily_scores_start_empty_and_then_show_all_three():
+    before = service.daily(lambda name: b"")
+    assert before["so_far"] is None and not before["days"] and "January 1 to December 31" in before["words"]
+    first = service.daily(lambda name: daily_scores((81.23, 95.4, 88.01)))
+    assert first["so_far"] == {"gridcast": 81, "operator": 95, "simple_rule": 88, "days": 1}
+    assert first["words"].startswith("This covers one day so far, which says little about the year and nothing about summer. The score is unfinished and decides nothing.")
+    mixed = service.daily(lambda name: daily_scores((80, 90, 85), "not on GitHub before the day began", None, (100, 90, 95)) + b'{"day": "2027-01-05"')  # one still being written
+    assert mixed["so_far"] == {"gridcast": 90, "operator": 90, "simple_rule": 90, "days": 2}
+    assert [(day["title"], day["counts"], day["why"], day["gridcast"]) for day in mixed["days"]] == [
+        ("Fri, Jan 1", True, None, 80), ("Sat, Jan 2", False, "not on GitHub before the day began", None), ("Sun, Jan 3", True, None, None), ("Mon, Jan 4", True, None, 100)]
+    assert service.daily(lambda name: daily_scores("no forecast was saved"))["so_far"] is None
+    late = service.daily(lambda name: daily_scores(*[(80, 90, 85)] * 9).replace(b"2027-01-", b"2027-06-"))["words"]
+    assert "summer" not in late and "decides nothing" in late
+
+
 def test_the_record_says_whether_tomorrow_is_in():
     before = service.record(lambda name: ledger("2026-12-25", "2026-12-26"), NOON)
     assert before["tomorrow"] == {"title": "Sunday, December 27, 2026", "made": None}
@@ -367,6 +408,7 @@ def test_amazon_gives_the_same_answers_as_this_computer(aws):
         answer = aws.api({"rawPath": route}, None)
         assert answer["statusCode"] == 200 and json.loads(answer["body"]) == json.loads(json.dumps(local.ROUTES[route]()))
     assert json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["days"] >= 3
+    assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"] is None  # although the bucket has no such file yet
     assert aws.api({"rawPath": "/api/ledger.jsonl"}, None)["statusCode"] == 404
 
 
@@ -374,24 +416,41 @@ def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):
     old = ledger("2027-01-01", "2027-01-02")
     longer = ledger("2027-01-01", "2027-01-02", "2027-01-03")
     aws.bucket[service.LEDGER] = old
-    monkeypatch.setattr(aws, "fetch", lambda: longer)
-    assert aws.refresh_ledger() == {"entries": 3, "new": 1}
+    monkeypatch.setattr(aws, "fetch", lambda address: longer)
+    assert aws.refresh_ledger() == {"entries": 3}
     assert aws.bucket[service.LEDGER] == longer
     for wrong in (old, ledger("2027-01-01", "2027-01-05", "2027-01-06"), longer + b'{"previous_line_sha256": "0"}\n'):
-        monkeypatch.setattr(aws, "fetch", lambda: wrong)
+        monkeypatch.setattr(aws, "fetch", lambda address: wrong)
         with pytest.raises(ValueError, match="so the copy stays"):
             aws.refresh_ledger()
     assert aws.bucket[service.LEDGER] == longer
 
 
-def test_each_half_of_the_hourly_run_works_without_the_other(aws, monkeypatch):
+def test_the_daily_scores_are_copied_from_their_first_day_on(aws, monkeypatch):
+    def nothing(address):
+        raise urllib.error.HTTPError(address, 404, "Not Found", {}, None)
+    monkeypatch.setattr(aws, "fetch", nothing)
+    assert aws.refresh_daily() == {"scores": 0} and service.DAILY not in aws.bucket
+    monkeypatch.setattr(aws, "fetch", lambda address: daily_scores((80, 90, 85)) if address == aws.DAILY_URL else None)
+    assert aws.refresh_daily() == {"scores": 1}
+    assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"]["gridcast"] == 80
+    monkeypatch.setattr(aws, "fetch", lambda address: daily_scores((79, 90, 85), (80, 90, 85)))
+    with pytest.raises(ValueError, match="so the copy stays"):
+        aws.refresh_daily()
+    monkeypatch.setattr(aws, "fetch", nothing)
+    with pytest.raises(urllib.error.HTTPError):  # a record that was there and is gone is a fault
+        aws.refresh_daily()
+    assert aws.bucket[service.DAILY] == daily_scores((80, 90, 85))
+
+
+def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch):
     now = datetime.now(timezone.utc)
-    monkeypatch.setattr(aws, "fetch", lambda: ledger("2027-01-05"))  # not a continuation
+    monkeypatch.setattr(aws, "fetch", lambda address: ledger("2027-01-05") if address == aws.LEDGER_URL else daily_scores((80, 90, 85)))  # the first is not a continuation
     monkeypatch.setattr(city.gather, "__defaults__", (answers,))
     with pytest.raises(ExceptionGroup) as problems:
         aws.refresh({}, None)
     assert [type(error) for error in problems.value.exceptions] == [ValueError, OSError]
-    assert service.CITY in aws.bucket  # kept all the same
+    assert service.CITY in aws.bucket and service.DAILY in aws.bucket  # kept all the same
     aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
     assert len(json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"]) == 2
 
@@ -406,7 +465,7 @@ def test_both_functions_get_all_the_code_they_need():
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "about.html", "index.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")
@@ -445,4 +504,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/scores"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 9
+    assert len(publish.outdated(built, address)) == 8

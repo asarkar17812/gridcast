@@ -28,9 +28,11 @@
 !data/audit/filter_alternatives.json
 !data/audit/weekend_holidays.json
 !data/audit/four_ideas.json
+!data/audit/hot_days_weather.json
 !data/audit/all_cases.json
 !data/audit/same_day.json
 !data/audit/narrow_ranges.json
+!data/audit/range_width.json
 !data/audit/fresher_bulletin.json
 !data/audit/fresher_bulletin_ten.json
 !data/audit/evening_2027.json
@@ -38,6 +40,7 @@
 !data/audit/today_2027.json
 !data/audit/today_2028.json
 !data/audit/school_days.json
+!data/audit/new_data.json
 !data/audit/structure.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json

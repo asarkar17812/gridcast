@@ -77,6 +77,7 @@ Only the middle moves, so the ranges stay too wide in the later forecasts. Insid
 
 - **How it does live.** The load here is NYISO's final version.
 - **That 2015 to 2019 is like today.** Load, rooftop solar and NYISO's own forecast have changed since. The weather bulletins of old years are of another kind.
+- **That these years are untouched from now on.** On the same day three other studies used years between 2009 and 2019 for [ranges](range_width.md), [hot days](hot_days_weather.md) and [other data](new_data.md). They ran apart from this one, and nothing here was chosen from them.
 - **That the settings are the best ones.** They are the best of about 75 variants on 2011 to 2014, and nothing was tuned afterwards. The repair for a missing hour, the four-year memory and the comparisons with the weights in use were added after the results.
 - **A free choice of statistic.** Weekly savings hang together a little more than the factor of 1.3 allows for. A stricter calculation by the independent check gives statistics of 5.7, 6.0 and 2.8 for evening, same day and weights, so no answer changes.
 
