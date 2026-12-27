@@ -31,6 +31,8 @@ Cut in range loss against the forecast as screened, 2025 and January to November
 - **Both together add nothing to S.** Starting the same-day forecast from evening forecast E gives 1.4% (0.8 to 1.9) on the hours from 06:00. The morning's bulletin replaces the evening's news.
 - **Against the simple rule made at 06:00,** S is ahead by 6.3% (4.1 to 8.5), up from 4.8% (2.6 to 7.2). On days of 7,000 to 8,000 MW it is 2.0% (-4.8 to 7.8) and in June to August 3.0% (-1.0 to 7.2): not established in either.
 
+*Added on 27 December 2026:* the two changed forecasts are now [candidates to be judged on 2027](fresher_bulletin_2027.md), with fixed weights. The forecasts that run every day are not changed.
+
 ## Looked at after the result
 
 An independent check found no use of anything from later, reproduced the figures, and saw the gain vanish when each day was given the bulletin of a week earlier. It raised three points, which `fresher_bulletin.py after` now computes.

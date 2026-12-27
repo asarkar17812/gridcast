@@ -4,6 +4,7 @@ is docs/fresher_bulletin.md. Exploratory, on years already seen.
     python scripts/fresher_bulletin.py fetch   the bulletins that start two hours before 21:00 and before 06:00, from NOAA's public archive
     python scripts/fresher_bulletin.py         the screen
     python scripts/fresher_bulletin.py after   three things looked at after the result, on an independent reviewer's questions
+    python scripts/fresher_bulletin.py fit     the weights written in src/gridcast/fresher.py, from all months
 
 ``fetch`` reads Central Park's few lines of each bulletin with small range requests and keeps them, with NOAA's upload time, in
 data/research/nbs_fresh.jsonl. It can be stopped and started again. The screen needs what scripts/same_day.py needs. Results go to
@@ -237,5 +238,26 @@ def after() -> None:
     print(f"the one bulletin a day recorded since 2023: half within {lag.median():.2f} hours, 99% within {lag.quantile(0.99):.2f}, {(lag > 2).mean():.1%} later than two hours")
 
 
+def fit() -> None:
+    """The weights of the two candidates from every usable hour, January 2024 to November 2026: fitted as the weights of the
+    evening and the same-day forecast were (scripts/evening_fit.py, scripts/same_day.py), with the fresher bulletin where it counted."""
+    from gridcast import mild_day
+
+    base, x, _ = four_ideas.load()
+    runs = all_cases.bulletins()
+    used = pd.read_parquet(four_ideas.SILVER / "weather_forecast.parquet", filters=[("source", "==", "nbm")]).groupby("local_day")["run_time"].first()
+    fresh, good = counted(stored()), ls.usable(x)
+    solve = lambda a, target, penalty: np.linalg.solve(a.T @ a + penalty * np.eye(a.shape[1]), a.T @ target)  # noqa: E731
+    terms = evening_terms(x, runs, used, fresh).join(all_cases.load_terms(x, base, EVENING)).fillna(0).clip(-3, 3)
+    fitted = solve(terms.loc[good, list(evening.WEIGHTS)].to_numpy(), four_ideas.shares(base, x)[1][good].to_numpy(), mild_day.PENALTY)
+    print("fresher.EVENING =", {name: round(float(w), 3) for name, w in zip(evening.WEIGHTS, fitted)})
+    start = evening_fit.candidate() + all_cases.additions(base, x, runs, used)["C: 21:00, with today's load"]  # the evening forecast as screened
+    terms = same_day.load_terms(x, start, MORNING).join(morning_terms(x, runs, fresh)).fillna(0).clip(-3, 3)
+    k = (good & (x["local_hour"] >= MORNING)).to_numpy()
+    fitted = solve(terms.loc[k, list(today.WEIGHTS)].to_numpy(), same_day.misses(x, start).to_numpy()[k], four_ideas.PENALTY)
+    print("fresher.SAME_DAY =", {name: round(float(w), 3) for name, w in zip(today.WEIGHTS, fitted)})
+    print("for comparison: evening.WEIGHTS =", evening.WEIGHTS, "\n                today.WEIGHTS =", today.WEIGHTS)
+
+
 if __name__ == "__main__":
-    {"fetch": fetch, "after": after}.get("".join(sys.argv[1:]), main)()
+    {"fetch": fetch, "after": after, "fit": fit}.get("".join(sys.argv[1:]), main)()
