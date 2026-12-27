@@ -1,6 +1,6 @@
 # Next load model: do weekend holidays need a mark?
 
-*26 December 2026. Separate from the frozen model and its [2027 test](../forecasts/README.md), which stay as they are.*
+*26 December 2026. Separate from the frozen model and its [2027 test](../forecasts/README.md), which stay as they are. Later ideas are in [four further ideas](four_ideas.md).*
 
 **No. A holiday mark on Saturdays and Sundays is not supported, so the next model keeps the frozen calendar.** Load on a weekend
 holiday is about what it is on any other weekend day: 1.0% lower in 2005 to 2019 (95% interval 0.4% higher to 2.5% lower). A
