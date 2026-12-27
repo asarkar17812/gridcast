@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Gridcast",
+    "slug": "gridcast",
+    "version": "0.1.0",
+    "scheme": "gridcast",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "adaptiveIcon": { "foregroundImage": "./assets/icon-foreground.png", "backgroundColor": "#14213a" }
+    },
+    "web": { "output": "static", "favicon": "./assets/icon.png" },
+    "plugins": [["expo-router", { "sitemap": false }]]
+  }
+}

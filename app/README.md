@@ -1,0 +1,90 @@
+# The app
+
+Gridcast as an app: example forecasts with made-up numbers, the 2026 scores, and the record of daily forecasts. One
+codebase makes the website, the iPhone app and the Android app. It runs on your computer for free, and can be put on
+Amazon with one command. It is not on Amazon yet.
+
+| Folder | What it is | Made with |
+|---|---|---|
+| [client](client) | What you see | React Native, with [Expo](https://expo.dev) |
+| [api](api) | The service that gives the app its data | Python, nothing to install |
+| [infra](infra) | The list of what to create on Amazon | [Terraform](https://developer.hashicorp.com/terraform) |
+
+All numbers and sentences about results are worked out in [`api/service.py`](api/service.py). The client only shows them.
+
+NYISO's values may not be republished, so the app holds none. It reads only files that are public in this repository.
+
+## Run it here
+
+You need [Node](https://nodejs.org) 24 and Python 3.10 or newer.
+
+```powershell
+cd app/client
+npm ci
+npm run build
+cd ../..
+python app/api/local.py
+```
+
+Then open <http://127.0.0.1:8000>.
+
+**While changing it:** keep `python app/api/local.py` running and run `npm start` in `app/client`. Press `w` for the
+browser. Every saved change shows at once.
+
+**On a phone:** install [Expo Go](https://expo.dev/go), start the service with `python app/api/local.py --lan`, run
+`npm start`, and scan the code it shows. The phone and the computer must be on the same Wi-Fi.
+
+**Tests:** `python -m pytest app/api`, and in `app/client` also `npm test` and `npm run types`.
+
+## Put it on Amazon
+
+```
+visitor ── CloudFront ──┬── S3: the website
+                        └── /api ── API Gateway ── Lambda ── S3: the data
+                                        hourly ── Lambda ── copies the public ledger from GitHub
+```
+
+| Service | Its job here |
+|---|---|
+| S3 | Stores the built website and the data files. Neither is open to the public directly |
+| Lambda | Runs the Python service, only when someone asks |
+| API Gateway | Gives the service an address, and refuses more than about 10 requests a second |
+| CloudFront | Gives everything one secure address, with copies near the visitor |
+| EventBridge Scheduler | Starts the hourly copy of the ledger |
+| Budgets | Sends an e-mail when the month gets expensive. It warns, it does not stop anything |
+
+**Cost:** expected under $1 a month with few visitors. That is an estimate from Amazon's prices, not a measured bill.
+
+You need an [Amazon account](https://aws.amazon.com/free/) and two programs:
+
+```powershell
+winget install Amazon.AWSCLI
+winget install Hashicorp.Terraform
+```
+
+Then, in a new window:
+
+```powershell
+aws login
+cd app/client
+npm ci
+npm run build
+cd ../infra
+terraform init
+terraform apply
+```
+
+`aws login` opens the browser, so no key is ever stored in a file you write. `terraform apply` asks for the e-mail address
+for cost warnings, lists everything it would create, and does nothing until you type `yes`. At the end it prints the
+website's address.
+
+- **To update it,** run `npm run build` and `terraform apply` again.
+- **To remove everything,** run `terraform destroy`.
+- **Keep `infra/terraform.tfstate`.** Terraform remembers there what it created. Git ignores it.
+
+## What is not done
+
+- It has not run on Amazon. The set-up was tried against [moto](https://github.com/getmoto/moto), which imitates Amazon on
+  one computer. It created everything on the list, but does not imitate CloudFront's delivery.
+- It has not run on a real phone. The iPhone and Android versions build, and the website was tried at phone size.
+- It is in no app store. Apple and Google both charge for that.

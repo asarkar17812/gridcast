@@ -1,0 +1,5 @@
+# Terraform keeps here what it has created, and your e-mail address
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
