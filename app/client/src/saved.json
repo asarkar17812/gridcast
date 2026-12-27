@@ -4820,8 +4820,60 @@
     ]
    }
   ],
+  "home": {
+   "rows": [
+    {
+     "key": "heater",
+     "name": "Space heater on high",
+     "use": "8 hours",
+     "share": 1.0,
+     "kwh": "12",
+     "day": "$3.96",
+     "month": "$119"
+    },
+    {
+     "key": "cooler",
+     "name": "Window air conditioner",
+     "use": "8 hours",
+     "share": 0.3553,
+     "kwh": "4.3",
+     "day": "$1.41",
+     "month": "$42"
+    },
+    {
+     "key": "fridge",
+     "name": "Refrigerator",
+     "use": "All day",
+     "share": 0.0828,
+     "kwh": "1.0",
+     "day": "33\u00a2",
+     "month": "$9.84"
+    },
+    {
+     "key": "tv",
+     "name": "55-inch TV",
+     "use": "4 hours",
+     "share": 0.033,
+     "kwh": "0.4",
+     "day": "13\u00a2",
+     "month": "$3.92"
+    },
+    {
+     "key": "laptop",
+     "name": "Laptop, screen on",
+     "use": "8 hours",
+     "share": 0.0033,
+     "kwh": "0.04",
+     "day": "1\u00a2",
+     "month": "39\u00a2"
+    }
+   ],
+   "cents": 33,
+   "coolers": "1,900",
+   "city": "One megawatt runs about 1,900 window air conditioners. On a hot July afternoon the city uses about 1,230 megawatts more than on a normal one. That's what 2.3 million of them would use."
+  },
   "busiest": "On a normal weekday, use peaks about 50% higher in July than in April. That's largely air conditioning.",
-  "night": "Few windows are lit at 4 AM, but the city still uses about 70% of what it uses at its busiest. Refrigerators, subways and hospitals keep running.",
+  "night": "At 4 AM the city still uses about 70% of what it uses in that day's busiest hour. Refrigerators, subways and hospitals keep running.",
   "until": "Thursday, December 24, 2026"
  },
  "scores": {
@@ -4849,7 +4901,7 @@
     "interval": "3% larger to 5% smaller"
    },
    {
-    "name": "The 5% expected to be busiest",
+    "name": "The 5% of hours expected to be busiest",
     "operator_mw": 317,
     "gridcast_mw": 325,
     "verdict": "No clear difference",
@@ -4865,5 +4917,10 @@
    "days": 14,
    "inside_90": 75
   }
+ },
+ "daily": {
+  "words": "The 2027 test covers every day from January 1 to December 31. Each day's score appears here once all of its electricity use is published, a day or more later: how far off Gridcast, the grid operator and a simple rule were.",
+  "so_far": null,
+  "days": []
  }
 }

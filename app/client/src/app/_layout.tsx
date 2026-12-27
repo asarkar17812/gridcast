@@ -10,10 +10,10 @@ import { T, toTop } from '../parts/basics';
 import { Mark } from '../parts/mark';
 import { useAbove } from '../street/light';
 import { useStill } from '../street/moment';
-import { PAPER, RED, useColors, useGutter, useScreenKnown, useTextScale, useWide } from '../theme';
+import { PAPER, RED, useColors, useGutter, useRoom, useScreenKnown, useTextScale, useWide } from '../theme';
 
-const STREET = ['/', '/live', '/year', '/scores', '/record', '/about']; // the screens, side by side in this order
-const PICTURES = STREET.slice(0, 3); // here the frame is part of the sky, which changes with the hour
+const STREET = ['/', '/how-it-works', '/scores', '/record', '/about']; // the screens, side by side in this order
+const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
 
 const WALK = 460; // milliseconds from one screen to the next
 type Walk = { from?: number; to: number; way: Animated.Value };
@@ -110,14 +110,14 @@ function Behind() {
 /** At the bottom on a phone, within reach of a thumb, and at the top elsewhere. */
 function Bar({ children, ...list }: TabListProps) {
   const colors = useColors();
-  const wide = useWide(), large = useTextScale() >= 1.3;
+  const wide = useWide(), large = useTextScale() >= 1.3, roomy = useRoom(1080);
   const gutter = useGutter(), ink = useInk(), turn = useTurn();
   const { bottom } = useSafeAreaInsets();
   return (
     <View {...list} role="navigation" style={!wide && { backgroundColor: colors.bar, paddingBottom: Platform.OS === 'web' ? 0 : bottom }}>
       {wide && <Behind/>}
       <View style={wide ? [styles.barWide, { paddingHorizontal: gutter }] : styles.bar}>
-        {wide && <View style={styles.name}><Mark size={34} edge={ink}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></View>}
+        {wide && <View style={styles.name}><Mark size={34} edge={ink}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T>{roomy && <T color={ink} style={[styles.does, turn]}>forecasts New York City's electricity use</T>}</View>}
         <View style={wide ? styles.tabsWide : [styles.tabs, large && styles.rows]}>{children}</View>
       </View>
     </View>
@@ -136,9 +136,8 @@ function App() {
         {Platform.OS !== 'web' && <><StatusBar barStyle={sky === PAPER ? 'light-content' : 'dark-content'}/><View style={[styles.status, { height: top }]}><Behind/></View></>}
         <TabList asChild>
           <Bar>
-            <TabTrigger name="index" href="/" asChild><Tab path="/">Forecast</Tab></TabTrigger>
-            <TabTrigger name="live" href="/live" asChild><Tab path="/live">Live</Tab></TabTrigger>
-            <TabTrigger name="year" href="/year" asChild><Tab path="/year">Year</Tab></TabTrigger>
+            <TabTrigger name="index" href="/" asChild><Tab path="/">Live</Tab></TabTrigger>
+            <TabTrigger name="how-it-works" href="/how-it-works" asChild><Tab path="/how-it-works">How it works</Tab></TabTrigger>
             <TabTrigger name="scores" href="/scores" asChild><Tab path="/scores">Accuracy</Tab></TabTrigger>
             <TabTrigger name="record" href="/record" asChild><Tab path="/record">Record</Tab></TabTrigger>
             <TabTrigger name="about" href="/about" asChild><Tab path="/about">About</Tab></TabTrigger>
@@ -166,6 +165,7 @@ const styles = StyleSheet.create({
   bar: { width: '100%' },
   barWide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: 60 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  does: { marginTop: 5 }, // on the line of the name
   tabs: { flexDirection: 'row' },
   rows: { flexWrap: 'wrap' },
   tabsWide: { flexDirection: 'row', gap: 28 },

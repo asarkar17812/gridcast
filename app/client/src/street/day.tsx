@@ -31,8 +31,8 @@ function film({ hours, storm, worst }: Day) {
   };
 }
 
-export function DayForecast({ days, title, lead, onDay, children }: {
-  days: Day[]; title: string; lead: string; onDay: () => void;
+export function DayForecast({ path, days, title, lead, onDay, children }: {
+  path: string; days: Day[]; title: string; lead: string; onDay: () => void;
   children: (day: Day, hour: number, shown: Shown, compare: () => void) => ReactNode; // what stands below the street
 }) {
   const wide = useWide();
@@ -92,15 +92,15 @@ export function DayForecast({ days, title, lead, onDay, children }: {
   );
   return (
     <>
-      <Picture path="/" title={title} lead={lead} hours={day.hours} peak={day.peak} skies={day} moment={moment} until={until} shown={shown} still={still}
+      <Picture path={path} title={title} lead={lead} hours={day.hours} peak={day.peak} skies={day} moment={moment} until={until} shown={shown} still={still}
         when={(at) => `${called(day.hours[near(at, day.hours)])}, made-up day`} spoken={(each) => spoken(each, shown)} onMove={takeOver}
-        board={{ title: 'Made-up numbers', text: WHY, ask: 'Why?', asks: 'Why are the numbers made up?' }}
+        board={{ title: 'Made-up numbers', text: WHY, brief: 'An example day.', ask: 'Why?', asks: 'Why are the numbers made up?' }}
         band={day.busy ? { name: 'Likely', short: `The band held only ${day.busy}% on days like this`, long: `In 2026, the band held only ${day.busy}% of the time on days this busy.` } : undefined}
         note={outcome !== 'shown' ? undefined : day.storm ? { hour: 16.2, text: `6 PM: ${day.storm.text.toLowerCase()}` } : { hour: last - 3, text: 'Red: what happened' }}/>
       <Curb>
-        {wide && <View style={styles.row}>{choice}<View style={styles.push}/>{button}</View>}
+        {wide ? <View style={styles.row}>{choice}<View style={styles.push}/>{button}</View> : choice}
         <T aria-live="polite" color={PAPER} style={[styles.words, wide && styles.wordsWide]}>{words}</T>
-        {!wide && <>{button}{choice}</>}
+        {!wide && button}
       </Curb>
       {children(day, hour, shown, () => setOperator(!operator))}
     </>

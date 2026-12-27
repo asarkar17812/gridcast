@@ -29,7 +29,9 @@ export type Typical = {
   q05: number[]; q25?: number[]; q50: number[]; q75?: number[]; q95: number[];
 };
 export type Month = { month: number; name: string; sunrise: number; sunset: number; kinds: Typical[]; missing: string }; // the normal kind comes first. `missing` names the ones it hardly ever has
-export type Year = { months: Month[]; busiest: string; night: string; until: string };
+/** What appliances use and cost. A share is of the hungriest one's use. `coolers` says how many air conditioners one megawatt runs. */
+export type Home = { rows: { key: string; name: string; use: string; share: number; kwh: string; day: string; month: string }[]; cents: number; coolers: string; city: string };
+export type Year = { months: Month[]; busiest: string; night: string; until: string; home: Home };
 
 type Change = { verdict: string; interval: string };
 export type Scores = {
@@ -37,6 +39,10 @@ export type Scores = {
   groups: (Change & { name: string; operator_mw: number; gridcast_mw: number })[];
   simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
 };
+
+/** The 2027 test so far. A day that doesn't count says why, and has no numbers. */
+export type DailyDay = { day: string; title: string; counts: boolean; why: string | null; gridcast: number | null; operator: number | null; simple_rule: number | null };
+export type Daily = { words: string; so_far: { gridcast: number; operator: number; simple_rule: number; days: number } | null; days: DailyDay[] };
 
 export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string; hours: number; sunrise: number; sunset: number }; // hours from the day's midnight
 export type Saved = {
@@ -53,7 +59,7 @@ function address() {
 }
 
 /** The examples and the scores come with the app, so they show at once. The service then brings anything newer. */
-export function useApi<T>(name: 'examples' | 'live' | 'year' | 'scores' | 'record') {
+export function useApi<T>(name: 'examples' | 'live' | 'year' | 'scores' | 'daily' | 'record') {
   const [data, setData] = useState((saved as Record<string, unknown>)[name] as T | undefined);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {

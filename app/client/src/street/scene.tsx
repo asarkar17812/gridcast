@@ -7,7 +7,7 @@ import type { Hour } from '../api';
 import { face } from '../fonts';
 import { COAL, PALE, PAPER, RED, ROAD, TEAL, YELLOW } from '../theme';
 import { Fade } from './fade';
-import { type Light, lit, type Skies, turned } from './light';
+import { type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
 import { People } from './people';
 import { build, dice, NARROW, type Paint, PAINTS, placeSign, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
@@ -50,11 +50,11 @@ type Drawn = { at: Frame; drawn: Street; light: Light };
 
 /** Everything behind the windows. */
 const Behind = memo(({ at, drawn, light }: Drawn) => {
-  const { width, height, street, top, narrow, sign } = at;
+  const { width, height, street, top, narrow, sign } = at, step = (street - sign.y) / 6; // near the roofs the sky gets lighter in three steps
   return (
     <Sheet at={at}>
       <Rect width={width} height={height} fill={light.sky}/>
-      <Rect y={sign.y} width={width} height={street - sign.y} fill={light.low}/>
+      {[1, 2, 3].map((n) => <Rect key={n} y={sign.y + (n - 1) * step} width={width} height={street - sign.y - (n - 1) * step} fill={mix(light.sky, light.low, n / 3)}/>)}
       {light.clouds && <Path d={clouds(width, top * 1.02, 5, narrow)} fill={light.clouds[0]}/>}
       {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
       {[10000, 8000, 6000].map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={0.55}/>)}
@@ -261,8 +261,8 @@ function Mark(marked: Marked) {
 
 export type Shown = { outcome: boolean; operator: boolean };
 
-export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, still, sign, here }: {
-  at: Frame; hours: Hour[]; skies: Skies; lights: Light[]; moment: Moment; shown: Shown; still: boolean; sign: boolean; here: boolean;
+export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, still, sign, here, bare }: {
+  at: Frame; hours: Hour[]; skies: Skies; lights: Light[]; moment: Moment; shown: Shown; still: boolean; sign: boolean; here: boolean; bare: boolean; // bare: the street alone, before there are numbers
   until: Moment; // how far the day has run, when the reader asks what happened
 }) => {
   const { width, height, street, plan, sy, cell, strip } = at, last = hours.length - 1;
@@ -286,11 +286,11 @@ export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, sti
         {here && falls && <Drift at={at} paint={falls}/>}
         {here && <Fall at={at} moment={moment} last={last} light={light}/>}
       </Turn>
-      <Sheet at={at}><Plumb at={at} hours={hours} moment={moment} light={light}/></Sheet>
+      {!bare && <Sheet at={at}><Plumb at={at} hours={hours} moment={moment} light={light}/></Sheet>}
       <Sheet at={at}>
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, at.sign.h)} fill={PAINTS.board} stroke={COAL} strokeWidth={2}/>}
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>}
-        <Forecast at={at} hours={hours}/>
+        {!bare && <Forecast at={at} hours={hours}/>}
         <Rect y={street} width={width} height={height - street} fill={ROAD}/>
         {hours.map((_, i) => {
           const from = i ? at.x(i) - cell / 2 : 0, to = i < last ? at.x(i) + cell / 2 : width;
@@ -299,7 +299,7 @@ export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, sti
       </Sheet>
       <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
       <Fade on={shown.outcome}><Sheet at={at}><Outcome at={at} hours={hours} until={until}/></Sheet></Fade>
-      <Sheet at={at}><Mark at={at} hours={hours} moment={moment} light={light}/></Sheet>
+      {!bare && <Sheet at={at}><Mark at={at} hours={hours} moment={moment} light={light}/></Sheet>}
     </View>
   );
 });
