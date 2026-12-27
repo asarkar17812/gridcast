@@ -73,7 +73,18 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 | half of what was seen (0.35% and 0.8%) | under 1% | 1 to 3% | 9 to 12% | 27 to 32% |
 | all that was seen (0.7%, and 1.6% on the hours from 07:00) | 8 to 10% | 64 to 71% | 58 to 62% | 96% |
 
-*Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13, by two separate programs.* One year will most likely not show the evening candidate's gain, even if it is real. The script that makes the candidates again and applies this rule is added here with its checksum before any figure is quoted.
+*Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13, by two separate programs.* One year will most likely not show the evening candidate's gain, even if it is real.
+
+*Added on 27 December 2026, before the first day of 2027:* [`compare_fresher.py`](../scripts/compare_fresher.py) makes the candidates again and applies this rule, SHA-256 `eddd2f8c2173be5aadd6d4d191998b7c3de1f379c4a8825f79e7a867afe2f68c` (line endings normalised). It may be repaired until it is used, with a note and the date here.
+Its `--check` can be run at any time: it makes the evening and the same-day forecast again from the saved files, with their own bulletins and weights, and says how far they are from the saved forecasts. It makes no candidate and scores nothing. What the text above leaves to the script:
+
+- **Which days and hours count** is decided as for the forecast the candidate changes, by [`compare_evening.py`](../scripts/compare_evening.py) and [`compare_today.py`](../scripts/compare_today.py). For the same-day candidate these are the hours that began after the same-day forecast was saved.
+- **The 300 and the 270 days** are days with at least one scored hour.
+- **A ledger line that does not name what the forecast started from** cannot be made again. Its day is left out and named, like a day with a lost file.
+- **NOAA's archive is asked** only for a bulletin that was not saved. If it cannot be asked, the script stops and writes nothing.
+- **GitHub's lists:** while the lists of uploads cannot be read, no result is written. After 30 days the lists saved on this computer decide, as for the 2027 test.
+- **The second look** reads only a candidate that the first look left open. Its forecast counts as dropped if that forecast's own result says so, and as stopped if it has no day in December 2028.
+- **Cases:** the load levels are taken from NYISO's forecast peak in the saved file of 10:00.
 
 ## What this can and cannot show
 
@@ -101,5 +112,6 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 ```powershell
 .venv\Scripts\python scripts/fresher_bulletin.py fit      # where the weights come from; needs what scripts/same_day.py needs
 .venv\Scripts\python scripts/fresher_bulletin.py keep     # saves the bulletins since December 2026 with their upload times
-.venv\Scripts\python -m pytest tests/test_fresher.py -q
+.venv\Scripts\python scripts/compare_fresher.py --check     # are the forecasts made again the saved ones? --interim from 1 May 2027, --score from 1 March 2028
+.venv\Scripts\python -m pytest tests/test_fresher.py tests/test_compare_fresher.py -q
 ```
