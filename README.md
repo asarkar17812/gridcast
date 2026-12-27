@@ -45,7 +45,7 @@ energy-market cash flow*, not achievable profit.
 - **Recorded in advance.** Since 24 December 2026 the main forecast is saved before each day begins, and its
   checksum (a fingerprint of the file) is uploaded here.
 - **The test that counts is 2027.** Nothing outside this repository proves that the model was frozen before it was scored on
-  2026. So it stays frozen through 2027, under [rules fixed beforehand](forecasts/README.md). From January, a
+  2026. So it stays frozen through 2027, under [rules fixed beforehand](forecasts/README.md). [Exactly what is fixed](docs/under_test.md), and how to find that version, is on one page. From January, a
   [score for each day](forecasts/README.md#the-daily-score) goes public, good or bad. It is unfinished and decides
   nothing: the result comes once, on or after 1 March 2028.
 - **One city only.** It has not been tested anywhere else.

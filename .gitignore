@@ -1,5 +1,6 @@
 # Python
 .venv/
+.venv-mix/
 __pycache__/
 *.egg-info/
 .pytest_cache/
@@ -24,6 +25,7 @@ data/evening/
 data/today/
 data/score/
 data/stamps/
+data/mix/
 
 # Of the audit output, only our own scores are tracked. The rest quotes source data or is a leftover.
 # Add each new file to the same list in .dockerignore too: a test compares the two.
@@ -62,6 +64,8 @@ data/audit/*
 !data/audit/evening_hourly.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
+!data/audit/compare_mix_2027.json
+!data/audit/compare_mix_2028.json
 
 # The daily forecasts hold NYISO's own forecast values. Only the ledger, with their checksums, is tracked
 forecasts/*.csv

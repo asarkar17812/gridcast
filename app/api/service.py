@@ -1,6 +1,6 @@
 """What the app shows, worked out from files that are public in this repository and, for the live page, from city.py's data.
 
-One function for each part of the app: `examples`, `year`, `live`, `scores`, `daily` and `record`. Each takes `read`, a function that returns a
+One function for each part of the app: `examples`, `year`, `live`, `scores`, `method`, `daily` and `record`. Each takes `read`, a function that returns a
 file by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
 
 Nothing here comes from NYISO's files: the example days are made up, the live page and the year use data of the US government
@@ -15,6 +15,7 @@ from statistics import mean
 
 SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"  # and examples/YYYY-MM-DD.json
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
+EARLIER = {"2024": "load_2024.json", "2025": "load_2025.json"}  # the same scores of the years on which the model was built
 YEAR = "year.json"  # average past days of each month, made by typical.py
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
 OPERATOR, CORRECTED, SIMPLE = "ISO as published", "ISO, bias removed (benchmark)", "ISO, stronger simple rule"
@@ -364,6 +365,50 @@ def scores(read):
         "simple_rule": _change(simple[GRIDCAST]["mae_gain"]),
         "inside_90": round(100 * operator["all hours"][GRIDCAST]["cover_90"]),
         "hottest": _hottest(read),
+    }
+
+
+# For technical readers ------------------------------------------------------------------------------------------------
+
+SLICES = [("all hours", "All hours"), ("other months", "Outside June to August"), ("June-August", "June to August"),
+          ("hour of the forecast peak", "Daily peak hour"), ("5% of hours forecast highest", "Busiest 5% of hours")]
+PARTS = [(OPERATOR, "Grid operator's forecast"), (SIMPLE, "Simple rule"), ("linear", "Linear model alone"), ("boosted trees", "Boosted trees alone"),
+         ("weather-driven", "Weather-driven model alone"), (GRIDCAST, "Gridcast, their average")]
+PEAKS = [("below 8,000 MW", "Below 8,000 MW"), ("8,000 to 9,000 MW", "8,000 to 9,000 MW"), ("9,000 MW or more", "9,000 MW or more")]
+
+
+def _percent(gain):
+    """A cut in the misses and its 95% interval, in percent."""
+    return [round(100 * x, 1) for x in gain]
+
+
+def _held(each):
+    """How often the ranges held that should hold 50, 80 and 90% of the time."""
+    return [round(100 * each[f"cover_{share}"]) for share in (50, 80, 90)]
+
+
+def method(read):
+    """How Gridcast was tested, against the simple rule made at the same time. Misses are in megawatts, cuts and shares in percent."""
+    years = {year: json.loads(read(name)) for year, name in (EARLIER | {"2026": SCORES}).items()}
+    fair = {year: saved["against ISO, stronger simple rule"] for year, saved in years.items()}
+    each = {year: saved["against benchmark"]["all hours"] for year, saved in years.items()}
+    peaks = json.loads(read(HOTTEST))
+    tested = fair["2026"]["all hours"][GRIDCAST]
+    month, weakest = min(years["2026"]["by month"].items(), key=lambda item: item[1]["final"]["cover_90"])
+    return {
+        "hours": tested["hours"],
+        "years": [{
+            "name": year, "inside_90": round(100 * each[year][GRIDCAST]["cover_90"]),
+            "miss": _percent(kinds["all hours"][GRIDCAST]["mae_gain"]), "loss": _percent(kinds["all hours"][GRIDCAST]["pinball_gain"]),
+        } for year, kinds in fair.items()],
+        "first_rule": _percent(each["2026"][GRIDCAST]["mae_gain"]),  # against the simple rule that was fixed before the test
+        "kinds": [{"name": name, "miss": _percent(fair["2026"][key][GRIDCAST]["mae_gain"]),
+                   "loss": _percent(fair["2026"][key][GRIDCAST]["pinball_gain"])} for key, name in SLICES],
+        "held": [{"name": "All days", "days": sum(peaks[key]["days"] for key, _ in PEAKS), "held": _held(tested)},
+                 *({"name": name, "days": peaks[key]["days"], "held": _held(peaks[key]["model"])} for key, name in PEAKS)],
+        "below": round(100 * peaks[PEAKS[-1][0]]["model"]["below_5"]),  # of the hours on the busiest days, the real load was under the 90% range
+        "weakest": {"month": date.fromisoformat(f"{month}-01").strftime("%B"), "inside_90": round(100 * weakest["final"]["cover_90"])},
+        "parts": [{"name": name, "misses": [round(each[year][key]["mae"], 1) for year in years]} for key, name in PARTS],
     }
 
 

@@ -48,11 +48,12 @@ Open-Meteo and the Iowa Environmental Mesonet. Some of them limit request rates;
 | `scripts/forecast_tomorrow.py` | Saves tomorrow's forecasts, the main one and the filter's, if they are not there yet |
 | `scripts/evening_forecast.py` | Saves the [evening forecast](evening_forecast.md) of tomorrow, from 21:00 |
 | `scripts/today_forecast.py` | Saves the [same-day forecast](today_forecast.md) for the rest of today, from 06:00 and before 10:00 |
+| `scripts/mix_forecast.py` | Records tomorrow's [mix with two other methods](mix_2027.md), after the main forecast is saved. Needs an environment of its own |
 | `scripts/daily_score.py` | From January 2027, writes the [score of each day](../forecasts/README.md#the-daily-score) once the city's use is known |
 | `scripts/capture_nyiso.py` | Keeps the [first versions](daily_run.md#first-versions-of-other-nyiso-files) of NYISO files that the daily forecast does not save |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far |
 
-The first five run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
+The first six run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
 recovery](daily_run.md) has their hours, and how to set them up, pause them and recover.
 
 To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and

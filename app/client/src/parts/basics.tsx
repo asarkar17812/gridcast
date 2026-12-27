@@ -1,6 +1,6 @@
 import { type Href, Link } from 'expo-router';
 import Head from 'expo-router/head';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, type Ref, useEffect, useRef } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { type Face, face } from '../fonts';
@@ -85,13 +85,13 @@ export function Inside({ style, children }: { style?: StyleProp<ViewStyle>; chil
   return <View style={[styles.inside, wide && styles.wideInside, style]}>{children}</View>;
 }
 
-/** On the dark street it is a light sign, elsewhere a dark one. */
-export function Button({ label, onPress, onRoad, ...rest }: { label: string; onPress: () => void; onRoad?: boolean; 'aria-expanded'?: boolean }) {
+/** On the dark street it is a light sign, elsewhere a dark one. A quieter one is only outlined. */
+export function Button({ label, onPress, onRoad, outlined, ...rest }: { label: string; onPress: () => void; onRoad?: boolean; outlined?: boolean; 'aria-expanded'?: boolean; ref?: Ref<ViewInstance> }) {
   const colors = useColors();
   return (
     <Pressable role="button" onPress={onPress} {...rest}
-      style={({ pressed }) => [styles.button, { backgroundColor: onRoad ? PAPER : colors.ink, opacity: pressed ? 0.85 : 1 }]}>
-      <T kind="strong" color={onRoad ? COAL : colors.page}>{label}</T>
+      style={({ pressed }) => [styles.button, { backgroundColor: onRoad ? PAPER : colors.ink, opacity: pressed ? 0.85 : 1 }, outlined && [styles.outlined, { borderColor: colors.ink }]]}>
+      <T kind="strong" color={onRoad ? COAL : outlined ? colors.ink : colors.page}>{label}</T>
     </Pressable>
   );
 }
@@ -138,6 +138,7 @@ const styles = StyleSheet.create({
   sign: { alignSelf: 'flex-start', margin: 2, backgroundColor: PAINTS.steel, borderWidth: 2, borderColor: PAPER, outlineWidth: 2, outlineStyle: 'solid', outlineColor: COAL, paddingHorizontal: 14, paddingVertical: 7 },
   wideSign: { paddingHorizontal: 18, paddingVertical: 9 },
   button: { minHeight: 50, paddingHorizontal: 24, paddingVertical: 11, borderBottomWidth: 5, borderColor: RED, alignItems: 'center', justifyContent: 'center' },
+  outlined: { backgroundColor: 'transparent', borderWidth: 2, borderBottomWidth: 2 },
   quiet: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', userSelect: 'none' },
   link: { textDecorationLine: 'underline' },
   unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', ...(Platform.OS === 'web' ? { clipPath: 'inset(50%)' } as object : { opacity: 0 }) },

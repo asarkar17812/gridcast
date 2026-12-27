@@ -4,6 +4,7 @@ import { type Examples, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
 import { Go, Inside, Out, Screen, Section, T, toTop, Waiting } from '../parts/basics';
 import { Stops } from '../parts/line';
+import { Technical } from '../parts/technical';
 import { Explore } from '../street/explore';
 import { useStill } from '../street/moment';
 import { useWide } from '../theme';
@@ -55,10 +56,10 @@ export default function HowItWorks() {
         </View>
         <View style={styles.links}>
           <Go href="/#accuracy">How far off is Gridcast?</Go>
-          <Out href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Model notes</Out>
           <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
         </View>
       </Inside>
+      <Technical path={PATH}/>
     </Screen>
   );
 }
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
   head: { gap: 10 },
   two: { flexDirection: 'row', alignItems: 'baseline', gap: 72 },
   half: { flex: 1 },
-  last: { paddingBottom: 48 },
+  last: { paddingBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 26 },
   limit: { gap: 8, marginBottom: 14 },
   wideLimit: { width: '50%', marginBottom: 0, paddingLeft: 36 },
