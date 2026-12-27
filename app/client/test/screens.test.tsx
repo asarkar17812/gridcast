@@ -119,6 +119,13 @@ test('the part for technical readers is closed until somebody opens it, and says
   expect(screen.getByText(`${minus(busiest.miss[0])}% (${minus(busiest.miss[1])}\u00a0to\u00a0${minus(busiest.miss[2])})`)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Range loss' }));
   expect(screen.queryByText(`${minus(busiest.miss[0])}% (${minus(busiest.miss[1])}\u00a0to\u00a0${minus(busiest.miss[2])})`)).toBeNull();
+  const weather = ANSWERS['/api/method'].adds.inputs[2], trees = ANSWERS['/api/method'].adds.models[3];
+  const gain = ([middle, low, high]: number[]) => `${middle.toFixed(1)}\u00a0MW (${low < 0 ? '−' : ''}${Math.abs(low).toFixed(1)}\u00a0to\u00a0${high.toFixed(1)})`;
+  expect(screen.getByText(gain(weather.adds))).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'By model' }));
+  expect(trees.adds[1]).toBeLessThan(0); // the study could not show that the trees help, and the part says so
+  expect(screen.getByText(gain(trees.adds))).toBeOnTheScreen();
+  expect(screen.getByText(/the boosted trees add too little to be sure of/)).toBeOnTheScreen();
   await fireEvent.press(screen.getAllByText('Hide the technical details').at(-1)!);
   expect(screen.queryByText('Each model alone')).toBeNull();
 });
