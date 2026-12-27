@@ -6,7 +6,7 @@ import Svg, { Line, Path } from 'react-native-svg';
 import type { Scores } from '../api';
 import { LOOKS, Rider } from '../street/people';
 import { PAINTS, rect } from '../street/plan';
-import { PAPER, RED, ROAD, TEAL, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { PAPER, RED, ROAD, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import { T, Unseen } from './basics';
 
 type Group = Scores['groups'][number];
@@ -19,11 +19,12 @@ const Crossing = ({ width, pitch }: { width: number; pitch: number }) => (
   </Svg>
 );
 
+const AZURE = '#58bcc8'; // the operator's teal, light enough for the asphalt
 type Who = 'Gridcast' | 'Grid operator';
 const LONG = { wide: 62, narrow: 42 }; // a bike, in points
 /** Somebody on a bike, whose front wheel is at the drawing's left edge. Gridcast wears yellow. */
 function Bike({ who, width }: { who: Who; width: number }) {
-  const color = who === 'Gridcast' ? YELLOW : TEAL, look = who === 'Gridcast' ? LOOKS.office : LOOKS.red;
+  const color = who === 'Gridcast' ? YELLOW : AZURE, look = who === 'Gridcast' ? LOOKS.office : LOOKS.red;
   return (
     <Svg width={width} height={width * 1.12} viewBox="-18 -40.3 36 40.3" style={styles.left} aria-hidden>
       <Rider look={{ ...look, top: color, legs: '#5d6d78', bag: undefined, long: false }} pose={0} tint={(paint) => paint} bike={color} wheel={PAPER}/>

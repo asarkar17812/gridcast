@@ -273,7 +273,7 @@ def test_the_year_is_ready_to_show():
         kinds = {kind["kind"]: kind for kind in month["kinds"]}
         assert next(iter(kinds)) == "normal" and all(kind["days"] >= typical.FEWEST for kind in month["kinds"])
         for name, kind in kinds.items():
-            assert kind["title"].endswith(f"{month['name']} day") and f"on {kind['days']} weekdays" in kind["lead"]
+            assert kind["title"].endswith(f"{month['name']} day") and f"here {kind['days']} {name} {month['name']} weekdays" in kind["lead"]
             assert len(kind["q50"]) == 24 and kind["q50"][kind["peak"]] == max(kind["q50"])
             assert all(low <= middle <= high for low, middle, high in zip(kind["q05"], kind["q50"], kind["q95"]))
             assert ("q25" in kind) != kind["all"] == (kind["days"] < typical.MANY)
@@ -465,7 +465,7 @@ def test_both_functions_get_all_the_code_they_need():
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "accuracy.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")

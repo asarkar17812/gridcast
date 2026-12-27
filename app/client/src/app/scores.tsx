@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { type Daily as DailyData, type Scores as Data, useApi } from '../api';
 import { page } from '../page';
-import { Inside, Out, Screen, T, Waiting } from '../parts/basics';
+import { Inside, Out, Screen, Section, T, Waiting } from '../parts/basics';
 import { Daily } from '../parts/daily';
 import { B, Post, Says, Sign } from '../parts/post';
 import { Road } from '../parts/road';
@@ -24,7 +24,7 @@ export default function Scores() {
       <Inside style={styles.top}>{title}</Inside>
       {begun && <Daily data={daily.data!}/>}
       <Inside style={styles.second}>
-        <T kind="heading">The test on 2026</T>
+        <Section>The test on 2026</Section>
         <View style={wide ? styles.leads : styles.lines}>
           <T kind={wide ? 'lead' : 'body'} style={wide && styles.lead}>{data.summary} Both are about 2% of what the city uses.</T>
           <T style={wide && styles.key}>The red line is what happened, so closer is better. Numbers are average misses in megawatts, January to November. Brackets allow for chance.</T>
@@ -47,9 +47,9 @@ export default function Scores() {
 const styles = StyleSheet.create({
   top: { paddingTop: 4, paddingBottom: 18, gap: 10 },
   soon: { paddingTop: 34, paddingBottom: 26 },
-  second: { paddingTop: 8, paddingBottom: 22, gap: 6 },
-  lines: { gap: 10, maxWidth: 680 },
-  leads: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 48 },
-  lead: { flex: 1, maxWidth: 720 },
-  key: { width: 400 },
+  second: { paddingTop: 8, paddingBottom: 22, gap: 10 },
+  lines: { gap: 10, maxWidth: 600 },
+  leads: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 48 },
+  lead: { flex: 1.6, maxWidth: 660 },
+  key: { flex: 1, maxWidth: 400 },
 });

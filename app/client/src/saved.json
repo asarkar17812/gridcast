@@ -1688,8 +1688,8 @@
       "name": "Normal",
       "title": "A normal January day",
       "peak": 17,
-      "lead": "New York City's electricity use on 92 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 6,600 megawatts (MW). The low, around 3 AM, is about 4,710."
+      "lead": "Gridcast learns from past days, here 92 normal January weekdays.",
+      "note": "Highest around 5 PM, at about 6,600 megawatts (MW). Lowest around 3 AM, at about 4,710."
      },
      {
       "days": 5,
@@ -1777,8 +1777,8 @@
       "name": "Snowy",
       "title": "A snowy January day",
       "peak": 17,
-      "lead": "New York City's electricity use on 5 weekdays with snow, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 6,820 megawatts (MW). That's about 220 MW more than on a normal January day."
+      "lead": "Gridcast learns from past days, here 5 snowy January weekdays.",
+      "note": "Highest around 5 PM, at about 6,820 megawatts (MW). That's about 220 MW more than on a normal January day."
      }
     ]
    },
@@ -1927,8 +1927,8 @@
       "name": "Normal",
       "title": "A normal February day",
       "peak": 17,
-      "lead": "New York City's electricity use on 78 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 6,330 megawatts (MW). The low, around 3 AM, is about 4,610."
+      "lead": "Gridcast learns from past days, here 78 normal February weekdays.",
+      "note": "Highest around 5 PM, at about 6,330 megawatts (MW). Lowest around 3 AM, at about 4,610."
      },
      {
       "days": 12,
@@ -2016,8 +2016,8 @@
       "name": "Snowy",
       "title": "A snowy February day",
       "peak": 17,
-      "lead": "New York City's electricity use on 12 weekdays with snow, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 6,530 megawatts (MW). That's about 200 MW more than on a normal February day."
+      "lead": "Gridcast learns from past days, here 12 snowy February weekdays.",
+      "note": "Highest around 5 PM, at about 6,530 megawatts (MW). That's about 200 MW more than on a normal February day."
      }
     ]
    },
@@ -2166,8 +2166,8 @@
       "name": "Normal",
       "title": "A normal March day",
       "peak": 17,
-      "lead": "New York City's electricity use on 98 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,810 megawatts (MW). The low, around 3 AM, is about 4,250."
+      "lead": "Gridcast learns from past days, here 98 normal March weekdays.",
+      "note": "Highest around 5 PM, at about 5,810 megawatts (MW). Lowest around 3 AM, at about 4,250."
      },
      {
       "days": 10,
@@ -2255,8 +2255,8 @@
       "name": "Stormy",
       "title": "A stormy March day",
       "peak": 17,
-      "lead": "New York City's electricity use on 10 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,950 megawatts (MW). That's about 140 MW more than on a normal March day."
+      "lead": "Gridcast learns from past days, here 10 stormy March weekdays.",
+      "note": "Highest around 5 PM, at about 5,950 megawatts (MW). That's about 140 MW more than on a normal March day."
      }
     ]
    },
@@ -2405,8 +2405,8 @@
       "name": "Normal",
       "title": "A normal April day",
       "peak": 17,
-      "lead": "New York City's electricity use on 99 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,610 megawatts (MW). The low, around 3 AM, is about 4,000."
+      "lead": "Gridcast learns from past days, here 99 normal April weekdays.",
+      "note": "Highest around 5 PM, at about 5,610 megawatts (MW). Lowest around 3 AM, at about 4,000."
      },
      {
       "days": 5,
@@ -2494,8 +2494,8 @@
       "name": "Stormy",
       "title": "A stormy April day",
       "peak": 17,
-      "lead": "New York City's electricity use on 5 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,870 megawatts (MW). That's about 260 MW more than on a normal April day."
+      "lead": "Gridcast learns from past days, here 5 stormy April weekdays.",
+      "note": "Highest around 5 PM, at about 5,870 megawatts (MW). That's about 260 MW more than on a normal April day."
      }
     ]
    },
@@ -2644,8 +2644,8 @@
       "name": "Normal",
       "title": "A normal May day",
       "peak": 17,
-      "lead": "New York City's electricity use on 95 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,890 megawatts (MW). The low, around 3 AM, is about 4,000."
+      "lead": "Gridcast learns from past days, here 95 normal May weekdays.",
+      "note": "Highest around 5 PM, at about 5,890 megawatts (MW). Lowest around 3 AM, at about 4,000."
      },
      {
       "days": 8,
@@ -2733,8 +2733,8 @@
       "name": "Stormy",
       "title": "A stormy May day",
       "peak": 16,
-      "lead": "New York City's electricity use on 8 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 6,000 megawatts (MW). That's about 110 MW more than on a normal May day."
+      "lead": "Gridcast learns from past days, here 8 stormy May weekdays.",
+      "note": "Highest around 4 PM, at about 6,000 megawatts (MW). That's about 110 MW more than on a normal May day."
      }
     ]
    },
@@ -2883,8 +2883,8 @@
       "name": "Normal",
       "title": "A normal June day",
       "peak": 16,
-      "lead": "New York City's electricity use on 84 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 7,150 megawatts (MW). The low, around 4 AM, is about 4,750."
+      "lead": "Gridcast learns from past days, here 84 normal June weekdays.",
+      "note": "Highest around 4 PM, at about 7,150 megawatts (MW). Lowest around 4 AM, at about 4,750."
      },
      {
       "days": 11,
@@ -2972,8 +2972,8 @@
       "name": "Hot",
       "title": "A hot June day",
       "peak": 16,
-      "lead": "New York City's electricity use on 11 weekdays that reached 90\u00b0F, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 9,600 megawatts (MW). That's about 2,440 MW more than on a normal June day."
+      "lead": "Gridcast learns from past days, here 11 hot June weekdays.",
+      "note": "Highest around 4 PM, at about 9,600 megawatts (MW). That's about 2,440 MW more than on a normal June day."
      },
      {
       "days": 5,
@@ -3061,8 +3061,8 @@
       "name": "Stormy",
       "title": "A stormy June day",
       "peak": 15,
-      "lead": "New York City's electricity use on 5 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 3 PM, at about 7,340 megawatts (MW). That's about 190 MW more than on a normal June day."
+      "lead": "Gridcast learns from past days, here 5 stormy June weekdays.",
+      "note": "Highest around 3 PM, at about 7,340 megawatts (MW). That's about 190 MW more than on a normal June day."
      }
     ]
    },
@@ -3211,8 +3211,8 @@
       "name": "Normal",
       "title": "A normal July day",
       "peak": 16,
-      "lead": "New York City's electricity use on 72 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 8,440 megawatts (MW). The low, around 4 AM, is about 5,870."
+      "lead": "Gridcast learns from past days, here 72 normal July weekdays.",
+      "note": "Highest around 4 PM, at about 8,440 megawatts (MW). Lowest around 4 AM, at about 5,870."
      },
      {
       "days": 30,
@@ -3352,8 +3352,8 @@
       "name": "Hot",
       "title": "A hot July day",
       "peak": 16,
-      "lead": "New York City's electricity use on 30 weekdays that reached 90\u00b0F, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 9,670 megawatts (MW). That's about 1,230 MW more than on a normal July day."
+      "lead": "Gridcast learns from past days, here 30 hot July weekdays.",
+      "note": "Highest around 4 PM, at about 9,670 megawatts (MW). That's about 1,230 MW more than on a normal July day."
      },
      {
       "days": 4,
@@ -3441,8 +3441,8 @@
       "name": "Stormy",
       "title": "A stormy July day",
       "peak": 14,
-      "lead": "New York City's electricity use on 4 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 2 PM, at about 8,740 megawatts (MW). That's about 300 MW more than on a normal July day."
+      "lead": "Gridcast learns from past days, here 4 stormy July weekdays.",
+      "note": "Highest around 2 PM, at about 8,740 megawatts (MW). That's about 300 MW more than on a normal July day."
      }
     ]
    },
@@ -3591,8 +3591,8 @@
       "name": "Normal",
       "title": "A normal August day",
       "peak": 16,
-      "lead": "New York City's electricity use on 88 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 7,770 megawatts (MW). The low, around 4 AM, is about 5,430."
+      "lead": "Gridcast learns from past days, here 88 normal August weekdays.",
+      "note": "Highest around 4 PM, at about 7,770 megawatts (MW). Lowest around 4 AM, at about 5,430."
      },
      {
       "days": 14,
@@ -3680,8 +3680,8 @@
       "name": "Hot",
       "title": "A hot August day",
       "peak": 16,
-      "lead": "New York City's electricity use on 14 weekdays that reached 90\u00b0F, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 9,470 megawatts (MW). That's about 1,700 MW more than on a normal August day."
+      "lead": "Gridcast learns from past days, here 14 hot August weekdays.",
+      "note": "Highest around 4 PM, at about 9,470 megawatts (MW). That's about 1,700 MW more than on a normal August day."
      },
      {
       "days": 8,
@@ -3769,8 +3769,8 @@
       "name": "Stormy",
       "title": "A stormy August day",
       "peak": 16,
-      "lead": "New York City's electricity use on 8 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 8,120 megawatts (MW). That's about 350 MW more than on a normal August day."
+      "lead": "Gridcast learns from past days, here 8 stormy August weekdays.",
+      "note": "Highest around 4 PM, at about 8,120 megawatts (MW). That's about 350 MW more than on a normal August day."
      }
     ]
    },
@@ -3919,8 +3919,8 @@
       "name": "Normal",
       "title": "A normal September day",
       "peak": 16,
-      "lead": "New York City's electricity use on 93 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 6,820 megawatts (MW). The low, around 4 AM, is about 4,600."
+      "lead": "Gridcast learns from past days, here 93 normal September weekdays.",
+      "note": "Highest around 4 PM, at about 6,820 megawatts (MW). Lowest around 4 AM, at about 4,600."
      },
      {
       "days": 4,
@@ -4008,8 +4008,8 @@
       "name": "Hot",
       "title": "A hot September day",
       "peak": 14,
-      "lead": "New York City's electricity use on 4 weekdays that reached 90\u00b0F, 2022 to 2026.",
-      "note": "Use peaks around 2 PM, at about 9,980 megawatts (MW). That's about 3,160 MW more than on a normal September day."
+      "lead": "Gridcast learns from past days, here 4 hot September weekdays.",
+      "note": "Highest around 2 PM, at about 9,980 megawatts (MW). That's about 3,160 MW more than on a normal September day."
      },
      {
       "days": 6,
@@ -4097,8 +4097,8 @@
       "name": "Stormy",
       "title": "A stormy September day",
       "peak": 16,
-      "lead": "New York City's electricity use on 6 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 4 PM, at about 6,940 megawatts (MW). That's about 120 MW more than on a normal September day."
+      "lead": "Gridcast learns from past days, here 6 stormy September weekdays.",
+      "note": "Highest around 4 PM, at about 6,940 megawatts (MW). That's about 120 MW more than on a normal September day."
      }
     ]
    },
@@ -4247,8 +4247,8 @@
       "name": "Normal",
       "title": "A normal October day",
       "peak": 17,
-      "lead": "New York City's electricity use on 99 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,880 megawatts (MW). The low, around 3 AM, is about 3,990."
+      "lead": "Gridcast learns from past days, here 99 normal October weekdays.",
+      "note": "Highest around 5 PM, at about 5,880 megawatts (MW). Lowest around 3 AM, at about 3,990."
      },
      {
       "days": 6,
@@ -4336,8 +4336,8 @@
       "name": "Stormy",
       "title": "A stormy October day",
       "peak": 17,
-      "lead": "New York City's electricity use on 6 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,840 megawatts (MW). That's about the same as on a normal October day."
+      "lead": "Gridcast learns from past days, here 6 stormy October weekdays.",
+      "note": "Highest around 5 PM, at about 5,840 megawatts (MW). That's about the same as on a normal October day."
      }
     ]
    },
@@ -4486,8 +4486,8 @@
       "name": "Normal",
       "title": "A normal November day",
       "peak": 17,
-      "lead": "New York City's electricity use on 87 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 5,960 megawatts (MW). The low, around 3 AM, is about 4,080."
+      "lead": "Gridcast learns from past days, here 87 normal November weekdays.",
+      "note": "Highest around 5 PM, at about 5,960 megawatts (MW). Lowest around 3 AM, at about 4,080."
      },
      {
       "days": 9,
@@ -4575,8 +4575,8 @@
       "name": "Stormy",
       "title": "A stormy November day",
       "peak": 17,
-      "lead": "New York City's electricity use on 9 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 6,040 megawatts (MW). That's about the same as on a normal November day."
+      "lead": "Gridcast learns from past days, here 9 stormy November weekdays.",
+      "note": "Highest around 5 PM, at about 6,040 megawatts (MW). That's about the same as on a normal November day."
      }
     ]
    },
@@ -4725,8 +4725,8 @@
       "name": "Normal",
       "title": "A normal December day",
       "peak": 17,
-      "lead": "New York City's electricity use on 86 weekdays, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 6,380 megawatts (MW). The low, around 3 AM, is about 4,510."
+      "lead": "Gridcast learns from past days, here 86 normal December weekdays.",
+      "note": "Highest around 5 PM, at about 6,380 megawatts (MW). Lowest around 3 AM, at about 4,510."
      },
      {
       "days": 14,
@@ -4814,8 +4814,8 @@
       "name": "Stormy",
       "title": "A stormy December day",
       "peak": 17,
-      "lead": "New York City's electricity use on 14 weekdays with at least half an inch of rain, 2022 to 2026.",
-      "note": "Use peaks around 5 PM, at about 6,240 megawatts (MW). That's about 140 MW less than on a normal December day."
+      "lead": "Gridcast learns from past days, here 14 stormy December weekdays.",
+      "note": "Highest around 5 PM, at about 6,240 megawatts (MW). That's about 140 MW less than on a normal December day."
      }
     ]
    }
@@ -4872,8 +4872,9 @@
    "coolers": "1,900",
    "city": "One megawatt runs about 1,900 window air conditioners. On a hot July afternoon the city uses about 1,230 megawatts more than on a normal one. That's what 2.3 million of them would use."
   },
-  "busiest": "On a normal weekday, use peaks about 50% higher in July than in April. That's largely air conditioning.",
+  "busiest": "A normal July weekday peaks about 50% higher than one in April. That's largely air conditioning.",
   "night": "At 4 AM the city still uses about 70% of what it uses in that day's busiest hour. Refrigerators, subways and hospitals keep running.",
+  "since": 2022,
   "until": "Thursday, December 24, 2026"
  },
  "scores": {

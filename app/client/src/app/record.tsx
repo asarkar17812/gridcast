@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { type Saved, useApi } from '../api';
 import { page } from '../page';
-import { Button, Inside, Out, Screen, T, Waiting } from '../parts/basics';
+import { Button, Inside, Out, Screen, Section, T, Waiting } from '../parts/basics';
 import { Letters } from '../parts/letters';
 import { Mailbox } from '../street/mailbox';
 import { COAL, useRoom, useWide } from '../theme';
@@ -60,7 +60,7 @@ export default function Record() {
   const letters = <Letters entries={data.newest}/>;
   const codes = (
     <View style={[styles.text, !beside && styles.narrowText]}>
-      <T kind="heading">What the codes are for</T>
+      <Section>What the codes are for</Section>
       <T>The forecasts stay private, because they contain the grid operator's data. If one is shown later, its public code tells whether a digit was changed. It can't tell whether the forecast was any good.</T>
       <T>{data.broken
         ? `Entry ${data.broken} doesn't fit the one before it. One of them was changed or damaged.`
@@ -72,7 +72,7 @@ export default function Record() {
   );
   const test = (
     <View style={[styles.text, !beside && styles.narrowText]}>
-      <T kind="heading">The 2027 test</T>
+      <Section>The 2027 test</Section>
       <T>The test covers all of 2027. December 2026 is practice. The final score comes once, on or after March 1, 2028.</T>
       <Out href="https://github.com/asarkar17812/gridcast/blob/main/forecasts/README.md">Read the rules</Out>
     </View>
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   corner: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
   wideCorner: { gap: 56 },
   letters: { flex: 1, gap: 30 },
-  text: { gap: 10, maxWidth: 680 },
+  text: { gap: 10, maxWidth: 600 },
   narrowText: { marginTop: 20 },
   check: { gap: 8, alignItems: 'flex-start' },
 });

@@ -1,13 +1,15 @@
-// The forecast for one example day: the picture, and what the reader can do with it.
-import { type ReactNode, useEffect, useState } from 'react';
+// An example forecast on the street, with made-up numbers.
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Day, Hour } from '../api';
 import { Button, Quiet, T } from '../parts/basics';
-import { Curb, Days } from '../parts/days';
+import { Days } from '../parts/days';
+import { type Column, Table } from '../parts/table';
 import { PAPER, useWide } from '../theme';
-import { Moment, near, useMoment, useStill } from './moment';
-import { about, called, Picture } from './picture';
+import type { Kind } from './explore';
+import { Moment, near, useMoment } from './moment';
+import { about, called, mw } from './picture';
 import type { Shown } from './scene';
 
 const WHY = "The real forecasts contain the grid operator's data, which can't be republished.";
@@ -31,20 +33,25 @@ function film({ hours, storm, worst }: Day) {
   };
 }
 
-export function DayForecast({ path, days, title, lead, onDay, children }: {
-  path: string; days: Day[]; title: string; lead: string; onDay: () => void;
-  children: (day: Day, hour: number, shown: Shown, compare: () => void) => ReactNode; // what stands below the street
-}) {
+const columns = (wide: boolean, shown: Shown): Column[] => [
+  ['Hour', (hour) => hour.name, 1],
+  ['Forecast', (hour) => mw(hour.q50), 1],
+  ...(wide ? [['Narrow band', (hour) => `${mw(hour.q25)} to ${mw(hour.q75)}`, 1.8] satisfies Column] : []),
+  ['Band', (hour) => `${mw(hour.q05)} to ${mw(hour.q95)}`, 1.8],
+  ...(wide ? [['Grid operator', (hour) => mw(hour.baseline!), 1.2] satisfies Column] : []),
+  ...(shown.outcome ? [['Real', (hour) => mw(hour.outcome!), 1.3] satisfies Column] : []),
+];
+
+/** The forecast for an example day, and what the reader can do with it. `look` brings the picture back into view. */
+export function useExample(days: Day[], moment: Moment, still: boolean, look: (always?: boolean) => void): Kind {
   const wide = useWide();
-  const still = useStill();
   const [date, setDate] = useState(days[0].date);
   const [outcome, setOutcome] = useState<'hidden' | 'film' | 'shown'>('hidden');
   const [operator, setOperator] = useState(false);
-  const [more, setMore] = useState(false);
-  const [moment] = useState(() => new Moment(days[0].peak)); // until an hour is picked, the busiest one shows
+  const [more, setMore] = useState(false), [table, setTable] = useState(false);
   const [until] = useState(() => new Moment(0));
-  useEffect(() => { moment.still = until.still = still; }, [moment, until, still]);
-  useEffect(() => () => { moment.stop(); until.stop(); }, [moment, until]);
+  useEffect(() => { until.still = still; }, [until, still]);
+  useEffect(() => () => until.stop(), [until]);
 
   const day = days.find((each) => each.date === date) ?? days[0], last = day.hours.length - 1;
   const hour = useMoment(moment, (at) => near(at, day.hours));
@@ -62,7 +69,7 @@ export function DayForecast({ path, days, title, lead, onDay, children }: {
     setOutcome('hidden');
     if (next.hours.length === day.hours.length) moment.glide(next.peak, 550);
     else moment.set(next.peak);
-    onDay();
+    look();
   };
   const reveal = () => {
     if (outcome !== 'hidden') {
@@ -82,7 +89,8 @@ export function DayForecast({ path, days, title, lead, onDay, children }: {
     });
   };
 
-  const words = outcome === 'shown' ? day.verdict : `${day.note} MW stands for megawatts.`;
+  const now = day.hours[hour], apart = Math.round((now.baseline! - now.q50) / 10) * 10;
+  const words = outcome === 'shown' ? day.verdict : operator && !day.odd ? `The dashed line is the grid operator's forecast. At ${called(now).replace('Noon', 'noon')} it's ${apart ? `${mw(Math.abs(apart))} MW ${apart > 0 ? 'higher' : 'lower'}` : 'the same'}.` : `${day.note} MW stands for megawatts.`;
   const button = <Button onRoad label={shown.outcome ? 'Hide what happened' : 'Show what happened'} onPress={reveal}/>;
   const choice = (
     <>
@@ -90,26 +98,44 @@ export function DayForecast({ path, days, title, lead, onDay, children }: {
       {!day.odd && <Quiet label={more ? 'Fewer days' : 'More days'} color={PAPER} aria-expanded={more} onPress={() => setMore(!more)}/>}
     </>
   );
-  return (
-    <>
-      <Picture path={path} title={title} lead={lead} hours={day.hours} peak={day.peak} skies={day} moment={moment} until={until} shown={shown} still={still}
-        when={(at) => `${called(day.hours[near(at, day.hours)])}, made-up day`} spoken={(each) => spoken(each, shown)} onMove={takeOver}
-        board={{ title: 'Made-up numbers', text: WHY, brief: 'An example day.', ask: 'Why?', asks: 'Why are the numbers made up?' }}
-        band={day.busy ? { name: 'Likely', short: `The band held only ${day.busy}% on days like this`, long: `In 2026, the band held only ${day.busy}% of the time on days this busy.` } : undefined}
-        note={outcome !== 'shown' ? undefined : day.storm ? { hour: 16.2, text: `6 PM: ${day.storm.text.toLowerCase()}` } : { hour: last - 3, text: 'Red: what happened' }}/>
-      <Curb>
+  const { caution } = day;
+  return {
+    picture: {
+      lead: 'Then it forecasts the next day. This is an example with made-up numbers.', hours: day.hours, peak: day.peak, skies: day, until, shown, onMove: takeOver,
+      when: (at) => `${called(day.hours[near(at, day.hours)])}, made-up day`, spoken: (each) => spoken(each, shown),
+      board: { title: 'Made-up numbers', text: WHY, brief: 'An example day.', ask: 'Why?', asks: 'Why are the numbers made up?' },
+      band: day.busy ? { name: 'Likely', short: `Band held only ${day.busy}% on such days`, long: `In 2026, the band held only ${day.busy}% of the time on days this busy.` } : undefined,
+      note: outcome !== 'shown' ? undefined : day.storm ? { hour: 16.2, text: `6 PM: ${day.storm.text.toLowerCase()}` } : { hour: last - 3, text: 'Red: what happened' },
+    },
+    controls: (
+      <>
         {wide ? <View style={styles.row}>{choice}<View style={styles.push}/>{button}</View> : choice}
-        <T aria-live="polite" color={PAPER} style={[styles.words, wide && styles.wordsWide]}>{words}</T>
+        <T aria-live={operator && outcome !== 'shown' ? 'off' : 'polite'} color={PAPER} style={[styles.words, wide && styles.wordsWide]}>{words}</T>
         {!wide && button}
-      </Curb>
-      {children(day, hour, shown, () => setOperator(!operator))}
-    </>
-  );
+      </>
+    ),
+    asks: (
+      <>
+        <Quiet label={operator ? "Hide the grid operator's line" : 'Compare with the grid operator'} aria-expanded={operator} onPress={() => { setOperator(!operator); if (!operator) look(true); }}/>
+        <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
+      </>
+    ),
+    below: (
+      <>
+        {operator && <T style={styles.text}>The dashed line is the grid operator's forecast, which Gridcast starts from. In this example it's made up too.</T>}
+        {table && <Table title={`${day.title}: made-up numbers, in megawatts`} about={wide ? 'The narrow band, the darker yellow, should hold the real number half the time.' : undefined}
+          columns={columns(wide, shown)} rows={day.hours} at={hour}/>}
+      </>
+    ),
+    facts: caution ? <T>{caution}</T> : null,
+    leave: takeOver,
+  };
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
   push: { flexGrow: 1 },
+  text: { maxWidth: 600 },
   words: { minHeight: 50 },
   wordsWide: { minHeight: 26, maxWidth: 1100 },
 });

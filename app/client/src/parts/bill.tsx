@@ -5,8 +5,8 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Year } from '../api';
 import { PAINTS, rect } from '../street/plan';
-import { COAL, PALE, PAPER, TEAL, useRoom, useWide, YELLOW } from '../theme';
-import { Inside, Out, T } from './basics';
+import { COAL, PALE, PAPER, size, TEAL, useRoom, useWide, YELLOW } from '../theme';
+import { Inside, Out, Section, T } from './basics';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
 const slats = (x: number, y: number, w: number, count: number, gap: number) => Array.from({ length: count }, (_, i) => `M${x} ${y + i * gap}h${w}`).join('');
@@ -56,13 +56,13 @@ const DRAWN: Record<string, ReactNode> = {
 const HEADS = [['Appliance', 'name'], ['Electricity', 'kwh'], ['A day', 'day'], ['30 days', 'month']] as const;
 
 export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
-  const wide = useWide(), beside = useRoom(350); // or else the numbers stand below the name
+  const wide = useWide(), two = useRoom(1150), beside = useRoom(385); // or else the numbers stand below the name
   const paper = (
-    <View style={wide ? styles.widePaper : undefined}>
+    <View style={two ? styles.widePaper : wide && styles.onePaper}>
       <View role="table" aria-label="What appliances use and cost" style={[styles.paper, wide && styles.roomy]}>
         <View role="row" style={[styles.row, styles.head]}>
           {beside && <View style={[wide ? styles.wideIcon : styles.icon, styles.none]} aria-hidden/>}
-          {HEADS.map(([name, key], i) => (beside || i ? <T key={key} role="columnheader" kind="smallStrong" color={COAL} style={i ? [styles.number, i === 1 ? styles.use : styles.cost, wide && (i === 1 ? styles.wideUse : styles.wideCost)] : styles.name}>{name}</T> : null))}
+          {HEADS.map(([name, key], i) => (beside || i ? <T key={key} role="columnheader" kind="smallStrong" color={COAL} style={i ? [styles.number, [styles.use, styles.day, styles.month][i - 1], wide && (i === 1 ? styles.wideUse : styles.wideCost), !beside && styles.below] : styles.name}>{name}</T> : null))}
         </View>
         {rows.map((row) => {
           const name = <View role="rowheader" style={beside ? styles.name : styles.whole}><T kind={wide ? 'strong' : 'smallStrong'} color={COAL}>{row.name}</T><T kind="small" color={COAL}>{row.use}</T></View>;
@@ -72,12 +72,12 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
               <View style={styles.row} role="presentation">
                 {beside && <View style={wide ? styles.wideIcon : styles.icon}><Svg width="100%" height="100%" viewBox="0 0 48 46" aria-hidden>{DRAWN[row.key]}</Svg></View>}
                 {beside && name}
-                <View role="cell" style={[styles.use, wide && styles.wideUse]}>
+                <View role="cell" style={[styles.use, wide && styles.wideUse, !beside && styles.below]}>
                   {wide && <View aria-hidden style={styles.room}><View style={[styles.bar, { width: `${100 * row.share}%` }]}/></View>}
                   <T kind={wide ? 'body' : 'small'} color={COAL} style={[styles.number, wide && styles.kwh]}>{row.kwh} kWh</T>
                 </View>
-                <T role="cell" kind={wide ? 'strong' : 'smallStrong'} color={COAL} style={[styles.number, styles.cost, wide && styles.wideCost]}>{row.day}</T>
-                <T role="cell" kind={wide ? 'body' : 'small'} color={COAL} style={[styles.number, styles.cost, wide && styles.wideCost]}>{row.month}</T>
+                <T role="cell" kind={wide ? 'strong' : 'smallStrong'} color={COAL} numberOfLines={1} style={[styles.number, styles.day, wide && styles.wideCost, !beside && styles.below]}>{row.day}</T>
+                <T role="cell" kind={wide ? 'body' : 'small'} color={COAL} numberOfLines={1} style={[styles.number, styles.month, wide && styles.wideCost, !beside && styles.below]}>{row.month}</T>
               </View>
             </View>
           );
@@ -89,22 +89,22 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
     </View>
   );
   return (
-    <Inside style={[styles.all, wide && styles.two]}>
-      <View style={[styles.words, wide && styles.wideWords]}>
-        <T kind={wide ? 'large' : 'phoneLarge'} role="heading" aria-level={2}>What electricity costs at home</T>
+    <Inside style={[styles.all, wide && styles.wideAll, two && styles.two]}>
+      <View style={[styles.words, two && styles.wideWords]}>
+        <Section>What electricity costs at home</Section>
         <T>A kilowatt-hour (kWh) costs about {cents}¢ in New York City.</T>
         <T>{city}</T>
         <T>Most homes pay the same price at any hour. But prices are usually highest in summer, when everyone uses more and costlier power plants are added.</T>
-        {wide && <Sources/>}
+        {two && <Sources/>}
       </View>
       {paper}
-      {!wide && <Sources/>}
+      {!two && <Sources/>}
     </Inside>
   );
 }
 
 const Sources = () => (
-  <T kind="small">
+  <T kind="small" style={styles.sources}>
     Use: middle values of <Out href="https://data.energystar.gov/" inline>the U.S. government's lists of efficient models</Out>, December 2026. Older ones use more. The heater is a common 1,500-watt one. Price: what extra use added to{' '}
     <Out href="https://www.coned.com/-/media/files/coned/documents/rates/electric/average-monthly-electric-bills.pdf" inline>Con Edison's average bills in 2025</Out>, without the fixed monthly charge. Summer prices:{' '}
     <Out href="https://www.eia.gov/energyexplained/electricity/prices-and-factors-affecting-prices.php" inline>U.S. Energy Information Administration</Out>.
@@ -113,27 +113,32 @@ const Sources = () => (
 
 const styles = StyleSheet.create({
   all: { paddingTop: 44, paddingBottom: 48, gap: 18 },
-  two: { flexDirection: 'row', gap: 64, alignItems: 'flex-start', paddingTop: 60, paddingBottom: 60 },
-  words: { gap: 10, maxWidth: 620 },
-  wideWords: { flex: 1, gap: 12 },
+  wideAll: { paddingTop: 60, paddingBottom: 60 },
+  two: { flexDirection: 'row', gap: 64, alignItems: 'flex-start' },
+  words: { gap: 10, maxWidth: 600 },
+  wideWords: { flex: 1 },
   widePaper: { flex: 1.45 },
+  onePaper: { width: '100%', maxWidth: 760 },
+  sources: { maxWidth: 600 },
   paper: { backgroundColor: PAPER, borderWidth: 2, borderBottomWidth: 0, borderColor: COAL, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4 },
   roomy: { paddingHorizontal: 24, paddingTop: 16 },
   torn: { marginTop: -1 },
   head: { borderBottomWidth: 2, borderColor: COAL, paddingBottom: 6 },
   line: { paddingVertical: 8, borderBottomWidth: 1, borderColor: '#b9b8a8' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   icon: { width: 34, height: 33 },
   wideIcon: { width: 48, height: 46, marginRight: 8 },
   none: { height: 0 },
   name: { flex: 1, minWidth: 0 },
   whole: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
-  use: { width: 74 },
-  wideUse: { width: 190, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  use: { width: size(74) },
+  wideUse: { width: size(200), flexDirection: 'row', alignItems: 'center', gap: 10 },
   room: { flex: 1, height: 14 },
   bar: { height: 14, minWidth: 3, backgroundColor: YELLOW, borderWidth: 1.5, borderColor: COAL },
-  kwh: { width: 82 },
-  cost: { width: 52 },
-  wideCost: { width: 70 },
+  kwh: { width: size(82) },
+  day: { width: size(48) },
+  month: { width: size(56) },
+  wideCost: { width: size(76) },
+  below: { flexGrow: 1 },
   number: { textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

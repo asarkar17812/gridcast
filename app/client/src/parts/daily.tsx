@@ -6,7 +6,7 @@ import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { Daily as Data, DailyDay } from '../api';
 import { PAINTS } from '../street/plan';
 import { COAL, PAPER, RED, ROAD, TEAL, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
-import { Inside, Quiet, T } from './basics';
+import { Inside, Quiet, Section, T } from './basics';
 import { type Column, Table } from './table';
 
 const WHO = [['gridcast', 'Gridcast'], ['operator', 'Grid operator'], ['simple_rule', 'Simple rule']] as const;
@@ -32,7 +32,7 @@ function Chart({ days }: { days: DailyDay[] }) {
   const [at, setAt] = useState<number>();
   const newest = days.slice(-many), chosen = newest[at ?? newest.length - 1] ?? newest.at(-1)!;
   const top = (wide ? 44 : 64) * scale, // on a phone the words may need two lines
-     height = wide ? 210 : 170, foot = 30 * scale, left = 54 * scale, right = wide ? 30 : 14;
+     height = wide ? 210 : 170, foot = 30 * scale, left = 62 * scale, right = wide ? 30 : 14;
   const most = Math.max(100, Math.ceil(Math.max(...newest.flatMap((day) => WHO.map(([who]) => day[who] ?? 0))) / 50) * 50), step = most > 400 ? 200 : most > 150 ? 100 : 50;
   const cell = (width - left - right) / many, x = (i: number) => left + (i + 0.5) * cell, y = (mw: number) => top + height * (1 - mw / most), r = Math.max(3, Math.min(cell * 0.17, 6)), apart = cell * 0.29;
   const choose = (from: number) => setAt(Math.max(0, Math.min(Math.floor((from - left) / cell), newest.length - 1)));
@@ -85,7 +85,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
   const without = days.filter((day) => day.gridcast === null);
   const words = (
     <Inside style={styles.words}>
-      <T kind="heading">2027, day by day</T>
+      <Section>2027, day by day</Section>
       <T style={styles.line}>{said}</T>
       {far && <T style={styles.line}>The simple rule is the operator's forecast, corrected for its recent misses. In 2026 it was harder to beat than the operator.</T>}
     </Inside>
@@ -120,7 +120,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
 
 const styles = StyleSheet.create({
   words: { gap: 6, paddingBottom: 18 },
-  line: { maxWidth: 760 },
+  line: { maxWidth: 600 },
   row: { flexDirection: 'row' },
   means: { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },
   wideMeans: { borderTopWidth: 1.5, paddingTop: 14, justifyContent: 'center' },

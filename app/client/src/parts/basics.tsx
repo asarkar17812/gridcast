@@ -12,17 +12,24 @@ const KINDS = { // size, line height, typeface
   lead: [19, 27, 'text'], body: [17, 25, 'text'], strong: [17, 25, 'bold'], small: [15, 20, 'text'], smallStrong: [15, 20, 'bold'],
 } as const satisfies Record<string, [number, number, Face]>;
 export type Kind = keyof typeof KINDS;
+/** On the website, the lines of a heading are about as long as each other, so that none has a single word. */
+const EVEN = Platform.OS === 'web' && ({ textWrap: 'balance' } as object);
 
 export function T({ kind = 'body', soft, color, style, ...rest }: TextProps & { kind?: Kind; soft?: boolean; color?: string }) {
   const colors = useColors();
   const [points, line, name] = KINDS[kind];
   const heading = rest.role ? {} : kind === 'title' || kind === 'phoneTitle' ? { role: 'heading', 'aria-level': 1 } as const : kind === 'heading' ? { role: 'heading', 'aria-level': 2 } as const : {};
-  return <Text {...heading} {...rest} style={[{ color: color ?? (soft ? colors.soft : colors.ink), ...face(name), fontSize: size(points), lineHeight: size(line) }, style]}/>;
+  return <Text {...heading} {...rest} style={[{ color: color ?? (soft ? colors.soft : colors.ink), ...face(name), fontSize: size(points), lineHeight: size(line) }, name === 'sign' && EVEN, style]}/>;
+}
+
+/** The heading of a part of a page, everywhere of the same size. */
+export function Section({ children, ...rest }: TextProps) {
+  return <T kind={useWide() ? 'large' : 'phoneLarge'} role="heading" aria-level={2} {...rest}>{children}</T>;
 }
 
 const screens = new Map<string, ScrollViewInstance | null>();
 /** Who follows a link wants to begin at the top, also on a screen that was scrolled before. */
-export const toTop = (path: string, animated = false) => screens.get(path)?.scrollTo({ y: 0, animated });
+export const toTop = (path: string, animated = false, y = 0) => screens.get(path)?.scrollTo({ y, animated });
 
 /** One screen, which scrolls. The tab is the browser's, on the website. */
 export function Screen({ path, tab, children }: { path: string; tab: string; children: ReactNode }) {
