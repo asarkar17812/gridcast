@@ -56,8 +56,9 @@ Nothing updates this file by itself. To do it, run `python app/api/typical.py so
 The street around the numbers is only a drawing. Its season and weather follow the page, but the lit windows, the people
 and the rat measure nothing. The numbers are always for the whole city.
 
-On the website it is one of eleven places in the city, another one each day in New York. `?place=canal` opens that one, and
-the button below the picture goes to the next. The drawings are in [`client/src/places`](client/src/places), which
+On the website it is one of eleven places in the city, picked at random for each visit but never the same twice in a row.
+`?place=canal` opens that one, and the button below the picture goes to the next. The street moves from the start, except
+where the device asks for less movement. The browser remembers the last place, and who let the street move all the same. The drawings are in [`client/src/places`](client/src/places), which
 [`all.js`](client/src/places/all.js) lists: plain outlines, without pictures or packages. A visitor's browser fetches only
 the one it shows. The phone apps, and a browser that can't fetch it, show a street without a name.
 

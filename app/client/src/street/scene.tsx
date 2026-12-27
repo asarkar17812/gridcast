@@ -12,7 +12,7 @@ import { type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
 import { People } from './people';
 import { build, dice, NARROW, type Paint, PAINTS, placeSign, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
-import { Drawing } from './town';
+import { Drawing, Ride } from './town';
 import { Drift, Fall, Heat } from './weather';
 
 /** Where everything is on this screen. The street is zero on the scale, so twice as high is twice as much electricity. */
@@ -32,7 +32,7 @@ const HIGH = 37; // units of a drawing of a real place for each 1,000 megawatts
 function townOn({ board, small, crop }: Place, width: number, street: number, top: number, perMegawatt: number, scale: number) {
   const whole = width / 1344, fits = (street - top) / 10 / HIGH; // as high as on the usual scale of 10,000 megawatts
   const x = Math.max(whole, Math.min(fits, width / 527), 0.74), y = Math.min(x, Math.max(fits, x * 0.74)), wide = width / x; // on a phone the billboard needs a certain size
-  const left = wide >= 527 ? (crop * (1344 - wide)) / 817 : Math.max(small.x + small.w + 8 - wide, Math.min(crop + (527 - wide) / 2, small.x - 8));
+  const share = (crop * (1344 - wide)) / 817, left = wide >= 527 ? (share - board.x < 48 ? Math.min(share, board.x - 4) : share) : Math.max(small.x + small.w + 8 - wide, Math.min(crop + (527 - wide) / 2, small.x - 8));
   const seen = board.w * x >= 238 && board.x > left && board.x + board.w < left + wide, flat = wide >= 527 && width > 620 && perMegawatt * 4300 - board.up * y < 60; // in a low window it has one line, below the band
   const box = seen && (flat || board.h * y >= 58) ? board : small, room = box.h * y;
   const h = flat ? 44 : seen && room < 112 * scale ? Math.min(room, 74 * scale) : Math.max(room, 60); // no higher than its few words, unless it has room for all of them
@@ -317,16 +317,16 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
       </Turn>}
       {drawn && here && <People at={at} skies={skies} moment={moment} light={light}/>}
       <Turn mark={mark} still={still} over>
-        {here && hot && heat && <Heat at={at} heat={heat} water={drawn?.water} moment={moment} light={light}/>}
+        {here && hot && heat && <Ride of={place?.id} width={width} still={still}><Heat at={at} heat={heat} water={drawn?.water} moment={moment} light={light}/></Ride>}
         {drawn && here && falls && <Drift at={at} paint={falls}/>}
         {here && <Fall at={at} moment={moment} last={last} light={light}/>}
       </Turn>
-      <Sheet at={at}>
-        {sign && place && !place.board.hangs && <Path d={legs(at.sign, 12 * at.town!.y)} fill="none" stroke={COAL} strokeWidth={2}/>}
-        {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, at.sign.h)} fill={PAINTS.board} stroke={COAL} strokeWidth={2}/>}
-        {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>}
-        {!bare && <Band at={at} hours={hours} paint={paint}/>}
-      </Sheet>
+      {sign && <Ride of={place?.id} x={at.sign.x} y={at.sign.y} width={width} still={still || !here}><Sheet at={at}>
+        {place && !place.board.hangs && <Path d={legs(at.sign, 12 * at.town!.y)} fill="none" stroke={COAL} strokeWidth={2}/>}
+        <Path d={rect(at.sign.x, at.sign.y, at.sign.w, at.sign.h)} fill={PAINTS.board} stroke={COAL} strokeWidth={2}/>
+        <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>
+      </Sheet></Ride>}
+      {!bare && <Sheet at={at}><Band at={at} hours={hours} paint={paint}/></Sheet>}
       <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
       <Sheet at={at}>
         {!bare && <Middle at={at} hours={hours} thin={shown.operator}/>}

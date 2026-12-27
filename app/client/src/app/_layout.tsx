@@ -9,13 +9,14 @@ import { useAppFonts } from '../fonts';
 import { T, toTop } from '../parts/basics';
 import { Mark } from '../parts/mark';
 import { useAbove } from '../street/light';
-import { useStill } from '../street/moment';
-import { PAPER, RED, useColors, useGutter, useRoom, useScreenKnown, useTextScale, useWide } from '../theme';
+import { useStill, WALK } from '../street/moment';
+import { PAPER, RED, ROAD, useColors, useGutter, useRoom, useScreenKnown, useTextScale, useWide } from '../theme';
 
 const STREET = ['/', '/how-it-works', '/record', '/about']; // the screens, side by side in this order
+const NAMES = STREET.map((path) => path.slice(1) || 'index');
 const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
 
-const WALK = 420, STEP = 28; // milliseconds from one screen to the next, and points that the new one glides
+const STEP = 28; // points that the new screen glides
 type Walk = { from?: number; to: number };
 const WalkContext = createContext<Walk & { all: boolean }>({ to: 0, all: false });
 
@@ -32,17 +33,39 @@ function useWalk(): Walk {
   return walk;
 }
 
+/** The drawing of the city on a website's screen, if it is in sight and at rest. */
+function drawn(page: HTMLElement) {
+  const all = page.querySelectorAll('.place'), box = all[0]?.getBoundingClientRect();
+  return all.length === 1 && box.bottom > 160 && box.top + box.height * 0.9 < window.innerHeight ? box : undefined;
+}
+/** Moves a screen so that its drawing lies on the other one. */
+function onto(page: HTMLElement, own: DOMRect, other: DOMRect) {
+  const { left, top } = page.getBoundingClientRect(), x = other.width / own.width, y = other.height / own.height;
+  return `translate(${other.left - left - x * (own.left - left)}px, ${other.top - top - y * (own.top - top)}px) scale(${x}, ${y})`;
+}
+const pages: Record<string, HTMLElement> = {};
+
 /** The new screen fades in over the old one, and glides the last bit into its place: from the right if it is further along in
-    the menu. Who asked for less movement only sees it fade. */
-function useArrival(side: number) {
+    the menu. Where both show the city, they move together instead, so that there is only one street, which goes on. Who asked for
+    less movement only sees it fade. */
+function useArrival(name: string, side: number, from?: string) {
   const screen = useRef<ViewInstance>(null), still = useStill(), [way] = useState(() => new Animated.Value(1));
   useLayoutEffect(() => {
+    if (Platform.OS === 'web' && screen.current) pages[name] = screen.current as unknown as HTMLElement;
     if (!side) return;
     const far = still ? 0 : side * STEP;
     if (Platform.OS === 'web') { // the browser moves it by itself, also while the street behind is still being drawn
-      const page = screen.current as unknown as HTMLElement;
+      const page = pages[name], before = from === undefined ? undefined : pages[from], glide = { duration: WALK, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
+      [page, before].forEach((each) => each?.getAnimations().forEach((old) => old.cancel()));
       page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' });
-      if (far) page.animate([{ transform: `translateX(${far}px)` }, { transform: 'none' }], { duration: WALK, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+      const here = drawn(page), there = before && drawn(before);
+      if (here && there && !still) {
+        page.animate([{ transform: onto(page, here, there) }, { transform: 'none' }], glide);
+        const goes = before.animate([{ transform: 'none' }, { transform: onto(before, there, here) }], glide), behind = before.parentElement!.style;
+        const sky = getComputedStyle(before.querySelector('[data-testid="picture"]')!).backgroundColor, street = there.top + there.height * (440 / 474) - before.getBoundingClientRect().top;
+        behind.background = `linear-gradient(${sky} ${street}px, ${ROAD} 0)`; // where the old screen leaves an edge open
+        goes.onfinish = goes.oncancel = () => { behind.background = ''; };
+      } else if (far) page.animate([{ transform: `translateX(${far}px)` }, { transform: 'none' }], glide);
     } else {
       way.setValue(0);
       Animated.timing(way, { toValue: 1, duration: WALK, easing: Easing.bezier(0.2, 0, 0, 1), useNativeDriver: true }).start();
@@ -81,8 +104,8 @@ function useAll() {
 /** One screen's place on the street. */
 function Stop({ name, isFocused, loaded, children }: { name: string; isFocused: boolean; loaded: boolean; children: ReactNode }) {
   const { from, to, all } = use(WalkContext), colors = useColors();
-  const here = STREET.indexOf(name === 'index' ? '/' : `/${name}`), leaving = here >= 0 && here === from && !isFocused, arrives = isFocused && from !== undefined;
-  const { screen, style } = useArrival(arrives ? Math.sign(to - from) : 0);
+  const here = NAMES.indexOf(name), leaving = here >= 0 && here === from && !isFocused, arrives = isFocused && from !== undefined;
+  const { screen, style } = useArrival(name, arrives ? Math.sign(to - from) : 0, arrives ? NAMES[from] : undefined);
   if (!loaded && !isFocused && !all) return null;
   const place = <Animated.View ref={screen} style={[styles.screen, { backgroundColor: colors.page }, style]}>{children}</Animated.View>;
   // A browser lays out what is only invisible. So a picture there knows its size before anybody comes.
@@ -193,7 +216,7 @@ export default function Layout() {
 const styles = StyleSheet.create({
   app: { flex: 1 },
   slot: { flex: 1, overflow: 'hidden' },
-  screen: { flex: 1 },
+  screen: { flex: 1, transformOrigin: '0 0' },
   away: { visibility: 'hidden' } as object,
   over: { zIndex: 1 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },

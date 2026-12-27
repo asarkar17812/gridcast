@@ -24,7 +24,7 @@ const DAY: [string, string][] = [
 const limits = (scores?: Scores): [string, string][] => [
   ['Hot days', "In 2026 it was not clearly better than the operator's forecast in summer or in the busiest hours."],
   ['Storms', "When a thunderstorm ends a hot day early, the city uses less than both forecasts expect. That was about a tenth of Gridcast's misses in summer 2026."],
-  ['A later start', `Part of the gain comes from running about 2.5 hours later, on newer data.${scores ? ` Against a simple rule (the operator's forecast, corrected for its recent misses), Gridcast's misses were only ${scores.simple_rule.verdict}.` : ''}`],
+  ['A later start', `Part of the gain comes from running about two hours later, with more information.${scores ? ` Against a simple rule (the operator's forecast, corrected for its recent misses), Gridcast's misses were only ${scores.simple_rule.verdict}.` : ''}`],
   ['Kept private', "The real forecasts contain the operator's data, which can't be republished. Only their check codes and their scores are public."],
 ];
 

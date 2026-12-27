@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { face } from '../fonts';
 import { PAINTS } from '../street/plan';
-import { COAL, PALE, PAPER, ROAD, useRoom, useWide, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, useRoom, useWide, YELLOW } from '../theme';
 import { Inside, T } from './basics';
 
 const ARMS = 700; // from this width on, the signs hang on both sides of the post
@@ -47,33 +47,30 @@ export function Sign({ band, dark, children }: { band?: boolean; dark?: boolean;
 export const Says = ({ children }: { children: ReactNode }) => <T kind={useWide() ? 'lead' : 'body'} color={COAL}>{children}</T>;
 
 /** On a wide screen the signs hang to the left and the right of the post, like street names. On a phone they hang on it in a row. */
-export function Post({ title, signs: [first, second, third] }: { title: string; signs: [ReactNode, ReactNode, ReactNode] }) {
+export function Post({ title, signs: [first, second, third] }: { title: string; signs: [ReactNode, ReactNode, ReactNode?] }) {
   const wide = useWide();
   const arms = useRoom(ARMS);
   const top = <Sign dark><T kind={wide ? 'sign' : 'phoneSign'} role="heading" aria-level={3} color={PAPER}>{title}</T></Sign>;
   return (
-    <>
-      <Inside style={[styles.post, wide && styles.widePost]}>
-        <View aria-hidden style={styles.pole}/>
-        {arms ? (
-          <>
-            <View style={styles.top}>{top}</View>
-            <View style={styles.arms}>
-              <View style={[styles.arm, styles.left]}><View>{first}<Clamps side="right"/></View><View>{third}<Clamps side="right"/></View></View>
-              <View style={[styles.arm, styles.right]}><View>{second}<Clamps side="left"/></View></View>
-            </View>
-          </>
-        ) : <>{top}{first}{second}{third}</>}
-      </Inside>
-      <View aria-hidden style={styles.kerb}/>
-    </>
+    <Inside style={[styles.post, wide && styles.widePost]}>
+      <View aria-hidden style={styles.pole}/>
+      {arms ? (
+        <>
+          <View style={styles.top}>{top}</View>
+          <View style={styles.arms}>
+            <View style={[styles.arm, styles.left]}><View>{first}<Clamps side="right"/></View>{third && <View>{third}<Clamps side="right"/></View>}</View>
+            <View style={[styles.arm, styles.right]}><View>{second}<Clamps side="left"/></View></View>
+          </View>
+        </>
+      ) : <>{top}{first}{second}{third}</>}
+    </Inside>
   );
 }
 
 const styles = StyleSheet.create({
-  post: { paddingTop: 34, paddingBottom: 30, gap: 14 },
-  widePost: { paddingTop: 44, paddingBottom: 50, gap: 20 },
-  pole: { position: 'absolute', top: 18, bottom: 0, left: '50%', marginLeft: -8, width: 16, backgroundColor: PAINTS.steel, borderWidth: 2, borderColor: COAL },
+  post: { paddingTop: 34, gap: 14 },
+  widePost: { paddingTop: 44, gap: 20 },
+  pole: { position: 'absolute', top: 18, bottom: -70, left: '50%', marginLeft: -8, width: 16, backgroundColor: PAINTS.steel, borderWidth: 2, borderColor: COAL }, // down to the street that follows
   sign: { backgroundColor: PAPER, borderWidth: 2, borderColor: COAL, padding: 5 },
   dark: { backgroundColor: COAL },
   face: { borderWidth: 2, borderColor: COAL, paddingHorizontal: 14, paddingVertical: 18, gap: 12 },
@@ -86,5 +83,4 @@ const styles = StyleSheet.create({
   right: { paddingLeft: 8, paddingTop: 64 },
   clamp: { position: 'absolute', width: 20, height: 12, backgroundColor: PAINTS.stone, borderWidth: 2, borderColor: COAL },
   bolt: { position: 'absolute', left: '50%', marginLeft: -4.5, width: 9, height: 9, borderRadius: 4.5, backgroundColor: PAINTS.stone, borderWidth: 1.5, borderColor: COAL },
-  kerb: { height: 40, backgroundColor: ROAD, borderTopWidth: 8, borderColor: PAINTS.stone },
 });

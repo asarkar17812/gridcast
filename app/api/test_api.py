@@ -73,9 +73,9 @@ def test_the_example_days_are_ready_to_show():
     assert [day["name"] for day in days if day["odd"]] == ["Clocks go forward", "Clocks go back"]
     assert [(day["name"], day["busy"]) for day in days if day["caution"] or day["busy"]] == [("Hot day", 75), ("Surprise storm", 75)]
     assert "14 days were expected to be this busy" in days[1]["caution"] and "75% of the time, not 90%" in days[1]["caution"]
-    assert [day["verdict"].split(".")[0] for day in days] == [
-        "All 24 made-up hours landed in the band", "All 24 made-up hours landed in the band", "6 of 24 made-up hours fell outside the band",
-        "All 23 made-up hours landed in the band", "11 of 25 made-up hours fell outside the band"]
+    assert [day["verdict"].split(",")[0] for day in days] == [
+        "24 of 24 made-up hours landed in the band", "24 of 24 made-up hours landed in the band", "18 of 24 made-up hours landed in the band",
+        "23 of 23 made-up hours landed in the band", "14 of 25 made-up hours landed in the band"]
     for day in days:
         names = [hour["name"] for hour in day["hours"]]
         assert len(set(names)) == len(names) in (23, 24, 25)  # no two hours of a day share a name
@@ -111,7 +111,7 @@ def test_the_months_show_where_gridcast_was_no_better():
     assert [row["name"] for row in got["rows"]] == ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"]
     assert (got["rows"][0], got["rows"][6]) == ({"name": "January", "gridcast": 95, "operator": 114}, {"name": "July", "gridcast": 233, "operator": 231})
     assert got["words"] == "Gridcast was no better in June and July."
-    assert got["note"].endswith("Over all months it then misses by 129 megawatts, not 130.")
+    assert got["note"].endswith("Over all months that brings its miss from 130 to 129 megawatts.")
 
 
 @pytest.mark.parametrize("gain, verdict, interval", [

@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { Year } from '../api';
 import { PAINTS, rect } from '../street/plan';
 import { COAL, PALE, PAPER, size, TEAL, useRoom, useWide, YELLOW } from '../theme';
-import { Inside, Out, Section, T } from './basics';
+import { Inside, Out, T } from './basics';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
 const slats = (x: number, y: number, w: number, count: number, gap: number) => Array.from({ length: count }, (_, i) => `M${x} ${y + i * gap}h${w}`).join('');
@@ -126,9 +126,8 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
     </View>
   );
   return (
-    <Inside style={[styles.all, wide && styles.wideAll, two && styles.two]}>
+    <Inside style={[styles.all, two && styles.two]}>
       <View style={[styles.words, two && styles.wideWords]}>
-        <Section>What electricity costs at home</Section>
         <T>A kilowatt-hour (kWh) costs about {cents}¢ in New York City.</T>
         <T>{city}</T>
         <T>Most homes pay the same price at any hour. But prices are usually highest in summer, when everyone uses more and costlier power plants are added.</T>
@@ -150,8 +149,7 @@ const Sources = () => (
 );
 
 const styles = StyleSheet.create({
-  all: { paddingTop: 44, paddingBottom: 48, gap: 18 },
-  wideAll: { paddingTop: 60, paddingBottom: 60 },
+  all: { gap: 18 },
   two: { flexDirection: 'row', gap: 64, alignItems: 'flex-start' },
   words: { gap: 10, maxWidth: 600 },
   wideWords: { flex: 1 },

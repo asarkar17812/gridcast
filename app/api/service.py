@@ -126,7 +126,7 @@ def _example(day, hottest):
     peak = middle.index(max(middle))
     miss, worst = max((abs(row["outcome"] - row["q50"]), -i) for i, row in enumerate(hours))
     outside = sum(row["outside"] for row in hours)
-    landed = f"{outside} of {len(hours)} made-up hours fell outside the band." if outside else f"All {len(hours)} made-up hours landed in the band."
+    landed = f"{len(hours) - outside} of {len(hours)} made-up hours landed in the band, where about {round(0.9 * len(hours))} should."
     name, title, note = DAYS[day["date"]]
     sunrise, sunset = sun(day["date"])
     storm = STORM if day["date"] == STORM["date"] else None
@@ -137,7 +137,7 @@ def _example(day, hottest):
         "caution": f"In 2026, {hottest['days']} days were expected to be this busy. On those, the real number landed in the band "
                    f"{hottest['inside_90']}% of the time, not 90%." if middle[peak] >= BUSY else None,
         "busy": hottest["inside_90"] if middle[peak] >= BUSY else None,  # how often the band held on such days, in percent
-        "verdict": f"{landed} Biggest miss: about {about(miss)} MW at {'noon' if hours[-worst]['clock'] == 12 else hours[-worst]['name']}"
+        "verdict": f"{landed} Biggest miss (lower is better): about {about(miss)} MW at {'noon' if hours[-worst]['clock'] == 12 else hours[-worst]['name']}"
                    + (storm["verdict"] if storm else "." if outside < 5 else ". Misses often come in runs."),
     }
 
@@ -237,7 +237,7 @@ def _typical(month, name, kind, normal):
     button, heading = KINDS[name]
     return {
         **kind, "kind": name, "name": button, "title": f"{heading} {month} day", "peak": at(max),
-        "lead": f"Gridcast learns from past days, here {kind['days']} {button.lower()} {month} weekdays.",
+        "lead": f"Gridcast corrects the grid operator's forecast with what it learned from past days, here {kind['days']} {button.lower()} {month} weekdays.",
         "note": f"Highest around {hour(at(max))}, at about {about(top)} megawatts (MW)." + (compared or f" Lowest around {hour(at(min))}, at about {about(low)}."),
     }
 
@@ -338,8 +338,8 @@ def _months(saved):
     return {
         "rows": [{key: row[key] for key in ("name", "gridcast", "operator")} for row in rows],
         "words": f"Gridcast was no better in {' and '.join(behind)}." if behind else "Gridcast missed by less in every month.",
-        "note": f"In this chart, the operator's forecast is first corrected for its average miss of the last four weeks. Over all months it then misses by {round(corrected['mae'])} megawatts, "
-                f"not {round(published['mae'])}.",
+        "note": "The dashed line is the operator's forecast, corrected for its average miss of the last four weeks at the same time as Gridcast. "
+                f"Over all months that brings its miss from {round(published['mae'])} to {round(corrected['mae'])} megawatts.",
     }
 
 

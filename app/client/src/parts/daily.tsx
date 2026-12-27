@@ -28,6 +28,9 @@ export function usePick(left: number, cell: number, count: number) {
   return [at ?? count - 1, { onStartShouldSetResponder: () => true, onResponderGrant: touch, onResponderMove: touch, ...hover }] as const;
 }
 
+/** How many of the newest days the chart has room for. The table has all of them. */
+const newestOf = (wide: boolean) => (wide ? 30 : 14);
+
 /** One day in words. */
 function told(day: DailyDay) {
   if (!day.counts) return `${day.title} doesn't count: ${day.why}`;
@@ -36,7 +39,7 @@ function told(day: DailyDay) {
 }
 
 function Chart({ days }: { days: DailyDay[] }) {
-  const wide = useWide(), scale = useTextScale(), many = wide ? 30 : 14; // the newest days. The table has all of them
+  const wide = useWide(), scale = useTextScale(), many = newestOf(wide);
   const [width, setWidth] = useState(0);
   const newest = days.slice(-many);
   const top = (wide ? 44 : 64) * scale, // on a phone the words may need two lines
@@ -84,7 +87,7 @@ const columns: Column<DailyDay & { name: string }>[] = [
 ];
 
 export function Daily({ data: { words: said, so_far: far, days } }: { data: Data }) {
-  const wide = useWide(), colors = useColors();
+  const wide = useWide(), colors = useColors(), many = newestOf(wide);
   const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
   const [table, setTable] = useState(false);
   const without = days.filter((day) => day.gridcast === null);
@@ -92,7 +95,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
     <Inside style={styles.words}>
       <Sub>2027, day by day</Sub>
       <T style={styles.line}>{said}</T>
-      {far && <T style={styles.line}>The simple rule is the operator's forecast, corrected for its recent misses. In 2026 it was harder to beat than the operator.</T>}
+      {far && <T style={styles.line}>The operator's forecast is fixed about two hours earlier, with less information. The fair comparison is the simple rule, which corrects that forecast at the same time as Gridcast.</T>}
     </Inside>
   );
   if (!far) return words;
@@ -101,7 +104,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
       {words}
       <View style={wide && styles.row}>
         <View style={[styles.means, wide && [styles.wideMeans, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
-          <T kind="small">Average miss so far, in megawatts</T>
+          <T kind="small">Average miss so far, in megawatts. <T kind="smallStrong">Lower is better.</T></T>
           <View style={wide ? styles.list : styles.three}>
             {WHO.map(([who, name]) => (
               <View key={who} style={[styles.mean, !wide && styles.close]}>
@@ -110,13 +113,13 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
               </View>
             ))}
           </View>
-          {without.length > 0 && <T kind="small">× marks a day without a score.</T>}
+          {(without.length > 0 || days.length > many) && <T kind="small">{[without.length > 0 && '× marks a day without a score.', days.length > many && `The chart shows the last ${many} days, the averages cover all.`].filter(Boolean).join(' ')}</T>}
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart days={days}/></View>
       </View>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All days as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Table title="Average miss on each day of 2027, in megawatts" columns={columns} rows={days.map((day) => ({ ...day, name: day.title })).reverse()}/>}
+        {table && <Table title="Average miss on each day of 2027, in megawatts. Lower is better" columns={columns} rows={days.map((day) => ({ ...day, name: day.title })).reverse()}/>}
         {table && without.map((day) => <T key={day.day} kind="small">{told(day)}.</T>)}
       </Inside>
     </>

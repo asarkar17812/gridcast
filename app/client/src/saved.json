@@ -306,7 +306,7 @@
     "storm": null,
     "caution": null,
     "busy": null,
-    "verdict": "All 24 made-up hours landed in the band. Biggest miss: about 200 MW at noon."
+    "verdict": "24 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 200 MW at noon."
    },
    {
     "date": "2026-07-15",
@@ -613,7 +613,7 @@
     "storm": null,
     "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
     "busy": 75,
-    "verdict": "All 24 made-up hours landed in the band. Biggest miss: about 360 MW at 1 PM."
+    "verdict": "24 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 360 MW at 1 PM."
    },
    {
     "date": "2026-08-12",
@@ -923,7 +923,7 @@
     },
     "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
     "busy": 75,
-    "verdict": "6 of 24 made-up hours fell outside the band. Biggest miss: about 1,280 MW at 7 PM, after a storm cooled the city. Real storms trip Gridcast up too."
+    "verdict": "18 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 1,280 MW at 7 PM, after a storm cooled the city. Real storms trip Gridcast up too."
    },
    {
     "date": "2026-03-08",
@@ -1218,7 +1218,7 @@
     "storm": null,
     "caution": null,
     "busy": null,
-    "verdict": "All 23 made-up hours landed in the band. Biggest miss: about 200 MW at 6 PM."
+    "verdict": "23 of 23 made-up hours landed in the band, where about 21 should. Biggest miss (lower is better): about 200 MW at 6 PM."
    },
    {
     "date": "2026-11-01",
@@ -1537,7 +1537,7 @@
     "storm": null,
     "caution": null,
     "busy": null,
-    "verdict": "11 of 25 made-up hours fell outside the band. Biggest miss: about 440 MW at 7 PM. Misses often come in runs."
+    "verdict": "14 of 25 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 440 MW at 7 PM. Misses often come in runs."
    }
   ]
  },
@@ -1688,7 +1688,7 @@
       "name": "Normal",
       "title": "A normal January day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 92 normal January weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 92 normal January weekdays.",
       "note": "Highest around 5 PM, at about 6,600 megawatts (MW). Lowest around 3 AM, at about 4,710."
      },
      {
@@ -1777,7 +1777,7 @@
       "name": "Snowy",
       "title": "A snowy January day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 5 snowy January weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 5 snowy January weekdays.",
       "note": "Highest around 5 PM, at about 6,820 megawatts (MW). That's about 220 MW more than on a normal January day."
      }
     ]
@@ -1927,7 +1927,7 @@
       "name": "Normal",
       "title": "A normal February day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 78 normal February weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 78 normal February weekdays.",
       "note": "Highest around 5 PM, at about 6,330 megawatts (MW). Lowest around 3 AM, at about 4,610."
      },
      {
@@ -2016,7 +2016,7 @@
       "name": "Snowy",
       "title": "A snowy February day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 12 snowy February weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 12 snowy February weekdays.",
       "note": "Highest around 5 PM, at about 6,530 megawatts (MW). That's about 200 MW more than on a normal February day."
      }
     ]
@@ -2166,7 +2166,7 @@
       "name": "Normal",
       "title": "A normal March day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 98 normal March weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 98 normal March weekdays.",
       "note": "Highest around 5 PM, at about 5,810 megawatts (MW). Lowest around 3 AM, at about 4,250."
      },
      {
@@ -2255,7 +2255,7 @@
       "name": "Stormy",
       "title": "A stormy March day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 10 stormy March weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 10 stormy March weekdays.",
       "note": "Highest around 5 PM, at about 5,950 megawatts (MW). That's about 140 MW more than on a normal March day."
      }
     ]
@@ -2405,7 +2405,7 @@
       "name": "Normal",
       "title": "A normal April day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 99 normal April weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 99 normal April weekdays.",
       "note": "Highest around 5 PM, at about 5,610 megawatts (MW). Lowest around 3 AM, at about 4,000."
      },
      {
@@ -2494,7 +2494,7 @@
       "name": "Stormy",
       "title": "A stormy April day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 5 stormy April weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 5 stormy April weekdays.",
       "note": "Highest around 5 PM, at about 5,870 megawatts (MW). That's about 260 MW more than on a normal April day."
      }
     ]
@@ -2644,7 +2644,7 @@
       "name": "Normal",
       "title": "A normal May day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 95 normal May weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 95 normal May weekdays.",
       "note": "Highest around 5 PM, at about 5,890 megawatts (MW). Lowest around 3 AM, at about 4,000."
      },
      {
@@ -2733,7 +2733,7 @@
       "name": "Stormy",
       "title": "A stormy May day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 8 stormy May weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 8 stormy May weekdays.",
       "note": "Highest around 4 PM, at about 6,000 megawatts (MW). That's about 110 MW more than on a normal May day."
      }
     ]
@@ -2883,7 +2883,7 @@
       "name": "Normal",
       "title": "A normal June day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 84 normal June weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 84 normal June weekdays.",
       "note": "Highest around 4 PM, at about 7,150 megawatts (MW). Lowest around 4 AM, at about 4,750."
      },
      {
@@ -2972,7 +2972,7 @@
       "name": "Hot",
       "title": "A hot June day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 11 hot June weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 11 hot June weekdays.",
       "note": "Highest around 4 PM, at about 9,600 megawatts (MW). That's about 2,440 MW more than on a normal June day."
      },
      {
@@ -3061,7 +3061,7 @@
       "name": "Stormy",
       "title": "A stormy June day",
       "peak": 15,
-      "lead": "Gridcast learns from past days, here 5 stormy June weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 5 stormy June weekdays.",
       "note": "Highest around 3 PM, at about 7,340 megawatts (MW). That's about 190 MW more than on a normal June day."
      }
     ]
@@ -3211,7 +3211,7 @@
       "name": "Normal",
       "title": "A normal July day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 72 normal July weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 72 normal July weekdays.",
       "note": "Highest around 4 PM, at about 8,440 megawatts (MW). Lowest around 4 AM, at about 5,870."
      },
      {
@@ -3352,7 +3352,7 @@
       "name": "Hot",
       "title": "A hot July day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 30 hot July weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 30 hot July weekdays.",
       "note": "Highest around 4 PM, at about 9,670 megawatts (MW). That's about 1,230 MW more than on a normal July day."
      },
      {
@@ -3441,7 +3441,7 @@
       "name": "Stormy",
       "title": "A stormy July day",
       "peak": 14,
-      "lead": "Gridcast learns from past days, here 4 stormy July weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 4 stormy July weekdays.",
       "note": "Highest around 2 PM, at about 8,740 megawatts (MW). That's about 300 MW more than on a normal July day."
      }
     ]
@@ -3591,7 +3591,7 @@
       "name": "Normal",
       "title": "A normal August day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 88 normal August weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 88 normal August weekdays.",
       "note": "Highest around 4 PM, at about 7,770 megawatts (MW). Lowest around 4 AM, at about 5,430."
      },
      {
@@ -3680,7 +3680,7 @@
       "name": "Hot",
       "title": "A hot August day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 14 hot August weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 14 hot August weekdays.",
       "note": "Highest around 4 PM, at about 9,470 megawatts (MW). That's about 1,700 MW more than on a normal August day."
      },
      {
@@ -3769,7 +3769,7 @@
       "name": "Stormy",
       "title": "A stormy August day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 8 stormy August weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 8 stormy August weekdays.",
       "note": "Highest around 4 PM, at about 8,120 megawatts (MW). That's about 350 MW more than on a normal August day."
      }
     ]
@@ -3919,7 +3919,7 @@
       "name": "Normal",
       "title": "A normal September day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 93 normal September weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 93 normal September weekdays.",
       "note": "Highest around 4 PM, at about 6,820 megawatts (MW). Lowest around 4 AM, at about 4,600."
      },
      {
@@ -4008,7 +4008,7 @@
       "name": "Hot",
       "title": "A hot September day",
       "peak": 14,
-      "lead": "Gridcast learns from past days, here 4 hot September weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 4 hot September weekdays.",
       "note": "Highest around 2 PM, at about 9,980 megawatts (MW). That's about 3,160 MW more than on a normal September day."
      },
      {
@@ -4097,7 +4097,7 @@
       "name": "Stormy",
       "title": "A stormy September day",
       "peak": 16,
-      "lead": "Gridcast learns from past days, here 6 stormy September weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 6 stormy September weekdays.",
       "note": "Highest around 4 PM, at about 6,940 megawatts (MW). That's about 120 MW more than on a normal September day."
      }
     ]
@@ -4247,7 +4247,7 @@
       "name": "Normal",
       "title": "A normal October day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 99 normal October weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 99 normal October weekdays.",
       "note": "Highest around 5 PM, at about 5,880 megawatts (MW). Lowest around 3 AM, at about 3,990."
      },
      {
@@ -4336,7 +4336,7 @@
       "name": "Stormy",
       "title": "A stormy October day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 6 stormy October weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 6 stormy October weekdays.",
       "note": "Highest around 5 PM, at about 5,840 megawatts (MW). That's about the same as on a normal October day."
      }
     ]
@@ -4486,7 +4486,7 @@
       "name": "Normal",
       "title": "A normal November day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 87 normal November weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 87 normal November weekdays.",
       "note": "Highest around 5 PM, at about 5,960 megawatts (MW). Lowest around 3 AM, at about 4,080."
      },
      {
@@ -4575,7 +4575,7 @@
       "name": "Stormy",
       "title": "A stormy November day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 9 stormy November weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 9 stormy November weekdays.",
       "note": "Highest around 5 PM, at about 6,040 megawatts (MW). That's about the same as on a normal November day."
      }
     ]
@@ -4725,7 +4725,7 @@
       "name": "Normal",
       "title": "A normal December day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 86 normal December weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 86 normal December weekdays.",
       "note": "Highest around 5 PM, at about 6,380 megawatts (MW). Lowest around 3 AM, at about 4,510."
      },
      {
@@ -4814,7 +4814,7 @@
       "name": "Stormy",
       "title": "A stormy December day",
       "peak": 17,
-      "lead": "Gridcast learns from past days, here 14 stormy December weekdays.",
+      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 14 stormy December weekdays.",
       "note": "Highest around 5 PM, at about 6,240 megawatts (MW). That's about 140 MW less than on a normal December day."
      }
     ]
@@ -5005,7 +5005,7 @@
     }
    ],
    "words": "Gridcast was no better in June and July.",
-   "note": "In this chart, the operator's forecast is first corrected for its average miss of the last four weeks. Over all months it then misses by 129 megawatts, not 130."
+   "note": "The dashed line is the operator's forecast, corrected for its average miss of the last four weeks at the same time as Gridcast. Over all months that brings its miss from 130 to 129 megawatts."
   },
   "simple_rule": {
    "verdict": "4% smaller",
