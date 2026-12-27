@@ -29,7 +29,7 @@ def lay_out(folder):
     """Copy everything into `folder`, under the names it gets on Amazon."""
     shutil.copytree(local.WEBSITE, folder / "website")
     (folder / "website/+not-found.html").rename(folder / "website/not-found.html")  # a plus can be read as a space
-    for name in [*local.example_names(), service.YEAR, service.SCORES, service.HOTTEST, *service.EARLIER.values()]:
+    for name in [*local.example_names(), service.YEAR, service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.ADDS]:
         file = folder / "data" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(local.read(name))

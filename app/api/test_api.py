@@ -131,6 +131,22 @@ def test_the_method_has_the_numbers_of_the_model_notes():
     assert got["kinds"][-1]["miss"] == [-2.9, -10.4, 1.6]  # where Gridcast is no better it says so
 
 
+def test_what_each_part_adds_has_the_numbers_of_the_study():
+    """docs/what_each_part_adds.md states the same results. The parts add up to the whole."""
+    got, study = service.method(local.read)["adds"], (local.ROOT / "docs/what_each_part_adds.md").read_text(encoding="utf-8")
+    cell = lambda part: "{} ({} to {})".format(*part)
+    lines = {"All together": "| **All steps** | |", "Fixed hourly correction": "| A fixed correction for each hour, all inputs hidden |", "Weather forecasts": "| **Weather forecasts** |",
+             "Calendar": "| **Calendar** |", "Newest load": "| **Newest load** |", "Past misses": "| Past misses |", "Operator's other forecasts": "| NYISO's other forecasts |",
+             "All three": "| All three averaged |", "Weather-driven": "| **Weather-driven** |", "Linear": "| **Linear** |", "Boosted trees": "| Boosted trees |"}
+    rows = [*got["inputs"], *got["models"]]
+    assert {row["name"] for row in rows} == set(lines)
+    for row in rows:
+        assert any(line.startswith(lines[row["name"]]) and cell(row["adds"]) in line for line in study.splitlines()), row
+    for total, *parts in (got["inputs"], got["models"]):
+        assert sum(part["adds"][0] for part in parts) == pytest.approx(total["adds"][0], abs=0.15)
+    assert f"together {cell(got['tested'])}" in study and f"the whole gain was {got['summers'][0]} MW" in study
+
+
 @pytest.mark.parametrize("gain, verdict, interval", [
     ([0.08, 0.04, 0.13], "8% smaller", "4 to 13%"),
     ([-0.08, -0.13, -0.04], "8% larger", "4 to 13%"),
@@ -419,7 +435,7 @@ class Bucket(dict):
 
 @pytest.fixture
 def aws(monkeypatch):
-    bucket = Bucket({name: local.read(name) for name in (*local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.LEDGER)})
+    bucket = Bucket({name: local.read(name) for name in (*local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.ADDS, service.LEDGER)})
     boto3 = types.SimpleNamespace(resource=lambda kind: types.SimpleNamespace(Bucket=lambda name: bucket))
     monkeypatch.setitem(sys.modules, "boto3", boto3)
     monkeypatch.setenv("BUCKET", "data")
@@ -504,7 +520,7 @@ def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, mo
     monkeypatch.setattr(publish, "aws", lambda *arguments: calls.append([str(argument) for argument in arguments]))
     publish.publish(built, {"website": "site", "data": "data", "distribution": "D1"})
     assert {file.relative_to(built / "data").as_posix() for file in (built / "data").rglob("*.json")} == {
-        *local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.YEAR}
+        *local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.ADDS, service.YEAR}
     assert not any("ledger" in argument for call in calls for argument in call)
     copies = [(call[3], call[call.index("--include") + 1]) for call in calls if call[1] == "cp"]
     assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),

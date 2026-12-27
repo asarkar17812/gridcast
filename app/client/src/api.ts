@@ -45,6 +45,7 @@ export type Scores = {
 };
 
 /** For technical readers. A cut against the simple rule has its middle and its 95% interval, in percent. */
+type Part = { name: string; adds: number[] };
 type Cuts = { miss: number[]; loss: number[] };
 export type Method = {
   hours: number;
@@ -55,6 +56,7 @@ export type Method = {
   below: number;
   weakest: { month: string; inside_90: number };
   parts: { name: string; misses: number[] }[]; // in 2024, 2025 and 2026
+  adds: { whole: number[]; tested: number[]; summers: number[]; inputs: Part[]; models: Part[] }; // megawatts off the operator's average miss
 };
 
 /** The 2027 test so far. A day that doesn't count says why, and has no numbers. */

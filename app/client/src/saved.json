@@ -5227,7 +5227,116 @@
      119.4
     ]
    }
-  ]
+  ],
+  "adds": {
+   "whole": [
+    14.8,
+    10.3,
+    19.7
+   ],
+   "tested": [
+    10.5,
+    5.3,
+    16.2
+   ],
+   "summers": [
+    1.4,
+    -3.8,
+    6.7
+   ],
+   "inputs": [
+    {
+     "name": "All together",
+     "adds": [
+      14.8,
+      10.3,
+      19.7
+     ]
+    },
+    {
+     "name": "Fixed hourly correction",
+     "adds": [
+      7.5,
+      3.2,
+      11.6
+     ]
+    },
+    {
+     "name": "Weather forecasts",
+     "adds": [
+      3.4,
+      2.4,
+      4.4
+     ]
+    },
+    {
+     "name": "Calendar",
+     "adds": [
+      1.6,
+      1.1,
+      2.1
+     ]
+    },
+    {
+     "name": "Newest load",
+     "adds": [
+      1.4,
+      0.2,
+      2.6
+     ]
+    },
+    {
+     "name": "Past misses",
+     "adds": [
+      0.7,
+      -0.8,
+      2.3
+     ]
+    },
+    {
+     "name": "Operator's other forecasts",
+     "adds": [
+      0.2,
+      -0.1,
+      0.4
+     ]
+    }
+   ],
+   "models": [
+    {
+     "name": "All three",
+     "adds": [
+      5.3,
+      3.8,
+      6.7
+     ]
+    },
+    {
+     "name": "Weather-driven",
+     "adds": [
+      3.3,
+      2.1,
+      4.5
+     ]
+    },
+    {
+     "name": "Linear",
+     "adds": [
+      1.8,
+      0.5,
+      3.1
+     ]
+    },
+    {
+     "name": "Boosted trees",
+     "adds": [
+      0.1,
+      -0.6,
+      1.0
+     ]
+    }
+   ]
+  }
  },
  "daily": {
   "words": "The 2027 test covers every day from January 1 to December 31. Each day's score appears here once all of its electricity use is published, a day or more later: how far off Gridcast, the grid operator and a simple rule were.",
