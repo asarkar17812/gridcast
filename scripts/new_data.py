@@ -164,7 +164,8 @@ def by_zone(load: pd.DataFrame, ahead: pd.DataFrame) -> tuple[pd.DataFrame, pd.D
         wide[z] = wide[z].where((same < 3) & (wide[z] > 0))
     known = load_experiments.neighbors(ahead).sort_index()
     known.columns = [CITY if c == CITY else c.upper() for c in known.columns]
-    return wide.where(~load_inputs.frozen(wide.index)[:, None]), known
+    wide.loc[load_inputs.frozen(wide.index)] = np.nan
+    return wide, known
 
 
 # --- the model on older years -------------------------------------------------
