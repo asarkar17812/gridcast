@@ -13,8 +13,9 @@ Rules fixed before the first run on held-out data:
 - "day-ahead prices only" is the benchmark, run through identical code.
 
 Added after that run, because a later review showed the benchmark was weak:
-- "day-ahead, bids raised": both bid prices lifted by one fixed share, chosen on
-  the year before the scored one, with no forecast.
+- "day-ahead, bids raised": both bid prices lifted by one fixed share, with no
+  forecast. The share is chosen on 2024, also for the NYISO test. With --year 2024
+  it is a flat 10%, set in the code.
 - "five minutes late": the battery responds to the previous five-minute price.
 """
 import argparse
