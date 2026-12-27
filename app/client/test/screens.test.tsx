@@ -107,6 +107,22 @@ test('the page about how it works says what it needs and where it falls short', 
   expect(screen.getByText(/Gridcast's misses were only 4% smaller/)).toBeOnTheScreen();
 });
 
+test('the part for technical readers is closed until somebody opens it, and says where Gridcast is no better', async () => {
+  mockPath = '/how-it-works';
+  await render(<HowItWorks/>);
+  await screen.findByText('For technical readers');
+  expect(screen.queryByText('Each model alone')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Show the technical details' }));
+  await screen.findByText('Each model alone');
+  const busiest = ANSWERS['/api/method'].kinds.at(-1)!, minus = (x: number) => (x < 0 ? `−${-x}` : String(x));
+  expect(busiest.miss[0]).toBeLessThan(0);
+  expect(screen.getByText(`${minus(busiest.miss[0])}% (${minus(busiest.miss[1])}\u00a0to\u00a0${minus(busiest.miss[2])})`)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Range loss' }));
+  expect(screen.queryByText(`${minus(busiest.miss[0])}% (${minus(busiest.miss[1])}\u00a0to\u00a0${minus(busiest.miss[2])})`)).toBeNull();
+  await fireEvent.press(screen.getAllByText('Hide the technical details').at(-1)!);
+  expect(screen.queryByText('Each model alone')).toBeNull();
+});
+
 test('the main page follows the clock, and says that it is not the forecast', async () => {
   await render(<Live/>);
   await screen.findByRole('radio', { name: 'Tomorrow' });

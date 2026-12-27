@@ -44,6 +44,19 @@ export type Scores = {
   simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
 };
 
+/** For technical readers. A cut against the simple rule has its middle and its 95% interval, in percent. */
+type Cuts = { miss: number[]; loss: number[] };
+export type Method = {
+  hours: number;
+  years: (Cuts & { name: string; inside_90: number })[];
+  first_rule: number[]; // the cut in the average miss against the older simple rule
+  kinds: (Cuts & { name: string })[];
+  held: { name: string; days: number; held: number[] }[]; // by the ranges of 50, 80 and 90%
+  below: number;
+  weakest: { month: string; inside_90: number };
+  parts: { name: string; misses: number[] }[]; // in 2024, 2025 and 2026
+};
+
 /** The 2027 test so far. A day that doesn't count says why, and has no numbers. */
 export type DailyDay = { day: string; title: string; counts: boolean; why: string | null; gridcast: number | null; operator: number | null; simple_rule: number | null };
 export type Daily = { words: string; so_far: { gridcast: number; operator: number; simple_rule: number; days: number } | null; days: DailyDay[] };
@@ -63,7 +76,7 @@ function address() {
 }
 
 /** The examples and the scores come with the app, so they show at once. The service then brings anything newer. */
-export function useApi<T>(name: 'examples' | 'live' | 'year' | 'scores' | 'daily' | 'record') {
+export function useApi<T>(name: 'examples' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record') {
   const [data, setData] = useState((saved as Record<string, unknown>)[name] as T | undefined);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {

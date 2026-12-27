@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { type Daily as DailyData, type Scores, useApi } from '../api';
 import { COAL, useWide } from '../theme';
-import { Inside, Out, Sub, T } from './basics';
+import { Go, Inside, Sub, T } from './basics';
 import { Daily } from './daily';
 import { Monthly } from './monthly';
 import { B, Post, Says, Sign } from './post';
@@ -31,7 +31,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
         <Sign key="band" band><Says>Gridcast's yellow band should hold the real number 90% of the time. <B>The closer to 90%, the better:</B> it held <B>{inside_90}%</B>, but only <B>{hottest.inside_90}% on the {hottest.days} days</B> expected to be busiest.</Says></Sign>,
         <Sign key="author">
           <Says><B>The 2026 test was run in December,</B> on days already past. Only the author can vouch that the model was finished before the test. The 2027 test is public.</Says>
-          <Out href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md" color={COAL}>Model notes and limits</Out>
+          <Go href="/how-it-works#technical" color={COAL}>How it was tested, in detail</Go>
         </Sign>,
       ]}/>
     </>
