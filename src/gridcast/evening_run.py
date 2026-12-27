@@ -300,15 +300,22 @@ def load_file_once(day: pd.Timestamp) -> requests.Response:
     return reply
 
 
-def load_of(day: pd.Timestamp, last_hour: int = 23, patient: bool = True) -> tuple[pd.Series, str]:
-    """New York City's load for the hours of ``day`` that start by ``last_hour``, from NYISO's file for that day as it is now,
-    and the checksum of the file. A value that is no number is no load. Not ``patient``: one short try."""
-    reply = load_file(day) if patient else load_file_once(day)
-    row = _keep(f"load/{day:%Y%m%d}", ".csv", reply.content, reply.url, reply.headers.get("Last-Modified") or reply.headers.get("Date"))
+def city_load(row: dict) -> pd.Series:
+    """New York City's hourly load in a kept file of NYISO's, by the start of the hour. A value that is no number is no load.
+    Every program that reads a kept load file reads it here, so that a forecast is made again and scored from what its run saw."""
     table = nyiso.parse_month("load", row)
     city = table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
+    return pd.to_numeric(city, errors="coerce")
+
+
+def load_of(day: pd.Timestamp, last_hour: int = 23, patient: bool = True) -> tuple[pd.Series, str]:
+    """New York City's load for the hours of ``day`` that start by ``last_hour``, from NYISO's file for that day as it is now,
+    and the checksum of the file. Not ``patient``: one short try."""
+    reply = load_file(day) if patient else load_file_once(day)
+    row = _keep(f"load/{day:%Y%m%d}", ".csv", reply.content, reply.url, reply.headers.get("Last-Modified") or reply.headers.get("Date"))
+    city = city_load(row)
     local = city.index.tz_convert(EASTERN)
-    return pd.to_numeric(city[(local.normalize().tz_localize(None) == day) & (local.hour <= last_hour)], errors="coerce"), row["sha256"]
+    return city[(local.normalize().tz_localize(None) == day) & (local.hour <= last_hour)], row["sha256"]
 
 
 def todays_load(today: pd.Timestamp) -> tuple[pd.Series, str]:

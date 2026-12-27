@@ -25,7 +25,7 @@ import compare_2027 as c  # noqa: E402
 import live_report  # noqa: E402
 from gridcast import evening, evening_run, evening_upload, live  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
-from gridcast.ingestion import bronze, nyiso  # noqa: E402
+from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
@@ -85,8 +85,7 @@ def kept_load(sha: str) -> pd.Series | None:
     for _, row in bronze.read_jsonl(evening_run.home() / "manifest.jsonl"):
         path = bronze.ROOT / row["path"]
         if row["sha256"] == sha and row["key"].startswith("load/") and path.exists() and live.sha(path.read_bytes()) == sha:
-            table = nyiso.parse_month("load", row)
-            return table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
+            return evening_run.city_load(row)
     return None
 
 

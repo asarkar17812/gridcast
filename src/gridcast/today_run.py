@@ -27,7 +27,7 @@ import requests
 from gridcast import evening, evening_run, live, today
 from gridcast import load_score as ls
 from gridcast.evening_run import NothingToBuildOn
-from gridcast.ingestion import bronze, bulletin, nyiso
+from gridcast.ingestion import bronze, bulletin
 from gridcast.timeutil import EASTERN
 
 DAY = pd.Timedelta(days=1)
@@ -82,8 +82,7 @@ def load_of(day: pd.Timestamp) -> tuple[pd.Series, str]:
     """New York City's hourly load in NYISO's file for ``day`` as it is now, and the checksum of the copy kept here."""
     reply = evening_run.load_file(day)
     row = evening_run._keep(f"load/{day:%Y%m%d}", ".csv", reply.content, reply.url, reply.headers.get("Last-Modified") or reply.headers.get("Date"), home())
-    table = nyiso.parse_month("load", row)
-    return table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index(), row["sha256"]
+    return evening_run.city_load(row), row["sha256"]
 
 
 def known_at(day: pd.Timestamp, hour: int) -> pd.Timestamp:

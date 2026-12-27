@@ -19,7 +19,7 @@ sys.path[:0] = [str(HERE.parent / "src")]
 from gridcast import evening, evening_gains, evening_run, live, today, today_run  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast import rain_snow_sun as rss  # noqa: E402
-from gridcast.ingestion import bronze, bulletin, nyiso, weather  # noqa: E402
+from gridcast.ingestion import bronze, bulletin, weather  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
@@ -52,9 +52,8 @@ def kept(sha: str, *programs: str) -> bytes:
 
 
 def city_load(row: dict) -> pd.Series:
-    """New York City's hourly load in a kept file of NYISO's."""
-    table = nyiso.parse_month("load", row)
-    return table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
+    """New York City's hourly load in a kept file of NYISO's, read as the runs read it."""
+    return evening_run.city_load(row)
 
 
 def saved_table(path: Path, sha: str) -> pd.DataFrame:

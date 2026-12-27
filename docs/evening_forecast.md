@@ -139,7 +139,10 @@ these files. And question B gets an answer only if the rule can be made on at le
 
 *27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_evening.py` names the changed model file, and its SHA-256 is now `f890b9580747c1755098b8f66451336827a8038641ffa5378c494fff9c69d829`. Nothing else in it changed.
 
-*27 December 2026, with the [second change](#changed-again-on-27-december-2026):* `compare_evening.py` names the model files as they are now, and its SHA-256 is now `f3b55f3b3dd9995abe18e6bc02fa62faa0d03b2ee6bc5cc683e44698d24b4688`. Nothing else in it changed.
+*27 December 2026, with the [second change](#changed-again-on-27-december-2026):* `compare_evening.py` names the model files as they are now, and its SHA-256 was then `f3b55f3b3dd9995abe18e6bc02fa62faa0d03b2ee6bc5cc683e44698d24b4688`. Nothing else in it changed.
+
+*27 December 2026, later still, before any evening forecast was saved:* every program that reads a kept load file now reads it through one function of `evening_run.py`, in which a value that is no number is no load. Before, the run read such a value as no load, and `compare_evening.py` and `made_again.py` stopped on it. The SHA-256 of
+`compare_evening.py` is now `7e6b943a91f8006f3a94b7a89f872ff4d6a79c88f25aeeaac7d59e318d30f4b7`.
 
 ## What this can and cannot show
 
@@ -178,7 +181,7 @@ The model was changed a second time on the day it was fixed, again before any da
   earlier way. [`made_again.py`](../scripts/made_again.py) can still make a line of that kind again, if it was made with `evening.py` as it was then.
 - **New in each ledger line:** the checksums of the load files of the six days before today and of the forecasts of 10:00 they were set against.
 - **After an independent check of the program,** and before it ran, four things were changed. Today's load is asked for first and the five days before yesterday get one short try, so that a NYISO that does not answer cannot hold the last try up until midnight. With more than three of today's hours missing the load is not used:
-  the check found that a miss carried over many hours made the forecast worse than no load at all. On the night the clocks go forward no hour is waited for that does not exist. A value that is no number counts as no load. The check had found no input that cost the forecast at the last try, and every saved forecast was made again.
+  the check found that a miss carried over many hours made the forecast worse than no load at all. On the night the clocks go forward no hour is waited for that does not exist. A value that is no number counts as no load. The check had found no file content that cost the forecast at the last try. A NYISO that did not answer could, which the first of these four changes repairs.
 
 ## Files
 

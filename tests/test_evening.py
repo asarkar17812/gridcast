@@ -290,6 +290,31 @@ def test_on_the_night_the_clocks_go_forward_no_hour_is_waited_for_that_does_not_
     assert (known[[f"D-1, hour {h}" for h in range(20)]] == 1.0).all()  # 02:00 takes the miss of 01:00
 
 
+def test_a_days_file_is_cut_at_seven_in_the_evening_by_new_yorks_clock_also_in_summer(evening_of, monkeypatch):
+    day = pd.Timestamp("2027-07-12")
+    lines = ['"Time Stamp","Time Zone","Name","PTID","Integrated Load"'] + [f'"07/12/2027 {h:02d}:00:00","EDT","N.Y.C.",61761,{7000 + h}' for h in range(24)]
+    lines[1 + 5] = lines[1 + 5].rsplit(",", 1)[0] + ",abc"  # a value that is no number
+    monkeypatch.setattr(evening_run, "load_file", lambda d: Reply(("\n".join(lines) + "\n").encode()))
+    load, _ = evening_run.load_of(day, 19)
+    assert len(load) == 20 and load.index[0] == pd.Timestamp("2027-07-12 04:00", tz="UTC") and load.index[-1] == pd.Timestamp("2027-07-12 23:00", tz="UTC")  # 19:00 is 23:00 UTC in summer
+    assert load.iloc[-1] == 7019 and np.isnan(load.iloc[5]) and load.dtype == float
+    assert len(evening_run.load_of(day)[0]) == 24 and evening_run.load_of(day - pd.Timedelta(days=1))[0].empty  # the file of another day holds nothing of this one
+
+
+def test_equal_values_on_both_sides_of_a_day_that_is_not_there_are_not_a_frozen_meter():
+    def frame(d, load):
+        hours = evening.local_day_hours(pd.Timestamp(d))
+        local = hours.tz_convert(EASTERN).hour
+        saved = pd.DataFrame({f"model_q{round(q * 100):02d}": 5000.0 + local + o for q, o in zip(LEVELS, OFFSETS)}, index=hours)
+        return evening_run.frame_of(saved, pd.Series(load(local), index=hours))
+
+    two_days_ago = frame("2027-01-09", lambda h: np.where(h >= 22, 5100.0, 5000.0 + h + 75.0))  # it ends with two equal values
+    today = frame("2027-01-11", lambda h: np.where(h == 0, 5100.0, 5000.0 + h + 75.0))  # and today begins with the same one
+    known = evening_run.known_from([today, two_days_ago], pd.Timestamp("2027-01-12"))
+    assert known["D-1, hour 0"] == pytest.approx(100 / 75) and known["D-1, hour 1"] == 1.0  # 10 January lies between them, so today's first hour is real
+    assert (known[[f"D-2, hour {h}" for h in range(24)]] == 0.0).all() and known["D-3, mean"] > 1.0  # nothing is known of yesterday
+
+
 def test_the_hours_are_those_of_new_yorks_clock_in_summer_and_when_it_changes():
     def frames(days, miss):
         out = []
@@ -494,7 +519,7 @@ def make_trouble(folder, monkeypatch, trouble):
     elif trouble == "load up to five":
         monkeypatch.setattr(evening_run, "load_file", today_only(lambda: Reply(load_csv(75.0).split(b'"01/11/2027 18')[0])))
     elif trouble == "a value that is no number":
-        monkeypatch.setattr(evening_run, "load_file", today_only(lambda: Reply(load_csv(75.0).replace(b"61761,5080.0", b"61761,n/a"))))
+        monkeypatch.setattr(evening_run, "load_file", today_only(lambda: Reply(load_csv(75.0).replace(b"61761,5080.0", b"61761,abc"))))
     elif trouble == "no forecast four days ago":
         live.file_of("2027-01-08", "main").unlink()
     elif trouble == "the first bulletin is lost":

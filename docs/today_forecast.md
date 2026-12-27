@@ -118,7 +118,10 @@ It may be repaired until it is used, with a note and the date here. What the tex
 
 *27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_today.py` names the two changed model files, and its SHA-256 is now `64f98344092eb3784aee3cf3eef694c493a54308d97915f9445040a9c6d1b9de`. Nothing else in it changed.
 
-*27 December 2026, with the [second change](#changed-again-on-27-december-2026):* `compare_today.py` names the two model files as they are now, and its SHA-256 is now `42997c9e41770b709395b2a8436a916091478445c5e4b7bc1c03d264226575e2`. Nothing else in it changed.
+*27 December 2026, with the [second change](#changed-again-on-27-december-2026):* `compare_today.py` names the two model files as they are now, and its SHA-256 was then `42997c9e41770b709395b2a8436a916091478445c5e4b7bc1c03d264226575e2`. Nothing else in it changed.
+
+*27 December 2026, later still, before any same-day forecast was saved:* `today_run.py` and `compare_today.py` now read a kept load file through one function of `evening_run.py`, in which a value that is no number is no load. Before, such a value cost the run the night's load and stopped the script. The SHA-256 of `compare_today.py`
+is now `6e2069a56ce08e45e76edfaef834a1cd7ebb468002bbde7e6bfdcfbe4ffdbca8`.
 
 *Noted on 27 December 2026:* this page was written in two steps that morning, and both were uploaded together, so no other text was ever public as the rule. The second step, commit `3905a70`, followed an independent check of the first, `f2b479b`. It changed the gain named at the top to the one on the hours from 07:00, said
 where the forecast was behind the simple rule, wrote out the hours that count and the cut on the hours after a line was public, widened two entries in the table of chances, added the tries at 08:10 and 09:10, and changed the checksum of `today.py` with its comment.

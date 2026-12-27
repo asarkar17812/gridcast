@@ -84,6 +84,19 @@ def test_the_evenings_past_loads_are_read_again_from_the_files_the_line_names(ev
         ma.seen_again(DAY, entry | {"morning_forecasts_sha256": entry["morning_forecasts_sha256"] | {"2027-01-08": "0" * 64}})
 
 
+def test_a_value_that_is_no_number_is_read_again_as_the_run_read_it(evening_of, monkeypatch):  # noqa: F811
+    from test_evening import TODAY, Reply, load_csv, loads
+
+    text = load_csv(75.0).replace(b"61761,5080.0", b"61761,abc")  # today's hour of 05:00
+    monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(text) if day == TODAY else loads()(day))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["missing"] == ["today's load: 19 of 20 hours"] and entry["load_sha256"]
+    out = ma.check()["evening forecast"]
+    assert out["days made again"] == 1 and out["largest difference from the saved forecast, MW"] <= 0.005 and out["days with a file that cannot be read"] == {}
+    kept = ma.city_load(ma.kept_row(entry["load_sha256"], "evening"))
+    assert kept.dtype == float and kept.isna().sum() == 1
+
+
 def test_a_line_from_before_the_hourly_gains_is_made_again_the_earlier_way(evening_of):  # noqa: F811
     evening_run.run(at("2027-01-11 21:10"))
     entry = line_of(evening_run)
