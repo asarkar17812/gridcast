@@ -4,8 +4,8 @@
 
 **What it is.** A third forecast, made from 06:00 New York time for the hours of today from 06:00 on: last evening's forecast, brought up to date with the night's load and a newer weather bulletin.
 
-**Why.** On years already seen, a forecast made at 06:00 was [about 11% better](same_day.md) than the evening forecast on those hours, in every season and at every load level. Nearly all of that comes from knowing how today's load has run so far. A simple rule that carries today's miss
-forward gets more than half of it.
+**Why.** On years already seen, a forecast made at 06:00 was [better](same_day.md) than the evening forecast in every season and at every load level, by 9.9% (7.4 to 12.1) on the hours from 07:00, which are the ones it is judged on. From 8,000 MW the gain is of that size but not established. Nearly all of it comes from knowing how
+today's load has run so far. A simple rule that carries today's miss forward gets more than half of it.
 
 ## The model
 
@@ -18,7 +18,7 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 | Term | Value | Weight |
 |---|---|---|
 | Today so far | mean miss of the evening forecast over the hours of today that start by 04:00, in quarters of the range | 0.330 |
-| The same for the next hours | today so far × (1 − hours after 06:00 ÷ 8), at least 0 | 0.203 |
+| The same for the next hours | today so far × the larger of 0 and (1 − hours after 06:00 ÷ 8) | 0.203 |
 | The same on warm days | today so far × warm | 0.118 |
 | Late yesterday | mean miss of yesterday's evening forecast over the hours that start from 20:00 to 23:00 | 0.041 |
 | Newer bulletin warmer, on warm days | warm × change of the day's mean temperature ÷ 0.75 °C | 0.051 |
@@ -29,7 +29,8 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 - **A miss** is NYISO's hourly load less the middle of the evening forecast, divided by a quarter of that hour's range and held within 3. Load for an hour counts as known two hours after the hour starts, so at 06:00 the hours up to 04:00.
 - **The newer bulletin** is the newest one that started at least six hours before 06:00, usually at 00 UTC. *Change* is its value less that of the bulletin that was six hours old at 21:00 the evening before. Everything else about bulletins, *warm* and *cold* is as in the [evening forecast](evening_forecast.md#the-model).
 - **In words:** if the night's load ran above the evening forecast, about a third of that is added to every later hour, and more to the next few.
-- **What cannot be had counts as no news** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has. Without last evening's forecast for today there is no same-day forecast.
+- **What cannot be had changes nothing** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has. If it has nothing new at all, it saves nothing at any hour. Without last evening's forecast for
+  today there is no same-day forecast. The night has four known hours when the clocks go forward and six when they go back.
 - The weights come from one ridge fit on January 2024 to November 2026. If this text and the files with the checksums below differ, the files decide.
 
 ## On years already seen
@@ -51,7 +52,8 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 | 9,000 MW or more | 576 | 87.07 → 79.67 | 8.5% (-3.3 to 20.3) |
 | 5% of hours forecast highest | 632 | 85.48 → 79.98 | 6.4% (-4.5 to 16.8) |
 
-- **Against a simple rule made at 06:00** (NYISO's forecast plus its mean miss so far today) the cut is 4.8% (2.6 to 7.2). In June to August it is 0.6% (-3.3 to 4.8): not established.
+- **Against a simple rule made at 06:00** (NYISO's forecast plus its mean miss so far today) the cut is 4.8% (2.6 to 7.2). In June to August it is 0.6% (-3.3 to 4.8): not established. On days of 7,000 to 8,000 MW the forecast was behind the rule, -1.3% (-7.6 to 4.2), and from 8,000 MW its lead is
+  not established either: 1.7% (-4.5 to 8.1) and 1.7% (-5.6 to 7.9).
 - **On days of 8,000 MW or more** the intervals include zero: there are few such days.
 - **Its ranges are too wide.** Only the middle moves, so 93.7% of hours fell inside the 90% range. Narrower ranges were not tried.
 
@@ -59,7 +61,7 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 
 [`today_run.py`](../src/gridcast/today_run.py) makes one forecast a day and keeps it under `data/today`, apart from the other two forecasts, from which it only reads.
 
-- **Saved once,** from 06:00 and before 10:00, and never changed. Its ledger holds for each day when it was made, the checksums of the forecast, of the evening forecast it started from, of NYISO's load files and of both bulletins as fetched, what was missing, and the checksums of the code.
+- **Saved once,** from 06:00 and before 10:00, and never changed. Its ledger holds for each day when it was made, the checksums of the forecast, of the evening forecasts and the inputs of 10:00 it read, of NYISO's load files and of both bulletins as fetched, what was used and what was missing, and the checksums of the code.
   Each line holds the checksum of the line before.
 - **A later run gives the same forecast** if NYISO has not changed the hours used: later hours and newer bulletins are left out.
 - **A day counts** if its file matches its ledger line, was made in that time, and the two model files were the ones named below. A day recorded twice counts by its first line whose file matches.
@@ -72,7 +74,8 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 Fixed before the first day that counts.
 
 1. **When:** once, after the final score of the 2027 test has been saved, so not before 1 March 2028. One interim look may be quoted from 1 May 2027: January to April, labelled interim, deciding nothing.
-2. **Which days and hours:** the 51 whole weeks from Monday 4 January to Sunday 26 December 2027; days on which this forecast, the evening forecast and the forecast of 10:00 all count; the hours that count here, with the load files of the 2027 test's final score. Fewer than 300 such days give "incomplete".
+2. **Which days and hours:** the 51 whole weeks from Monday 4 January to Sunday 26 December 2027; days on which this forecast, the evening forecast and the forecast of 10:00 all count; the hours that count here, with the load files of the 2027 test's final score and without the hours that test leaves out. Fewer than 300 such days give "incomplete".
+   The cut is also given for the hours that began after the forecast's ledger line was public, by GitHub's time.
 3. **Loss:** range loss, the mean pinball loss over the seven levels, summed by week.
 4. **Two questions,** each with weekly losses $a_w$ (same-day forecast) and $b_w$ (opponent), $d_w=a_w-b_w$, and "yes" if
 
@@ -91,10 +94,10 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 | If the true gain is | A is shown at the first look | by the second | B at the first look | by the second |
 |---|---|---|---|---|
 | nothing | under 1% | under 1% | 1 to 5% | 2 to 7% |
-| half of what was seen (5.0% for A, 2.5% for B) | 36% | 88% | 13 to 20% | 31 to 37% |
+| half of what was seen (5.0% for A, 2.5% for B) | 24 to 36% | 66 to 88% | 13 to 20% | 31 to 37% |
 | all that was seen (9.9% and 5.0%, on the hours from 07:00) | 100% | 100% | 56 to 59% | 91 to 95% |
 
-*Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13.* The script that applies this rule is added here with its checksum before any figure is quoted.
+*Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13, by two separate programs.* The script that applies this rule is added here with its checksum before any figure is quoted.
 
 ## What this can and cannot show
 
@@ -107,7 +110,7 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 
 | File | SHA-256, line endings normalised |
 |---|---|
-| [`src/gridcast/today.py`](../src/gridcast/today.py) | `c984d59d9db5751d31963b8345fb654f47d4ba3e79069ab80b7bf4b5c276d8a9` |
+| [`src/gridcast/today.py`](../src/gridcast/today.py) | `47f0c29cdd107e79722d6376a599fb845d69b18d1406cd5f53969bb76e709654` |
 | [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8` |
 
 These two are the model and stay as they are. The program around them may be repaired, with a note and the date here. A changed model gets a new name and starts its own record.
@@ -125,7 +128,7 @@ To run it every morning, in PowerShell from the project folder, on a computer th
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\today_forecast.py --copy-to "FOLDER" --upload-ledger' -WorkingDirectory "$PWD"
-$times = '6:10', '6:40', '7:10' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$times = '6:10', '6:40', '7:10', '8:10', '9:10' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
 $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'Gridcast same-day load forecast' -Action $run -Trigger $times -Settings $rules
 ```

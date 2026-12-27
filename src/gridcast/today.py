@@ -7,7 +7,8 @@
 - how far today's load has been from the evening forecast, over the hours that start by 04:00; the same again for the next
   hours, fading to nothing eight hours after 06:00; and the same again on warm days;
 - how far yesterday's load was from yesterday's evening forecast in the hours that start from 20:00 to 23:00;
-- the newest weather bulletin that is six hours old at 06:00, less the one the evening forecast used (four terms, as there).
+- the newest weather bulletin that is six hours old at 06:00, less the one that was six hours old at 21:00 the evening before
+  (four terms, as in the evening forecast).
 
 Every number is fixed here, and nothing is fitted when a forecast is made. What it is tested by is written in
 docs/today_forecast.md. Neither the forecast of 10:00 nor the evening forecast uses this file.

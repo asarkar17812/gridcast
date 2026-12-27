@@ -93,6 +93,7 @@ def test_it_is_saved_once_from_six_and_never_changed(morning_of, monkeypatch):
         today_run.run(at("2027-01-12 05:59"))
     entry = today_run.run(at("2027-01-12 06:10"))
     assert entry["day"] == "2027-01-12" and entry["missing"] == [] and entry["load_hours"] == 5 and entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC"
+    assert entry["used"] == ["today's load", "late yesterday", "a newer bulletin"] and len({entry[k] for k in ("evening_forecast_sha256", "yesterday_evening_forecast_sha256", "morning_inputs_sha256")}) == 3
     hour, move = moved(middle)
     assert list(hour) == list(range(6, 24))
     np.testing.assert_allclose(move, expected(hour), atol=0.006)
@@ -126,6 +127,7 @@ def test_a_colder_bulletin_this_morning_raises_a_cold_day(morning_of, monkeypatc
 @pytest.mark.parametrize("trouble, missing", [
     ("NOAA is down", ["a newer bulletin: ConnectionError"]), ("no bulletin yet", ["a newer bulletin"]),
     ("NYISO is down", ["today's load: ConnectionError", "yesterday's load: ConnectionError"]), ("the night is not out", ["today's load: 3 of 5 hours"]),
+    ("the night is not out at all", ["today's load: 0 of 5 hours"]),
 ])
 def test_what_may_still_come_is_waited_for_until_seven(morning_of, monkeypatch, trouble, missing):
     folder, middle = morning_of
@@ -140,12 +142,48 @@ def test_what_may_still_come_is_waited_for_until_seven(morning_of, monkeypatch, 
     elif trouble == "NYISO is down":
         monkeypatch.setattr(evening_run, "load_file", down)
     else:
-        files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= 2 else None), TODAY: csv_for(TODAY, lambda h: 5150 if h >= 20 else 5000)}
+        last = 2 if trouble == "the night is not out" else -1
+        files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= last else 9999 if h == 5 else None), TODAY: csv_for(TODAY, lambda h: 5150 if h >= 20 else 5000)}
         monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
     with pytest.raises(RuntimeError, match="the next run tries again"):
         today_run.run(at("2027-01-12 06:40"))
     assert not today_run.ledger_path().exists()
     assert today_run.run(at("2027-01-12 07:10"))["missing"] == missing
+
+
+def test_with_nothing_new_at_all_no_forecast_is_made_and_a_later_run_can_still_make_one(morning_of, monkeypatch):
+    def down(*_):
+        raise requests.ConnectionError("down")
+
+    with monkeypatch.context() as m:
+        m.setattr(evening_run, "load_file", down)
+        m.setattr(evening_run, "from_noaa", down)
+        for time in ("07:10", "08:30"):  # a copy of the evening forecast is not saved, at any hour
+            with pytest.raises(RuntimeError, match="the next run tries again"):
+                today_run.run(at(f"2027-01-12 {time}"))
+    assert not today_run.ledger_path().exists()
+    assert today_run.run(at("2027-01-12 08:31"))["missing"] == []
+
+
+def test_a_run_that_ends_after_ten_saves_nothing(morning_of):
+    clock = iter([pd.Timestamp("2027-01-12 09:59:50", tz=EASTERN), pd.Timestamp("2027-01-12 10:00:20", tz=EASTERN)])
+    with pytest.raises(RuntimeError, match="not from 10:00"):
+        today_run.run(lambda: next(clock))
+    assert not today_run.ledger_path().exists()
+
+
+def test_a_short_file_of_yesterday_is_named(morning_of, monkeypatch):
+    _, middle = morning_of
+    files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= 4 else None), TODAY: csv_for(TODAY, lambda h: (5150 if h >= 20 else 5000) if h <= 20 else None)}
+    monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
+    with pytest.raises(RuntimeError, match="the next run tries again: yesterday's load: 1 of 4 late hours"):
+        today_run.run(at("2027-01-12 06:10"))
+
+
+@pytest.mark.parametrize("day, hours", [("2027-03-14", 4), ("2027-11-07", 6), ("2027-01-12", 5)])
+def test_the_night_has_as_many_hours_as_the_clock_gives_it(day, hours):
+    local = evening_run.evening.local_day_hours(pd.Timestamp(day)).tz_convert(EASTERN).hour
+    assert int((local <= today.LAST_KNOWN).sum()) == hours
 
 
 @pytest.mark.parametrize("trouble", ["no evening forecast", "another evening forecast", "no inputs"])

@@ -103,7 +103,7 @@ A second task, *Gridcast evening load forecast*, makes the [evening forecast](ev
 
 ## The same-day forecast
 
-A third task, *Gridcast same-day load forecast*, makes the [same-day forecast](today_forecast.md) at 06:10, with further tries at 06:40 and 07:10. It keeps its own files under `data/today` and only reads from the other two forecasts. It needs last evening's forecast: on a morning without one it makes none, and says so in
+A third task, *Gridcast same-day load forecast*, makes the [same-day forecast](today_forecast.md) at 06:10, with further tries at 06:40, 07:10, 08:10 and 09:10. It keeps its own files under `data/today` and only reads from the other two forecasts. It needs last evening's forecast: on a morning without one it makes none, and says so in
 `data/today/run.log`. Its ledger goes to the branch `today-record`, and its second copy to a folder of its own.
 
 ## Check an existing backup
