@@ -69,6 +69,7 @@ test('the first screen names the newest real forecast, and the last one says who
   await screen.findByText(ANSWERS['/api/record'].last);
   await unmount();
   await render(<About/>);
+  expect(screen.getByRole('link', { name: 'ayush.sarkar@nyu.edu' })).toBeOnTheScreen();
   expect(screen.getByText(/NYISO, the grid operator, takes no part/)).toBeOnTheScreen();
 });
 

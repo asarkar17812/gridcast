@@ -63,7 +63,7 @@ export default function Forecast() {
           <Go href="/scores">See how far off it was</Go>
         </Note>
         <Note title="Who is behind it" style={wide && styles.half}>
-          <T>Gridcast is an independent project. The grid operator, NYISO, takes no part in it, has not endorsed it and does not use it.</T>
+          <T>Gridcast is an independent project by Ayush Sarkar. The grid operator, NYISO, takes no part in it, has not endorsed it and does not use it.</T>
           <Go href="/about">About Gridcast</Go>
           <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
         </Note>
