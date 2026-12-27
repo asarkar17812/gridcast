@@ -90,6 +90,7 @@ for each of the 24 hours, all in [`evening_gains.json`](../src/gridcast/evening_
 - **Its ledger is public from its first line** (added on 27 December 2026, before the first forecast was saved). With `--upload-ledger` each run pushes the new lines to the branch [`evening-record`](https://github.com/asarkar17812/gridcast/tree/evening-record) of this repository, which holds
   nothing else ([`evening_upload.py`](../src/gridcast/evening_upload.py)). GitHub's own time of each push shows when a line became public. Without it, the times in the ledger are this computer's own and prove nothing to a reader. Days whose line was public before they began
   will be reported apart. The upload never touches the main branch, so it cannot get in the way of the daily ledger's.
+- **A second clock** (added on 27 December 2026, before the first forecast was saved): the checksum of the newest line is also [time-stamped](../forecasts/README.md#a-second-clock) by two public authorities. It decides nothing.
 
 ## How it will be judged
 

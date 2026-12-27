@@ -23,6 +23,7 @@ data/research/
 data/evening/
 data/today/
 data/score/
+data/stamps/
 
 # Of the audit output, only our own scores are tracked. The rest quotes source data or is a leftover.
 # Add each new file to the same list in .dockerignore too: a test compares the two.

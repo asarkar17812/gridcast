@@ -70,6 +70,7 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 - **A day counts** if its file matches its ledger line, was made in that time, and the two model files were the ones named below. A day recorded twice counts by its first line whose file matches.
 - **An hour counts only if it began after the forecast was saved.** A forecast saved at 06:10 therefore counts from 07:00.
 - **Its ledger is public from its first line.** With `--upload-ledger` each run pushes the new lines to the branch `today-record` of this repository, which holds nothing else, and saves GitHub's list of those pushes on this computer. It never touches the main branch or the evening forecast's branch.
+- **A second clock** (added on 27 December 2026, before the first forecast was saved): the checksum of the newest line is also [time-stamped](../forecasts/README.md#a-second-clock) by two public authorities. It decides nothing.
 - **The files stay private,** like those of the other two forecasts. A second copy of `data/today` is kept with `--copy-to`. Days in December 2026 are practice.
 
 ## How it will be judged

@@ -4,7 +4,7 @@ The daily forecast is made by a Windows task ([test rules](../forecasts/README.m
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
 The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00 and 21:00 and logs to `data/live/run.log`.
-To pause it, or one of the four tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
+To pause it, or one of the five tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
 `Enable-ScheduledTask` starts it again.
 
 ## Who notices what
@@ -133,6 +133,25 @@ $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (N
 Register-ScheduledTask -TaskName 'Gridcast daily score' -Action $run -Trigger $times -Settings $rules
 ```
 
+## The time-stamps
+
+The task *Gridcast time-stamps* gives each record a [second clock](../forecasts/README.md#a-second-clock). After the runs of the other tasks it sends the checksum of each record's newest line to two public time-stamp authorities, keeps their signed replies under `data/stamps` and uploads them to the branch `time-stamps`. It runs at
+06:30, 08:30, 10:45, 13:15, 17:15, 21:30, 22:30 and 23:30, has its own lock and log, and only reads the records.
+
+- **Only a checksum leaves this computer.** No account is needed, and a line is stamped once by each authority.
+- **An authority that does not answer is asked again by the next run.** No message box and no e-mail. Trouble is in `data/stamps/run.log`. A missing stamp costs no forecast and no day.
+- **A kept stamp is never replaced,** here or on the branch.
+- **After losing the disk,** copy its second copy back to `data/stamps`, or take the files from the branch.
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\time_stamps.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"
+$times = '6:30', '8:30', '10:45', '13:15', '17:15', '21:30', '22:30', '23:30' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast time-stamps' -Action $run -Trigger $times -Settings $rules
+```
+
+`.venv\Scripts\python scripts/time_stamps.py --check` reads every stamp again and lists the days stamped in time. With `--openssl-roots FILE` it also verifies each signature with OpenSSL. After a change to the rules of the test or the code that applies them, `scripts/time_stamps.py --rules` adds the line that `forecasts/rules.jsonl` needs.
+
 ## Check an existing backup
 
 Between daily runs, use `.venv\Scripts\python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an
@@ -165,7 +184,7 @@ Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Tr
 
 The second line sets plain clock times. Without its last part Windows stores them with today's distance from UTC, and every run moves by an hour when the clocks change.
 
-The other four tasks are set up separately: the commands for the first NYISO files and for the daily score are above, and those
+The other five tasks are set up separately: the commands for the first NYISO files, the daily score and the time-stamps are above, and those
 for the evening and same-day forecasts are on their pages.
 
 On another computer or system the rules for moving the daily run apply first.

@@ -3,4 +3,5 @@
 
 # The daily record is checked by checksum: never touch a byte of it
 forecasts/ledger.jsonl -text
+forecasts/rules.jsonl -text
 data/audit/load_frozen.txt -text

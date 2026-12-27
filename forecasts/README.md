@@ -16,6 +16,8 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 | Final score | Made once, on or after 1 March 2028, from NYISO's integrated hourly load as published that day. |
 | Interim look | One may be quoted: 1 January to 30 April 2027, labelled interim. It holds no summer. |
 | Daily score | *Added on 27 December 2026, before the test.* From 1 January 2027 a score is shown for each day once its load is out, and the same over the days so far. It is labelled as unfinished and decides nothing. [What it is](#the-daily-score). |
+| Proof of time and of the rules | *Added on 27 December 2026, before the test.* Each ledger line is also [time-stamped](#a-second-clock) by two public authorities, and the [checksums of these rules](#the-rules-as-they-stood) and of the code that applies them are recorded and stamped. Neither decides anything. |
+| Equal information | *Added on 27 December 2026, before the test.* [What each forecast could know](#what-each-forecast-could-know), and which comparisons are fair in that sense. No comparison changed. |
 
 - **A day counts** for a question if the sets it needs were saved before the day began, by the frozen code with the frozen package versions, and their files match the ledger and hold every hour and level. The main question needs only the `main` file, so trouble with the filter cannot remove days from it.
 - **Its ledger line must also have reached the main branch of this public repository before the day began,** at midnight in New York, by the time GitHub gives the upload and not by the author's clock. A line that was saved in time but uploaded late does not count, whatever the reason. If GitHub stops listing old uploads, the list saved on the author's computer after each run stands in. The number of days that rest on it is reported, because readers cannot check those.
@@ -55,6 +57,48 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 - **Why.** The author wants the results to be public as they happen, on good days and on bad ones.
 - **Where.** `scripts/daily_score.py` makes the lines and uploads them to the branch `score-record` of this repository. Each line holds the checksum of the one before.
 
+## A second clock
+
+*Added on 27 December 2026, before the test.*
+
+- **What it is.** After each run the SHA-256 checksum of the record's newest line is sent to two public time-stamp authorities, DigiCert and Sectigo. Each answers with a signed stamp (RFC 3161) that says: this checksum existed at this time. Each line holds the checksum of the line before, so a stamp on a line dates every line up to it.
+- **Why.** Until now the time of a line rested on GitHub alone. A stamp can be checked without GitHub and without trusting this computer's clock.
+- **How to check one.** Take the line from the ledger, without its line break, and its stamp from the branch [`time-stamps`](https://github.com/asarkar17812/gridcast/tree/time-stamps): `openssl dgst -sha256 line.txt`, then `openssl ts -verify -digest CHECKSUM -in FILE.tsr -CAfile ROOTS.pem`, where `ROOTS.pem` is a list of root certificates such as the one that comes with curl.
+- **What leaves this computer.** The checksum, 32 bytes, and nothing else. It needs no account and costs nothing.
+- **It decides nothing.** Whether a day counts follows from the time GitHub gives the upload, as above, and a day without a stamp counts as before. `scripts/time_stamps.py --check` lists the days whose line was stamped before the day began, and their number is given with the final score.
+- **What it does not prove.** What a forecast was: like the ledger, a stamp fixes a checksum without showing the file. And each authority is one more party to trust, as GitHub is.
+- **Where.** `scripts/time_stamps.py` asks for the stamps and uploads them to that branch. It also stamps the records of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts, of the daily score and of the rules below. It only reads the records, and nothing that makes a forecast uses it.
+
+## The rules as they stood
+
+*Added on 27 December 2026, before the test.*
+
+- **What it is.** `rules.jsonl` in this folder lists the SHA-256 checksums of this page and of the code that applies it, as they stood when a line was written: the frozen list, the scoring code, the report and the daily score, and the pages, scoring scripts and model files of the two later forecasts. Which files is written in `scripts/time_stamps.py`.
+  Each line holds the checksum of the line before and is time-stamped like the other records.
+- **When.** A line is written whenever one of these files has changed, and the project's tests fail until it is. The line in force for the test is the newest one written before 31 December 2026 at 09:30, when the first forecast that counts is made.
+- **What it is for.** A reader can see from outside which text and code were in force when the test began. Every later difference must be one of the dated repairs listed below. The final score names the line in force on 1 January 2027 and every file that changed since.
+- **What it does not do.** It does not freeze these files. Repairs stay allowed as written above, and each is dated.
+
+## What each forecast could know
+
+*Added on 27 December 2026, before the test. It states what was already so. No comparison changed.*
+
+| Forecast | Fixed at | Newest load it can use | Weather it can use |
+|---|---|---|---|
+| The operator's forecast (`iso`) | NYISO's own, as in the newest file NYISO had written by 10:00 the day before. On the two days recorded so far that was at 08:25 and 07:35 | not known here | NYISO's own |
+| The simple rules (`strong_rule`, `benchmark`) | 10:00 the day before | the hour that starts at 08:00 | none of their own: they correct the operator's forecast |
+| The frozen model (`model`) and the filter | 10:00 the day before | the same | NYISO's weather forecast and the weather bulletin published by 10:00 |
+| The [evening forecast](../docs/evening_forecast.md) | 21:00 the day before | the hour that starts at 19:00 | the bulletin that starts at 19:00 |
+| Its simple rule of 21:00 | 21:00 the day before | the same | none of its own |
+| The [same-day forecast](../docs/today_forecast.md) | 06:00 on the day | the hour that starts at 04:00 | the bulletin that starts at 04:00 |
+| Its simple rule of 06:00 | 06:00 on the day | the same | none of its own |
+
+- **Compared at equal information:** the frozen model with the stronger simple rule, which is the main question; the evening forecast with the simple rule of 21:00; the same-day forecast with the simple rule of 06:00. In each pair both sides stop at the same time and see the same load. The rule is the operator's forecast brought up to that time.
+- **Not at equal information:** any of the three against the operator's forecast as published, which was fixed about two hours before the forecast of 10:00, about 13 hours before the evening forecast and about 22 hours before the same-day forecast. A lead over it is partly due to knowing more. The same holds for a later forecast
+  against an earlier one. These comparisons are reported and decide nothing.
+- **What cannot be compared.** NYISO's operators see more than NYISO publishes. Whatever newer forecast they work with at 21:00 or at 06:00 is not public at those hours, so nothing here says how Gridcast compares with it.
+- **The daily score** shows the operator's forecast and the stronger simple rule side by side for this reason: the first is the public yardstick, and the second is the fair one.
+
 ## Files
 
 The two daily files are not published; a public copy has the ledger and `frozen.json`.
@@ -64,12 +108,13 @@ The two daily files are not published; a public copy has the ledger and `frozen.
 - `ledger.jsonl`: when each file was made, what was missing, and checksums. Each line holds the checksum of the line before, so accidental damage or a partial edit shows. Lines made after 25 December 2026 also hold:
   - `sources`: when the newest file of each source was written by its publisher and when it was first fetched here. Together with `made_at` and the time GitHub gives the upload, that is the whole path of a forecast. NYISO rewrites the load file every hour; only its hours published by 10:00 are read. A source without a file shows `null`.
   - `lock_sha256`, `unlike_lock` and `system`: the checksum of `requirements-lock.txt`, any package installed in another version than it names, and the operating system. Only the versions of Python, numpy, pandas, scipy and lightgbm decide whether a day counts. A change in the others is reported.
+- `rules.jsonl`: *added on 27 December 2026.* The checksums of these rules and of the code that applies them, [as they stood](#the-rules-as-they-stood).
 - `frozen.json`: checksums of the code, and the package versions, that are allowed to make forecasts that count. It also holds the checksum of the package list, which is only reported. There is no file of fitted weights to list: the main model is fitted again each month, and `training_sha256` in the ledger, the code and the versions determine the result. The filter's fitted parameters are the file `assimilation_posterior.json`, listed with its code.
 
 ## What the record does not prove
 
 - **What the forecasts were, from the ledger alone.** A checksum fixes a file without showing it. Until the author shows a file, a reader can only see that one was recorded. `scripts/live_report.py` says so when the files are absent, and it cannot score them.
-- **When a forecast was made.** `made_at` is this computer's own clock, and the author sets the dates of git commits too. Someone holding all the files could rewrite a forecast, its time and every later checksum. Only a copy, or the newest ledger checksum, held by someone else before the day begins rules that out. GitHub is meant to be that someone: the daily run uploads the ledger, and the repository's activity page lists each upload, forced ones included, with GitHub's own time. That proves nothing for days before the repository became public. For the days of the test, `scripts/live_report.py` asks GitHub and rejects a line that arrived late; for the practice days before, it would accept a rewritten record.
+- **When a forecast was made.** `made_at` is this computer's own clock, and the author sets the dates of git commits too. Someone holding all the files could rewrite a forecast, its time and every later checksum. Only a copy, or the newest ledger checksum, held by someone else before the day begins rules that out. GitHub is meant to be that someone: the daily run uploads the ledger, and the repository's activity page lists each upload, forced ones included, with GitHub's own time. That proves nothing for days before the repository became public. For the days of the test, `scripts/live_report.py` asks GitHub and rejects a line that arrived late; for the practice days before, it would accept a rewritten record. *Added on 27 December 2026:* from that day a [second clock](#a-second-clock) dates each line as well.
 - **That these inputs and this code gave these numbers.** The inputs hold source data and are not published; the ledger has only their checksums.
 - **That nothing is missing at the end.** Removing the newest lines does not show.
 
@@ -85,4 +130,5 @@ The two daily files are not published; a public copy has the ledger and `frozen.
 - 25 December 2026, before the test: rules completed after a second outside review. New: a line must reach GitHub before its day begins, which until now was only recommended; days that do not count are also described by month, season, load and temperature; the daily run may move to another system under a condition. Written out, but not changed: how the main question is tested, and days with 23 or 25 hours. Ledger lines now also hold the times of the sources, the package list and the operating system. On the last try of a day, a weather or solar file that cannot be read is now treated as missing instead of stopping the run. How forecasts are made from their inputs did not change.
 - 26 December 2026, before the test: repairs to how a run is stored. Downloads, inputs and the month's training table are now forced to disk before anything refers to them, a damaged download is replaced when it is fetched again, and a draft left by a crash is removed before a new one is written. The lock and the save step also work on Linux, for [practice runs](../docs/shadow_run.md); `scripts/forecast_tomorrow.py` refuses to write this record there. The second copy now also holds the inputs, training tables and fixed history, and [GitHub checks every evening](../docs/daily_run.md) whether the next day's line has arrived. The changed code made the forecasts for 26 and 27 December again on Windows, byte for byte, with equal inputs. How forecasts are made did not change.
 - 27 December 2026, before the test: by the author's decision a [daily score](#the-daily-score) is shown from 1 January 2027. Until now no figure of 2027 could be shown before 1 May. No day of 2027 had been forecast or observed. Nothing else in the rules changed: the questions, the opponent, the interim look and the final score are as before, and no frozen file was touched.
+- 27 December 2026, before the test: a [second clock](#a-second-clock), a [list of the rules' checksums](#the-rules-as-they-stood) and a table of [what each forecast could know](#what-each-forecast-could-know) were added. They change no question, no opponent, no frozen file and nothing about which days count.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.
