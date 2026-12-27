@@ -58,6 +58,11 @@ def test_with_everything_hidden_the_models_know_the_hour_and_nyisos_forecast_onl
         assert left.max().max() <= 1
 
 
+def test_hidden_weather_follows_the_season_only_if_asked(x):
+    season = lambda z: parts.hide(x, frozenset({parts.WEATHER}), climate=z)["blend_tmean"].nunique()  # noqa: E731
+    assert season(True) > 100 and season(False) == 1
+
+
 def test_every_model_forecasts_with_every_combination_hidden(x):
     x = x[x["local_day"] >= x["local_day"].min() + 35 * parts.DAY]
     last = x["local_day"] > x["local_day"].max() - 5 * parts.DAY

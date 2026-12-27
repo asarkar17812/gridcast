@@ -78,3 +78,14 @@ The scores on the [notes on the model](load_model.md) and the other pages: among
 - **What the weather is worth in all.** NYISO's forecast already contains a weather forecast. Only what Gridcast gets from the weather on top of that is seen.
 - **Causes.** A gain says that the numbers help to forecast, not why load moves.
 - **What to change.** A part that adds little here is no proposal to drop it. That needs its own question on days not used for it.
+
+### Added on 27 December 2026, after the result for 2025 and 2026 and before the one for 2015 to 2019
+
+An independent check of the program and the first result found nothing wrong with the numbers, and four things that the plan left open or stated wrongly. The plan above is unchanged.
+
+- **Which loss decides the word "established".** The plan does not say. The mean error decides, because the plan names it first. The word for range loss is given beside it. This matters for the past misses, which on 2025 and 2026 fail on the mean error and pass on range loss.
+- **What stands in for hidden weather.** The plan uses the usual weather of the date if the calendar is known. The calendar then also brings knowledge of the seasons' weather. The figures are made again with one value for all dates.
+- **Ranges that lose their size.** Two of the three models make their range from inputs that can be hidden, and not from NYISO's forecast, which never is. With those hidden their ranges fit badly, and part of a group's gain in range loss is only the repair of that. The figures are made again with the range of the third model, the boosted trees, whose range does follow NYISO's forecast.
+- **The weather corrections of the evening forecast are fitted once a year,** not every month as the plan says.
+
+The first and the last change no number. The other two are side lines: the plan's own figures stay the ones quoted.

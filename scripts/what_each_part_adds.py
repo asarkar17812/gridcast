@@ -4,6 +4,7 @@
     python scripts/what_each_part_adds.py fit old       the same on 2015 to 2019 (an hour)
     python scripts/what_each_part_adds.py ten recent    what each step and each input adds at 10:00; then: ten old
     python scripts/what_each_part_adds.py later         what each part of the evening and the same-day forecast adds
+    python scripts/what_each_part_adds.py side recent   how much two choices about hiding matter; then: side old (both fit a little more)
 
 ``recent`` needs build_load_inputs.py and load_check.py. ``old`` needs scripts/older_years.py download. ``later`` needs what
 scripts/evening_hourly.py needs. Results go to data/audit/what_each_part_adds.json: losses and gains in MW and as shares
@@ -53,11 +54,11 @@ ZERO = ["miss_7d", "miss_hour_7d", "miss_28d", "miss_hour_28d", "miss_last_week"
 SPANS = ("nyiso", "nyiso_eve", "actual2", "blend")
 
 
-def hide(x: pd.DataFrame, hidden: frozenset, model: str = "") -> pd.DataFrame:
+def hide(x: pd.DataFrame, hidden: frozenset, model: str = "", climate: bool = True) -> pd.DataFrame:
     """``x`` as it would be if some inputs did not exist: the same uninformative value in every row, for fitting and for forecasting.
 
-    Hidden weather becomes the usual weather of the date and hour, or one value if the calendar is hidden too. What always stays is
-    NYISO's forecast for the hour, the clock hour and the date by which older days count less."""
+    Hidden weather becomes the usual weather of the date and hour, or one value for all dates if the calendar is hidden too or
+    ``climate`` is false. What always stays is NYISO's forecast for the hour, the clock hour and the date by which older days count less."""
     x = x.copy()
     if CALENDAR in hidden:
         x["weekday"] = 1  # a Tuesday
@@ -72,7 +73,7 @@ def hide(x: pd.DataFrame, hidden: frozenset, model: str = "") -> pd.DataFrame:
         x["iso_older"] = x["iso_state"] = x["iso"]
     if WEATHER in hidden:
         angle = 2 * np.pi * 22 / 365  # the usual New York day, as in the weather-driven part
-        mean = 13 - 12 * np.cos(angle) * x["year_cos"] - 12 * np.sin(angle) * x["year_sin"]
+        mean = 13 - climate * (12 * np.cos(angle) * x["year_cos"] + 12 * np.sin(angle) * x["year_sin"])
         for who in SPANS:
             for w, off in (("tmax", 4), ("tmin", -4), ("wbmax", 1), ("wbmin", -7)):
                 x[f"{who}_{w}"] = mean + off
@@ -86,6 +87,7 @@ def hide(x: pd.DataFrame, hidden: frozenset, model: str = "") -> pd.DataFrame:
 
 # --- forecasts, kept in data/research -------------------------------------------
 
+ONE_VALUE = "-one-value"  # in the names of forecasts where hidden weather is one value for all dates
 RULES = {"NYISO": ls.published_iso, "NYISO, past misses faded out": ls._with_ranges(lambda z: z["iso"] + z["miss_hour_faded"].fillna(0)), "simple rule": ls.strong_iso}
 
 
@@ -116,10 +118,10 @@ def rows(x: pd.DataFrame, period: str, month: pd.Period) -> tuple[pd.Series, pd.
     return train, now
 
 
-def fit_month(job: tuple[str, frozenset | str, str]) -> None:
+def fit_month(job: tuple[str, frozenset | str, str, bool]) -> None:
     """One month by the three models with some inputs known and the others hidden, or by one of the simple rules."""
-    period, known, month = job[0], job[1], pd.Period(job[2], "M")
-    path = HOME / period / f"{known if isinstance(known, str) else code(known)}-{month}.parquet"
+    period, known, month, climate = job[0], job[1], pd.Period(job[2], "M"), job[3]
+    path = HOME / period / f"{known if isinstance(known, str) else code(known)}{'' if climate else ONE_VALUE}-{month}.parquet"
     if path.exists():
         return
     weather_part.fit_scale = structure.quick_scale  # the same least squares, 20 times faster
@@ -128,7 +130,7 @@ def fit_month(job: tuple[str, frozenset | str, str]) -> None:
     block, load, out = x.drop(columns="load"), x.loc[train, "load"], []
     models = {known: RULES[known]} if isinstance(known, str) else MODELS
     for name, fit_predict in models.items():
-        a, b = (z if isinstance(known, str) else hide(z, frozenset(INPUTS) - known, name) for z in (block[train].copy(), block[now].copy()))
+        a, b = (z if isinstance(known, str) else hide(z, frozenset(INPUTS) - known, name, climate) for z in (block[train].copy(), block[now].copy()))
         q = np.asarray(fit_predict(a, load.copy(), b), dtype=float)
         if not np.isfinite(q).all() or (np.diff(q, axis=1) < 0).any():
             raise ValueError(f"{path.stem}, {name}: a level is missing or crosses another")
@@ -138,17 +140,17 @@ def fit_month(job: tuple[str, frozenset | str, str]) -> None:
     part.replace(path)
 
 
-def fit(period: str) -> None:
+def fit(period: str, kinds: list | None = None, climate: bool = True) -> None:
     (HOME / period).mkdir(parents=True, exist_ok=True)
     months = [str(m) for m in pd.period_range(*MONTHS[period], freq="M")]
-    jobs = [(period, k, m) for k in [*RULES, *reversed(every(INPUTS))] for m in months]
+    jobs = [(period, k, m, climate) for k in kinds or [*RULES, *reversed(every(INPUTS))] for m in months]
     with ProcessPoolExecutor(CORES) as pool:
         list(pool.map(fit_month, jobs))
 
 
-def made(period: str, known: frozenset | str) -> dict[str, np.ndarray]:
+def made(period: str, known: frozenset | str, climate: bool = True) -> dict[str, np.ndarray]:
     """The seven levels by each model on the scored hours."""
-    name = known if isinstance(known, str) else code(known)
+    name = known if isinstance(known, str) else code(known) + ("" if climate else ONE_VALUE)
     f = pd.concat([pd.read_parquet(HOME / period / f"{name}-{m}.parquet") for m in pd.period_range(*MONTHS[period], freq="M")])
     f = f.loc[scored(period).index]
     return {m: f[[f"{m}|{level}" for level in ls.LEVELS]].to_numpy() for m in dict.fromkeys(c.split("|")[0] for c in f)}
@@ -271,6 +273,30 @@ def ten(period: str) -> dict:
     return out
 
 
+def side(period: str) -> dict:
+    """How much two choices about hiding matter, measured after the first results were seen (see the page): what stands in for
+    hidden weather, and ranges that lose their size when the inputs they are made from are hidden. And a correction that never learns."""
+    known_calendar = [s for s in every(INPUTS) if CALENDAR in s and WEATHER not in s]
+    fit(period, known_calendar, climate=False)
+    x = scored(period)
+    y, index = x["load"].to_numpy(), x.index
+    nyiso, w = losses(y, made(period, "NYISO")["NYISO"]), Weeks(index)
+    all_hours = np.ones(len(x), bool)
+    models = {s: made(period, s) for s in every(INPUTS)}
+    flat = models | {s: made(period, s, climate=False) for s in known_calendar}
+    out = {"hidden weather is one value for all dates": {loss: table(index, all_hours, INPUTS, {s: losses(y, average(m))[loss] for s, m in flat.items()}, nyiso[loss]) for loss in nyiso}}
+    # the trees' range follows NYISO's forecast for the hour, which is never hidden. The other two take theirs from inputs that can be
+    sized = {s: losses(y, around(average(m), m["boosted trees"]))["range loss"] for s, m in models.items()}
+    out["every range from the trees"] = {"range loss": table(index, all_hours, INPUTS, sized, nyiso["range loss"])}
+    # the mean miss of each clock hour before the first month forecast, never learnt again
+    z = table_of(period)
+    train = z[rows(z, period, pd.Period(MONTHS[period][0], "M"))[0]]
+    fixed = (train["load"] - train["iso"]).groupby(train["local_hour"]).mean()
+    error = np.abs(x["iso"] + x["local_hour"].map(fixed) - x["load"]).to_numpy()
+    out["the mean miss of each clock hour, never learnt again"] = {"mean error": {"loss": float(error.mean()), "gain": w.figure(w.sums(nyiso["mean error"] - error), w.sums(nyiso["mean error"]))}}
+    return out
+
+
 # --- the two later forecasts ----------------------------------------------------------
 
 
@@ -335,6 +361,11 @@ if __name__ == "__main__":
         record(f"10:00, {what[1]} years", result)
         for loss in result:
             show(f"{loss}, all hours", result[loss]["all hours"])
+    elif what[:1] == ["side"] and what[1:] in (["recent"], ["old"]):
+        result = side(what[1])
+        record(f"10:00, {what[1]} years, two choices about hiding", result)
+        for name in result:
+            show(name, result[name])
     elif what == ["later"]:
         result = later()
         record("later forecasts, recent years", result)

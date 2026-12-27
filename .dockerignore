@@ -44,6 +44,7 @@
 !data/audit/structure.json
 !data/audit/other_methods.json
 !data/audit/evening_hourly.json
+!data/audit/what_each_part_adds.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
 !forecasts/README.md
