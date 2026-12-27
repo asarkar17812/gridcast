@@ -10,8 +10,13 @@ on:
       - app/**
       - demo/fixtures/**
       - demo/outcomes.mjs
+      - data/audit/load_2024.json
+      - data/audit/load_2025.json
       - data/audit/load_2026.json
       - data/audit/load_days_2026.json
+      - data/audit/what_each_part_adds.json
+      - docs/load_model.md
+      - docs/what_each_part_adds.md
   pull_request:
     paths: *files
   workflow_dispatch:

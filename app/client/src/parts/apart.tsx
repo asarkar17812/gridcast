@@ -51,7 +51,7 @@ export function Apart() {
       <T style={styles.note}>The street shows only the first of these three. Average misses, January to November 2026. <T kind="strong">Lower is better.</T></T>
       <View style={wide ? styles.row : styles.one}>
         <Side sample={<Piece paint={PLAIN}/>} name="On the street: a rough estimate" mw={data.estimate_mw}
-          text="The same hour in the last three weeks, averaged and adjusted for temperature. Made from public data, new every hour."/>
+          text="The same weekday and hour in the last three weeks, averaged and adjusted for temperature. Made from public data, new every hour."/>
         <Side sample={<Piece paint={FORECAST}/>} name="Gridcast: a private forecast" mw={data.groups[0].gridcast_mw}
           text={`Made every morning for the next day. It contains the grid operator's data, so it can't be shown.${saved.data?.last ? ` ${saved.data.last}` : ''}`}/>
         <Side sample={<Dashes/>} name="The state grid operator's forecast" mw={data.groups[0].operator_mw}
