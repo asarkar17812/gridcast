@@ -1,7 +1,7 @@
 {
   "date": "2026-07-15",
-  "name": "Hot summer day",
-  "note": "Demand climbs all afternoon as air conditioners run, and peaks around 5 PM.",
+  "name": "Hot day",
+  "note": "Air conditioners push demand to a peak at 5 PM.",
   "issued_at": "2026-07-14T13:35:00Z",
   "timezone": "America/New_York",
   "source": "Gridcast synthetic demo",

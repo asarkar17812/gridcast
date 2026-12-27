@@ -4,117 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Gridcast: tomorrow's electricity use in New York City</title>
-<meta name="description" content="Next-day hourly forecasts of New York City's electricity use, with honest ranges, 2026 test results and a public record.">
-<meta property="og:title" content="Gridcast: tomorrow's electricity use in New York City">
-<meta property="og:description" content="Next-day hourly forecasts with honest ranges, 2026 test results and a public record.">
+<title>Gridcast: New York City's electricity use, forecast a day ahead</title>
+<meta name="description" content="A forecast of New York City's electricity use, hour by hour, that says how sure it is.">
+<meta property="og:title" content="Gridcast: New York City's electricity use, forecast a day ahead">
+<meta property="og:description" content="An hourly forecast that says how sure it is.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
-<script defer src="app.js"></script>
+<link rel="modulepreload" href="example.mjs">
+<link rel="modulepreload" href="vendor/preact.mjs">
+<link rel="modulepreload" href="vendor/htm.mjs">
+<script type="module" src="app.mjs"></script>
 </head>
 <body>
-<a class="skip" href="#example">Skip to the forecast</a>
-<header class="wrap bar">
-  <a class="brand" href="#top"><img src="icon.svg" alt="" width="30" height="30">Gridcast</a>
-  <nav aria-label="On this page"><a href="#example">Example</a><a href="#results">Results</a><a href="#record">Record</a></nav>
-  <a class="code" href="https://github.com/asarkar17812/gridcast">Code on GitHub</a>
+<a class="skip" href="#main">Skip to the forecast</a>
+<header>
+  <p class="brand"><img src="icon.svg" alt="" width="32" height="32">Gridcast</p>
+  <a href="https://github.com/asarkar17812/gridcast">Code on GitHub</a>
 </header>
-<main id="top">
-  <section class="wrap hero">
-    <h1>How much electricity will New York City use tomorrow?</h1>
-    <p>Gridcast answers every morning, hour by hour, and says how sure it is. In a test on 2026, its forecasts missed by <a href="#results">8% less than the grid operator's</a> on average.</p>
+<main id="main" tabindex="-1">
+  <h1>New York City's electricity use, forecast a day ahead</h1>
+  <p class="lead">Gridcast corrects the grid operator's forecast and says how sure it is. In 2026, its average miss was <span id="leadGain">8%</span> smaller.</p>
+
+  <section class="tape" aria-labelledby="exampleTitle">
+    <h2 id="exampleTitle">An example with made-up numbers</h2>
+    <p>Real forecasts build on the grid operator's data, which may not be republished.</p>
+    <div id="example"><!-- example --></div>
   </section>
 
-  <section class="wrap" id="example" aria-labelledby="dayTitle">
-    <div class="madeup">
-      <p class="tag"><strong>Made-up numbers.</strong> The real forecasts start from the grid operator's, which Gridcast has no licence to republish. These four days show how they look. Everything outside this striped box is real.</p>
-      <div class="days" id="days" role="group" aria-label="Example day"></div>
-      <div id="error" role="alert" hidden></div>
-      <div id="forecast" hidden>
-        <h2 id="dayTitle"></h2>
-        <p id="note"></p>
-        <p id="summary" class="soft"></p>
-        <ul class="legend">
-          <li><i class="k-line"></i>Forecast</li>
-          <li><i class="k-50"></i>50% range</li>
-          <li><i class="k-90"></i>90% range</li>
-          <li><i class="k-start"></i>Starting forecast</li>
-          <li class="after"><i class="k-real"></i>What happened</li>
-          <li class="after"><i class="k-out"></i>Outside the 90% range</li>
-        </ul>
-        <div class="plot">
-          <div id="chart" role="slider" aria-label="Hour of the day" tabindex="0" aria-valuemin="0"></div>
-          <aside aria-hidden="true">
-            <div id="hour"></div>
-            <div class="big"><span id="value"></span> <small>MW</small></div>
-            <dl>
-              <div><dt>50% range</dt><dd id="r50"></dd></div>
-              <div><dt>90% range</dt><dd id="r90"></dd></div>
-              <div><dt>Starting forecast</dt><dd id="base"></dd></div>
-              <div class="after"><dt>What happened</dt><dd id="real"></dd></div>
-            </dl>
-          </aside>
-        </div>
-        <div class="reveal">
-          <button id="reveal" class="main" aria-expanded="false">Show what happened</button>
-          <p id="verdict" aria-live="polite">Point at the chart, or use the arrow keys, to read an hour.</p>
-        </div>
-        <details>
-          <summary>How to read the chart</summary>
-          <p>The line is the middle estimate: demand is as likely to be above it as below. It should land in the darker band about 5 hours in 10, and in the whole band about 9 hours in 10. Each range is for one hour, not for the day as a whole.</p>
-          <p>The starting forecast stands in for the grid operator's. Gridcast learns how that one tends to miss, and corrects it. What happened was drawn at random from the ranges, and lowered on purpose for the storm. So it says nothing about how good the real model is.</p>
-        </details>
-        <details>
-          <summary>All hours as a table</summary>
-          <div class="scroll" tabindex="0" role="region" aria-label="All hours as a table"><table class="hours"><thead><tr><th scope="col">Hour</th><th scope="col">Forecast</th><th scope="col">50% range</th><th scope="col">90% range</th><th scope="col">Starting</th><th scope="col" class="after">Happened</th></tr></thead><tbody id="rows"></tbody></table></div>
-          <p class="soft">In MW, New York time, by the start of each hour. <button id="download" class="link">Download as CSV</button></p>
-        </details>
-      </div>
-    </div>
+  <section aria-labelledby="scoresTitle">
+    <h2 id="scoresTitle">8% better than the grid operator, but not in summer</h2>
+    <p>Average miss in megawatts, January to November 2026. Shorter is better.</p>
+    <!-- scores -->
+    <details>
+      <summary>Limits of this test</summary>
+      <ul>
+        <li>Gridcast runs about 2.5 hours after the grid operator, so it sees newer data. Against a simple fix of the operator's forecast, it was <span id="simple">4% better (3 to 6%)</span>.</li>
+        <li>Its 90% range held <span id="inside">89%</span> of all hours, but only <span id="hottest">75% on the 14 days</span> expected to be busiest.</li>
+        <li><!-- intervals --></li>
+        <li>The model was fixed before the test. For that you have only the author's word, which is why 2027 is on record.</li>
+      </ul>
+    </details>
   </section>
 
-  <section class="wrap split" id="results" aria-labelledby="resultsTitle">
-    <div>
-      <h2 id="resultsTitle">8% smaller misses, but no gain in summer</h2>
-      <p>The model was frozen and then scored once on January to November 2026.</p>
-      <p>Part of the gain is timing: Gridcast runs about two and a half hours after the grid operator and sees slightly newer data. Against a simple fix of the operator's forecast, its misses were <span id="factSimple">4% smaller (3 to 6%)</span>.</p>
-      <p>Ranges meant to hold the real figure 90% of the time did so <span id="factInside">89%</span> of the time, but only <span id="factHottest">75% on the 14 days</span> expected to be busiest.</p>
-      <p><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Notes on the model and its limits</a></p>
+  <section aria-labelledby="recordTitle">
+    <h2 id="recordTitle">On record before each day begins</h2>
+    <p>Each morning, a fingerprint of the new forecast goes on GitHub, so a later change would show. The 2027 test is scored once, in March 2028 or later.</p>
+    <p><strong><!-- record --></strong></p>
+    <div class="row">
+      <button id="check" disabled>Check the record</button>
+      <p id="checked" role="status"></p>
     </div>
-    <div>
-      <p class="chartTitle">Average miss of next-day forecasts, in MW. Shorter is better.</p>
-      <ul class="legend"><li><i class="k-operator"></i>Grid operator (NYISO)</li><li><i class="k-ours"></i>Gridcast</li></ul>
-      <table class="scores"><thead class="hide"><tr><th scope="col">Hours</th><th scope="col">Average miss</th><th scope="col">Change, with its 95% interval</th></tr></thead><tbody id="scores"><tr><td colspan="3">Loading the scores.</td></tr></tbody></table>
-      <p class="soft">Minus means smaller misses. In brackets is the 95% interval, which shows how uncertain each change is. Computed from NYISO data on electricity use.</p>
-    </div>
-  </section>
-
-  <section class="wrap split" id="record" aria-labelledby="recordTitle">
-    <div>
-      <h2 id="recordTitle">Every forecast goes on record before its day begins</h2>
-      <p>That the model was frozen before the 2026 test rests on the author's word. The 2027 test asks for less trust: the model stays the same all year, each forecast is recorded in advance, and the final score comes once, on or after 1 March 2028. December 2026 is practice.</p>
-      <p>The forecasts stay private for now. A fingerprint of each file goes to GitHub at once, so a forecast shown later can be checked against it. The times here are from the author's computer. <a href="https://github.com/asarkar17812/gridcast/activity">GitHub's own upload log</a> is the independent check.</p>
-      <p><a href="https://github.com/asarkar17812/gridcast/blob/main/forecasts/README.md">Rules of the 2027 test</a></p>
-    </div>
-    <div>
-      <p class="chartTitle" id="recordCount">Loading the record.</p>
-      <div class="scroll"><table class="saved"><thead><tr><th scope="col">Forecast for</th><th scope="col">Saved before it began</th><th scope="col">Fingerprint</th></tr></thead><tbody id="saved"></tbody></table></div>
-      <div class="reveal">
-        <button id="check">Check the record</button>
-        <p id="checked" aria-live="polite">Each line holds the fingerprint of the line before it, so a changed line shows. Your browser can check them all.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap more" aria-labelledby="moreTitle">
-    <h2 id="moreTitle">What else is in the project</h2>
-    <ul>
-      <li><h3><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Three models, averaged</a></h3><p>Ridge regression, boosted trees and a weather-driven model, fitted again each month on past data only.</p></li>
-      <li><h3><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/data_assimilation.md">A second forecast by Bayesian filter</a></h3><p>A Kalman filter follows the operator's drifting error. Its parameters are sampled by MCMC. It is tested over 2027 as well.</p></li>
-      <li><h3><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/feasibility_report.md">A battery simulator</a></h3><p>Better price forecasts added only 4.5% (2 to 8%) to a simulated battery's 2025 earnings, and their lead over a simple rule could be chance.</p></li>
-    </ul>
+    <details>
+      <summary>How the check works</summary>
+      <ul>
+        <li>Each entry holds the fingerprint of the entry before it. Your browser computes them all again.</li>
+        <li>It would not notice if every later entry had been rewritten too. <a href="https://github.com/asarkar17812/gridcast/activity">GitHub's upload log</a> would show that.</li>
+        <li>December 2026 is practice. The forecasts themselves stay private for now.</li>
+      </ul>
+    </details>
   </section>
 </main>
-<footer class="wrap">Gridcast is not affiliated with or endorsed by NYISO. The code is under the MIT licence.</footer>
+<footer>
+  <nav aria-label="More about the project">
+    <a href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">How the model works</a>
+    <a href="https://github.com/asarkar17812/gridcast/blob/main/forecasts/README.md">Rules of the 2027 test</a>
+    <a href="https://github.com/asarkar17812/gridcast/blob/main/docs/data_assimilation.md">Bayesian filter</a>
+    <a href="https://github.com/asarkar17812/gridcast/blob/main/docs/feasibility_report.md">Battery simulator</a>
+  </nav>
+  <p>Not affiliated with or endorsed by NYISO, New York's grid operator. MIT licence.</p>
+</footer>
 </body>
 </html>
