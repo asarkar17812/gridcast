@@ -26,6 +26,7 @@
 !data/audit/load_frozen.txt
 !data/audit/assimilation.json
 !data/audit/filter_alternatives.json
+!data/audit/weekend_holidays.json
 !forecasts/README.md
 !forecasts/frozen.json
 !forecasts/ledger.jsonl

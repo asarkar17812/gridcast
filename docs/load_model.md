@@ -60,7 +60,7 @@ Inputs, each used only if it was posted by 10:00 the day before: the ISO load fo
 ## Known limits
 
 - **The average earned nothing over its weather-driven part alone** (117.8 MW in 2026). It was chosen on 2024 and 2025 and kept, because switching after seeing 2026 would spoil the test. A simpler version is worth considering for the next one.
-- **Holidays on a weekend are marked only on the weekday they are observed.** 4 July 2026 was treated as an ordinary Saturday. Fix this in the next version.
+- **Holidays on a weekend are marked only on the weekday they are observed.** Saturday 4 July 2026 was taken for the day after a holiday. A mark on the day itself was [tested for the next version](next_load_model.md) and is not supported: weekend holidays differ little from other weekend days.
 - **Load history is NYISO's final version.** A live system sees first-published values and could do slightly worse.
 - **2026 has now been used.** Any changed model needs data from December 2026 onward for a clean test. 2026 was not fully untouched before either: the audit ran two small fits on it, and the ISO forecast had already been scored there.
 
