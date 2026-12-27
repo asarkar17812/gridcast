@@ -107,7 +107,7 @@ test('the page fills without errors and fits a small phone and a desktop', { ski
     assert.ok(await page.run('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), `${width} pixels wide: nothing sticks out`);
     assert.ok(await page.run("[...document.querySelectorAll('#rows tr')].every((tr) => getComputedStyle(tr).display === 'table-row')"), 'the table keeps every hour');
     assert.match(await page.text('#dayTitle'), /^Wednesday, July 15, 2026$/);
-    assert.match(await page.text('#recordCount'), /^\d+ days on record since Dec 25, 2026, /);
+    assert.match(await page.text('#recordCount'), /^\d+ days on record, Dec 25, 2026 to [A-Z][a-z]{2} \d+, \d{4}, (none|\d+) missed$/);
     assert.deepEqual(page.problems, [], `${width} pixels wide`);
   }
 });

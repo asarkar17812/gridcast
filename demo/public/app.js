@@ -242,7 +242,7 @@ async function record() {
     const { days, missed } = await json('api/record');
     if (!days.length) throw new Error('empty');
     const date = (d) => local(`${d}T12:00:00Z`, { month: 'short', day: 'numeric', year: 'numeric' });
-    el('recordCount').textContent = `${days.length} ${days.length === 1 ? 'day' : 'days'} on record since ${date(days[0].day)}, ${missed.length || 'none'} missed`;
+    el('recordCount').textContent = `${days.length} ${days.length === 1 ? 'day' : 'days'} on record, ${date(days[0].day)} to ${date(days.at(-1).day)}, ${missed.length || 'none'} missed`;
     el('saved').replaceChildren(...days.slice(-SHOWN).reverse().map((d) => {
       const early = d.minutes_before > 0 ? `${Math.floor(d.minutes_before / 60)} h ${d.minutes_before % 60} min` : 'No, too late';
       const print = make('td');

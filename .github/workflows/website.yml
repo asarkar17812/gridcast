@@ -1,0 +1,52 @@
+# Publishes the page in demo/ at https://asarkar17812.github.io/gridcast/. Its record of daily forecasts is a copy, so
+# this runs after every upload of the ledger too. If a test of the page fails, the website stays as it was.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/website.yml
+      - demo/**
+      - data/audit/load_2026.json
+      - data/audit/load_days_2026.json
+      - forecasts/ledger.jsonl
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: false  # let an upload that has begun finish; of those waiting, only the newest runs
+
+jobs:
+  build:
+    name: Test the page and write its files
+    if: github.repository == 'asarkar17812/gridcast'  # not in copies of the project
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test "demo/*.test.mjs"
+      - run: node demo/export.mjs website
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        with:
+          path: website
+
+  publish:
+    name: Publish them
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
