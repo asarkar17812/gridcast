@@ -28,10 +28,10 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 
 - **A miss** is NYISO's hourly load less the middle of the evening forecast, divided by a quarter of that hour's range and held within 3. Load for an hour counts as known two hours after the hour starts, so at 06:00 the hours up to 04:00.
 - **The newer bulletin** is the one that starts at 04:00 New York time (09 UTC in winter, 08 UTC in summer), if NOAA uploaded it by 06:00. If it came later or is not there, it is the newest six-hourly one that started at least six hours before 06:00, usually at 00 UTC. *Change* is its value less that of the
-  newer bulletin of the evening forecast it starts from, over the hours of today that both cover. The bulletin of 04:00 has no value before 08:00 in summer or 10:00 in winter, so its day's mean is a mean over the later hours. If no bulletin is newer than the evening forecast's, there is no weather news.
+  newer bulletin of the evening forecast it starts from, over the hours of today that both cover. The bulletin of 04:00 has no value before 08:00 in summer or 10:00 in winter, so its day's mean is a mean over the later hours. If the evening forecast had no newer bulletin, the older one is the six-hourly bulletin that was six hours old at 21:00 the evening before. If no bulletin is newer than the older one, there is no weather news.
   Everything else about bulletins, *warm* and *cold* is as in the [evening forecast](evening_forecast.md#the-model).
 - **In words:** if the night's load ran above the evening forecast, about a third of that is added to every later hour, and more to the next few.
-- **What cannot be had changes nothing** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has. A bulletin of 04:00 that came too late is not waited for. If it has nothing new at all, it saves nothing at any hour. Without last evening's forecast for
+- **What cannot be had changes nothing** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has: if NOAA cannot be asked for the bulletin of 04:00 even then, the six-hourly one is used. A bulletin of 04:00 that came too late is not waited for. If it has nothing new at all, it saves nothing at any hour. Without last evening's forecast for
   today there is no same-day forecast. The night has four known hours when the clocks go forward and six when they go back.
 - The weights come from one ridge fit on January 2024 to November 2026, with the bulletins of 19:00 and 04:00 where they counted. If this text and the files with the checksums below differ, the files decide.
 
@@ -66,7 +66,7 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 
 - **Saved once,** from 06:00 and before 10:00, and never changed. Its ledger holds for each day when it was made, the checksums of the forecast, of the evening forecasts and the inputs of 10:00 it read, of NYISO's load files and of both bulletins as fetched, what was used and what was missing, and the checksums of the code.
   Each line holds the checksum of the line before.
-- **A later run gives the same forecast** if NYISO has not changed the hours used: later hours and newer bulletins are left out.
+- **A later run gives the same forecast** if NYISO has not changed the hours used and NOAA has not uploaded the bulletin again: later hours and newer bulletins are left out.
 - **A day counts** if its file matches its ledger line, was made in that time, and the two model files were the ones named below. A day recorded twice counts by its first line whose file matches.
 - **An hour counts only if it began after the forecast was saved.** A forecast saved at 06:10 therefore counts from 07:00.
 - **Its ledger is public from its first line.** With `--upload-ledger` each run pushes the new lines to the branch `today-record` of this repository, which holds nothing else, and saves GitHub's list of those pushes on this computer. It never touches the main branch or the evening forecast's branch.
@@ -116,7 +116,7 @@ It may be repaired until it is used, with a note and the date here. What the tex
 *27 December 2026, later the same day, still before the first forecast was saved:* the script was repaired after a second independent check, and its SHA-256 is now `bdac34b4074cd2a83b68938e86a5a041e1332bec8cdf11df0bc4d3400f4f0dc0`. Question B gets an answer only if the rule can be made on at least 300 days of the year. With fewer it is called
 "incomplete", as question A is. Before, B was answered from whatever days were left.
 
-*27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_today.py` names the two changed model files, and its SHA-256 is now `268b8f435eb50e8ce1eec73da7d36b25d317a9330edde96e8ff7704b32c875a8`. Nothing else in it changed.
+*27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_today.py` names the two changed model files, and its SHA-256 is now `64f98344092eb3784aee3cf3eef694c493a54308d97915f9445040a9c6d1b9de`. Nothing else in it changed.
 
 ## What this can and cannot show
 
@@ -143,7 +143,7 @@ The model was changed once, on the day it was fixed and before any day counted.
 
 | File | SHA-256, line endings normalised |
 |---|---|
-| [`src/gridcast/today.py`](../src/gridcast/today.py) | `3443980177195ab6879fd87cdca2b61ba41b54a704f91873367654c63050d185` |
+| [`src/gridcast/today.py`](../src/gridcast/today.py) | `a4df7e250020a4064155107be47f8fbb76c4001d523dfb8a41b4a48aaecace8e` |
 | [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a` |
 
 These two are the model and stay as they are from the first day that counts. The program around them may be repaired, with a note and the date here. From then on a changed model gets a new name and starts its own record.

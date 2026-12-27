@@ -148,6 +148,41 @@ def test_uploaded_after_six_it_does_not_count_and_the_six_hourly_bulletin_is_use
     np.testing.assert_allclose(move, expected(hour, -3 * W["cold dry"]), atol=0.006)
 
 
+def test_if_noaa_cannot_be_asked_for_the_bulletin_of_four_the_six_hourly_one_is_used_at_the_last_try(morning_of, monkeypatch):
+    folder, middle = morning_of
+
+    def time_of(run):
+        raise requests.ConnectionError("no answer for this one")
+
+    monkeypatch.setattr(evening_run, "upload_time", time_of)
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: (COLDER, "https://example.org/b", None) if f"{run:%Y%m%d%H}" == "2027011200" else None)
+    for time in ("06:10", "06:40"):
+        with pytest.raises(RuntimeError, match="the next run tries again: a newer bulletin: ConnectionError"):
+            today_run.run(at(f"2027-01-12 {time}"))
+    entry = today_run.run(at("2027-01-12 07:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC" and entry["missing"] == []
+    hour, move = moved(middle)
+    np.testing.assert_allclose(move, expected(hour, -3 * W["cold dry"]), atol=0.006)
+
+
+def test_a_file_that_cannot_be_written_does_not_cost_the_forecast_at_the_last_try(morning_of, monkeypatch):
+    folder, middle = morning_of
+    keep = evening_run._keep
+
+    def held(key, *rest):
+        if key.startswith("bulletin/"):
+            raise PermissionError("another program holds the file")
+        return keep(key, *rest)
+
+    monkeypatch.setattr(evening_run, "_keep", held)
+    with pytest.raises(PermissionError):
+        today_run.run(at("2027-01-12 06:10"))
+    entry = today_run.run(at("2027-01-12 07:10"))
+    assert entry["missing"] == ["a newer bulletin: PermissionError"] and entry["used"] == ["today's load", "late yesterday"] and "newer_bulletin_sha256" not in entry
+    hour, move = moved(middle)
+    np.testing.assert_allclose(move, expected(hour), atol=0.006)
+
+
 def test_the_older_bulletin_is_the_one_the_evening_forecast_used(morning_of, monkeypatch):
     line = next(e for e in evening_run.ledger() if e["day"] == "2027-01-12")
     six = pd.Timestamp("2027-01-11 18:00", tz="UTC")

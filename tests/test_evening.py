@@ -89,6 +89,7 @@ def evening_of(tmp_path, monkeypatch):
     asked = []
     monkeypatch.setattr(evening_run, "from_noaa", lambda run: asked.append(run) or ((NEWER, "https://example.org/b", None) if f"{run:%Y%m%d%H}" == "2027011118" else None))
     monkeypatch.setattr(evening_run, "load_file", lambda today: Reply(load_csv(75.0)))
+    monkeypatch.setattr(evening_run, "upload_time", lambda run: (found := evening_run.from_noaa(run)) and found[2])  # NOAA's time for the file it would send
     monkeypatch.setattr(rss, "WEIGHTS", dict.fromkeys(rss.WEIGHTS, 0.0))  # rain, snow and sun have their own tests
     return tmp_path, asked
 
@@ -202,6 +203,45 @@ def test_a_kept_bulletin_counts_by_the_upload_time_kept_with_it(evening_of, monk
     monkeypatch.setattr(evening_run, "from_noaa", lambda run: asked.append(run))
     evening_run.fresh_bulletin(pd.Timestamp("2027-07-13 01:00", tz="UTC"))
     assert asked == [pd.Timestamp("2027-07-12 23:00", tz="UTC")]  # in summer 19:00 is 23 UTC
+
+
+def test_the_upload_time_is_asked_for_first_and_a_late_bulletin_is_not_fetched(evening_of, monkeypatch):
+    times, texts = [], []
+    monkeypatch.setattr(evening_run, "upload_time", lambda run: times.append(run) or "Tue, 12 Jan 2027 02:30:00 GMT")
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: texts.append(run) or with_fresh(None)(run))
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    midnight = pd.Timestamp("2027-01-12 00:00", tz="UTC")
+    assert times == [midnight] and midnight not in texts and entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC"
+
+
+def test_if_noaa_cannot_be_asked_for_the_bulletin_of_seven_the_six_hourly_one_is_used_at_the_last_try(evening_of, monkeypatch):
+    folder, _ = evening_of
+
+    def time_of(run):
+        raise requests.ConnectionError("no answer for this one")
+
+    monkeypatch.setattr(evening_run, "upload_time", time_of)
+    for time in ("21:10", "22:10"):  # the next run may get it, so nothing is saved yet
+        with pytest.raises(RuntimeError, match="the next run tries again: a newer bulletin: ConnectionError"):
+            evening_run.run(at(f"2027-01-11 {time}"))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == []
+    np.testing.assert_allclose(moved(folder), 75 * (evening.WEIGHTS["today"] - 3 * evening.WEIGHTS["cold dry"]), atol=0.006)
+
+
+def test_a_file_that_cannot_be_written_does_not_cost_the_forecast_at_the_last_try(evening_of, monkeypatch):
+    folder, _ = evening_of
+
+    def held(*_, **__):
+        raise PermissionError("another program holds the file")
+
+    monkeypatch.setattr(evening_run, "_keep", held)
+    with pytest.raises(PermissionError):
+        evening_run.run(at("2027-01-11 21:10"))
+    assert not evening_run.ledger_path().exists()
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["missing"] == ["a newer bulletin: PermissionError", "today's load: PermissionError"] and "load_sha256" not in entry and "newer_bulletin_sha256" not in entry
+    np.testing.assert_allclose(moved(folder), 0, atol=0.006)  # the forecast of 10:00 with its two corrections, without news
 
 
 def test_in_time_means_within_two_hours_of_the_start():

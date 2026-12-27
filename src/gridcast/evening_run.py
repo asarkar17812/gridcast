@@ -188,6 +188,16 @@ def from_noaa(run: pd.Timestamp) -> tuple[bytes, str, str | None] | None:
         return text, address, head.headers.get("Last-Modified")
 
 
+def upload_time(run: pd.Timestamp) -> str | None:
+    """NOAA's time for the upload of the bulletin started at ``run``, in one small request. None if NOAA has no such file."""
+    with bulletin._session() as session:
+        head = session.head(bulletin.url(run), headers={"User-Agent": bronze.USER_AGENT}, timeout=30)
+        if head.status_code in (403, 404):
+            return None
+        head.raise_for_status()
+        return head.headers.get("Last-Modified")
+
+
 def in_time(run: pd.Timestamp, written: str | None) -> bool:
     """Was the bulletin started at ``run`` uploaded no later than two hours after its start? ``written`` is NOAA's time for the file."""
     try:
@@ -206,6 +216,8 @@ def fresh_bulletin(at: pd.Timestamp, place: Path | None = None) -> tuple[bytes, 
         path = bronze.ROOT / row["path"]
         if in_time(run, row.get("last_modified")) and path.exists() and live.sha(text := path.read_bytes()) == row["sha256"]:
             return text, run
+    if not in_time(run, upload_time(run)):  # asked first: a bulletin that came too late is not fetched at all
+        return None
     found = from_noaa(run)
     if found is None or not in_time(run, found[2]):
         return None
@@ -218,11 +230,22 @@ def fresh_bulletin(at: pd.Timestamp, place: Path | None = None) -> tuple[bytes, 
     return found[0], run
 
 
-def newer_bulletin(day: pd.Timestamp, after: pd.Timestamp) -> tuple[bytes, pd.Timestamp] | None:
+def fresh_or_none(at: pd.Timestamp, last_try: bool, place: Path | None = None) -> tuple[bytes, pd.Timestamp] | None:
+    """``fresh_bulletin``. If NOAA cannot be asked, the error goes on, so that the next run asks again; at the last try it
+    counts as no fresh bulletin, and the six-hourly one has to do."""
+    try:
+        return fresh_bulletin(at, place)
+    except requests.RequestException:
+        if not last_try:
+            raise
+        return None
+
+
+def newer_bulletin(day: pd.Timestamp, after: pd.Timestamp, last_try: bool = False) -> tuple[bytes, pd.Timestamp] | None:
     """The bulletin of 19:00 on the day before ``day``, if NOAA uploaded it by 21:00. Without it, the newest six-hourly bulletin
     that is six hours old at 21:00. Either counts only if it started after ``after``."""
     at = (day - DAY + pd.Timedelta(hours=evening.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC")
-    fresh = fresh_bulletin(at)
+    fresh = fresh_or_none(at, last_try)
     if fresh is not None and fresh[1] > after:
         return fresh
     run = (at - evening.OLD).floor("6h")
@@ -265,8 +288,9 @@ def todays_load(today: pd.Timestamp) -> tuple[pd.Series, str]:
 # --- forecast and record ------------------------------------------------------
 
 
-def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
-    """The evening forecast for ``day`` and what it was made from. What could not be had is named, and counts as no news."""
+def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]:
+    """The evening forecast for ``day`` and what it was made from. What could not be had is named, and counts as no news.
+    At the last try nothing that goes wrong with the news may cost the forecast: it is named as missing, whatever it was."""
     found = saved_forecast(day)
     if found is None:
         raise NothingToBuildOn(f"no saved forecast of 10:00 for {day:%Y-%m-%d}")
@@ -282,15 +306,19 @@ def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
     else:
         parts["first_bulletin_sha256"], sky = live.sha(first[0]), rain_snow_sun.hourly(rain_snow_sun.read(first[0]), day)
         try:
-            newer = newer_bulletin(day, first[1])
-        except requests.RequestException as exc:
-            missing.append(f"a newer bulletin: {type(exc).__name__}")
-        else:
+            newer = newer_bulletin(day, first[1], last_try)
             if newer is None:
                 missing.append("a newer bulletin")
             else:
+                news = evening.change(evening.station_weather(bulletin.parse(newer[0])), evening.station_weather(bulletin.parse(first[0])), day)
                 parts |= {"newer_bulletin_sha256": live.sha(newer[0]), "newer_bulletin_run": f"{newer[1]:%Y-%m-%d %H:%M} UTC"}
-                changed = evening.change(evening.station_weather(bulletin.parse(newer[0])), evening.station_weather(bulletin.parse(first[0])), day)
+                changed = news
+        except requests.RequestException as exc:
+            missing.append(f"a newer bulletin: {type(exc).__name__}")
+        except Exception as exc:  # a file that cannot be written, say
+            if not last_try:
+                raise
+            missing.append(f"a newer bulletin: {type(exc).__name__}")
 
     today, so_far = day - DAY, float("nan")
     before = saved_forecast(today)
@@ -298,13 +326,19 @@ def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
         missing.append("today's forecast of 10:00")
     else:
         try:
-            load, parts["load_sha256"] = todays_load(today)
+            load, sha = todays_load(today)
             hours = before[0].index
-            so_far = evening.so_far(load.reindex(hours).to_numpy(), levels(before[0]), hours.tz_convert(EASTERN).hour)
-            parts["load_hours"] = int(load.reindex(hours)[(hours.tz_convert(EASTERN).hour >= evening.FIRST_HOUR)].notna().sum())
-            if parts["load_hours"] < NEEDED:
-                missing.append(f"today's load: {parts['load_hours']} of {NEEDED} hours")
+            miss = evening.so_far(load.reindex(hours).to_numpy(), levels(before[0]), hours.tz_convert(EASTERN).hour)
+            had = int(load.reindex(hours)[(hours.tz_convert(EASTERN).hour >= evening.FIRST_HOUR)].notna().sum())
+            parts |= {"load_sha256": sha, "load_hours": had}  # named only once it has been used, so that the line says what the forecast holds
+            so_far = miss
+            if had < NEEDED:
+                missing.append(f"today's load: {had} of {NEEDED} hours")
         except (requests.RequestException, ValueError, KeyError) as exc:
+            missing.append(f"today's load: {type(exc).__name__}")
+        except Exception as exc:
+            if not last_try:
+                raise
             missing.append(f"today's load: {type(exc).__name__}")
 
     q = evening.forecast(x, levels(saved), sky, changed, so_far)
@@ -351,7 +385,7 @@ def run(clock: Callable[[], pd.Timestamp] = live.now) -> dict | None:
             return None
         if now.hour < evening.MADE_AT:
             raise RuntimeError(f"not before {evening.MADE_AT}:00: today's load up to 19:00 is not out yet")
-        table, parts = make(day)
+        table, parts = make(day, now.hour >= LAST_TRY)
         late = [m for m in parts["missing"] if m.startswith(("a newer bulletin", "today's load:"))]
         if late and now.hour < LAST_TRY:
             raise RuntimeError(f"not complete yet, the next run tries again: {', '.join(late)}")

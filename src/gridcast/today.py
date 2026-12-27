@@ -8,7 +8,8 @@
   hours, fading to nothing eight hours after 06:00; and the same again on warm days;
 - how far yesterday's load was from yesterday's evening forecast in the hours that start from 20:00 to 23:00;
 - the weather bulletin that starts at 04:00 if NOAA uploaded it by 06:00, or else the newest six-hourly bulletin that is six
-  hours old; less the newer bulletin of the evening forecast it starts from (four terms, as in the evening forecast).
+  hours old; less the newer bulletin of the evening forecast it starts from or, if that forecast had none, the six-hourly
+  bulletin that was six hours old at 21:00 the evening before (four terms, as in the evening forecast).
 
 Every number is fixed here, and nothing is fitted when a forecast is made. What it is tested by is written in
 docs/today_forecast.md. Neither the forecast of 10:00 nor the evening forecast uses this file.

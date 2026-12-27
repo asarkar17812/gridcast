@@ -105,11 +105,11 @@ def older_bulletin(day: pd.Timestamp, entry: dict) -> tuple[bytes, pd.Timestamp]
     return None
 
 
-def newer_bulletin(day: pd.Timestamp) -> tuple[bytes, pd.Timestamp] | None:
+def newer_bulletin(day: pd.Timestamp, last_try: bool = False) -> tuple[bytes, pd.Timestamp] | None:
     """The bulletin of 04:00 on ``day``, if NOAA uploaded it by 06:00. Without it, the newest six-hourly bulletin that is six
     hours old at 06:00."""
     at = (day + pd.Timedelta(hours=today.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC")
-    fresh = evening_run.fresh_bulletin(at, home())
+    fresh = evening_run.fresh_or_none(at, last_try, home())
     if fresh is not None:
         return fresh
     run = known_at(day, today.MADE_AT)
@@ -139,8 +139,9 @@ def bulletin_of(run: pd.Timestamp) -> bytes | None:
 # --- forecast and record ------------------------------------------------------
 
 
-def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
-    """The same-day forecast for ``day`` and what it was made from. What could not be had is named, and counts as no news."""
+def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]:
+    """The same-day forecast for ``day`` and what it was made from. What could not be had is named, and counts as no news.
+    At the last try nothing that goes wrong with the news may cost the forecast: it is named as missing, whatever it was."""
     found, official = evening_forecast(day), evening_run.saved_forecast(day)
     if found is None:
         raise NothingToBuildOn(f"no saved evening forecast for {day:%Y-%m-%d}")
@@ -151,16 +152,18 @@ def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
     hours = saved.index
     local = hours.tz_convert(EASTERN).hour
     parts = {"evening_forecast_sha256": entry["forecast_sha256"], "morning_forecast_sha256": official[1]["forecast_sha256"], "morning_inputs_sha256": official[1]["inputs_sha256"]}
-    missing, used, wrong = [], [], (requests.RequestException, ValueError, KeyError)
+    missing, used, wrong = [], [], (requests.RequestException, ValueError, KeyError) if not last_try else Exception
 
     so_far, needed = float("nan"), int((local <= today.LAST_KNOWN).sum())  # four hours on the night the clocks go forward, six when they go back
     try:
-        load, parts["load_sha256"] = load_of(day)
+        load, sha = load_of(day)
         known = load.reindex(hours).where(local <= today.LAST_KNOWN)
-        so_far, parts["load_hours"] = today.so_far(known.to_numpy(), levels(saved), local), int(known.notna().sum())
-        if parts["load_hours"] < needed:
-            missing.append(f"today's load: {parts['load_hours']} of {needed} hours")
-        if parts["load_hours"]:
+        miss, had = today.so_far(known.to_numpy(), levels(saved), local), int(known.notna().sum())
+        parts |= {"load_sha256": sha, "load_hours": had}  # named only once it has been used, so that the line says what the forecast holds
+        so_far = miss
+        if had < needed:
+            missing.append(f"today's load: {had} of {needed} hours")
+        if had:
             used.append("today's load")
     except wrong as exc:
         missing.append(f"today's load: {type(exc).__name__}")
@@ -171,11 +174,13 @@ def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
     else:
         parts["yesterday_evening_forecast_sha256"] = before[1]["forecast_sha256"]
         try:
-            load, parts["yesterday_load_sha256"] = load_of(day - DAY)
+            load, sha = load_of(day - DAY)
             then = before[0].index
             hour = then.tz_convert(EASTERN).hour
-            late = today.late_yesterday(load.reindex(then).to_numpy(), levels(before[0]), hour)
+            miss = today.late_yesterday(load.reindex(then).to_numpy(), levels(before[0]), hour)
             had = int(load.reindex(then)[hour >= today.LATE[0]].notna().sum())
+            parts["yesterday_load_sha256"] = sha
+            late = miss
             if had < LATE_HOURS:
                 missing.append(f"yesterday's load: {had} of {LATE_HOURS} late hours")
             if had:
@@ -185,14 +190,15 @@ def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
 
     changed = None
     try:
-        old, new = older_bulletin(day, entry), newer_bulletin(day)
+        old, new = older_bulletin(day, entry), newer_bulletin(day, last_try)
         if old is None or new is None:
             missing.append("a newer bulletin")
         elif new[1] <= old[1]:  # the bulletin of 04:00 came too late, and the six-hourly one is the evening forecast's own
             missing.append("a bulletin newer than the evening forecast's")
         else:
+            news = evening.change(evening.station_weather(bulletin.parse(new[0])), evening.station_weather(bulletin.parse(old[0])), day)
             parts |= {"older_bulletin_sha256": live.sha(old[0]), "newer_bulletin_sha256": live.sha(new[0]), "newer_bulletin_run": f"{new[1]:%Y-%m-%d %H:%M} UTC"}
-            changed = evening.change(evening.station_weather(bulletin.parse(new[0])), evening.station_weather(bulletin.parse(old[0])), day)
+            changed = news
             used.append("a newer bulletin")
     except wrong as exc:
         missing.append(f"a newer bulletin: {type(exc).__name__}")
@@ -245,7 +251,7 @@ def run(clock: Callable[[], pd.Timestamp] = live.now) -> dict | None:
             raise RuntimeError(f"not before 0{today.MADE_AT}:00: today's load up to 04:00 is not out yet")
         if now.hour >= TOO_LATE:
             raise RuntimeError(f"not from {TOO_LATE}:00: too much of today is over")
-        table, parts = make(day)
+        table, parts = make(day, now.hour >= LAST_TRY)
         late = [m for m in parts["missing"] if m.startswith(("a newer bulletin", "today's load:", "yesterday's load:"))]
         if late and (now.hour < LAST_TRY or not parts["used"]):
             raise RuntimeError(f"not complete yet, the next run tries again: {', '.join(late)}")

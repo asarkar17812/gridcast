@@ -43,7 +43,7 @@ Each of $m$, $r$ and $u$ is a sum of terms with fixed weights, held between -1 a
   before 21:00, usually at 18 UTC. *Change* is its value less that of the bulletin behind the forecast of 10:00, over the hours of tomorrow that both cover, with three-hourly values interpolated. Rain and snow count for the six hours that end at their time; an hour is named by its start. The *usual* sun is a table by month and hour in the code. The wet bulb follows from temperature and dew point by Stull's formula of 2011, as in [`load_inputs.py`](../src/gridcast/load_inputs.py). A missing value (a blank or -99) counts as usual weather, or as no change.
 - **Today's miss** is NYISO's hourly load less the middle of today's forecast of 10:00, divided by a quarter of that hour's range and held within 3, averaged over the hours that start from 09:00 to 19:00. Load for an hour counts as known two hours after the hour starts.
 - **In words:** if today's load ran above the forecast, about a fifth of that carries over to tomorrow. If the newer bulletin is warmer, load goes up on a warm day and down on a cold one.
-- **What cannot be had counts as no news** and is named in the record. Before 23:00 a run that lacks the newer bulletin or any of today's eleven hours saves nothing, and the next run tries again. From 23:00 it saves with what it has. Without the forecast of 10:00 for tomorrow there is
+- **What cannot be had counts as no news** and is named in the record. Before 23:00 a run that lacks the newer bulletin or any of today's eleven hours saves nothing, and the next run tries again. From 23:00 it saves with what it has: if NOAA cannot be asked for the bulletin of 19:00 even then, the six-hourly one is used. Without the forecast of 10:00 for tomorrow there is
   no evening forecast.
 - The weights come from one ridge fit each on January 2024 to November 2026, those of the news with the bulletin of 19:00 where it counted. If this text and the files with the checksums below differ, the files decide.
 
@@ -79,7 +79,7 @@ Each of $m$, $r$ and $u$ is a sum of terms with fixed weights, held between -1 a
 
 - **Saved once.** The file is written once, from 21:00 on the day before and before the day begins, and never changed. Its ledger holds for each day: when it was made, the checksums of the forecast, of the forecast of 10:00 and its inputs, of NYISO's load file and of both bulletins as fetched,
   what was missing, and the checksums of the model files and of the files that read the bulletins and the load. Each line holds the checksum of the line before.
-- **A later run gives the same forecast** as one at 21:00 if NYISO has not changed today's hours up to 19:00: later hours and newer bulletins are left out.
+- **A later run gives the same forecast** as one at 21:00 if NYISO has not changed today's hours up to 19:00 and NOAA has not uploaded the bulletin again: later hours and newer bulletins are left out.
 - **A day counts** if its file matches its ledger line, was made in that time, and the three model files were the ones named below. A day recorded twice counts by its first line whose file matches. For the comparisons its forecast of 10:00 must count in the 2027 test as well.
 - **A second copy** of `data/evening` is kept with `--copy-to`, best on another disk: today's load as first published cannot be fetched again.
 - **The files stay private,** like those of 10:00, because they are derived from NYISO's forecast. Days in December 2026 are practice.
