@@ -114,10 +114,10 @@ def rule_shift(day: pd.Timestamp, entry: dict, official: dict, read: tuple | Non
 
 
 def lost_file(day: pd.Timestamp, entry: dict, official: dict, read: tuple | None = None) -> bool:
-    """Can a file that the evening run read, and that the simple rule of 21:00 needs, not be read any more? That is its load
-    file, tomorrow's saved inputs, or today's forecast of 10:00. The rule could then not be made as it would have been."""
+    """Did the evening run have a load file, and can that file, tomorrow's saved inputs or today's forecast of 10:00 not be
+    read any more? The simple rule of 21:00 could then not be made as it would have been."""
     before, load, x = read or read_again(day, entry, official)
-    return bool(("load_sha256" in entry and load is None) or x is None or (before is None and "today's forecast of 10:00" not in entry.get("missing", [])))
+    return "load_sha256" in entry and (load is None or x is None or before is None)  # a run without a load file left the rule as it was at 10:00
 
 
 # --- forecasts and scores -----------------------------------------------------
@@ -170,18 +170,24 @@ def measured(info: pd.DataFrame, f: dict[str, pd.DataFrame], load: pd.Series) ->
     return out, losses, day
 
 
-def judge(losses: pd.DataFrame, day: pd.Series, look: int) -> dict:
+def judge(losses: pd.DataFrame, day: pd.Series, look: int, rule_days: int | None = None) -> dict:
+    """The answers to A and B. ``rule_days`` is the number of days of the look's year on which the simple rule of 21:00 can be
+    made: with fewer than 300, question B gets no answer."""
     has = losses[LATE].notna().to_numpy()  # without the days on which a file the rule needs cannot be read
     a = c.passes(losses, day, EVENING, AVERAGE, 0.0, look, TOGETHER)
-    b = c.passes(losses[has], day[has], EVENING, LATE, 0.0, look, TOGETHER) if has.any() else {"holds": False, "weeks": 0}
+    left = rule_days if rule_days is not None else (ENOUGH if has.any() else 0)
+    if left < ENOUGH:
+        b = {"holds": False, "answer": f"incomplete: {left} days in {2026 + look} on which the rule can be made, {ENOUGH} are needed"}
+    else:
+        b = c.passes(losses[has], day[has], EVENING, LATE, 0.0, look, TOGETHER)
+        b["answer"] = "better than the simple rule made at the same hour" if b["holds"] else "not shown against the simple rule made at the same hour"
     if a["holds"]:
         said = "better than the forecast of 10:00: the evening forecast stays"
     elif look == 2 or a["cut"] <= 0:
         said = ("no gain" if a["cut"] <= 0 else "not shown") + ": the evening forecast is dropped"
     else:
         said = "not shown, and the comparison runs on"
-    return {"A": a, "B": b | {"answer": "better than the simple rule made at the same hour" if b["holds"] else "not shown against the simple rule made at the same hour"},
-            "answer": said, "open": said.endswith("runs on")}
+    return {"A": a, "B": b, "answer": said, "open": said.endswith("runs on")}
 
 
 def counting(first: pd.Timestamp, last: pd.Timestamp) -> tuple[list[pd.Timestamp], dict, dict, dict, pd.DataFrame]:
@@ -245,7 +251,8 @@ def result(look: int, today: pd.Timestamp) -> dict:
     info, f, unmoved, lost = forecasts(days, lines, official)
     out, losses, day = measured(info, f, load)
     this_year = int((pd.DatetimeIndex(day.unique()).year == 2026 + look).sum())
-    said = {"answer": f"incomplete: {this_year} days in {2026 + look}, {ENOUGH} are needed", "open": False} if this_year < ENOUGH else judge(losses, day, look)
+    rule_days = int((pd.DatetimeIndex(day[losses[LATE].notna().to_numpy()].unique()).year == 2026 + look).sum())
+    said = {"answer": f"incomplete: {this_year} days in {2026 + look}, {ENOUGH} are needed", "open": False} if this_year < ENOUGH else judge(losses, day, look, rule_days)
     before = [d for d in days if (when := public.get(lines[d][0])) is not None and when < d.tz_localize(EASTERN)]
     apart = {"days whose line was public before they began": len(before), "GitHub's list of pushes could not be read, so only the list saved here was used": bool(problem)}
     if before:

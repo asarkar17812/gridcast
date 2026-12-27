@@ -111,6 +111,9 @@ It may be repaired until it is used, with a note and the date here. What the tex
 - **The second look** is not made if the daily run ended before December 2028 or its frozen files changed, as for the other comparisons.
 - **Cases:** the load levels are taken from NYISO's forecast peak in the saved file of 10:00. A case without a single hour is not above zero, so "better in all cases" then fails.
 
+*27 December 2026, later the same day, still before the first forecast was saved:* the script was repaired after a second independent check, and its SHA-256 is now `bdac34b4074cd2a83b68938e86a5a041e1332bec8cdf11df0bc4d3400f4f0dc0`. Question B gets an answer only if the rule can be made on at least 300 days of the year. With fewer it is called
+"incomplete", as question A is. Before, B was answered from whatever days were left.
+
 ## What this can and cannot show
 
 - **A is the easy question,** because a forecast made later knows more. B is the fair one, and on past years it was open in summer.

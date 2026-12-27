@@ -118,6 +118,13 @@ def test_the_answers(look, gain, answer, still_open):
     said = ct.judge(losses.rename(columns={ct.c.AVERAGE: ct.EVENING}), day, look)
     assert answer in said["answer"] and said["open"] is still_open and said["B"]["answer"].startswith("better" if gain[0] > 0.02 else "not shown")
     assert said["A"]["statistic"] == pytest.approx(ct.c.statistic(losses[ct.TODAY].to_numpy(), losses[ct.c.AVERAGE].to_numpy(), 0.0, 1.3))  # the factor of the page
+    assert said["B"]["statistic"] == pytest.approx(ct.c.statistic(losses[ct.TODAY].to_numpy(), losses[ct.RULE].to_numpy(), 0.0, 1.3))  # the factor, in B as well
+    named = losses.rename(columns={ct.c.AVERAGE: ct.EVENING})
+    assert ct.judge(named, day, look, 299)["B"] == {"holds": False, "answer": f"incomplete: 299 days in {2026 + look} on which the rule can be made, 300 are needed"}
+    assert ct.judge(named, day, look, 300)["B"] == said["B"] and ct.judge(named, day, look, 299)["A"] == said["A"]
+    named.loc[3, ct.RULE] = np.nan  # a week on which the rule cannot be made is left out of B, and only of B
+    one_less = ct.judge(named, day, look)
+    assert one_less["B"]["weeks"] == said["B"]["weeks"] - 1 and one_less["A"] == said["A"]
 
 
 # --- one day by hand, with real files -----------------------------------------
@@ -303,7 +310,7 @@ def test_what_is_left_out_is_named(three, monkeypatch):
 
 def test_a_day_whose_load_file_is_lost_is_left_out_of_question_b(three, monkeypatch):
     good, bad = ct.today_days()
-    week = pd.date_range("2027-07-05", "2027-07-11")
+    week = pd.date_range("2027-07-05", "2027-08-31")  # 58 days: one too many
     for d in week:
         good[d] = (good[d][0], good[d][1] | {"load_sha256": "lost"})
     load = live_report.actual_load(pd.Timestamp("2027-01-01"), pd.Timestamp("2028-12-31"))
@@ -311,9 +318,10 @@ def test_a_day_whose_load_file_is_lost_is_left_out_of_question_b(three, monkeypa
     monkeypatch.setattr(ct, "kept_load", lambda sha: None if sha == "lost" else load + 10)
     made = ct.result(1, pd.Timestamp("2028-03-02"))
     assert made[ct.LOST] == [f"{d:%Y-%m-%d}" for d in week] and made[ct.NO_NIGHT] == 0
-    assert made["A"]["weeks"] == 51 and made["B"]["weeks"] == 50 and not made["B"]["holds"]
+    assert made["A"]["weeks"] == 51 and "the same-day forecast stays" in made["answer"]
+    assert made["B"] == {"holds": False, "answer": "incomplete: 299 days in 2027 on which the rule can be made, 300 are needed"}
     s = made["deciding nothing"]["scores"]
-    assert s[ct.TODAY]["hours"] == 357 * PER_DAY and s[ct.RULE]["hours"] == 350 * PER_DAY and s[ct.RULE]["mae"] == pytest.approx(10, abs=0.1)  # not 60 on the lost days
+    assert s[ct.TODAY]["hours"] == 357 * PER_DAY and s[ct.RULE]["hours"] == 299 * PER_DAY and s[ct.RULE]["mae"] == pytest.approx(10, abs=0.1)  # not 60 on the lost days
 
 
 def test_too_few_days_give_no_answer(three, monkeypatch):

@@ -107,13 +107,15 @@ def test_a_file_the_rule_needs_and_cannot_read_is_lost(monkeypatch):
     monkeypatch.setattr(ce, "kept_load", lambda sha: "a file" if sha == "kept" else None)
     monkeypatch.setattr(evening_run, "saved_inputs", lambda d, entry: "inputs")
     monkeypatch.setattr(evening_run, "saved_forecast", lambda d: "forecast")
-    assert not ce.lost_file(day, {"load_sha256": "kept", "missing": []}, {})
-    assert not ce.lost_file(day, {"missing": ["today's load: ConnectionError"]}, {})  # the run had no load: nothing is lost
+    had, without = {"load_sha256": "kept", "missing": []}, {"missing": ["today's load: ConnectionError"]}
+    assert not ce.lost_file(day, had, {}) and not ce.lost_file(day, without, {})
     assert ce.lost_file(day, {"load_sha256": "another", "missing": []}, {})
     monkeypatch.setattr(evening_run, "saved_forecast", lambda d: None)
-    assert ce.lost_file(day, {"load_sha256": "kept", "missing": []}, {}) and not ce.lost_file(day, {"missing": ["today's forecast of 10:00"]}, {})
+    assert ce.lost_file(day, had, {}) and not ce.lost_file(day, without, {})
+    monkeypatch.setattr(evening_run, "saved_forecast", lambda d: "forecast")
     monkeypatch.setattr(evening_run, "saved_inputs", lambda d, entry: None)
-    assert ce.lost_file(day, {"missing": ["today's forecast of 10:00"]}, {})
+    assert ce.lost_file(day, had, {})
+    assert not ce.lost_file(day, without, {})  # a run without a load file left the rule as it was at 10:00, which needs none of these
 
 
 # --- the answers --------------------------------------------------------------
@@ -127,6 +129,13 @@ def test_the_answers(look, gain, answer, still_open):
     losses, day = weeks(ce.c.LOOKS[look][2], **{ce.EVENING: gain, ce.LATE: (0.0, 0.0)})
     said = ce.judge(losses.rename(columns={ce.c.AVERAGE: ce.AVERAGE}), day, look)
     assert answer in said["answer"] and said["open"] is still_open and said["B"]["answer"].startswith("better" if gain[0] > 0.02 else "not shown")
+    assert said["B"]["statistic"] == pytest.approx(ce.c.statistic(losses[ce.EVENING].to_numpy(), losses[ce.LATE].to_numpy(), 0.0, 1.3))  # the factor, in B as well
+    named = losses.rename(columns={ce.c.AVERAGE: ce.AVERAGE})
+    assert ce.judge(named, day, look, 299)["B"] == {"holds": False, "answer": f"incomplete: 299 days in {2026 + look} on which the rule can be made, 300 are needed"}
+    assert ce.judge(named, day, look, 300)["B"] == said["B"] and ce.judge(named, day, look, 299)["A"] == said["A"]
+    named.loc[3, ce.LATE] = np.nan  # a week on which the rule cannot be made is left out of B, and only of B
+    one_less = ce.judge(named, day, look)
+    assert one_less["B"]["weeks"] == said["B"]["weeks"] - 1 and one_less["A"] == said["A"]
 
 
 # --- two whole years ----------------------------------------------------------
@@ -224,7 +233,7 @@ def test_what_is_left_out_is_named(both, monkeypatch):
 
 def test_a_day_with_a_lost_file_is_left_out_of_question_b(both, monkeypatch):
     good, bad = ce.evening_days()
-    week = pd.date_range("2027-07-05", "2027-07-11")
+    week = pd.date_range("2027-07-05", "2027-08-31")  # 58 days: one too many
     for d in week:
         good[d] = (good[d][0], good[d][1] | {"load_sha256": "lost"})
     load = live_report.actual_load(pd.Timestamp("2027-01-01"), pd.Timestamp("2028-12-31"))
@@ -232,9 +241,10 @@ def test_a_day_with_a_lost_file_is_left_out_of_question_b(both, monkeypatch):
     monkeypatch.setattr(ce, "kept_load", lambda sha: None if sha == "lost" else load)
     made = ce.result(1, pd.Timestamp("2028-03-02"))
     assert made[ce.LOST] == [f"{d:%Y-%m-%d}" for d in week] and made["days on which the simple rule of 21:00 could not be moved"] == 0
-    assert made["A"]["weeks"] == 51 and made["B"]["weeks"] == 50 and made["B"]["holds"]
+    assert made["A"]["weeks"] == 51 and "the evening forecast stays" in made["answer"]
+    assert made["B"] == {"holds": False, "answer": "incomplete: 299 days in 2027 on which the rule can be made, 300 are needed"}
     s = made["deciding nothing"]["scores"]
-    assert s[ce.EVENING]["hours"] == 357 * 24 and s[ce.LATE]["hours"] == 350 * 24 and s[ce.EARLY]["mae"] - s[ce.LATE]["mae"] == pytest.approx(15, abs=1.5)
+    assert s[ce.EVENING]["hours"] == 357 * 24 and s[ce.LATE]["hours"] == 299 * 24 and s[ce.EARLY]["mae"] - s[ce.LATE]["mae"] == pytest.approx(15, abs=1.5)
 
 
 def test_the_second_look_reads_two_years(both, monkeypatch):

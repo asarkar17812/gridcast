@@ -126,6 +126,9 @@ GitHub stops listing old ones.
 *27 December 2026, later still, before the first forecast was saved:* the script was repaired once more, and its SHA-256 is now `f2c3e2e9da7e9799a8d2d19a373b2b2d1ba02020820ab759ea4442320dce5054`. If a file that the evening run read and the simple rule of 21:00 needs can no longer be read (the load file it kept, tomorrow's saved inputs, or today's
 forecast of 10:00), that day is left out of question B and named. Before, the rule stayed unmoved on such a day, which made it easier to beat. Nothing else changed.
 
+*27 December 2026, once more, before the first forecast was saved:* repaired after a second independent check, SHA-256 now `fe9cdca60a5d17be2b00f445e4d360860726a2281f5291aeef7f79b59f926dff`. Two points. A day counts as lost only if the evening run had a load file: without one the rule stays as it was at 10:00 and needs none of
+these files. And question B gets an answer only if the rule can be made on at least 300 days of the year. With fewer it is called "incomplete", as question A is.
+
 *27 December 2026, later still:* `evening_run.py` and `evening_upload.py` were opened so that the [same-day forecast](today_forecast.md) can share their code. What they do for the evening forecast is unchanged, and its tests pass as before.
 
 ## What this can and cannot show
