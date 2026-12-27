@@ -38,6 +38,7 @@ data/audit/*
 !data/audit/filter_alternatives.json
 !data/audit/weekend_holidays.json
 !data/audit/four_ideas.json
+!data/audit/school_days.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
 
