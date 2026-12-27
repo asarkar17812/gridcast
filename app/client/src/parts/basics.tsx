@@ -76,13 +76,13 @@ export function Out({ href, color, inline, children }: { href: string; color?: s
 }
 
 /** What stands in for a screen's content until it is here. */
-export function Waiting({ failed, retry }: { failed: boolean; retry: () => void }) {
+export function Waiting({ failed, onRoad, retry }: { failed: boolean; onRoad?: boolean; retry: () => void }) {
   const colors = useColors();
   if (!failed) return <ActivityIndicator aria-label="Loading" color={colors.ink} size="large" style={styles.waiting}/>;
   return (
     <View role="alert" style={styles.failed}>
-      <T>This didn't load. Check your connection.</T>
-      <Button label="Try again" onPress={retry}/>
+      <T color={onRoad ? PAPER : undefined}>This didn't load. Check your connection.</T>
+      <Button label="Try again" onRoad={onRoad} onPress={retry}/>
     </View>
   );
 }

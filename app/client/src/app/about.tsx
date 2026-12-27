@@ -1,6 +1,5 @@
 import { Linking, StyleSheet, View } from 'react-native';
 
-import { type Scores, useApi } from '../api';
 import { page } from '../page';
 import { Go, Inside, Out, Screen, T } from '../parts/basics';
 import { LitWindow, Stone, Wall } from '../street/home';
@@ -14,7 +13,6 @@ export const generateMetadata = () => page('/about', TAB, LEAD);
 export default function About() {
   const colors = useColors();
   const wide = useWide();
-  const { data } = useApi<Scores>('scores');
   const apart = <T style={[styles.apart, { borderColor: colors.rule }]}>NYISO, the grid operator, has no part in Gridcast, hasn't endorsed it and doesn't use it.</T>;
   return (
     <Screen path="/about" tab={TAB}>
@@ -36,16 +34,16 @@ export default function About() {
         <View style={[styles.answer, wide && styles.wideAnswer]}>
           <View style={styles.text}>
             <T kind="heading">Does it work?</T>
-            <T>A bit, in a test on January to November 2026. {data?.summary} A public test runs all through 2027.</T>
-            <Go href="/scores">Scores and limits</Go>
+            <T>A bit, in a test on January to November 2026, but not clearly in summer or in the busiest hours. A public test runs all through 2027.</T>
+            <View style={styles.links}>
+              <Go href="/how-it-works">How it works</Go>
+              <Go href="/scores">How far off it is</Go>
+            </View>
           </View>
           <View style={styles.text}>
-            <T kind="heading">How it works</T>
-            <T>Three models are averaged. They build on the grid operator's forecast and its recent misses, weather and rooftop solar forecasts, and the calendar. The models are in Python, the app in React Native on Amazon's cloud.</T>
-            <View style={styles.links}>
-              <Out href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Model notes</Out>
-              <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
-            </View>
+            <T kind="heading">What it's made with</T>
+            <T>The models are in Python, the app in React Native, on Amazon's cloud.</T>
+            <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
           </View>
           {!wide && apart}
         </View>
