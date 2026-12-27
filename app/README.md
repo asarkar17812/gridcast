@@ -5,9 +5,8 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 
 | Page | What it shows |
 |---|---|
-| Live | What the city uses right now, estimated. What Gridcast improves, and what better forecasts could do. What appliances use and cost |
+| Live | What the city uses right now, estimated. What Gridcast improves, how far off it is (the 2026 test, and from January 2027 the score of each day), and what better forecasts could do. What appliances use and cost |
 | How it works | One street with a switch: real averages of past days, or an example forecast with made-up numbers. Then one day of Gridcast, and the limits |
-| Accuracy | The 2026 test, and from January 2027 the score of each day |
 | Record | The daily forecasts saved so far, with their check codes |
 | About | Who made it, and why |
 
@@ -51,21 +50,38 @@ data, from 2022 on, and [`api/typical.py`](api/typical.py) works them out into `
 hot or stormy. Weekends and federal holidays are left out, and so is any kind of day that a month had fewer than four times.
 Nothing updates this file by itself. To do it, run `python app/api/typical.py some-folder`, then `local.py --save`.
 
+### The street
+
 The street around the numbers is only a drawing. Its season and weather follow the page, but the lit windows, the people
-and the rat measure nothing.
+and the rat measure nothing. The numbers are always for the whole city.
+
+On the website it is one of eleven places in the city, another one each day in New York. `?place=canal` opens that one, and
+the button below the picture goes to the next. The drawings are in [`client/src/places`](client/src/places), which
+[`all.js`](client/src/places/all.js) lists: plain outlines, without pictures or packages. A visitor's browser fetches only
+the one it shows. The phone apps, and a browser that can't fetch it, show a street without a name.
+
+The subway signs show the lines that stop there on weekdays, from the [MTA's open data](https://data.ny.gov/d/39hk-dx4f) of
+December 2026. The coloured circles are the MTA's trademarks. `mount(..., { letters: 'plain' })` draws plain letters instead.
+The Chinese characters on Canal Street are outlines from Noto Sans TC, under the SIL Open Font License. The shops are invented.
+
+### How far off both forecasts were
+
+Live draws the average miss in each month of the 2026 test, from [`data/audit/load_2026.json`](../data/audit/load_2026.json).
+Only misses are shown. The forecasts themselves contain NYISO's data. In that file the months compare Gridcast with the
+operator's forecast after its average miss of the last four weeks was taken out, and the page says so.
 
 ### Appliances
 
 [`api/appliances.py`](api/appliances.py) reads the middle values from the U.S. government's lists of efficient products, and
-says how the price of 33 cents follows from Con Edison's average bills. It prints them. `service.py` holds the numbers, from
-27 December 2026, so a new price has to be written there by hand.
+says where the two heaters without a list come from and how the price of 33 cents follows from Con Edison's average bills.
+It prints them. `service.py` holds the numbers, from 27 December 2026, so a new price has to be written there by hand.
 
 ### The daily scores
 
 From 2 January 2027 on, [`scripts/daily_score.py`](../scripts/daily_score.py) uploads how far off each forecast was on each
-day. The app copies that file every hour and shows it on the Accuracy page. The score is unfinished and decides nothing: the
-[rules of the test](../forecasts/README.md#the-daily-score) say so, and so does the page. Until the first score, the page
-says when it comes. To see it filled, put a file with made-up lines at `api/.score.jsonl`. Git ignores it.
+day. The app copies that file every hour and shows it on Live, at gridcastnyc.org/#accuracy. The score is unfinished and
+decides nothing: the [rules of the test](../forecasts/README.md#the-daily-score) say so, and so does the page. Until the
+first score, the page says when it comes. To see it filled, put a file with made-up lines at `api/.score.jsonl`. Git ignores it.
 
 The app takes nothing from NYISO's own files, which may not be republished. The city's use on the Live page and in the year is
 what the U.S. government publishes. Everything else comes from files that are public in this repository.

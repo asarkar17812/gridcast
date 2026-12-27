@@ -12,7 +12,7 @@ import { useAbove } from '../street/light';
 import { useStill } from '../street/moment';
 import { PAPER, RED, useColors, useGutter, useRoom, useScreenKnown, useTextScale, useWide } from '../theme';
 
-const STREET = ['/', '/how-it-works', '/scores', '/record', '/about']; // the screens, side by side in this order
+const STREET = ['/', '/how-it-works', '/record', '/about']; // the screens, side by side in this order
 const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
 
 const WALK = 420, STEP = 28; // milliseconds from one screen to the next, and points that the new one glides
@@ -172,7 +172,6 @@ function App() {
           <Bar>
             <TabTrigger name="index" href="/" asChild><Tab path="/">Live</Tab></TabTrigger>
             <TabTrigger name="how-it-works" href="/how-it-works" asChild><Tab path="/how-it-works">How it works</Tab></TabTrigger>
-            <TabTrigger name="scores" href="/scores" asChild><Tab path="/scores">Accuracy</Tab></TabTrigger>
             <TabTrigger name="record" href="/record" asChild><Tab path="/record">Record</Tab></TabTrigger>
             <TabTrigger name="about" href="/about" asChild><Tab path="/about">About</Tab></TabTrigger>
           </Bar>

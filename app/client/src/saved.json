@@ -4832,6 +4832,15 @@
      "month": "$119"
     },
     {
+     "key": "tank",
+     "name": "Electric water heater",
+     "use": "55 gallons used",
+     "share": 0.7847,
+     "kwh": "9.4",
+     "day": "$3.11",
+     "month": "$93"
+    },
+    {
      "key": "cooler",
      "name": "Window air conditioner",
      "use": "8 hours",
@@ -4841,11 +4850,20 @@
      "month": "$42"
     },
     {
+     "key": "dryer",
+     "name": "Electric dryer",
+     "use": "1 load a day",
+     "share": 0.1792,
+     "kwh": "2.1",
+     "day": "71\u00a2",
+     "month": "$21"
+    },
+    {
      "key": "fridge",
      "name": "Refrigerator",
      "use": "All day",
      "share": 0.0828,
-     "kwh": "1.0",
+     "kwh": "0.99",
      "day": "33\u00a2",
      "month": "$9.84"
     },
@@ -4854,9 +4872,27 @@
      "name": "55-inch TV",
      "use": "4 hours",
      "share": 0.033,
-     "kwh": "0.4",
+     "kwh": "0.40",
      "day": "13\u00a2",
      "month": "$3.92"
+    },
+    {
+     "key": "washer",
+     "name": "Washer",
+     "use": "1 load a day",
+     "share": 0.0311,
+     "kwh": "0.37",
+     "day": "12\u00a2",
+     "month": "$3.69"
+    },
+    {
+     "key": "desktop",
+     "name": "Desktop and monitor",
+     "use": "8 hours",
+     "share": 0.0155,
+     "kwh": "0.19",
+     "day": "6\u00a2",
+     "month": "$1.84"
     },
     {
      "key": "laptop",
@@ -4909,6 +4945,67 @@
     "interval": "9% larger to 5% smaller"
    }
   ],
+  "months": {
+   "rows": [
+    {
+     "name": "January",
+     "gridcast": 95,
+     "operator": 114
+    },
+    {
+     "name": "February",
+     "gridcast": 121,
+     "operator": 139
+    },
+    {
+     "name": "March",
+     "gridcast": 84,
+     "operator": 91
+    },
+    {
+     "name": "April",
+     "gridcast": 88,
+     "operator": 102
+    },
+    {
+     "name": "May",
+     "gridcast": 95,
+     "operator": 106
+    },
+    {
+     "name": "June",
+     "gridcast": 165,
+     "operator": 163
+    },
+    {
+     "name": "July",
+     "gridcast": 233,
+     "operator": 231
+    },
+    {
+     "name": "August",
+     "gridcast": 191,
+     "operator": 199
+    },
+    {
+     "name": "September",
+     "gridcast": 128,
+     "operator": 156
+    },
+    {
+     "name": "October",
+     "gridcast": 59,
+     "operator": 64
+    },
+    {
+     "name": "November",
+     "gridcast": 53,
+     "operator": 60
+    }
+   ],
+   "words": "Gridcast was no better in June and July.",
+   "note": "In this chart, the operator's forecast is first corrected for its average miss of the last four weeks. Over all months it then misses by 129 megawatts, not 130."
+  },
   "simple_rule": {
    "verdict": "4% smaller",
    "interval": "3 to 6%"

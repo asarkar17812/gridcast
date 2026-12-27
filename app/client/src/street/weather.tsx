@@ -36,7 +36,7 @@ export const keyframes = Object.entries(WAYS).map(([name, [, stops]]) => `@keyfr
 let chosen: boolean | undefined;
 const watchers = new Set<() => void>();
 const watch = (tell: () => void) => { watchers.add(tell); return () => { watchers.delete(tell); }; };
-function useRuns() {
+export function useRuns() {
   const still = useStill();
   return useSyncExternalStore(watch, () => chosen, () => undefined) ?? !still;
 }
@@ -148,7 +148,7 @@ export function Drift({ at, paint }: { at: Frame; paint: 'blossom' | 'amber' | '
 }
 
 /** By day, hot air above the roofs, and the water that cools the street. */
-export function Heat({ at: { width, height }, heat, water, moment, light }: { at: Frame; heat: string[]; water: string[]; moment: Moment; light: (hour: number) => Light }) {
+export function Heat({ at: { width, height }, heat, water, moment, light }: { at: Frame; heat: string[]; water?: string[]; moment: Moment; light: (hour: number) => Light }) {
   const sunny = useMoment(moment, (now) => { const { falls, moon } = light(Math.max(0, Math.round(now))); return !falls && !moon; });
   const line = (d: string, color: string, wide: number, edge?: number) => (
     <Svg width={width} height={height} style={styles.free}>
@@ -160,8 +160,8 @@ export function Heat({ at: { width, height }, heat, water, moment, light }: { at
     <Fade on={sunny}>
       <Loop way="heat">{line(heat[0], '#ffffff', 2.6)}</Loop>
       <Loop way="haze">{line(heat[1], '#ffffff', 2.6)}</Loop>
-      <Loop way="first">{line(water[0], PAINTS.water, 2.6, 4.6)}</Loop>
-      <Loop way="second">{line(water[1], PAINTS.water, 2.6, 4.6)}</Loop>
+      {water && <Loop way="first">{line(water[0], PAINTS.water, 2.6, 4.6)}</Loop>}
+      {water && <Loop way="second">{line(water[1], PAINTS.water, 2.6, 4.6)}</Loop>}
     </Fade>
   );
 }

@@ -76,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(200, ".json", json.dumps(ROUTES[path]()).encode())
         # A requested path is only compared with the files that are there, never turned into a file name.
         files = {f"/{file.relative_to(WEBSITE).as_posix()}": file for file in WEBSITE.rglob("*") if file.is_file()}
-        file = files.get("/index.html" if path == "/" else path) or files.get(f"{path}.html")  # /scores is the file scores.html
+        file = files.get("/index.html" if path == "/" else path) or files.get(f"{path}.html")  # /record is the file record.html
         if file:
             return self.answer(200, file.suffix, file.read_bytes())
         if (lost := files.get("/+not-found.html")) and not path.startswith("/api/"):

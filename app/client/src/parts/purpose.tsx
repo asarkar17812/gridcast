@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PAINTS, rect } from '../street/plan';
 import { COAL, PALE, PAPER, TEAL, useColors, useWide, YELLOW } from '../theme';
-import { Go, Inside, Out, Section, T } from './basics';
+import { Go, Inside, Out, Section, Sub, T } from './basics';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
 /** Each stands on the same floor, 44 units down, like the appliances on the receipt. */
@@ -82,23 +82,38 @@ function Side({ name, points }: { name: string; points: Point[] }) {
   );
 }
 
-export function Purpose({ gain }: { gain?: string }) {
+/** What Gridcast is, before its scores. */
+export function What() {
   const wide = useWide();
   return (
-    <Inside style={[styles.all, wide && styles.wideAll]}>
-      <View style={[styles.top, wide && [styles.two, styles.level]]}>
+    <Inside style={[styles.what, wide && styles.wideWhat]}>
+      <View style={[styles.both, wide && [styles.two, styles.level]]}>
         <View style={[styles.words, wide && styles.half]}>
           <Section>What is Gridcast?</Section>
           <T kind={wide ? 'lead' : 'body'}>A computer model that forecasts how much electricity New York City will use in each hour of tomorrow.</T>
-          <Go href="/how-it-works">How it works</Go>
         </View>
         <View style={[styles.words, wide && styles.half]}>
-          <T kind={wide ? 'sign' : 'phoneSign'} role="heading" aria-level={3}>What it improves</T>
-          <T>The state grid operator's forecast, which helps decide which power plants run tomorrow. Gridcast corrects it with newer weather and electricity data. In a test on 2026, that made the misses {gain ?? 'smaller'} overall, with no clear difference in summer or in the busiest hours.</T>
+          <Sub>What it improves</Sub>
+          <T>The state grid operator's forecast, which helps decide which power plants run tomorrow. Gridcast corrects it with newer weather and electricity data.</T>
         </View>
       </View>
+      <View style={styles.links}>
+        <Go href="/how-it-works">How it works</Go>
+        <Go href="/#accuracy">How far off is Gridcast?</Go>
+        <Go href="/#better">What better forecasts could do</Go>
+        <Go href="/#costs">Costs at home</Go>
+      </View>
+    </Inside>
+  );
+}
+
+/** What that could be good for, after its scores. */
+export function Purpose() {
+  const wide = useWide();
+  return (
+    <Inside style={[styles.all, wide && styles.wideAll]}>
       <View style={styles.words}>
-        <T kind={wide ? 'sign' : 'phoneSign'} role="heading" aria-level={3}>What better forecasts could do</T>
+        <Section>What better forecasts could do</Section>
         <T style={styles.line}>None of this has happened: the operator doesn't use Gridcast. Savings would be small.</T>
       </View>
       <View style={[styles.sides, wide && styles.two]}>
@@ -113,12 +128,15 @@ export function Purpose({ gain }: { gain?: string }) {
 }
 
 const styles = StyleSheet.create({
-  all: { paddingTop: 34, gap: 26 },
-  wideAll: { paddingTop: 44, gap: 34 },
-  top: { gap: 14 },
+  what: { paddingTop: 34, gap: 8 },
+  both: { gap: 14 },
+  wideWhat: { paddingTop: 44 },
+  all: { paddingTop: 44, gap: 26 },
+  wideAll: { paddingTop: 60, gap: 34 },
   two: { flexDirection: 'row', gap: 72 },
   level: { alignItems: 'baseline' },
   half: { flex: 1 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34 },
   words: { gap: 10, maxWidth: 600 },
   drawn: { width: 48, flexShrink: 0 },
   told: { flex: 1, gap: 2 },

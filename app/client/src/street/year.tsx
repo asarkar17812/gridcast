@@ -67,7 +67,7 @@ export function usePast({ months, busiest, night, since, until }: Year, moment: 
   return {
     picture: {
       lead: typical.lead, hours: day.hours, peak: typical.peak, skies: day, until: NEVER, shown, band, dashed: 'Normal day', onMove: () => {}, bare: !known,
-      when: (at) => `${called(day.hours[near(at, day.hours)])}, average of ${typical.days} days`,
+      when: (at) => `${called(day.hours[near(at, day.hours)])}, whole city, average of ${typical.days} days`,
       spoken: (each) => `${each.name}: about ${about(each.q50)} megawatts on average, ${band.name.toLowerCase()} ${about(each.q05)} to ${about(each.q95)}${normal ? '' : `, normal day ${about(each.baseline!)}`}`,
       board: { title: 'Real averages', text: 'What the city used on past weekdays, from U.S. government data. The street is only a drawing.', brief: 'Past weekdays.', ask: 'Source?', asks: 'Source of the numbers?' },
     },

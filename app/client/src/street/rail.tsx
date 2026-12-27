@@ -8,7 +8,7 @@ import { type Moment, near, useMoment } from './moment';
 
 export const THUMB = 52;
 /** Where each stop is on the screen, and which one is closest to a finger. */
-export type Place = { width: number; x: (stop: number) => number; hourAt: (x: number) => number };
+export type Place = { width: number; x: (stop: number) => number; hourAt: (x: number) => number; edge?: number }; // the track may begin before the first stop, this far from the edge
 
 /** Dragging sideways moves the thumb, also when it begins on the picture. Up and down belongs to the page, which scrolls. */
 export function useHand(at: Place | undefined, stops: unknown[], moment: Moment, onMove: () => void, thumb = 0) {
@@ -70,7 +70,7 @@ export function Rail<Stop>({ place, stops, moment, label, spoken, onMove, long, 
   };
   return (
     <View style={[styles.rail, SIDEWAYS, Platform.OS === 'web' && ({ cursor: 'grab' } as object), style]} {...hand}>
-      <View aria-hidden style={[styles.track, { left: place.x(0), right: place.width - place.x(last) }]}/>
+      <View aria-hidden style={[styles.track, { left: place.edge ?? place.x(0), right: place.edge ?? place.width - place.x(last) }]}/>
       {stops.map((each, i) => <View key={i} aria-hidden style={[styles.tick, { left: place.x(i) - 1 }, long(each) && styles.long]}/>)}
       <View ref={ref} accessible role="slider" aria-label={label} aria-valuemin={0} aria-valuemax={last} aria-valuenow={stop} aria-valuetext={spoken(stops[stop])}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}

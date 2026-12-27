@@ -17,7 +17,8 @@ SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
 YEAR = "year.json"  # average past days of each month, made by typical.py
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
-OPERATOR, SIMPLE, GRIDCAST = "ISO as published", "ISO, stronger simple rule", "FINAL MODEL (average of three)"
+OPERATOR, CORRECTED, SIMPLE = "ISO as published", "ISO, bias removed (benchmark)", "ISO, stronger simple rule"
+GRIDCAST = "FINAL MODEL (average of three)"
 GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
     ("other months", "Outside summer"),
@@ -270,8 +271,17 @@ def year(read):
 # From the U.S. government's lists of efficient products on 27 December 2026, and Con Edison's bills of 2025: see appliances.py
 CENTS = 33  # for one more kilowatt-hour in New York City, besides the fixed monthly charge
 COOLER = 533  # watts, of a window air conditioner of 8,000 BTU while it cools
-HOME = [("heater", "Space heater on high", 8, 1500), ("cooler", "Window air conditioner", 8, COOLER), ("fridge", "Refrigerator", 24, 41.4),
-        ("tv", "55-inch TV", 4, 99), ("laptop", "Laptop, screen on", 8, 4.9)]
+HOME = [  # watt-hours a day, the most first
+    ("heater", "Space heater on high", "8 hours", 8 * 1500),
+    ("tank", "Electric water heater", "55 gallons used", 3437000 / 365),
+    ("cooler", "Window air conditioner", "8 hours", 8 * COOLER),
+    ("dryer", "Electric dryer", "1 load a day", 2150),
+    ("fridge", "Refrigerator", "All day", 24 * 41.4),
+    ("tv", "55-inch TV", "4 hours", 4 * 99),
+    ("washer", "Washer", "1 load a day", 373),
+    ("desktop", "Desktop and monitor", "8 hours", 8 * (10.3 + 12.9)),
+    ("laptop", "Laptop, screen on", "8 hours", 8 * 4.9),
+]
 
 
 def _money(cents):
@@ -284,9 +294,8 @@ def _home(months):
     extra = round(max(july["hot"]["q50"]) - max(july["normal"]["q50"]), -1)
     each = round(1e6 / COOLER, -2)
     return {
-        "rows": [{"key": key, "name": name, "use": "All day" if hours == 24 else f"{hours} hours", "share": round(watts * hours / max(w * h for *_, h, w in HOME), 4),
-                  "kwh": f"{watts * hours / 1000:.{0 if watts * hours > 9500 else 1 if watts * hours > 95 else 2}f}",
-                  "day": _money(watts * hours / 1000 * CENTS), "month": _money(30 * watts * hours / 1000 * CENTS)} for key, name, hours, watts in HOME],
+        "rows": [{"key": key, "name": name, "use": use, "share": round(day / HOME[0][3], 4), "kwh": f"{day / 1000:.{0 if day > 9500 else 1 if day >= 995 else 2}f}",
+                  "day": _money(day / 1000 * CENTS), "month": _money(30 * day / 1000 * CENTS)} for key, name, use, day in HOME],
         "cents": CENTS, "coolers": f"{each:,.0f}",
         "city": f"One megawatt runs about {each:,.0f} window air conditioners. On a hot July afternoon the city uses about {extra:,.0f} megawatts more "
                 f"than on a normal one. That's what {extra * 1e6 / COOLER / 1e6:.1f} million of them would use.",
@@ -319,6 +328,21 @@ def _hottest(read):
     return {"days": hottest["days"], "inside_90": round(100 * hottest["model"]["cover_90"])}
 
 
+def _months(saved):
+    """How far off both forecasts were in each month. The operator's is first corrected for its usual miss of the last four
+    weeks, because the months were saved that way."""
+    rows = [{"name": date.fromisoformat(f"{month}-01").strftime("%B"), "gridcast": round(each["final"]["mae"]), "operator": round(each["benchmark"]["mae"]),
+             "behind": each["final"]["mae"] >= each["benchmark"]["mae"]} for month, each in saved["by month"].items()]
+    behind = [row["name"] for row in rows if row["behind"]]
+    published, corrected = saved["against ISO as published"]["all hours"][OPERATOR], saved["against benchmark"]["all hours"][CORRECTED]
+    return {
+        "rows": [{key: row[key] for key in ("name", "gridcast", "operator")} for row in rows],
+        "words": f"Gridcast was no better in {' and '.join(behind)}." if behind else "Gridcast missed by less in every month.",
+        "note": f"In this chart, the operator's forecast is first corrected for its average miss of the last four weeks. Over all months it then misses by {round(corrected['mae'])} megawatts, "
+                f"not {round(published['mae'])}.",
+    }
+
+
 def scores(read):
     saved = json.loads(read(SCORES))
     operator, simple = saved["against ISO as published"], saved["against ISO, stronger simple rule"]["all hours"]
@@ -335,6 +359,7 @@ def scores(read):
         "summary": f"Gridcast missed by {year['gridcast_mw']} megawatts on average, the grid operator by {year['operator_mw']}. "
                    f"That's {_less(year)} overall, {rest}.",
         "groups": groups,
+        "months": _months(saved),
         "simple_rule": _change(simple[GRIDCAST]["mae_gain"]),
         "inside_90": round(100 * operator["all hours"][GRIDCAST]["cover_90"]),
         "hottest": _hottest(read),
