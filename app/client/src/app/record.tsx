@@ -54,7 +54,7 @@ export default function Record() {
         <T kind={wide ? 'large' : 'phoneLarge'} color={COAL}>{data.days} {data.days === 1 ? 'day' : 'days'} saved.</T>
         <T kind={wide ? 'large' : 'phoneLarge'} color={COAL}>{data.missed || 'None'} missed.</T>
       </View>
-      <T color={COAL}>{tomorrow.made ? "Tomorrow's is saved too." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."}</T>
+      <T color={COAL}>{tomorrow.made ? "Tomorrow's is included." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."}</T>
     </Mailbox>
   );
   const letters = <Letters entries={data.newest}/>;

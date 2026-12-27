@@ -115,7 +115,7 @@ test('the main page follows the clock, and says that it is not the forecast', as
   const now = Number(slider().props['aria-valuenow'] ?? slider().props.accessibilityValue.now);
   expect(Math.abs(now - (Date.now() / 1000 - LIVE.days[0].hours[0].start) / 3600 + 0.5)).toBeLessThanOrEqual(0.6);
   expect(slider()).toHaveAccessibleName('Rough estimate: hour of the day');
-  expect(screen.getByText(/^A rough estimate, not Gridcast's forecast\. In tests it missed by 217 megawatts on average, Gridcast by 119\. Lower is better\.$/)).toBeOnTheScreen();
+  expect(screen.getByText(/^A rough estimate from public data, not Gridcast's forecast\. That one was closer in tests, but it's private/)).toBeOnTheScreen();
   expect(screen.getByText("The street above doesn't show Gridcast's forecast")).toBeOnTheScreen();
   expect(screen.getByText('These are results of the private forecast, not of the street above.')).toBeOnTheScreen();
   expect(screen.getByText(/the closer to that, the better\. In the test it held 88%, but only 82% in summer/)).toBeOnTheScreen();
@@ -161,7 +161,7 @@ test('the main page says what appliances cost, also while the live numbers are m
 test('the year has a day for each month and weather, and keeps the wish while the months change', async () => {
   const today = inJuly();
   await render(<HowItWorks/>);
-  await screen.findByText(/^Gridcast learns from past days, here \d+ normal July weekdays/);
+  await screen.findByText(/ with what it learned from past days, here \d+ normal July weekdays\.$/);
   today.mockRestore();
   await measure();
   const hours = screen.getByRole('slider', { name: 'Real averages: hour of the day' }), months = screen.getByRole('slider', { name: 'Month' });

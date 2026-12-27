@@ -12,7 +12,7 @@ import { Shape, usePick } from './daily';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
 
-const WHO = [['operator', 'Grid operator'], ['gridcast', 'Gridcast']] as const; // Gridcast is drawn last, on top
+const WHO = [['operator', 'Grid operator, corrected'], ['gridcast', 'Gridcast']] as const; // Gridcast is drawn last, on top
 type Who = (typeof WHO)[number][0];
 export const LINE = {
   operator: { stroke: AZURE, strokeWidth: 3.5, strokeDasharray: '13 8' },
@@ -23,7 +23,7 @@ export const LINE = {
 const Key = ({ who, name }: { who: Who; name: string }) => (
   <View style={styles.key}>
     <View style={styles.chip}><Svg width={62} height={26} viewBox="0 -13 62 26" aria-hidden><Line x1={6} x2={58} y1={0} y2={0} {...LINE[who]}/><G transform="translate(31 0)"><Shape who={who} r={6}/></G></Svg></View>
-    <T kind="strong">{name}</T>
+    <T kind="strong" style={styles.named}>{name}</T>
   </View>
 );
 
@@ -47,7 +47,7 @@ function Chart({ rows }: { rows: Missed[] }) {
             <Rect x={0} y={y(0)} width={width} height={8} fill={RED} stroke="#ffffff" strokeWidth={2}/>
           </Svg>
         )}
-        <T kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.told, { left: wide ? left : 14 }]}>{name}: Gridcast {gridcast}, grid operator {operator}</T>
+        <T kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.told, { left: wide ? left : 14 }]}>{name}: Gridcast {gridcast}, corrected operator {operator}</T>
         {ticks.map((mw) => <T key={mw} kind="small" color={PAPER} style={[styles.scale, { top: y(mw) - (mw ? 10 : 20) * scale, width: left - 8 }]}>{mw}{mw === ticks.at(-1) ? ' MW' : ''}</T>)}
         {width > 0 && rows.map((row, i) => i % every === 0 && (
           <T key={row.name} kind={i === at ? 'smallStrong' : 'small'} color={PAPER} style={[styles.month, { top: y(0) + 10, left: Math.min(x(i) - 20 * scale, width - 40 * scale), width: 40 * scale }]}>{row.name.slice(0, 3)}</T>
@@ -57,7 +57,7 @@ function Chart({ rows }: { rows: Missed[] }) {
   );
 }
 
-const columns: Column<Missed>[] = [['Month', ({ name }) => name, 1.3], ['Gridcast', ({ gridcast }) => String(gridcast), 1], ['Grid operator', ({ operator }) => String(operator), 1]];
+const columns: Column<Missed>[] = [['Month', ({ name }) => name, 1.3], ['Gridcast', ({ gridcast }) => String(gridcast), 1], ['Grid operator, corrected', ({ operator }) => String(operator), 1.4]];
 
 export function Monthly({ months: { rows, words, note } }: { months: Scores['months'] }) {
   const wide = useWide(), colors = useColors();
@@ -88,7 +88,8 @@ const styles = StyleSheet.create({
   wideWords: { borderTopWidth: 1.5, paddingVertical: 14, justifyContent: 'center' },
   list: { gap: 8 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8 },
-  key: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  key: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
+  named: { flexShrink: 1 },
   chip: { width: 66, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   road: { backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
   wideRoad: { flex: 1, borderTopWidth: 3, borderColor: PAPER },

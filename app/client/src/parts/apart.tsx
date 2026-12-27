@@ -48,7 +48,7 @@ export function Apart() {
   return (
     <View style={styles.all}>
       <Sub>The street above doesn't show Gridcast's forecast</Sub>
-      <T style={styles.note}>Average misses in the same eleven months, January to November 2026. <T kind="strong">Lower is better.</T></T>
+      <T style={styles.note}>The street shows only the first of these three. Average misses, January to November 2026. <T kind="strong">Lower is better.</T></T>
       <View style={wide ? styles.row : styles.one}>
         <Side sample={<Piece paint={PLAIN}/>} name="On the street: a rough estimate" mw={data.estimate_mw}
           text="The same hour in the last three weeks, averaged and adjusted for temperature. Made from public data, new every hour."/>

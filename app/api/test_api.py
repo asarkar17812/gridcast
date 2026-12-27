@@ -100,7 +100,7 @@ def test_the_scores_are_the_ones_in_the_readme():
         ("Summer, June to August", 197, 196, "No clear difference"),
         ("The 5% of hours expected to be busiest", 317, 325, "No clear difference"),
     ]
-    assert got["summary"] == ("Gridcast missed by 119 megawatts on average, the grid operator by 130 (lower is better). "
+    assert got["summary"] == ("Gridcast missed by 119 megawatts on average, the grid operator by 130. "
                               "That's 8% less overall, but no clear difference in summer or in the busiest hours.")
     assert got["simple_rule"] == {"verdict": "4% smaller", "interval": "3 to 6%"}
     assert (got["inside_90"], got["hottest"]) == (89, {"days": 14, "inside_90": 75})
@@ -111,7 +111,7 @@ def test_the_months_show_where_gridcast_was_no_better():
     assert [row["name"] for row in got["rows"]] == ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"]
     assert (got["rows"][0], got["rows"][6]) == ({"name": "January", "gridcast": 95, "operator": 114}, {"name": "July", "gridcast": 233, "operator": 231})
     assert got["words"] == "Gridcast was no better in June and July."
-    assert got["note"].endswith("Over all months it then misses by 129 megawatts, not 130.")
+    assert got["note"].endswith("Over all months that brings its miss from 130 to 129 megawatts.")
 
 
 @pytest.mark.parametrize("gain, verdict, interval", [

@@ -15,7 +15,8 @@ import { Moment, near, newYork, useMoment, useStill } from '../street/moment';
 import { about, called, mw, Picture } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
-const TITLE = "New York City's electricity use right now", ROUGH = "A rough estimate, not Gridcast's forecast.";
+const TITLE = "New York City's electricity use right now";
+const ROUGH = "A rough estimate from public data, not Gridcast's forecast. That one was closer in tests, but it's private: it contains the grid operator's data.";
 const TAB = "Gridcast: New York City's electricity use right now";
 export const generateMetadata = () => page('/', TAB, "How much electricity New York City is using this hour, estimated from public data and the weather. Also: how far off Gridcast's daily forecast is, what better forecasts could do, and what appliances cost at home.");
 
@@ -42,7 +43,7 @@ const columns = (room: boolean): Column[] => [
   ['Weather', weather, 1.9],
 ];
 
-function LiveCity({ days, lead, more }: { days: LiveDay[]; lead: string; more: () => void }) {
+function LiveCity({ days, more }: { days: LiveDay[]; more: () => void }) {
   const wide = useWide(), room = useRoom(350), beside = useRoom(1160), still = useStill();
   const [seconds, setSeconds] = useState(() => Date.now() / 1000);
   const now = placeOf(days, seconds)!;
@@ -73,7 +74,7 @@ function LiveCity({ days, lead, more }: { days: LiveDay[]; lead: string; more: (
   return (
     <>
       <Picture path="/" title={here ? TITLE : `New York City's electricity use ${today ? 'today' : 'tomorrow'}`} slider={slider}
-        lead={lead} plain
+        lead={ROUGH} plain
         hours={day.hours} peak={day.peak} skies={day} brief least={beside ? 500 : undefined} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
         when={(at) => { const each = day.hours[near(at, day.hours)]; return `Rough estimate, ${here && Math.abs(at - now.at) < 0.02 ? time : called(each).replace('Noon', 'noon')}: ${weather(each)}`; }}
         spoken={spoken} onMove={() => setMoved(true)}
@@ -99,7 +100,7 @@ function LiveCity({ days, lead, more }: { days: LiveDay[]; lead: string; more: (
 }
 
 /** The street at this hour, while its numbers are on their way or don't come. */
-function Street({ year, lead, failed, retry }: { year?: Year; lead: string; failed: boolean; retry: () => void }) {
+function Street({ year, failed, retry }: { year?: Year; failed: boolean; retry: () => void }) {
   const still = useStill(), known = useScreenKnown(); // the website's page is written in advance, at no hour in particular
   const [clock, month] = useMemo(() => {
     const now = known ? newYork() : { month: 6, clock: 12 };
@@ -112,7 +113,7 @@ function Street({ year, lead, failed, retry }: { year?: Year; lead: string; fail
   const moment = useMemo(() => new Moment(clock), [clock]);
   return (
     <>
-      <Picture path="/" title={TITLE} lead={lead} plain hours={day.hours} peak={clock} skies={day} brief bare moment={moment} until={NEVER} shown={SHOWN} still={still}
+      <Picture path="/" title={TITLE} lead={ROUGH} plain hours={day.hours} peak={clock} skies={day} brief bare moment={moment} until={NEVER} shown={SHOWN} still={still}
         when={() => ' '} spoken={() => ''} onMove={() => {}} board={{ title: '', text: '', brief: '', ask: '', asks: '' }}/>
       <Curb><View style={styles.wait}>{failed ? <Waiting failed onRoad retry={retry}/> : <T color={PAPER}>Getting the latest numbers.</T>}</View></Curb>
     </>
@@ -130,11 +131,10 @@ export default function Live() {
     const clock = setInterval(again, 10 * 60 * 1000);
     return () => clearInterval(clock);
   }, [here, again]);
-  const current = data && placeOf(data.days, Date.now() / 1000), all = scores.data?.groups[0];
-  const lead = all ? `${ROUGH} In tests it missed by ${scores.data!.estimate_mw} megawatts on average, Gridcast by ${all.gridcast_mw}. Lower is better.` : ROUGH;
+  const current = data && placeOf(data.days, Date.now() / 1000);
   return (
     <Screen path="/" tab={TAB}>
-      {current ? <LiveCity days={data.days} lead={lead} more={() => toTop('/#gridcast', !still)}/> : <Street year={year.data} lead={lead} failed={failed || !!data} retry={retry}/>}
+      {current ? <LiveCity days={data.days} more={() => toTop('/#gridcast', !still)}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
       <Part path="/" name="gridcast" title="What is Gridcast?"><What/></Part>
       {scores.data && <Part path="/" name="accuracy" title="How far off is Gridcast?"><Accuracy scores={scores.data}/></Part>}
       <Part path="/" name="better" title="What better forecasts could do"><Purpose/></Part>
