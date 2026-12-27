@@ -11,12 +11,12 @@ would blur what the weather does. What a hot, stormy or snowy day is, KINDS says
 import json
 import statistics
 import sys
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import city
 import service
-from fit_live import kept
 
 YEARS = range(2022, 2027)
 DAILY = "https://mesonet.agron.iastate.edu/json/cli.py?station=KNYC&year={}"
@@ -27,6 +27,14 @@ KINDS = {  # degrees Fahrenheit, and inches from midnight to midnight
 }
 FEWEST = 4  # days. An average of fewer is not shown
 MANY = 20  # From here on the band leaves out the lowest and the highest twentieth. Of fewer days it holds all
+
+
+def kept(file, make):
+    """What the file says. If there is none yet, it is made and written first."""
+    if not file.exists():
+        file.write_text(json.dumps(make()))
+        time.sleep(5)  # these services are shared
+    return json.loads(file.read_text())
 
 
 def holidays(year):
