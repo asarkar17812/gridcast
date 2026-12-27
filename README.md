@@ -7,8 +7,10 @@ sure it is of each number. It starts from the forecast that the grid operator (N
 how it tends to miss, and corrects it. A separate part tests whether better price forecasts earn more for
 a simulated battery.
 
-Built in Python with pandas, SciPy and LightGBM. It runs every day. A [web page](#the-page) shows what a
-forecast looks like, with made-up numbers. It runs on your own computer; there is no public website yet.
+**See it at [asarkar17812.github.io/gridcast](https://asarkar17812.github.io/gridcast/):** what a forecast looks
+like, with made-up numbers, the real 2026 scores, and the record of daily forecasts.
+
+Built in Python with pandas, SciPy and LightGBM. It runs every day.
 
 ## Results
 
@@ -59,7 +61,8 @@ affiliated with or endorsed by NYISO.
 
 <img src="docs/images/page.png" width="820" alt="The top of the Gridcast web page. Under the heading How much electricity will New York City use tomorrow? a box with a yellow and black striped edge, marked Made-up numbers, holds a chart of a hot summer day: the hourly forecast with its 50% and 90% ranges, and dots for what happened.">
 
-With [Node](https://nodejs.org) 24 and nothing else to install:
+It is at <https://asarkar17812.github.io/gridcast/>. To run it on your own computer, with
+[Node](https://nodejs.org) 24 and nothing else to install:
 
 ```powershell
 node demo/server.mjs
@@ -69,8 +72,9 @@ Then open <http://127.0.0.1:4173>. The striped box holds four invented days, bec
 NYISO's and may not be republished. The rest is real: the scores come from [data/audit](data/audit) and the record
 from the [public ledger](forecasts/ledger.jsonl), whose checksums the page can check in your browser.
 
-`node demo/export.mjs FOLDER` writes the same page as plain files, for any web host. `node --test "demo/*.test.mjs"`
-runs its tests, some of them in Chrome if it is installed.
+`node demo/export.mjs FOLDER` writes the same page as plain files, for any web host. GitHub does so and renews the
+[website](.github/workflows/website.yml) whenever the page changes or a daily forecast goes on record.
+`node --test "demo/*.test.mjs"` runs the tests, some of them in Chrome if it is installed.
 
 ## Setup
 
