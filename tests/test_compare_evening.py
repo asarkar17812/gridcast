@@ -91,10 +91,10 @@ def test_the_rule_moves_by_a_quarter_of_todays_miss_less_the_mornings(monkeypatc
     monkeypatch.setattr(ce, "kept_load", lambda sha: load)
     assert ce.rule_shift(day, {"load_sha256": "kept"}, {}) == pytest.approx(0.25 * (100 - 20))
     monkeypatch.setattr(evening_run, "saved_inputs", lambda d, entry: pd.DataFrame({"other": [1.0]}))
-    assert ce.rule_shift(day, {"load_sha256": "kept"}, {}) == 0.0  # no morning miss on record: the rule stays as it was
+    assert ce.rule_shift(day, {"load_sha256": "kept"}, {}) is None  # no morning miss on record: the rule stays as it was
     monkeypatch.setattr(ce, "kept_load", lambda sha: None)
-    assert ce.rule_shift(day, {}, {}) == 0.0
-    assert ce.rule_shift(day + DAY, {"load_sha256": "kept"}, {}) == 0.0  # today has no forecast of 10:00
+    assert ce.rule_shift(day, {}, {}) is None
+    assert ce.rule_shift(day + DAY, {"load_sha256": "kept"}, {}) is None  # today has no forecast of 10:00
 
 
 # --- the answers --------------------------------------------------------------
@@ -137,7 +137,7 @@ def both(world, evenings, monkeypatch):  # noqa: F811
     load = live_report.actual_load(pd.Timestamp("2027-01-01"), pd.Timestamp("2028-12-31"))
     monkeypatch.setattr(ce, "kept_load", lambda sha: load)
     monkeypatch.setattr(ce, "morning_miss", lambda x: 0.0)
-    monkeypatch.setattr(ce, "first_public", lambda: {line: pd.Timestamp(json.loads(line)["made_at"]) + pd.Timedelta(minutes=5) for line in evenings})
+    monkeypatch.setattr(ce, "first_public", lambda: ({line: pd.Timestamp(json.loads(line)["made_at"]) + pd.Timedelta(minutes=5) for line in evenings}, None))
     return world
 
 
@@ -150,6 +150,7 @@ def test_a_whole_year_gives_the_known_answer_once(both, monkeypatch, capsys):
     ce.score(1)
     kept = json.loads((both / "data" / "audit" / "evening_2027.json").read_text())
     assert "the evening forecast stays" in kept["answer"] and kept["A"]["weeks"] == 51 and kept["B"]["holds"] and kept["evening forecasts that do not count"] == {}
+    assert kept["days without any evening forecast"] == [] and kept["days on which the simple rule of 21:00 could not be moved"] == 0 and kept["days of the daily forecast that do not count"] == 0
     seen = kept["deciding nothing"]
     assert seen["days"] == 357 == kept["days whose line was public before they began"] and seen["hours"] == 357 * 24
     s = seen["scores"]
@@ -179,10 +180,25 @@ def test_only_days_that_count_for_both_are_scored(both, monkeypatch):
     assert made["deciding nothing"]["days"] == 355 and made["evening forecasts that do not count"] == {"2027-06-01": "file does not match"}
 
 
-def test_what_github_cannot_say_is_reported_as_unknown(both, monkeypatch):
-    monkeypatch.setattr(ce, "first_public", lambda: None)
+def test_no_result_is_written_while_github_cannot_be_asked(both, monkeypatch):
+    saved = {evenings_line: pd.Timestamp(json.loads(evenings_line)["made_at"]) + pd.Timedelta(minutes=5) for evenings_line in bronze.read_jsonl(evening_run.ledger_path())[0][:1]}
+    monkeypatch.setattr(ce, "first_public", lambda: (saved, "GitHub's list of the pushes could not be read"))
+    with pytest.raises(SystemExit, match="could not be read. Try again later"):
+        ce.result(1, pd.Timestamp("2028-03-30"))
+    made = ce.result(1, pd.Timestamp("2028-03-31"))  # after thirty days the list saved here decides
+    assert made["days whose line was public before they began"] == 0 and made["GitHub's list of pushes could not be read, so only the list saved here was used"] is True
+    assert "the evening forecast stays" in made["answer"]
+
+
+def test_what_is_left_out_is_named(both, monkeypatch):
+    lines = bronze.read_jsonl(evening_run.ledger_path())
+    days = {pd.Timestamp(e["day"]): (line, e) for line, e in lines if not "2027-03-01" <= e["day"] <= "2027-03-20"}
+    monkeypatch.setattr(ce, "evening_days", lambda: (days, {}))
+    monkeypatch.setattr(evening_run, "ledger", lambda: [e for _, e in days.values()])
+    monkeypatch.setattr(ce, "kept_load", lambda sha: None)  # no load file was kept on any evening
     made = ce.result(1, pd.Timestamp("2028-03-02"))
-    assert made["days whose line was public before they began"] is None and "the evening forecast stays" in made["answer"]
+    assert made["deciding nothing"]["days"] == 337 and len(made["days without any evening forecast"]) == 20
+    assert made["days on which the simple rule of 21:00 could not be moved"] == 337
 
 
 def test_the_second_look_reads_two_years(both, monkeypatch):
@@ -199,4 +215,13 @@ def test_the_interim_look_decides_and_keeps_nothing(both, capsys):
     ce.interim(pd.Timestamp("2027-05-01"))
     shown = capsys.readouterr().out
     assert shown.startswith("INTERIM, 01 January to 30 April 2027: it decides nothing. 120 days") and '"answer"' not in shown and '"A"' not in shown
-    assert not list((both / "data" / "audit").glob("evening_*"))
+    assert not list((both / "data" / "audit").glob("evening_*")) and '"days of the daily forecast that do not count": 0' in shown
+
+
+def test_the_interim_look_does_not_drop_days_unseen(both, monkeypatch):
+    table = live_report.check()
+    unknown = table.assign(**{"does not count": table["does not count"].mask(table["day"] < "2027-03-01", live_report.UNKNOWN)})
+    unknown.attrs = table.attrs
+    monkeypatch.setattr(live_report, "check", lambda: unknown)
+    with pytest.raises(SystemExit, match="cannot be read in full"):
+        ce.interim(pd.Timestamp("2027-05-01"))

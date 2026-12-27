@@ -69,6 +69,10 @@ def main(arguments: list[str] | None = None) -> int:
         except Exception as exc:
             problems.append(f"upload: {exc}")
             log(f"UPLOAD: {str(exc) or repr(exc)}")
+        try:
+            evening_upload.keep()
+        except Exception as exc:  # GitHub keeps the list as well, and the next run asks again
+            log(f"GitHub's upload times not saved yet: {exc!r}")
     return 0 if made and not problems else 1 if not made else 2
 
 

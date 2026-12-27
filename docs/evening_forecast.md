@@ -119,6 +119,10 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 It may be repaired until it is used, with a note and the date here. Three points that the text above leaves to it: an evening forecast counts only if the ledger line after it still fits it; the load levels are taken from NYISO's forecast peak in the saved file of 10:00; and a case without a single
 hour is not above zero, so "better in all cases" then fails.
 
+*27 December 2026, later the same day, still before the first forecast was saved:* the script was repaired after an independent check, and its SHA-256 is now `64ecb1e326be5760a96b40d5fe54b3c5e74207c8f66f12e70a69b31c31d47e93`. It stops, and writes no result, while GitHub's list of the pushes cannot be read. It reports the days
+without any evening forecast and the days on which the simple rule of 21:00 could not be moved. A day's first line whose file matches decides, as the text above says. Each evening's run now also saves GitHub's list of the pushes to the branch on this computer (`data/evening/uploads.jsonl`), in case
+GitHub stops listing old ones.
+
 ## What this can and cannot show
 
 - **A is nearly a foregone conclusion,** because a later forecast knows more. B is the fair question, and on past years it was open in summer and at high load.

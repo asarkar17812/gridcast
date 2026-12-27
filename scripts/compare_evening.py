@@ -23,11 +23,10 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src"), str(HERE)]
 import compare_2027 as c  # noqa: E402
 import live_report  # noqa: E402
-from gridcast import arrival, evening, evening_run, evening_upload, live  # noqa: E402
+from gridcast import evening, evening_run, evening_upload, live  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.ingestion import bronze, nyiso  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
-from gridcast.upload import Git  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # the model files that a forecast which counts was made with: the checksums on the page
@@ -44,50 +43,37 @@ LEVELS = {"peak below 7,000 MW": (0, 7000), "7,000 to 8,000 MW": (7000, 8000), "
 
 
 def evening_days() -> tuple[dict[pd.Timestamp, tuple[bytes, dict]], dict[str, str]]:
-    """For each day, its first ledger line that counts, and for the other days why none does.
+    """For each day that counts, its ledger line, and for the other days in the ledger why they do not.
 
-    A line counts if its file is the one it names, it was made from 21:00 on the day before and before the day began, with
-    the model files of the page, and the line after it still fits it."""
+    A day's first line whose file is the one it names decides. It counts if it was made from 21:00 on the day before and
+    before the day began, with the model files of the page, and the line after it still fits it."""
     lines = bronze.read_jsonl(evening_run.ledger_path())
     broken = {i for i, ((line, _), (_, after)) in enumerate(zip(lines, lines[1:])) if after["previous_line_sha256"] != live.sha(line)}
-    good, bad = {}, {}
+    good, bad, decided = {}, {}, set()
     for i, (line, e) in enumerate(lines):
-        day = pd.Timestamp(e["day"])
-        if day in good:
+        day, path = pd.Timestamp(e["day"]), evening_run.file_of(e["day"])
+        if day in decided:
             continue
-        path, begins, made = evening_run.file_of(e["day"]), day.tz_localize(EASTERN), pd.Timestamp(e["made_at"])
-        reason = ("file is missing" if not path.exists() else "file does not match" if live.sha(path.read_bytes()) != e["forecast_sha256"] else
-                  "ledger line was changed, or lines after it were removed" if i in broken else "made with other model files" if e.get("model_code_sha256") != MODEL else
+        if not path.exists() or live.sha(path.read_bytes()) != e["forecast_sha256"]:
+            bad[e["day"]] = "file does not match" if path.exists() else "file is missing"  # a later line may be the file's
+            continue
+        decided.add(day)
+        begins, made = day.tz_localize(EASTERN), pd.Timestamp(e["made_at"])
+        reason = ("ledger line was changed, or lines after it were removed" if i in broken else "made with other model files" if e.get("model_code_sha256") != MODEL else
                   "made before 21:00" if made < begins - pd.Timedelta(hours=24 - evening.MADE_AT) else "made after the day began" if made >= begins else "")
+        bad.pop(e["day"], None)
         if reason:
             bad[e["day"]] = reason
         else:
             good[day] = (line, e)
-            bad.pop(e["day"], None)
     return good, bad
 
 
-def first_public() -> dict[bytes, pd.Timestamp] | None:
-    """GitHub's own time of the first push to the branch ``evening-record`` that held each ledger line. None if it cannot be had."""
-    try:
-        url, params, pushes = f"https://api.github.com/repos/{arrival.REPOSITORY}/activity", {"ref": f"refs/heads/{evening_upload.BRANCH}", "per_page": 100}, []
-        while url:
-            reply = bronze.get(url, params)
-            pushes += reply.json()
-            url, params = reply.links.get("next", {}).get("url"), None
-        git, branch = Git(bronze.ROOT), evening_upload.BRANCH
-        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
-        seen = {}
-        for push in sorted(pushes, key=lambda u: pd.Timestamp(u["timestamp"])):
-            try:
-                text = git("cat-file", "blob", f"{push['after']}:{evening_upload.NAME}")
-            except RuntimeError:  # the first push held only the note, or a commit is not here
-                continue
-            for line in text.splitlines():
-                seen.setdefault(line, pd.Timestamp(push["timestamp"]))
-        return seen
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError):
-        return None
+def first_public() -> tuple[dict[bytes, pd.Timestamp], str | None]:
+    """GitHub's own time of the first push to the branch ``evening-record`` that held each ledger line, and what went wrong
+    if GitHub could not be asked now. The list that each evening's run saved on this computer is always read as well."""
+    seen, problem = evening_upload.first_seen()
+    return {line: pd.Timestamp(when) for line, when in seen.items()}, problem
 
 
 # --- the simple rule made at 21:00 --------------------------------------------
@@ -108,24 +94,25 @@ def morning_miss(x: pd.DataFrame | None) -> float:
     return float(x["miss_morning"].iloc[0]) if x is not None and "miss_morning" in x and len(x) else float("nan")
 
 
-def rule_shift(day: pd.Timestamp, entry: dict, official: dict) -> float:
+def rule_shift(day: pd.Timestamp, entry: dict, official: dict) -> float | None:
     """By how many MW the simple rule moves at 21:00: a quarter of NYISO's mean miss today, over the hours that start from
-    00:00 to 19:00, less the morning's miss it used at 10:00. Nothing if either is missing."""
+    00:00 to 19:00, less the morning's miss it used at 10:00. None if either is missing: the rule then stays as it was."""
     before, load = evening_run.saved_forecast(day - DAY), kept_load(entry.get("load_sha256", ""))
     if before is None or load is None:
-        return 0.0
+        return None
     hours = before[0].index
     miss = (load.reindex(hours) - before[0]["iso_forecast"])[hours.tz_convert(EASTERN).hour <= evening.LAST_HOUR]
     t, e = float(miss.mean()), morning_miss(evening_run.saved_inputs(day, official))
-    return 0.25 * (t - e) if np.isfinite(t) and np.isfinite(e) else 0.0
+    return 0.25 * (t - e) if np.isfinite(t) and np.isfinite(e) else None
 
 
 # --- forecasts and scores -----------------------------------------------------
 
 
-def forecasts(days: list[pd.Timestamp], lines: dict, official: dict) -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
-    """For the hours of ``days``: the day and NYISO's forecast peak, and the four forecasts."""
-    info, parts = [], {EVENING: [], AVERAGE: [], LATE: [], EARLY: []}
+def forecasts(days: list[pd.Timestamp], lines: dict, official: dict) -> tuple[pd.DataFrame, dict[str, pd.DataFrame], list[str]]:
+    """For the hours of ``days``: the day and NYISO's forecast peak, the four forecasts, and the days on which the simple rule
+    could not be moved at 21:00."""
+    info, parts, unmoved = [], {EVENING: [], AVERAGE: [], LATE: [], EARLY: []}, []
     for day in days:
         saved = pd.read_csv(live.file_of(f"{day:%Y-%m-%d}", "main"), index_col=0, parse_dates=True)
         made = pd.read_csv(evening_run.file_of(f"{day:%Y-%m-%d}"), index_col=0, parse_dates=True)
@@ -135,9 +122,12 @@ def forecasts(days: list[pd.Timestamp], lines: dict, official: dict) -> tuple[pd
         parts[EVENING].append(made[[f"evening_q{round(level * 100):02d}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1))
         parts[AVERAGE].append(c.quantiles(saved, "model"))
         parts[EARLY].append(early)
-        parts[LATE].append(early + rule_shift(day, lines[day][1], official[day]))
+        shift = rule_shift(day, lines[day][1], official[day])
+        if shift is None:
+            unmoved.append(f"{day:%Y-%m-%d}")
+        parts[LATE].append(early + (shift or 0.0))
         info.append(pd.DataFrame({"local_day": day, "peak": saved["iso_forecast"].max()}, index=saved.index))
-    return pd.concat(info), {k: pd.concat(v) for k, v in parts.items()}
+    return pd.concat(info), {k: pd.concat(v) for k, v in parts.items()}, unmoved
 
 
 def measured(info: pd.DataFrame, f: dict[str, pd.DataFrame], load: pd.Series) -> tuple[dict, pd.DataFrame, pd.Series]:
@@ -171,15 +161,23 @@ def judge(losses: pd.DataFrame, day: pd.Series, look: int) -> dict:
 
 
 def counting(first: pd.Timestamp, last: pd.Timestamp) -> tuple[list[pd.Timestamp], dict, dict, dict, pd.DataFrame]:
-    """The days from ``first`` to ``last`` that count for both forecasts, the evening lines, why other evening days do not count,
-    the daily forecast's ledger lines, and the daily forecast's table of days."""
+    """The days from ``first`` to ``last`` that count for both forecasts, the evening lines, what is left out and why, the daily
+    forecast's ledger lines, and the daily forecast's table of days."""
     table = live_report.check()
     lines, without = evening_days()
     main = table[(table["set"] == "main") & table["day"].between(first, last)]
     good = set(main.loc[main["does not count"] == "", "day"])
     official = {pd.Timestamp(e["day"]): e for e in live.ledger() if e["set"] == "main"}
-    days = sorted(d for d in good if d in lines)
-    return days, lines, {d: why for d, why in without.items() if first <= pd.Timestamp(d) <= last}, official, table
+    recorded = {e["day"] for e in evening_run.ledger()}
+    left_out = {"evening forecasts that do not count": {d: why for d, why in without.items() if first <= pd.Timestamp(d) <= last},
+                "days without any evening forecast": sorted(f"{d:%Y-%m-%d}" for d in good if f"{d:%Y-%m-%d}" not in recorded),
+                "days of the daily forecast that do not count": int(len(pd.date_range(first, min(last, live.now().tz_localize(None).normalize() - DAY))) - len(good))}
+    return sorted(d for d in good if d in lines), lines, left_out, official, table
+
+
+def unread(table: pd.DataFrame) -> bool:
+    """Could GitHub's list of the daily ledger's uploads not be read in full? Days would then drop out unseen."""
+    return bool(table["does not count"].str.contains(live_report.UNKNOWN).any() or table.attrs["github"])
 
 
 def interim(today: pd.Timestamp) -> None:
@@ -187,23 +185,26 @@ def interim(today: pd.Timestamp) -> None:
     first, last, from_day = INTERIM
     if today < from_day:
         raise SystemExit(f"Not before {from_day:%d %B %Y}. Until then no figure of 2027 is made or shown.")
-    days, lines, without, official, _ = counting(first, last)
+    days, lines, left_out, official, table = counting(first, last)
+    if unread(table):
+        raise SystemExit("GitHub's list of uploads cannot be read in full. Try again later.")
     if not days:
         raise SystemExit("No day counts for both forecasts.")
-    info, f = forecasts(days, lines, official)
+    info, f, unmoved = forecasts(days, lines, official)
     load = c.without_stuck(live_report.actual_load(first - DAY, last))
     out, _, _ = measured(info, f, load)
-    print(f"INTERIM, {first:%d %B} to {last:%d %B %Y}: it decides nothing. {out['days']} days, {out['hours']} hours; {len(without)} evening forecasts do not count.")
-    print(json.dumps({k: v for k, v in out.items() if k not in ("days", "hours")}, indent=1))
+    print(f"INTERIM, {first:%d %B} to {last:%d %B %Y}: it decides nothing. {out['days']} days, {out['hours']} hours.")
+    print(json.dumps(left_out | {"days on which the simple rule of 21:00 could not be moved": len(unmoved)} | {k: v for k, v in out.items() if k not in ("days", "hours")}, indent=1))
 
 
 def result(look: int, today: pd.Timestamp) -> dict:
     """The comparison. Nothing is printed here."""
     last, begins, weeks = c.LOOKS[look]
     final = json.loads((bronze.ROOT / "data" / "audit" / "load_2027.json").read_text(encoding="utf-8"))
-    days, lines, without, official, table = counting(c.START, last)
-    if (table["does not count"].str.contains(live_report.UNKNOWN).any() or table.attrs["github"]) and today < begins + live_report.PATIENCE:
-        raise SystemExit("GitHub's list of uploads cannot be read in full. Try again later. After 30 days the list saved here decides, as for the final score.")
+    days, lines, left_out, official, table = counting(c.START, last)
+    public, problem = first_public()
+    if (unread(table) or problem) and today < begins + live_report.PATIENCE:
+        raise SystemExit((problem or "GitHub's list of uploads cannot be read in full") + ". Try again later. After 30 days the lists saved on this computer decide, as for the final score.")
     main = table[(table["set"] == "main") & table["day"].between(live_report.TEST[0], max(last, live_report.TEST[1]))]
     good = sorted(main.loc[main["does not count"] == "", "day"])
     gone = sorted(set(main.loc[main["does not count"].isin(["file is missing", "file does not match"]), "day"]) - set(good))
@@ -217,17 +218,18 @@ def result(look: int, today: pd.Timestamp) -> dict:
         later = c.without_stuck(live_report.actual_load(pd.Timestamp("2027-12-01"), last))
         load = pd.concat([load, later[later.index > load.index.max()]])
 
-    info, f = forecasts(days, lines, official)
+    info, f, unmoved = forecasts(days, lines, official)
     out, losses, day = measured(info, f, load)
     this_year = int((pd.DatetimeIndex(day.unique()).year == 2026 + look).sum())
     said = {"answer": f"incomplete: {this_year} days in {2026 + look}, {ENOUGH} are needed", "open": False} if this_year < ENOUGH else judge(losses, day, look)
-    public = first_public()
-    before = None if public is None else [d for d in days if (when := public.get(lines[d][0])) is not None and when < d.tz_localize(EASTERN)]
-    apart = {"days whose line was public before they began": None if before is None else len(before)}
+    before = [d for d in days if (when := public.get(lines[d][0])) is not None and when < d.tz_localize(EASTERN)]
+    apart = {"days whose line was public before they began": len(before), "GitHub's list of pushes could not be read, so only the list saved here was used": bool(problem)}
     if before:
         k = day.isin(before).to_numpy()
         apart["cut against the forecast of 10:00 on those days"] = ls.gain(losses[EVENING].to_numpy()[k], losses[AVERAGE].to_numpy()[k], losses.index[k])
-    return {"look": look, "made_on": f"{today:%Y-%m-%d}", "weeks_in_period": weeks} | said | apart | {"evening forecasts that do not count": without, "deciding nothing": out}
+    versions = {p: live.version(p) for p in ("numpy", "pandas", "scipy")} | {"python": live.platform.python_version()}
+    return ({"look": look, "made_on": f"{today:%Y-%m-%d}", "weeks_in_period": weeks} | said | apart | left_out
+            | {"days on which the simple rule of 21:00 could not be moved": len(unmoved), "deciding nothing": out, "versions": versions})
 
 
 def score(look: int) -> None:

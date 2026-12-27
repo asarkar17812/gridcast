@@ -7,13 +7,18 @@ note. GitHub's own time of each push then dates the lines.
 It never pushes to the main branch and never reads or changes anything there, so it cannot get in the way of the daily
 ledger's upload, however the two runs fall together. Nothing is ever force-pushed, and a ledger that does not continue the
 uploaded one is refused. The forecasts themselves stay on this computer.
+
+``keep`` saves GitHub's own list of the pushes to that branch in ``data/evening/uploads.jsonl``, in case GitHub ever stops
+listing old ones, and gives each pushed commit a name so that git never throws it away.
 """
 from __future__ import annotations
 
 import tempfile
+import time
 from pathlib import Path
 
 from gridcast import evening_run
+from gridcast.arrival import REPOSITORY
 from gridcast.ingestion import bronze
 from gridcast.upload import Git
 
@@ -28,9 +33,21 @@ What the lines mean, and how the forecast will be judged, is on the main branch 
 """
 
 
+def _clear_old_lock(git: Git, remote: str) -> None:
+    """A git that was killed can leave the lock of this branch's own name behind, which would stop every later upload.
+    No upload takes ten minutes, so an older one is nobody's."""
+    lock = git.root / git.line("rev-parse", "--git-common-dir") / "refs" / "remotes" / remote / f"{BRANCH}.lock"
+    try:
+        if lock.exists() and time.time() - lock.stat().st_mtime > 600:
+            lock.unlink()
+    except OSError:
+        pass  # the upload itself will say what is wrong
+
+
 def ledger(root: Path = bronze.ROOT, remote: str = "origin") -> str | None:
     """Upload new lines of the evening ledger. Returns what was done, or None if there was nothing new."""
     git, tracked, path = Git(root), f"refs/remotes/{remote}/{BRANCH}", evening_run.ledger_path()
+    _clear_old_lock(git, remote)
     here, parent, there = path.read_bytes() if path.exists() else b"", None, b""
     if git.line("ls-remote", "--heads", remote, f"refs/heads/{BRANCH}"):
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{BRANCH}:{tracked}")
@@ -60,3 +77,55 @@ def ledger(root: Path = bronze.ROOT, remote: str = "origin") -> str | None:
     commit = git.line("commit-tree", tree, *(["-p", parent] if parent else []), "-m", message)
     git("push", "--quiet", remote, f"{commit}:refs/heads/{BRANCH}")
     return f"{lines} evening ledger line{'s' if lines > 1 else ''} uploaded" if lines else f"branch {BRANCH} started"
+
+
+# --- when each line became public ---------------------------------------------
+
+
+def listed(known: frozenset = frozenset()) -> list[dict]:
+    """GitHub's own list of the pushes to the branch, oldest first. With ``known`` ids, only as far back as a page that holds one."""
+    url, params, out = f"https://api.github.com/repos/{REPOSITORY}/activity", {"ref": f"refs/heads/{BRANCH}", "per_page": 100}, []
+    while url:
+        reply = bronze.get(url, params)
+        page = [{k: u[k] for k in ("id", "timestamp", "activity_type", "after")} for u in reply.json()]
+        out += page
+        url, params = None if known & {u["id"] for u in page} else reply.links.get("next", {}).get("url"), None
+    return out[::-1]
+
+
+def saved() -> list[dict]:
+    return [u for _, u in bronze.read_jsonl(evening_run.home() / "uploads.jsonl")]
+
+
+def keep(root: Path = bronze.ROOT) -> int:
+    """Save what GitHub lists and is not saved yet. Returns how many pushes were new."""
+    have = frozenset(u["id"] for u in saved())
+    new, git = [u for u in listed(have) if u["id"] not in have], Git(root)
+    for u in new:
+        if u["after"].strip("0"):
+            try:
+                git("update-ref", f"refs/uploads/evening/{u['id']}", u["after"])
+            except RuntimeError:
+                pass  # the commit is not here; its time is still worth keeping
+        bronze.append_jsonl(evening_run.home() / "uploads.jsonl", u)
+    return len(new)
+
+
+def first_seen(root: Path = bronze.ROOT, remote: str = "origin") -> tuple[dict[bytes, object], str | None]:
+    """GitHub's time of the first push that held each ledger line, from its list now and the list saved here; and what went
+    wrong, if GitHub could not be asked. The times are text, as GitHub gives them."""
+    git, problem, now = Git(root), None, []
+    try:
+        now = listed()
+        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{BRANCH}:refs/remotes/{remote}/{BRANCH}")
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:  # requests' errors are OSErrors too
+        problem = f"GitHub's list of the pushes to the branch {BRANCH} could not be read ({exc})"
+    seen: dict[bytes, object] = {}
+    for push in sorted({u["id"]: u for u in [*saved(), *now]}.values(), key=lambda u: u["timestamp"]):
+        try:
+            text = git("cat-file", "blob", f"{push['after']}:{NAME}")
+        except RuntimeError:  # the first push held only the note, or the commit is not here
+            continue
+        for line in text.splitlines():
+            seen.setdefault(line, push["timestamp"])
+    return seen, problem

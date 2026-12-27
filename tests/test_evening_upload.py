@@ -1,5 +1,7 @@
 """The evening ledger goes to a branch of its own and never near the main branch. The remote is a second repository on the same disk."""
+import os
 import shutil
+import time
 
 import pytest
 
@@ -91,3 +93,54 @@ def test_the_two_uploads_never_meet(evening):
     assert evening_upload.ledger(here) == "1 evening ledger line uploaded"
     assert git(there, "rev-list", "--count", "main") == "4" and git(there, "rev-list", "--count", BRANCH) == "2"
     assert "ledger.jsonl" not in git(there, "ls-tree", "--name-only", "main").split()
+
+
+# --- when each line became public ---------------------------------------------
+
+
+def pushes(there, *times):
+    """What GitHub would list: one push for each commit of the branch, oldest first, at the given times."""
+    commits = git(there, "rev-list", "--reverse", BRANCH).split()
+    return [{"id": i + 1, "timestamp": when, "activity_type": "push", "after": commit} for i, (commit, when) in enumerate(zip(commits, times))]
+
+
+def test_githubs_list_is_kept_here_and_still_dates_a_line_when_github_forgets(evening, monkeypatch):
+    here, there = evening
+    write("one")
+    evening_upload.ledger(here)
+    write("one", "two")
+    evening_upload.ledger(here)
+    listed = pushes(there, "2027-01-11T21:11:00Z", "2027-01-12T21:11:00Z")
+    monkeypatch.setattr(evening_upload, "listed", lambda known=frozenset(): listed)
+    assert evening_upload.keep(here) == 2 and evening_upload.keep(here) == 0
+    assert git(here, "rev-parse", "refs/uploads/evening/1") == listed[0]["after"] and len(evening_upload.saved()) == 2
+    seen, problem = evening_upload.first_seen(here)
+    assert problem is None and seen == {b"one": "2027-01-11T21:11:00Z", b"two": "2027-01-12T21:11:00Z"}
+    monkeypatch.setattr(evening_upload, "listed", lambda known=frozenset(): listed[1:])  # GitHub lists only the newest push
+    assert evening_upload.first_seen(here)[0][b"one"] == "2027-01-11T21:11:00Z"
+
+    def down(known=frozenset()):
+        raise OSError("no network")
+
+    monkeypatch.setattr(evening_upload, "listed", down)
+    seen, problem = evening_upload.first_seen(here)
+    assert "could not be read" in problem and seen[b"two"] == "2027-01-12T21:11:00Z"
+    assert git(here, "status", "--porcelain") == "" and git(here, "rev-parse", "main") == git(there, "rev-parse", "main")
+
+
+def test_a_lock_that_a_killed_git_left_behind_does_not_stop_later_uploads(evening):
+    here, there = evening
+    write("one")
+    evening_upload.ledger(here)
+    lock = here / ".git" / "refs" / "remotes" / "origin" / f"{BRANCH}.lock"
+    lock.write_bytes(b"")
+    write("one", "two")
+    try:
+        evening_upload.ledger(here)
+    except RuntimeError:
+        pass
+    assert lock.exists()  # a lock this fresh may be another upload's, so it is left alone
+    old = time.time() - 1200
+    os.utime(lock, (old, old))
+    write("one", "two", "three")
+    assert "uploaded" in evening_upload.ledger(here) and not lock.exists() and on_github(there) == b"one\ntwo\nthree\n"
