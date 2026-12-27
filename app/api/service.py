@@ -154,7 +154,7 @@ WEEKS = 3  # that many of the same weekday are averaged
 # Fitted to 2023 to 2025 and tested on 2026 by fit_live.py. Megawatts for each degree Fahrenheit above 60, more above 72, and below 50.
 WARMTH = {"above_60": 70, "above_72": 136, "below_50": 44}
 BANDS = {"half": 0.026, "most": 0.075}  # the band is this much of the estimate up and down
-TESTED = {"miss": 211, "inside": 89, "inside_summer": 82}  # 2026: average miss in megawatts, and hours inside the band in percent
+TESTED = {"miss": 217, "inside": 88, "inside_summer": 82}  # January to November 2026: average miss in megawatts, and hours inside the band in percent
 
 
 def temperature(degrees, at):
@@ -359,6 +359,7 @@ def scores(read):
         "summary": f"Gridcast missed by {year['gridcast_mw']} megawatts on average, the grid operator by {year['operator_mw']}. "
                    f"That's {_less(year)} overall, {rest}.",
         "groups": groups,
+        "estimate_mw": TESTED["miss"],  # of the live page, which is not Gridcast's forecast: both misses stand side by side
         "months": _months(saved),
         "simple_rule": _change(simple[GRIDCAST]["mae_gain"]),
         "inside_90": round(100 * operator["all hours"][GRIDCAST]["cover_90"]),

@@ -4,6 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PAINTS, rect } from '../street/plan';
 import { COAL, PALE, PAPER, TEAL, useColors, useWide, YELLOW } from '../theme';
+import { Apart } from './apart';
 import { Go, Inside, Out, Section, Sub, T } from './basics';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
@@ -97,6 +98,7 @@ export function What() {
           <T>The state grid operator's forecast, which helps decide which power plants run tomorrow. Gridcast corrects it with newer weather and electricity data.</T>
         </View>
       </View>
+      <Apart/>
       <View style={styles.links}>
         <Go href="/how-it-works">How it works</Go>
         <Go href="/#accuracy">How far off is Gridcast?</Go>

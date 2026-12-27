@@ -15,7 +15,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
   const gain = groups[0].verdict.match(/\d+%/)?.[0];
   return (
     <>
-      <Inside style={[styles.top, wide && styles.wideTop]}><Section>How far off is Gridcast?</Section></Inside>
+      <Inside style={[styles.top, wide && styles.wideTop]}><Section>How far off is Gridcast?</Section><T kind="strong">These are results of the private forecast, not of the street above.</T></Inside>
       {begun && <Daily data={daily.data!}/>}
       <Inside style={styles.test}>
         <Sub>The test on 2026</Sub>
@@ -29,7 +29,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
       <Road groups={groups}/>
       {!begun && daily.data && <View style={styles.soon}><Daily data={daily.data}/></View>}
       <Post title={`Before you quote ${gain ? `the ${gain}` : 'this'}`} signs={[
-        <Sign key="timing"><Says><B>Part of the gain is timing:</B> Gridcast runs about two and a half hours after the operator's forecast, on newer data. Against a simple rule (that forecast, corrected for its recent misses), Gridcast's misses were only <B>{simple_rule.verdict}</B>.</Says></Sign>,
+        <Sign key="timing"><Says><B>Part of the gain is timing:</B> Gridcast runs about two and a half hours after the operator's forecast, on newer data. Against a simple rule that also corrects that forecast, and lets its newest misses count most, Gridcast's misses were only <B>{simple_rule.verdict}</B>.</Says></Sign>,
         <Sign key="band" band><Says>Gridcast's yellow band held the real number <B>{inside_90}% of the time</B> (aim: 90%), but only <B>{hottest.inside_90}% on the {hottest.days} days</B> expected to be busiest.</Says></Sign>,
         <Sign key="author">
           <Says><B>The 2026 test was run in December,</B> on days already past. Only the author can vouch that the model was finished before the test. The 2027 test is public.</Says>
@@ -41,7 +41,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
 }
 
 const styles = StyleSheet.create({
-  top: { paddingTop: 44, paddingBottom: 14 },
+  top: { paddingTop: 44, paddingBottom: 16, gap: 10 },
   wideTop: { paddingTop: 60, paddingBottom: 18 },
   test: { paddingBottom: 22, gap: 8 },
   lines: { gap: 10, maxWidth: 600 },

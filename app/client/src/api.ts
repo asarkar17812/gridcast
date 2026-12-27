@@ -39,6 +39,7 @@ export type Missed = { name: string; gridcast: number; operator: number };
 export type Scores = {
   summary: string;
   groups: (Change & { name: string; operator_mw: number; gridcast_mw: number })[];
+  estimate_mw: number; // the live estimate's average miss
   months: { rows: Missed[]; words: string; note: string };
   simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
 };

@@ -20,7 +20,7 @@ export function Where() {
 /** Below it: what there is to see. */
 export function Sights() {
   const place = useTown(), wide = useWide();
-  return place && <T kind="small">{place.name}: {place.text} {wide && place.more && `${place.more} `}The street shows another place each day.</T>;
+  return place && <T kind="small">{place.text} {wide && place.more && `${place.more} `}The street shows another place each day.</T>;
 }
 
 const styles = StyleSheet.create({

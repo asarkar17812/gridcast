@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Path, Rect, Text } from 'react-native-svg';
 import type { Hour } from '../api';
 import { face } from '../fonts';
 import type { Place } from '../places/all';
-import { COAL, PALE, PAPER, RED, ROAD, TEAL, YELLOW } from '../theme';
+import { COAL, PAPER, RED, ROAD, TEAL, type Tones, YELLOW } from '../theme';
 import { Fade } from './fade';
 import { type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
@@ -209,14 +209,12 @@ const points = (at: Frame, hours: Hour[], level: Level) => hours.map((hour, i) =
 const line = (at: Frame, hours: Hour[], level: Level) => `M${points(at, hours, level).join('L')}`;
 const band = (at: Frame, hours: Hour[], low: Level, high: Level) => `M${[...points(at, hours, high), ...points(at, hours, low).reverse()].join('L')}Z`;
 
-const Band = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
-  return (
-    <>
-      <Path d={band(at, hours, 'q05', 'q95')} fill={PALE} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round"/>
-      <Path d={band(at, hours, 'q25', 'q75')} fill={YELLOW}/>
-    </>
-  );
-});
+const Band = memo(({ at, hours, paint }: { at: Frame; hours: Hour[]; paint: Tones }) => (
+  <>
+    <Path d={band(at, hours, 'q05', 'q95')} fill={paint.outer} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round"/>
+    <Path d={band(at, hours, 'q25', 'q75')} fill={paint.inner}/>
+  </>
+));
 
 /** The forecast itself, over the line that it is compared with. */
 const Middle = memo(({ at, hours, thin }: { at: Frame; hours: Hour[]; thin: boolean }) => (
@@ -269,12 +267,12 @@ function Plumb(marked: Marked) {
 }
 
 /** The chosen moment on the forecast's line, and its hour. */
-function Mark(marked: Marked) {
+function Mark({ paint, ...marked }: Marked & { paint: Tones }) {
   const { x, y, light: { sky } } = useMark(marked), { cell, street, strip, narrow } = marked.at;
   return (
     <>
       <Circle cx={x} cy={y} r={narrow ? 8.5 : 11} fill="#ffffff"/>
-      <Circle cx={x} cy={y} r={narrow ? 6 : 8} fill={YELLOW} stroke={COAL} strokeWidth={narrow ? 2.4 : 3}/>
+      <Circle cx={x} cy={y} r={narrow ? 6 : 8} fill={paint.inner} stroke={COAL} strokeWidth={narrow ? 2.4 : 3}/>
       <Rect x={x - cell / 2 - 1} y={street - 3} width={cell + 2} height={strip + 6} fill={sky} stroke={PAPER} strokeWidth={3}/>
     </>
   );
@@ -292,8 +290,9 @@ const legs = ({ x, y, w, h }: Frame['sign'], long: number) => [0, 1, 2, 3, 4].ma
 const shimmer = ({ town, street }: Frame, { skyline }: Place) => [0, 1].map((odd) => skyline.map((up, i) => (
   i % 5 === 2 && (i % 10 > 4) === !!odd ? [0, 11, 22].map((aside, j) => `M${((i * 24 + aside - town!.left) * town!.x).toFixed(0)} ${(street - up * town!.y - 12 - (j % 2) * 5).toFixed(0)}q6 -5 0 -10t0 -10t0 -10`).join('') : '')).join(''));
 
-export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, sign, here, bare, time }: {
+export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, sign, here, bare, time, paint }: {
   at: Frame; hours: Hour[]; skies: Skies; lights: Light[]; moment: Moment; shown: Shown; still: boolean; sign: boolean; here: boolean; bare: boolean; // bare: the street alone, before there are numbers
+  paint: Tones; // of the band
   until: Moment; // how far the day has run, when the reader asks what happened
   place?: Place | null; soft: Light[]; time?: number; // today's drawing, null for the street in plan.ts, and undefined until it is known; its light, and its clocks
 }) => {
@@ -326,7 +325,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
         {sign && place && !place.board.hangs && <Path d={legs(at.sign, 12 * at.town!.y)} fill="none" stroke={COAL} strokeWidth={2}/>}
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, at.sign.h)} fill={PAINTS.board} stroke={COAL} strokeWidth={2}/>}
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>}
-        {!bare && <Band at={at} hours={hours}/>}
+        {!bare && <Band at={at} hours={hours} paint={paint}/>}
       </Sheet>
       <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
       <Sheet at={at}>
@@ -338,7 +337,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
         })}
       </Sheet>
       <Fade on={shown.outcome}><Sheet at={at}><Outcome at={at} hours={hours} until={until}/></Sheet></Fade>
-      {!bare && <Sheet at={at}><Mark at={at} hours={hours} moment={moment} light={light}/></Sheet>}
+      {!bare && <Sheet at={at}><Mark at={at} hours={hours} moment={moment} light={light} paint={paint}/></Sheet>}
     </View>
   );
 });

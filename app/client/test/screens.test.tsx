@@ -26,7 +26,7 @@ const LIVE = (() => {
       q05: 4600 + 10 * clock, q25: 4900 + 10 * clock, q50: 5000 + 10 * clock, q75: 5100 + 10 * clock, q95: 5400 + 10 * clock, degrees: 40, sky: 'clouds', words: 'Cloudy',
     })),
   });
-  return { days: [day(0), day(1)], miss: 211, inside: 89, inside_summer: 82, until: 'Day -1' };
+  return { days: [day(0), day(1)], miss: 217, inside: 88, inside_summer: 82, until: 'Day -1' };
 })();
 ANSWERS['/api/live'] = LIVE;
 
@@ -101,8 +101,10 @@ test('the main page follows the clock, and says that it is not the forecast', as
   const now = Number(slider().props['aria-valuenow'] ?? slider().props.accessibilityValue.now);
   expect(Math.abs(now - (Date.now() / 1000 - LIVE.days[0].hours[0].start) / 3600 + 0.5)).toBeLessThanOrEqual(0.6);
   expect(slider()).toHaveAccessibleName('Rough estimate: hour of the day');
-  expect(screen.getByText(/This is a rough estimate of today's/)).toBeOnTheScreen();
-  expect(screen.getByText(/missed by 211 megawatts on average, against Gridcast's 119/)).toBeOnTheScreen();
+  expect(screen.getByText(/^A rough estimate, not Gridcast's forecast\. In tests it missed by 217 megawatts on average, Gridcast by 119\.$/)).toBeOnTheScreen();
+  expect(screen.getByText("The street above doesn't show Gridcast's forecast")).toBeOnTheScreen();
+  expect(screen.getByText('These are results of the private forecast, not of the street above.')).toBeOnTheScreen();
+  expect(screen.getByText(/In the test, its band held the real number 88% of the time/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to now' })).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Tomorrow' }));
   expect(screen.getByText("New York City's electricity use tomorrow")).toBeOnTheScreen();

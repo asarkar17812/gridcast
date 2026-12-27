@@ -1,4 +1,5 @@
-"""Fits the live estimate of service.py to 2023 to 2025 and tests it on 2026, on public data.
+"""Fits the live estimate of service.py to 2023 to 2025 and tests it on January to November 2026, on public data. Those are
+the months of Gridcast's own test, so that the two misses can stand side by side.
 
     python app/api/fit_live.py folder      needs numpy; keeps the city's use and temperatures in that folder (under 2 MB)
 
@@ -44,8 +45,8 @@ def main(folder):
         weeks = [at - timedelta(weeks=w) for w in range(1, service.WEEKS + 1)]
         if all(then in parts for then in weeks):
             rows.append((at, use[at] - numpy.mean([use[then] for then in weeks]), parts[at] - numpy.mean([parts[then] for then in weeks], axis=0)))
-    first = datetime(2026, 1, 1, 5, tzinfo=timezone.utc)
-    fit, test = [row for row in rows if row[0] < first], [row for row in rows if row[0] >= first]
+    first, end = datetime(2026, 1, 1, 5, tzinfo=timezone.utc), datetime(2026, 12, 1, 5, tzinfo=timezone.utc)
+    fit, test = [row for row in rows if row[0] < first], [row for row in rows if first <= row[0] < end]
     warmth, *_ = numpy.linalg.lstsq(numpy.array([row[2] for row in fit]), numpy.array([row[1] for row in fit]), rcond=None)
     print("WARMTH", dict(zip(service.WARMTH, warmth.round(1).tolist())))
 
