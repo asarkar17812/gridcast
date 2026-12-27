@@ -1,7 +1,7 @@
 """Should the ranges of the recorded mix widen when its three parts disagree? The plan is docs/disagreement.md; nothing here runs live.
 
     python scripts/disagreement.py judge     once: the candidates on 2003 to 2008, 2011 to 2019 and January 2025 to November 2026
-    python scripts/disagreement.py after     beside the judgement: other tails, and where the gain or the loss sits
+    python scripts/disagreement.py after     beside the judgement: other tails, each group's own best numbers, and a rule for the days of disagreement alone
 
 Needs everything that ``extreme_days.py after`` needs. Results go to data/audit/disagreement.json: shares, cuts and losses, none of NYISO's values.
 """
@@ -73,10 +73,14 @@ def _row(job: tuple[np.ndarray, list[np.ndarray], float, np.ndarray | None]) -> 
     return [float(ls.pinball(y, (1 - w) * ends[0] + w * ends[1]).mean()) for w in SHARES]
 
 
-def surface(y: np.ndarray, parts: list[np.ndarray], apart: np.ndarray | None = None, factors: np.ndarray = FACTORS) -> pd.DataFrame:
+def surface(y: np.ndarray, parts: list[np.ndarray], apart: np.ndarray | None = None, factors: np.ndarray = FACTORS, workers: int = 4) -> pd.DataFrame:
     """Range loss over that of the recorded mix, for every factor (rows) and share (columns). With ``apart`` the columns are slopes of the factor a day."""
-    with ProcessPoolExecutor(4) as pool:
-        rows = list(pool.map(_row, [(y, parts, f, apart) for f in factors]))
+    jobs = [(y, parts, f, apart) for f in factors]
+    if workers > 1:
+        with ProcessPoolExecutor(workers) as pool:
+            rows = list(pool.map(_row, jobs))
+    else:
+        rows = [_row(job) for job in jobs]
     return pd.DataFrame(rows, factors, SHARES if apart is None else SLOPES) / ls.pinball(y, np.mean(parts, axis=0)).mean()
 
 
@@ -187,6 +191,25 @@ def judge() -> None:
     show()
 
 
+def after() -> None:
+    """Looked at after the results; decides nothing."""
+    judged, some = kept()["judgement"], groups()
+    name = judged["candidate"]
+    numbers, base = judged["numbers from the other groups"][name], {k: np.mean(g.parts, axis=0) for k, g in some.items()}
+    made = {k: g.mixed(name, numbers[k]) for k, g in some.items()}
+    everywhere = lambda g, new, old: {q: v for q, v in om.against(g.x, new, old).items() if q in ("cut", "statistic")}  # noqa: E731
+    out = {"other tails": {f"{tail:g} times as long": {k: everywhere(g, pooled_mix.mixed(g.parts, *numbers[k], tail), base[k]) for k, g in some.items()} for tail in (0.5, 2)}}
+    out["each group with its own best numbers"] = {n: {k: everywhere(g, g.mixed(n, own[k]), base[k]) for k, g in some.items()} for n, own in judged["each group's own best"].items()}
+    # a rule that leaves all other days as they are recorded
+    only = {k: np.where(g.kinds["far apart"][:, None], made[k], base[k]) for k, g in some.items()}
+    few = {k: everywhere(g, only[k], base[k]) | {"share of the range loss on those days": float(ls.pinball(g.y, base[k])[g.kinds["far apart"]].sum() / ls.pinball(g.y, base[k]).sum())} for k, g in some.items()}
+    average, g = float(np.mean([v["cut"][0] for v in few.values()])), some[RECENT]
+    w = c.weekly(pd.DataFrame({"new": ls.pinball(g.y, only[RECENT]), "old": ls.pinball(g.y, base[RECENT])}, index=g.x.index), g.x["local_day"])
+    out["only the days when they lie far apart"] = few | {"together": together(list(some.values()), list(only.values()), list(base.values())), "average cut": average, "chance at the average cut": chances(w["new"].to_numpy(), w["old"].to_numpy(), [average])[0]}
+    keep("after the results", out)
+    print(json.dumps(kept()["after the results"], indent=1))
+
+
 def show() -> None:
     out = kept()["judgement"]
     for n in ("numbers from the other groups", "numbers from all groups", "each group's own best", "average cut", "together", "against narrowing only", "chance of an answer"):
@@ -204,4 +227,4 @@ def show() -> None:
 
 
 if __name__ == "__main__":
-    {"judge": judge, "show": show}[sys.argv[1]]()
+    {"judge": judge, "after": after, "show": show}[sys.argv[1]]()

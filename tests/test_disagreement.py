@@ -7,6 +7,7 @@ import pytest
 from scipy import optimize, stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import disagreement as study  # noqa: E402
 import pooled_mix as p  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 
@@ -63,6 +64,13 @@ def test_two_equal_levels_do_no_harm():
     assert np.isfinite(made).all() and (np.diff(made) >= -1e-6).all()
 
 
+def test_longer_tails_widen_only_what_reaches_beyond_the_outer_levels():
+    parts = [normal([5000], [100]), normal([5000], [100]), normal([5800], [100])]
+    short, usual, long = (p.mixed(parts, 1, 1, tail)[0] for tail in (0.5, 1, 2))
+    np.testing.assert_allclose(p.mixed([parts[0]] * 3, 1, 1, 2), parts[0], atol=1e-3)
+    assert short[-1] == pytest.approx(usual[-1], abs=1) and usual[0] > long[0]
+
+
 @pytest.mark.parametrize("level", range(7))
 def test_chance_below_gives_each_level_back(level):
     q = normal([5000, 6000], [100, 300])
@@ -72,10 +80,7 @@ def test_chance_below_gives_each_level_back(level):
 # --- the study -------------------------------------------------------------------
 
 
-study = pytest.importorskip("disagreement", reason="the study's own needs are not here")
-
-
-def made_up(pooled: bool, n: int = 30_000):
+def made_up(pooled: bool, n: int = 12_000):
     """Three normal parts that lie apart to a changing degree, and a load drawn from their mix by probability or from the one level by level."""
     rng = np.random.default_rng(3)
     apart, sd = rng.gamma(1, 100, n), rng.uniform(80, 150, (n, 3))
@@ -88,14 +93,14 @@ def made_up(pooled: bool, n: int = 30_000):
 
 @pytest.mark.parametrize("pooled", [True, False])
 def test_the_search_finds_the_way_the_load_was_made(pooled):
-    surface = study.surface(*made_up(pooled), factors=np.array([0.8, 0.9, 0.95, 1.0, 1.05, 1.1]))
+    surface = study.surface(*made_up(pooled), factors=np.array([0.9, 0.95, 1.0, 1.05, 1.1]), workers=1)
     factor, share = study.best([surface])
     assert abs(factor - 1) <= 0.05 and abs(share - pooled) <= 0.1
     assert surface.loc[1.0, 0.0] == pytest.approx(1)
 
 
 def test_a_best_factor_at_the_end_of_the_search_is_refused():
-    surface = study.surface(*made_up(True, 2000), factors=np.array([0.5, 0.6]))
+    surface = study.surface(*made_up(True, 2000), factors=np.array([0.5, 0.6]), workers=1)
     with pytest.raises(SystemExit):
         study.best([surface])
 
@@ -126,5 +131,5 @@ def test_one_factor_a_day_is_found_too():
     apart, middle = rng.uniform(-1, 3, 20_000), np.full(20_000, 5000.0)
     parts = [normal(middle, np.full(20_000, 100.0))] * 3
     y = middle + 95 * np.exp(0.1 * apart) * rng.normal(size=20_000)
-    factor, slope = study.best([study.surface(y, parts, apart, np.array([0.8, 0.85, 0.9, 0.95, 1.0, 1.05]))], study.SLOPES)
+    factor, slope = study.best([study.surface(y, parts, apart, np.array([0.8, 0.85, 0.9, 0.95, 1.0, 1.05]), workers=1)], study.SLOPES)
     assert factor == 0.95 and slope == pytest.approx(0.1, abs=0.02)

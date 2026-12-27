@@ -29,26 +29,29 @@ def narrowed(q: np.ndarray, factor: float) -> np.ndarray:
     return middle + factor * (q - middle)
 
 
-def chance_below(q: np.ndarray, load: np.ndarray) -> np.ndarray:
-    """For each hour and each load in its row, the chance of staying below it under the seven levels ``q`` of that hour."""
+def chance_below(q: np.ndarray, load: np.ndarray, tail: float = 1.0) -> np.ndarray:
+    """For each hour and each load in its row, the chance of staying below it under the seven levels ``q`` of that hour.
+    ``tail`` stretches what lies beyond the outer levels."""
     q = q + 1e-6 * (np.arange(q.shape[1]) - ls.MIDDLE)  # two equal levels would leave a piece without a slope
     piece = np.clip((load[:, :, None] >= q[:, None, :]).sum(axis=2) - 1, 0, q.shape[1] - 2)
     low, high = np.take_along_axis(q, piece, 1), np.take_along_axis(q, piece + 1, 1)
-    return ndtr(SCORES[piece] + (load - low) / (high - low) * (SCORES[piece + 1] - SCORES[piece]))
+    score = SCORES[piece] + (load - low) / (high - low) * (SCORES[piece + 1] - SCORES[piece])
+    inside = np.clip(score, SCORES[0], SCORES[-1])
+    return ndtr(inside + (score - inside) / tail)
 
 
-def by_probability(parts: list[np.ndarray]) -> np.ndarray:
+def by_probability(parts: list[np.ndarray], tail: float = 1.0) -> np.ndarray:
     """The seven levels of the mean of the parts' distributions, by halving. A level lies between the parts' own values for it."""
     low, high = np.min(parts, axis=0), np.max(parts, axis=0)
     for _ in range(STEPS):
         half = (low + high) / 2
-        below = np.mean([chance_below(q, half) for q in parts], axis=0) < ls.LEVELS
+        below = np.mean([chance_below(q, half, tail) for q in parts], axis=0) < ls.LEVELS
         low, high = np.where(below, half, low), np.where(below, high, half)
     return (low + high) / 2
 
 
-def mixed(parts: list[np.ndarray], factor: float, share: float) -> np.ndarray:
+def mixed(parts: list[np.ndarray], factor: float, share: float, tail: float = 1.0) -> np.ndarray:
     """Level by level at a ``share`` of 0, by probability at 1. ``factor`` narrows each part first."""
     parts = [narrowed(np.asarray(q, dtype=float), factor) for q in parts]
     level_by_level = np.mean(parts, axis=0)
-    return level_by_level if share == 0 else (1 - share) * level_by_level + share * by_probability(parts)
+    return level_by_level if share == 0 else (1 - share) * level_by_level + share * by_probability(parts, tail)
