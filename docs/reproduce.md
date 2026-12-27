@@ -1,6 +1,6 @@
 # Reproduce the results
 
-The commands behind every number on the [front page](../README.md), the programs of the daily run, and the rules the code
+The commands behind the numbers on the [front page](../README.md), the programs of the daily run, and the rules the code
 enforces. The commands of each study are on its own [page](README.md).
 
 ## Setup
@@ -16,11 +16,14 @@ python -m venv .venv
 - **Linux:** GitHub also runs the tests there, with Python 3.12, and a [container](container.md) made the first two saved days
   again, byte for byte. Only `forecast_tomorrow.py`, which writes the official record, needs Windows.
 - **Mac:** nothing has been run on one.
+- **The mix** with two other methods needs a second environment, on Python 3.12 with its own list of packages,
+  `requirements-mix.txt`: see [its set-up](mix_2027.md#set-up).
 
 ## The commands, in order
 
-Downloads are cached in `data/bronze`, so only the first run is slow: about 340 MB in some 6,000 small requests to NYISO, NOAA,
-Open-Meteo and the Iowa Environmental Mesonet. Some of them limit request rates; see [data/README.md](../data/README.md).
+Start every command on this page from the project folder. Downloads are cached in `data/bronze`, so only the first run is
+slow: about 340 MB in some 6,000 small requests to NYISO, NOAA, Open-Meteo and the Iowa Environmental Mesonet. Some of them
+limit request rates; see [data/README.md](../data/README.md).
 
 | Command (prefix with `.venv\Scripts\python`) | What it does |
 |---|---|
@@ -51,9 +54,10 @@ Open-Meteo and the Iowa Environmental Mesonet. Some of them limit request rates;
 | `scripts/mix_forecast.py` | Records tomorrow's [mix with two other methods](mix_2027.md), after the main forecast is saved. Needs an environment of its own |
 | `scripts/daily_score.py` | From January 2027, writes the [score of each day](../forecasts/README.md#the-daily-score) once the city's use is known |
 | `scripts/capture_nyiso.py` | Keeps the [first versions](daily_run.md#first-versions-of-other-nyiso-files) of NYISO files that the daily forecast does not save |
+| `scripts/time_stamps.py` | Has two public authorities [time-stamp](../forecasts/README.md#a-second-clock) the newest line of each record. Decides nothing |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far |
 
-The first six run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
+The first seven run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
 recovery](daily_run.md) has their hours, and how to set them up, pause them and recover.
 
 To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and

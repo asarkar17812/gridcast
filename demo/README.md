@@ -14,9 +14,11 @@ To run it on your own computer, with [Node](https://nodejs.org) 24 and nothing e
 node demo/server.mjs
 ```
 
-Then open <http://127.0.0.1:4173>.
+Then open <http://127.0.0.1:4173>. If that port is taken, set `PORT` to another one.
 
-- `node demo/export.mjs FOLDER` writes the page as plain files, for any web host. GitHub
-  [does so](../.github/workflows/website.yml) whenever the page changes or a daily forecast goes on record.
+- `node demo/export.mjs FOLDER` writes the page as plain files, for any web host. `FOLDER` must be new or empty. GitHub
+  [does so](../.github/workflows/website.yml) when a change on `main` touches the page, the 2026 scores or the ledger, and the
+  page's tests pass.
 - `node --test "demo/*.test.mjs"` runs the tests, some of them in Chrome if it is installed.
-- The app uses the same example days, from [fixtures](fixtures). After a change there, [update what the app carries](../app/README.md#run-it-here).
+- The app uses the same example days, from [fixtures](fixtures). After a change there, run `node demo/outcomes.mjs`, which
+  draws what happened on them, and [update what the app carries](../app/README.md#run-it-here).
