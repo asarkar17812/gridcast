@@ -3,7 +3,8 @@
     python scripts/same_day.py         the screen
     python scripts/same_day.py fit     the weights written in src/gridcast/today.py, from all months
 
-Needs what scripts/all_cases.py needs. Results go to data/audit/same_day.json: cuts in percent, none of NYISO's values.
+Needs what scripts/all_cases.py needs. Results go to data/audit/same_day.json:
+cuts as shares (0.05 is 5%) and range losses in MW, none of NYISO's values.
 """
 import json
 import sys

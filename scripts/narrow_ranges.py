@@ -2,7 +2,8 @@
 
     python scripts/narrow_ranges.py
 
-Needs what scripts/same_day.py needs. Results go to data/audit/narrow_ranges.json: cuts and shares in percent, none of NYISO's values.
+Needs what scripts/same_day.py needs. Results go to data/audit/narrow_ranges.json:
+cuts and hours inside the ranges as shares (0.05 is 5%) and range losses in MW, none of NYISO's values.
 """
 import json
 import sys

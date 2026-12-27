@@ -1,4 +1,10 @@
-"""Offline walk-forward experiments on archived Gridcast load forecasts."""
+"""Offline walk-forward experiments on archived Gridcast load forecasts. The results are discussed in docs/load_experiments.md.
+
+    python scripts/load_experiments.py --year 2025 --regional
+    python scripts/load_experiments.py --year 2026 --regional
+
+Needs data/silver from build_load_inputs.py and load_check.py for 2024 to 2026. Prints the scores and saves nothing.
+"""
 import argparse
 from pathlib import Path
 import sys

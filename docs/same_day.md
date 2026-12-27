@@ -5,6 +5,8 @@
 **In short:** on the hours it covers, a forecast made at 06:00 was 10.6% better than the evening forecast, and one made at 10:00 was 11.9% better. Both were ahead in all ten cases, June to August included, though on the few days of highest load the gain is not established. Almost all of that comes from one thing: how today's load has run so far.
 A simple rule that uses the same thing gets more than half of the gain.
 
+All forecasts here are of New York City's electricity load, hour by hour. The evening forecast is made at 21:00 for the next day. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+
 ## Results
 
 Cut in range loss on the hours covered, 2025 and January to November 2026, with 95% intervals.
@@ -42,7 +44,7 @@ Looked at after the result:
 - **The simple rule is a serious rival.** It is itself 6.0% (2.2 to 9.5) better than the evening forecast at 06:00 and 7.8% (4.0 to 11.3) at 10:00. The forecast beats it by 4.8% (2.6 to 7.2) and 4.5% (2.2 to 6.8) over all hours. In June to August its lead is not
   established: 0.6% (-3.3 to 4.8) at 06:00 and 1.9% (-1.9 to 6.1) at 10:00.
 - **Summer holds in both years.** At 06:00 the cut against the evening forecast was 11.8% (5.0 to 17.3) in June to August 2025 and 13.8% (7.7 to 18.4) in 2026.
-- **The highest loads are less clear.** On days of 8,000 MW or more, and in the 5% of hours forecast highest, the cuts are of the same size but their intervals include zero: there are few such days.
+- **The highest loads are less clear.** On days of 8,000 MW or more, and in the 5% of hours forecast highest, the cuts are smaller, 6.4 to 8.9%, and their intervals include zero: there are few such days.
 - **Mean error** on the hours from 06:00: 120.9 MW for the forecast of 10:00 the day before, 114.4 for the evening forecast, 99.4 for the forecast of 06:00.
 - **The ranges become too wide.** Only the middle moves, so 93.7% of hours fall inside the 90% range. The evening forecast has 91.1%. Narrower ranges were not tried.
 
@@ -52,6 +54,10 @@ evening forecast is 9.9% (7.4 to 12.1).
 *Added on 27 December 2026:* the forecast of 06:00 is now made every morning as Gridcast's [same-day forecast](today_forecast.md), with fixed weights and its own record.
 
 *Added on 27 December 2026:* [narrower ranges](narrow_ranges.md) were then tried once, on the same years, and did not pass: 1.4% (0.7 to 2.2) over all hours, but worse on days of 9,000 MW or more.
+
+*Added on 27 December 2026:* a [fresher weather bulletin](fresher_bulletin.md) was tried after that, once more on the same years. It passed and will be [judged on 2027](fresher_bulletin_2027.md).
+
+The figures are in `data/audit/same_day.json`, except these, which were not saved there: the cuts with load or bulletin alone, summer by year, the mean errors, the evening forecast's 91.1% and the cut from 07:00.
 
 ## What this does not show
 

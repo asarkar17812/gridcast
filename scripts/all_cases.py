@@ -2,7 +2,8 @@
 
     python scripts/all_cases.py
 
-Needs what scripts/evening_fit.py needs. Results go to data/audit/all_cases.json: cuts in percent, none of NYISO's values.
+Needs what scripts/evening_fit.py needs. Results go to data/audit/all_cases.json:
+cuts as shares (0.05 is 5%) and range losses in MW, none of NYISO's values.
 """
 import json
 import sys
@@ -95,7 +96,8 @@ def additions(base: pd.DataFrame, x: pd.DataFrame, runs: dict, used: pd.Series) 
 
 def rule_at_21(x: pd.DataFrame) -> pd.DataFrame:
     """The stronger simple rule, made at 21:00: all levels moved by a quarter of NYISO's mean miss today, over the hours that
-    start from 00:00 to 19:00, less the morning's miss that the rule used at 10:00. Unchanged where either is missing."""
+    start from 00:00 to 19:00, less the morning's miss that the rule used at 10:00. Unchanged where either is missing.
+    Returned with the rule as it was at 10:00."""
     stored = pd.read_parquet(four_ideas.SILVER / "load_parts.parquet")
     rule = stored[[f"simple rule|{level}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1).loc[x.index]
     seen = ls.usable(x) & (x["local_hour"] <= evening.LAST_HOUR)

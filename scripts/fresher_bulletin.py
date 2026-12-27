@@ -14,7 +14,8 @@ holds now, so that an upload time that changes later is still on record. A bulle
 
 ``fetch`` reads Central Park's few lines of each bulletin with small range requests and keeps them, with NOAA's upload time, in
 data/research/nbs_fresh.jsonl. It can be stopped and started again. The screen needs what scripts/same_day.py needs. Results go to
-data/audit/fresher_bulletin.json: cuts in percent, none of NYISO's values.
+data/audit/fresher_bulletin.json, and for ``ten`` to fresher_bulletin_ten.json: cuts as shares (0.05 is 5%) and
+range losses in MW, none of NYISO's values. Run ``after`` after the screen, which writes its file anew.
 """
 import json
 import sys

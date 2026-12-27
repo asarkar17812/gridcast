@@ -5,6 +5,8 @@
 **In short:** both passed the rule fixed below. With the bulletin of 19:00 the evening forecast's range loss was 0.7% (0.3 to 1.1) lower. With the bulletin of 04:00 the same-day forecast's was 1.5% (0.9 to 2.2) lower. Each was ahead in all ten cases, though case by case the interval includes zero in 6 of the ten for the evening forecast and in 3 for the same-day forecast. The gains are small and these years have been used many times,
 so this is a reason to test the change on new days, not a result. For the same-day forecast, part of the gain is not freshness alone: see below.
 
+The [evening forecast](evening_forecast.md) is made at 21:00 for New York City's electricity load in each hour of the next day, the [same-day forecast](today_forecast.md) at 06:00 for the rest of the day. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+
 ## Results
 
 Cut in range loss against the forecast as screened, 2025 and January to November 2026, with 95% intervals. E is scored on all hours of the day, S on the hours from 06:00 to 23:00.
@@ -26,7 +28,7 @@ Cut in range loss against the forecast as screened, 2025 and January to November
 
 - **How fresh.** Of the 2,130 bulletins fetched, half were uploaded within 0.7 hours of their start and 99% within 1.4. 17 came later than two hours and were left out. On the scored days the fresher bulletin counted on 697 of 699 evenings and
   693 of 699 mornings, and was 4.6 and 7.6 hours newer than the one used now.
-- **The same-day forecast gains most where the weather matters most:** 2.4% (1.4 to 3.6) in June to August and 3.1% (0.7 to 5.5) on days of 9,000 MW or more. There are few such days, so the second figure is a description, not a test.
+- **The same-day forecast gains most in summer:** 2.4% (1.4 to 3.6) in June to August. By load level the picture is uneven: 3.2% (1.4 to 5.1) on days of 7,000 to 8,000 MW, 0.5% (-1.8 to 2.5) from 8,000 to 9,000 MW and 3.1% (0.7 to 5.5) from 9,000 MW. There are few days of high load, so these figures are a description, not a test.
 - **For the evening forecast the highest loads stay open:** 0.3% (-0.5 to 1.2) on days of 9,000 MW or more.
 - **Both together add nothing to S.** Starting the same-day forecast from evening forecast E gives 1.4% (0.8 to 1.9) on the hours from 06:00. The morning's bulletin replaces the evening's news.
 - **Against the simple rule made at 06:00,** S is ahead by 6.3% (4.1 to 8.5), up from 4.8% (2.6 to 7.2). On days of 7,000 to 8,000 MW it is 2.0% (-4.8 to 7.8) and in June to August 3.0% (-1.0 to 7.2): not established in either.
@@ -37,7 +39,7 @@ Cut in range loss against the forecast as screened, 2025 and January to November
 
 ## Looked at after the result
 
-An independent check found no use of anything from later, reproduced the figures, and saw the gain vanish when each day was given the bulletin of a week earlier. It raised three points, which `fresher_bulletin.py after` now computes.
+An independent check found no use of anything from later, reproduced the figures, and saw the gain vanish when each day was given the bulletin of a week earlier. It raised three points, which `fresher_bulletin.py after` now computes. Run it after the screen, which writes the results file anew.
 
 - **For S, the bulletin is not the only thing that changes.** The bulletin of 04:00 has no value before 08:00 in summer or 10:00 in winter. Its "mean of the day" is therefore a mean over the later hours, which are also the hours being forecast. The plan did not say so. If the earlier hours are taken from the bulletin used now, so
   that the term is the day's mean again, the cut is 1.0% (0.6 to 1.4). If instead the bulletin used now is cut to the later hours, with nothing fresher, it is 0.1% (0.0 to 0.2). So about 1.0 of the
@@ -49,7 +51,7 @@ An independent check found no use of anything from later, reproduced the figures
 
 - **The same years again.** Every screen so far used them, and two questions were asked here. A pass makes a forward test worth its cost and no more.
 - **Weights refitted every month.** A forecast that runs every day has fixed weights. That version was not screened.
-- **Upload time is not fetch time.** The screen counts a bulletin by the time NOAA's archive gives for its upload. A daily run must also fetch it in time. On the 17 late days and on any day the fetch fails, it falls back to the older bulletin.
+- **Upload time is not fetch time.** The screen counts a bulletin by the time NOAA's archive gives for its upload. A daily run must also fetch it in time. When the bulletin is late, as 17 of the 2,130 were, or the fetch fails, it falls back to the older one.
 - **Nothing about the forecast of 10:00.** Its cut-off and inputs are frozen for the 2027 test.
 
 ## The plan
