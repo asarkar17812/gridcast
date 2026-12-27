@@ -7,7 +7,8 @@ sure it is of each number. It starts from the forecast that the grid operator (N
 how it tends to miss, and corrects it. A separate part tests whether better price forecasts earn more for
 a simulated battery.
 
-Built in Python with pandas, SciPy and LightGBM. It runs every day; there is no app or website yet.
+Built in Python with pandas, SciPy and LightGBM. It runs every day. A [web page](#the-page) shows what a
+forecast looks like, with made-up numbers. It runs on your own computer; there is no public website yet.
 
 ## Results
 
@@ -48,10 +49,28 @@ Percentages in brackets are 95% intervals: they show how uncertain each result i
 | Bayesian filter | A second daily forecast, not in the results above: a Kalman filter with parameters sampled by MCMC, compared with an ELBO fit, ensemble Kalman and particle filters | [docs/data_assimilation.md](docs/data_assimilation.md) |
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
 | Daily run | Forecasts, backs up and uploads checksums on a schedule | [forecasts/README.md](forecasts/README.md) |
+| Web page | Example forecasts with made-up numbers, the 2026 scores, and the record of daily forecasts | [The page](#the-page), [demo/](demo) |
 | Tests | More than 200, all offline. GitHub runs them on every code change | [tests/](tests) |
 
 Battery earnings are *simulated energy-market cash flow*, not achievable profit. This project is not
 affiliated with or endorsed by NYISO.
+
+## The page
+
+<img src="docs/images/page.png" width="820" alt="The top of the Gridcast web page. Under the heading How much electricity will New York City use tomorrow? a box with a yellow and black striped edge, marked Made-up numbers, holds a chart of a hot summer day: the hourly forecast with its 50% and 90% ranges, and dots for what happened.">
+
+With [Node](https://nodejs.org) 24 and nothing else to install:
+
+```powershell
+node demo/server.mjs
+```
+
+Then open <http://127.0.0.1:4173>. The striped box holds four invented days, because the real forecasts start from
+NYISO's and may not be republished. The rest is real: the scores come from [data/audit](data/audit) and the record
+from the [public ledger](forecasts/ledger.jsonl), whose checksums the page can check in your browser.
+
+`node demo/export.mjs FOLDER` writes the same page as plain files, for any web host. `node --test "demo/*.test.mjs"`
+runs its tests, some of them in Chrome if it is installed.
 
 ## Setup
 

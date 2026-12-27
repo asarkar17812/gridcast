@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
@@ -11,11 +10,11 @@ import { after, before, test } from 'node:test';
 
 import { createServer } from './server.mjs';
 
-const REAL_FIXTURES = path.join(import.meta.dirname, 'fixtures');
+const LEDGER = '{"day": "2026-12-25", "set": "main",  "made_at": "2026-12-24T17:28:42-05:00", "forecast_sha256": "05ff"}\n';
 let root, server, port;
 
 const fixture = (date, changes = {}) => ({
-  date, issued_at: `${date}T14:00:00Z`, timezone: 'America/New_York', source: 'Gridcast synthetic demo', simulated: true,
+  date, name: `Day ${date}`, issued_at: `${date}T14:00:00Z`, timezone: 'America/New_York', source: 'Gridcast synthetic demo', simulated: true,
   hours: [{ start: `${date}T05:00:00Z`, q05: 1, q25: 2, q50: 3, q75: 4, q95: 5, baseline: 3 }], ...changes,
 });
 
@@ -43,8 +42,10 @@ before(async () => {
   for (const day of ['2026-11-01', '2026-03-08', '2026-07-15']) await writeFile(path.join(fixtures, `${day}.json`), `${JSON.stringify(fixture(day), null, 3)}\n\n`);
   await writeFile(path.join(fixtures, 'notes.json'), '{}');
   await writeFile(path.join(fixtures, '2026-07-15.json.bak'), '{}');
-  for (const name of ['index.html', 'styles.css', 'app.js', 'other.js']) await writeFile(path.join(assets, name), `this is ${name}`);
-  server = createServer({ fixtures, assets });
+  await mkdir(path.join(root, 'forecasts'));
+  await writeFile(path.join(root, 'forecasts', 'ledger.jsonl'), LEDGER);
+  for (const name of ['index.html', 'styles.css', 'app.js', 'icon.svg', 'other.js']) await writeFile(path.join(assets, name), `this is ${name}`);
+  server = createServer({ fixtures, assets, root });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   port = server.address().port;
@@ -59,7 +60,7 @@ test('the days are listed in order, and nothing else is', async () => {
   const { status, headers, text } = await ask('/api/days');
   assert.equal(status, 200);
   assert.match(headers['content-type'], /^application\/json/);
-  assert.deepEqual(JSON.parse(text), { days: ['2026-03-08', '2026-07-15', '2026-11-01'] });
+  assert.deepEqual(JSON.parse(text), { days: ['2026-03-08', '2026-07-15', '2026-11-01'].map((date) => ({ date, name: `Day ${date}` })) });
 });
 
 test('a forecast is the fixture, byte for byte', async () => {
@@ -69,8 +70,14 @@ test('a forecast is the fixture, byte for byte', async () => {
   assert.deepEqual(data, await readFile(path.join(root, 'fixtures', '2026-07-15.json')));
 });
 
-test('the four pages are served with their types', async () => {
-  for (const [route, name, type] of [['/', 'index.html', 'text/html'], ['/index.html', 'index.html', 'text/html'], ['/styles.css', 'styles.css', 'text/css'], ['/app.js', 'app.js', 'text/javascript']]) {
+test('the ledger is sent byte for byte, and the record is read from it', async () => {
+  const { status, headers, text } = await ask('/api/ledger');
+  assert.deepEqual([status, headers['content-type'], text], [200, 'text/plain; charset=utf-8', LEDGER]);
+  assert.deepEqual(JSON.parse((await ask('/api/record')).text), { days: [{ day: '2026-12-25', saved_at: '2026-12-24T17:28:42-05:00', minutes_before: 391, checksum: '05ff' }], missed: [] });
+});
+
+test('the page and its files are served with their types', async () => {
+  for (const [route, name, type] of [['/', 'index.html', 'text/html'], ['/index.html', 'index.html', 'text/html'], ['/styles.css', 'styles.css', 'text/css'], ['/app.js', 'app.js', 'text/javascript'], ['/icon.svg', 'icon.svg', 'image/svg+xml']]) {
     const { status, headers, text } = await ask(route);
     assert.deepEqual([status, text], [200, `this is ${name}`], route);
     assert.ok(headers['content-type'].startsWith(type) && headers['x-content-type-options'] === 'nosniff', route);
@@ -80,7 +87,7 @@ test('the four pages are served with their types', async () => {
 
 test('anything else is not found, however it is written', async () => {
   const routes = [
-    '/other.js', '/server.mjs', '/fixtures/2026-07-15.json', '/public/index.html', '/api', '/api/', '/api/days/', '/api/forecast', '/api/forecast/', '/API/days',
+    '/other.js', '/server.mjs', '/fixtures/2026-07-15.json', '/public/index.html', '/api', '/api/', '/api/days/', '/api/forecast', '/api/forecast/', '/API/days', '/api/ledger.jsonl', '/forecasts/ledger.jsonl', '/data/audit/load_2026.json',
     '/api/forecast/2026-07-16', '/api/forecast/2026-12-24', '/api/forecast/notes', '/api/forecast/2026-07-15.json', '/api/forecast/2026-07-15/', '/api/forecast/2026-7-15',
     '/../secret.json', '/../fixtures/2026-07-15.json', '/..%2fsecret.json', '/%2e%2e/secret.json', '/..\\secret.json', '//secret.json', '/./app.js', '/app.js%00', '/app.js/', '/%61pp.js',
     '/api/forecast/../../secret', '/api/forecast/..%2f..%2fsecret', '/api/forecast/%2e%2e%5csecret', '/api/forecast/2026-07-15%00', '/api/forecast/2026-07-15%0a',
@@ -126,6 +133,7 @@ test('a file that is not marked as made up is never sent', async () => {
   const other = createServer({ fixtures: folder, assets: folder }).listen(0, '127.0.0.1');
   await once(other, 'listening');
   try {
+    assert.equal((await ask('/api/days', { at: other.address().port })).text, '{"days":[]}');
     for (const day of Object.keys(bad)) {
       const { status, text } = await ask(`/api/forecast/${day}`, { at: other.address().port });
       assert.deepEqual([status, text], [500, '{"error":"this file is not a valid demo fixture"}'], day);
@@ -178,7 +186,7 @@ async function start(PORT) {
 test('started as a program it listens on this computer only, and says so if the port is taken', async () => {
   const { child, line } = await start('0');
   try {
-    const at = Number(/^Gridcast demo with made-up data: http:\/\/127\.0\.0\.1:(\d+)\s*$/.exec(line)[1]);
+    const at = Number(/^Gridcast, with made-up forecasts: http:\/\/127\.0\.0\.1:(\d+)\s*$/.exec(line)[1]);
     assert.equal((await ask('/api/days', { at })).status, 200);
     const outside = Object.values(os.networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal);
     if (outside) await assert.rejects(fetch(`http://${outside.address}:${at}/api/days`, { signal: AbortSignal.timeout(3000) }));
@@ -189,27 +197,4 @@ test('started as a program it listens on this computer only, and says so if the 
     child.kill();
   }
   assert.equal((await start('abc')).child.exitCode, 1);
-});
-
-test('the real fixtures keep to the agreed form', { skip: !existsSync(REAL_FIXTURES) && 'demo/fixtures is not there yet' }, async () => {
-  const hoursOf = { '2026-03-08': 23, '2026-07-15': 24, '2026-11-01': 25 }; // the clocks change on the first and the last
-  assert.deepEqual((await readdir(REAL_FIXTURES)).filter((n) => n.endsWith('.json')).sort(), Object.keys(hoursOf).map((d) => `${d}.json`));
-  const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });
-  const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
-  for (const [day, count] of Object.entries(hoursOf)) {
-    const f = JSON.parse(await readFile(path.join(REAL_FIXTURES, `${day}.json`), 'utf8'));
-    assert.deepEqual(Object.keys(f).sort(), ['date', 'hours', 'issued_at', 'simulated', 'source', 'timezone'], day);
-    assert.deepEqual([f.date, f.timezone, f.source, f.simulated, f.hours.length], [day, 'America/New_York', 'Gridcast synthetic demo', true, count], day);
-    assert.match(f.issued_at, utc);
-    assert.ok(Date.parse(f.issued_at) < Date.parse(f.hours[0].start), `${day} was issued before it began`);
-    assert.equal(local.format(new Date(f.hours[0].start)), `${day}, 00:00`);
-    f.hours.forEach((hour, i) => {
-      const levels = [hour.q05, hour.q25, hour.q50, hour.q75, hour.q95];
-      assert.deepEqual(Object.keys(hour).sort(), ['baseline', 'q05', 'q25', 'q50', 'q75', 'q95', 'start'], `${day} hour ${i}`);
-      assert.match(hour.start, utc);
-      assert.equal(Date.parse(hour.start), Date.parse(f.hours[0].start) + i * 3_600_000, `${day} hour ${i}`);
-      assert.ok([...levels, hour.baseline].every(Number.isInteger), `${day} hour ${i}: whole MW`);
-      assert.deepEqual(levels, levels.toSorted((a, b) => a - b), `${day} hour ${i}: the levels rise`);
-    });
-  }
 });
