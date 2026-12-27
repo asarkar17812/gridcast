@@ -94,9 +94,9 @@ def test_a_schedule_read_as_another_time_zone_is_noticed(season, tmp_path, monke
     path, day = tmp_path / "ledger.jsonl", pd.Timestamp(season)
     path.write_bytes(ledger(*[(f"{d:%Y-%m-%d}", s, {"made_at": f"{d - pd.Timedelta(days=1):%Y-%m-%d}T09:31:07-05:00"}) for d in (day, day + pd.Timedelta(days=1)) for s in ("main", "filter")]))
     monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
-    seen = [check.main(["--ledger", str(path)], pd.Timestamp(f"{season} {t}", tz="UTC").to_pydatetime()) for t in ("18:23", "20:23", "22:23")]
-    assert seen[:2] == [1, 1] and "its schedule is wrong" in capsys.readouterr().out
-    assert [check.main(["--ledger", str(path)], at(f"{season} {t}")) for t in ("18:23", "20:23", "22:23", "23:59")] == [0] * 4
+    seen = [check.main(["--ledger", str(path)], pd.Timestamp(f"{season} {t}", tz="UTC").to_pydatetime()) for t in ("18:23", "19:23", "20:23", "21:23", "22:23")]
+    assert seen[:4] == [1] * 4 and "its schedule is wrong" in capsys.readouterr().out
+    assert [check.main(["--ledger", str(path)], at(f"{season} {t}")) for t in ("18:23", "19:23", "20:23", "21:23", "22:23", "23:59")] == [0] * 6
     monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
     assert check.main(["--ledger", str(path)], at(f"{season} 13:00")) == 0  # by hand at any time
 
@@ -179,5 +179,5 @@ def test_it_needs_nothing_but_python(tmp_path):
 def test_the_workflow_runs_this_script_after_the_check_hour():
     text = (ROOT / ".github" / "workflows" / "evening_check.yml").read_text(encoding="utf-8")
     times = re.findall(r'cron: "(\d+) (\d+) \* \* \*", timezone: America/New_York', text)
-    assert len(times) == text.count("cron:") == 3 and all(int(h) >= check.DUE and int(m) for m, h in times)
+    assert len(times) == text.count("cron:") == 5 and all(int(h) >= check.DUE and int(m) for m, h in times)
     assert "run: python3 scripts/evening_check.py" in text and "contents: read" in text
