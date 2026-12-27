@@ -1,7 +1,7 @@
 # The app
 
-Gridcast as an app: example forecasts with made-up numbers, a live estimate of what the city uses right now, the 2026
-scores, and the record of daily forecasts. One codebase makes the website, the iPhone app and the Android app. The website
+Gridcast as an app: example forecasts with made-up numbers, a live estimate of what the city uses right now, average
+days for each month and weather, the 2026 scores, and the record of daily forecasts. One codebase makes the website, the iPhone app and the Android app. The website
 is online, on Amazon: <https://gridcastnyc.org>. It also runs on your own computer, for free.
 
 | Folder | What it is | Made with |
@@ -14,7 +14,8 @@ All scores and verdicts are worked out in [`api/service.py`](api/service.py). Th
 It carries the examples and the scores with it, so they show at once on a slow connection, and also without one.
 
 The example days are the web page's ([`demo/fixtures`](../demo/fixtures)) and one ordinary winter day of its own
-([`api/examples`](api/examples)). Nobody picks what happened on them: [`demo/outcomes.mjs`](../demo/outcomes.mjs) draws it.
+([`api/examples`](api/examples)). Nobody picks what happened on them: [`demo/outcomes.mjs`](../demo/outcomes.mjs) draws it
+(run on its own, that script redraws only the web page's days).
 The typefaces are [Overpass](https://github.com/RedHatOfficial/Overpass), drawn after the letters on American road signs,
 and [Sansita](https://github.com/Omnibus-Type/Sansita). Both are free to use, and their licences are in `client/public`.
 The picture for shared links (`client/public/preview.png`) is a plain file.
@@ -33,8 +34,21 @@ data: the average of the same hour in the last three weeks, moved to this hour's
 [`api/city.py`](api/city.py) gathers them. [`api/fit_live.py`](api/fit_live.py) fitted the rule to 2023 to 2025 and tested
 it on 2026: an average miss of 211 megawatts, against Gridcast's 119. Its band held 89% of the hours, and 82% in summer.
 That test used measured temperatures. The live page also relies on forecast ones, so it does a little worse.
+The two misses are not measured alike: 211 is against the EIA's figures for 2026, as far as published when the rule was
+fitted in late December, and Gridcast's 119 is against NYISO's for January to November.
 
-NYISO's values may not be republished, so the app holds none. It reads only files that are public in this repository.
+### The year page
+
+It shows an average weekday of each month: a normal, a hot, a stormy or a snowy one. The numbers come from the same public
+data, from 2022 on, and [`api/typical.py`](api/typical.py) works them out into `api/year.json`. It says there what counts as
+hot or stormy. Weekends and federal holidays are left out, and so is any kind of day that a month had fewer than four times.
+Nothing updates this file by itself. To do it, run `python app/api/typical.py some-folder`, then `local.py --save`.
+
+The street around the numbers is only a drawing. Its season and weather follow the page, but the lit windows, the people
+and the rat measure nothing.
+
+The app takes nothing from NYISO's own files, which may not be republished. The city's use on the live and the year page is
+what the U.S. government publishes. Everything else comes from files that are public in this repository.
 
 ## Run it here
 
@@ -57,7 +71,8 @@ browser. Every saved change shows at once.
 `npm start`, and scan the code it shows. The phone and the computer must be on the same Wi-Fi.
 
 **Tests:** `python -m pytest app/api`, and in `app/client` also `npm test` and `npm run types`. After a change of the
-examples or the scores, run `python app/api/local.py --save`: it updates what the app carries. A test reminds you.
+examples or the scores, run `python app/api/local.py --save`: it updates what the app carries. A test reminds you. The
+Python tests need pytest and Python 3.11 or newer, and on Windows also the `tzdata` package.
 
 ## Put it on Amazon
 
@@ -73,8 +88,8 @@ visitor ── CloudFront ──┬── S3: the website
 | Lambda | Runs the Python service, only when someone asks |
 | API Gateway | Gives the service an address, and refuses more than about 10 requests a second |
 | CloudFront | Gives everything one secure address, with copies near the visitor |
-| EventBridge Scheduler | Starts the hourly gathering |
-| Budgets | Sends an e-mail when the month gets expensive. It warns, it does not stop anything |
+| EventBridge Scheduler | Starts the [hourly gathering](#the-hourly-gathering) |
+| Budgets | Sends an e-mail when the whole account's month passes $2.50, or is expected to pass $5. It warns, it does not stop anything |
 
 **Cost:** expected under $1 a month with few visitors. That is an estimate from Amazon's prices, not a measured bill.
 
@@ -102,17 +117,36 @@ python app/api/publish.py
 `aws login` opens the browser, so no key is ever stored in a file you write. It also chooses the region: newer accounts
 allow only one. `terraform apply` asks for the e-mail address for cost warnings, lists everything it would create, and
 does nothing until you type `yes`. That creates the places and rights. `publish.py` then fills them with the app, checks
-that the public address shows it, and prints the address.
+that the public address shows it, and prints the address. That check leaves out the live estimate, which appears only after
+the first [hourly gathering](#the-hourly-gathering).
 
-- **To update the app,** run the last five lines again, or let GitHub do it (below).
+- **To update the app,** sign in with `aws login`, then from the project folder run `cd app/client`, `npm ci`,
+  `npm run build`, `cd ../..` and `python app/api/publish.py`. Or let GitHub do it (below).
 - **To change the set-up in `infra`,** run `terraform apply` again. GitHub never does that.
-- **To remove everything,** run `terraform destroy`.
+- **To remove everything,** run `terraform destroy` in `app/infra`. What it did not make stays: an address you bought and
+  its records, and on GitHub the secret and the variable below. Delete the variable, or GitHub keeps trying to publish.
 - **Keep `infra/terraform.tfstate`.** Terraform remembers there what it created, and cannot change or remove it without
   that file. Git ignores it.
 - **To answer Terraform's questions once,** write them into `infra/terraform.tfvars`, for example
   `email = "you@example.com"`. Git ignores that file too.
+- **Keep `domain` and `github` in that file** once you use them (below). Terraform does not ask for them, and an
+  `apply` without them removes the address and GitHub's access.
+- **In a copy of this project,** change `LEDGER_URL` in [`api/aws.py`](api/aws.py), or the record page shows this
+  repository's ledger, and `SITE` in [`client/src/page.ts`](client/src/page.ts), which names gridcastnyc.org.
+
+### The hourly gathering
+
+EventBridge Scheduler starts the function `gridcast-refresh` at 40 minutes past every hour, New York time. It writes
+`ledger.jsonl` and `city.json` to the data bucket. If one of the two parts fails, the other still runs, the error stands
+in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger on GitHub that does
+not continue the copy is refused, and the copy stays. **Nobody is told:** `infra` sets up no alarm, so look at the record and
+live pages. To stop it, disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
+`terraform apply` turns it on again.
 
 ### Give it an address of your own
+
+These steps have not been tried as written: for gridcastnyc.org the certificate and both addresses were first made
+outside Terraform and then imported into it.
 
 1. Buy one, and add it to `infra/terraform.tfvars`, for example `domain = "example.org"`.
 2. Run `terraform apply -target=aws_acm_certificate.own`, then `terraform output dns`. It prints four records.

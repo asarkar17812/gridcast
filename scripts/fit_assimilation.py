@@ -1,6 +1,6 @@
 """Sample the posterior of the filter's parameters.
 
-    python scripts/fit_assimilation.py                          report only (about 40 minutes)
+    python scripts/fit_assimilation.py                          report only, to data/audit/assimilation.json (about 40 minutes)
     python scripts/fit_assimilation.py --replace-daily-filter   also store the draws for daily use
 
 The second form makes a new filter: during the 2027 test its forecasts would not

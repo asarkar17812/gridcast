@@ -1,13 +1,11 @@
 """Fits the live estimate of service.py to 2023 to 2025 and tests it on 2026, on public data.
 
-    python app/api/fit_live.py folder      needs numpy; keeps what it downloads (about 20 MB) in that folder
+    python app/api/fit_live.py folder      needs numpy; keeps the city's use and temperatures in that folder (under 2 MB)
 
 It prints the numbers that service.py holds. The temperatures are those that were measured, not forecast, so the live page
 does a little worse than this.
 """
-import json
 import sys
-import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -15,15 +13,9 @@ import numpy
 
 import city
 import service
+from typical import kept
 
 YEARS = range(2023, 2027)
-
-
-def kept(file, make):
-    if not file.exists():
-        file.write_text(json.dumps(make()))
-        time.sleep(5)  # these services are shared
-    return json.loads(file.read_text())
 
 
 def history(folder):

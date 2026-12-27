@@ -6,9 +6,9 @@ import type { Day, Hour } from '../api';
 import { Button, Quiet, T } from '../parts/basics';
 import { Curb, Days } from '../parts/days';
 import { PAPER, useWide } from '../theme';
-import { Moment, useMoment, useStill } from './moment';
+import { Moment, near, useMoment, useStill } from './moment';
 import { about, called, Picture } from './picture';
-import { near, type Shown } from './scene';
+import type { Shown } from './scene';
 
 const WHY = "The real forecasts contain the grid operator's data, which can't be republished.";
 
@@ -82,7 +82,7 @@ export function DayForecast({ days, title, lead, onDay, children }: {
     });
   };
 
-  const words = outcome === 'shown' ? day.verdict : `${day.note} Each lit window is ${wide ? 50 : 100} megawatts (MW).`;
+  const words = outcome === 'shown' ? day.verdict : `${day.note} MW stands for megawatts.`;
   const button = <Button onRoad label={shown.outcome ? 'Hide what happened' : 'Show what happened'} onPress={reveal}/>;
   const choice = (
     <>
@@ -92,9 +92,10 @@ export function DayForecast({ days, title, lead, onDay, children }: {
   );
   return (
     <>
-      <Picture path="/" title={title} lead={lead} hours={day.hours} skies={day} moment={moment} until={until} shown={shown} still={still}
+      <Picture path="/" title={title} lead={lead} hours={day.hours} peak={day.peak} skies={day} moment={moment} until={until} shown={shown} still={still}
         when={(at) => `${called(day.hours[near(at, day.hours)])}, made-up day`} spoken={(each) => spoken(each, shown)} onMove={takeOver}
-        board={{ title: 'Made-up numbers', text: WHY, ask: 'Why?', asks: 'Why are the numbers made up?' }} busy={day.busy}
+        board={{ title: 'Made-up numbers', text: WHY, ask: 'Why?', asks: 'Why are the numbers made up?' }}
+        band={day.busy ? { name: 'Likely', short: `The band held only ${day.busy}% on days like this`, long: `In 2026, the band held only ${day.busy}% of the time on days this busy.` } : undefined}
         note={outcome !== 'shown' ? undefined : day.storm ? { hour: 16.2, text: `6 PM: ${day.storm.text.toLowerCase()}` } : { hour: last - 3, text: 'Red: what happened' }}/>
       <Curb>
         {wide && <View style={styles.row}>{choice}<View style={styles.push}/>{button}</View>}

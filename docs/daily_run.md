@@ -3,6 +3,10 @@
 The daily forecast is made by a Windows task ([test rules](../forecasts/README.md)). This page is about what happens when
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
+The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00 and 21:00 and logs to `data/live/run.log`.
+To pause it, or one of the four tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
+`Enable-ScheduledTask` starts it again.
+
 ## Who notices what
 
 | Trouble | What happens | When you hear of it |
@@ -52,7 +56,8 @@ ledger line that meets every rule:
 2. Preserve the affected CSV and its matching daily input snapshot together in a separate private folder before retrying.
    Keep the originals from each disk separately. Move only this attempt's CSV and daily input snapshot out of the active
    locations on both disks. Leave the ledger, the shared monthly training table and the other forecast set alone.
-3. Run `python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. It adds a second line and uploads it.
+3. Run `.venv\Scripts\python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. It adds a second line and
+   uploads it.
 
 This has been tested on made-up days only. Note it in the change list of the [test rules](../forecasts/README.md).
 
@@ -73,8 +78,8 @@ hourly and 5-minute real-time prices, 5-minute load, reserve prices, event messa
 | Event messages | 60 of 1,429 | 302 days later |
 | Day-ahead prices | none of 1,453 | |
 
-- **It is apart from the forecast.** It has its own task, folder (`data/bronze/nyiso_first`), list, lock and log, and changes nothing that the forecast reads. It
-  saves nothing if less than 5 GB is free on the disk.
+- **It is apart from the forecast.** It has its own task (*Gridcast first NYISO files*), folder (`data/bronze/nyiso_first`), list, lock and log (`run.log` there), and changes
+  nothing that the forecast reads. It saves nothing if less than 5 GB is free on the disk.
 - **A saved version is never written again.** A revision gets a file of its own next to the first. Each line of `manifest.jsonl` holds NYISO's own time for the file:
   if the first one is long after its day, the file had been revised before it was fetched here.
 - **Files that grow are fetched once their day is over,** so what they showed during the day is not kept. A revision made after the file went offline is not seen either.
@@ -93,22 +98,44 @@ Register-ScheduledTask -TaskName 'Gridcast first NYISO files' -Action $run -Trig
 
 ## The evening forecast
 
-A second task, *Gridcast evening load forecast*, makes the [evening forecast](evening_forecast.md) at 21:10, with further tries at 22:10 and 23:10. It keeps its own files under `data/evening`, has its own lock, log and ledger, and only reads from the daily forecast. Nothing here depends on it.
+The task *Gridcast evening load forecast* makes the [evening forecast](evening_forecast.md) at 21:10, with further tries at 22:10 and 23:10. It keeps its own files under `data/evening`, has its own lock, log and ledger, and only reads from the daily forecast. Of the other forecasts, only the same-day one depends on it.
 
 - **A try that lacks the newer weather bulletin or some of today's load saves nothing,** and the next one tries again. The 23:10 run saves with what it has and names what was missing in its ledger.
 - **No message box and no e-mail.** Trouble is in `data/evening/run.log`. A missed evening cannot be made good, and costs that day of the evening record only.
 - **Its ledger goes to the branch `evening-record`,** never to the main branch, so the two uploads cannot collide. A push that fails is tried again by the next run.
 - **Its second copy** is a folder of its own, given with `--copy-to`. Today's load as first published cannot be fetched again, so keep it on another disk.
-- **After losing the disk,** copy that folder back to `data/evening` before the next evening. The set-up command is on [its page](evening_forecast.md#files).
+- **After losing the disk,** copy that folder back to `data/evening` before the next evening. No try of this is recorded. The set-up command is on [its page](evening_forecast.md#files).
 
 ## The same-day forecast
 
-A third task, *Gridcast same-day load forecast*, makes the [same-day forecast](today_forecast.md) at 06:10, with further tries at 06:40, 07:10, 08:10 and 09:10. It keeps its own files under `data/today` and only reads from the other two forecasts. It needs last evening's forecast: on a morning without one it makes none, and says so in
+The task *Gridcast same-day load forecast* makes the [same-day forecast](today_forecast.md) at 06:10, with further tries at 06:40, 07:10, 08:10 and 09:10. It keeps its own files under `data/today` and only reads from the other two forecasts. It needs last evening's forecast and the inputs of the 10:00 forecast for that day: on a morning without them it makes none, and says so in
 `data/today/run.log`. Its ledger goes to the branch `today-record`, and its second copy to a folder of its own.
+
+- **A try before 07:00 that lacks a bulletin or some of the load saves nothing.** From 07:00 it saves with what it has, unless it could get nothing new. From 10:00 none is made, and that day is lost to the same-day record.
+- **No message box and no e-mail.** Trouble is in `data/today/run.log`.
+- **After losing the disk,** copy its second copy back to `data/today`. No try of this is recorded. The set-up command is on [its page](today_forecast.md#files).
+
+## The daily score
+
+From 1 January 2027 the task *Gridcast daily score* writes the [daily score](../forecasts/README.md#the-daily-score) of the forecast of 10:00 at 08:05, with further tries at 14:05 and 20:05: one line for each day that has ended, once its load is out. It keeps its own files under `data/score`, has its own lock, log and ledger,
+and only reads from the daily forecast. Before January it writes nothing.
+
+- **A day waits until every hour of its load is out,** for up to five days, and holds later days back, so that the lines stay in order. It also waits while GitHub cannot say whether the day's forecast was uploaded in time.
+- **After a pause it catches up day by day,** from NYISO's monthly file once the daily one is gone.
+- **No message box and no e-mail.** Trouble is in `data/score/run.log`. A line that was written is never changed. If the ledger is not whole, nothing is added until it has been copied back.
+- **Its ledger goes to the branch `score-record`,** never to the main branch. A push that fails is tried again by the next run.
+- **After losing the disk,** copy its second copy back to `data/score`, or take `ledger.jsonl` from the branch.
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\daily_score.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"
+$times = '8:05', '14:05', '20:05' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast daily score' -Action $run -Trigger $times -Settings $rules
+```
 
 ## Check an existing backup
 
-Between daily runs, use `python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an
+Between daily runs, use `.venv\Scripts\python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an
 independent ledger from the same point in time. This reads the backup without changing it. It checks the
 entire ledger, including its last line, and the contents of every recorded forecast, input snapshot,
 monthly training table and fixed history file. For a retry, the CSV, daily inputs and training table must
@@ -124,9 +151,9 @@ decide which forecasts count, or replace a replay.
 1. Clone the repository and install Python 3.10.11 with `requirements-lock.txt` in `.venv`.
 2. Create `data/live` and `data/silver`, and put the files of the copy in their places, **all but the ledger**. The clone brings GitHub's ledger. Use the one
    from the copy only if it is longer and begins with GitHub's.
-3. Run `python scripts/remake_days.py --all`. Every saved day should come out *same file byte for byte*. The script ends with 2 until there are seven
+3. Run `.venv\Scripts\python scripts/remake_days.py --all`. Every saved day should come out *same file byte for byte*. The script ends with 2 until there are seven
    days from two months, which matters only for a move. Days whose files are lost are named, and do not stop the next step.
-4. Run `python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. The upload needs a sign-in to GitHub that git remembers.
+4. Run `.venv\Scripts\python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. The upload needs a sign-in to GitHub that git remembers.
 5. Set up the task again. In PowerShell, from the project folder, on a computer that keeps New York time:
 
 ```powershell
@@ -137,6 +164,9 @@ Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Tr
 ```
 
 The second line sets plain clock times. Without its last part Windows stores them with today's distance from UTC, and every run moves by an hour when the clocks change.
+
+The other four tasks are set up separately: the commands for the first NYISO files and for the daily score are above, and those
+for the evening and same-day forecasts are on their pages.
 
 On another computer or system the rules for moving the daily run apply first.
 

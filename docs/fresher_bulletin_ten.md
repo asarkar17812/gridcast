@@ -5,6 +5,8 @@
 **In short:** it did not pass. With the news of the bulletin of 08:00 the forecast of 10:00 was 2.7% (1.4 to 4.1) better than the frozen one and ahead in each of the ten cases. But in June to August the interval includes zero, 0.6% (-0.5 to 2.0), and the rule asks for more. Freshness itself added
 0.2% (-0.1 to 0.5) over the bulletin that is six hours old: not established. Nothing is built.
 
+The forecast of 10:00 is Gridcast's [main forecast](load_model.md) of New York City's electricity load for each hour of the next day. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+
 ## Results
 
 Cut in range loss on all hours of the next day, 2025 and January to November 2026, with 95% intervals. F and A are measured against the frozen forecast of 10:00, as the rule says. The last column is F against A: what the fresher bulletin adds.
@@ -28,7 +30,7 @@ Cut in range loss on all hours of the next day, 2025 and January to November 202
 - **What the news adds.** F is 0.5% (0.0 to 1.0) better than the starting point. A was 0.3% better.
 - **How fresh.** The bulletin of 08:00 counted on 693 of 699 days and was 5.7 hours newer than A's. The bulletin behind the forecast of 10:00 is 13.7 hours old when that forecast is made.
   Of the 1,065 bulletins fetched, half were uploaded within 1.1 hours and 99% within 1.8; 9 came later than two hours and were left out.
-- **Compared with the later forecasts.** A bulletin 7.6 hours newer gave the [same-day forecast](fresher_bulletin.md) 1.5%. That forecast looks a few hours ahead. This one looks 14 to 38 hours ahead, where a few hours of freshness matter less. That is a reading of the two results, not something measured.
+- **Compared with the later forecasts.** A bulletin 7.6 hours newer gave the [same-day forecast](fresher_bulletin.md) 1.5%. That forecast looks at most 18 hours ahead. This one looks 14 to 38 hours ahead, where a few hours of freshness matter less. That is a reading of the two results, not something measured.
 
 No other version was tried.
 

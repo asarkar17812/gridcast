@@ -24,7 +24,7 @@ const HOURS = Array.from({ length: 24 }, (_, clock) => ({ clock }));
 const Edge = ({ sunrise, sunset }: Entry) => (
   <View aria-hidden style={styles.edge}>
     <Svg width="100%" height={16} viewBox="0 0 48 1" preserveAspectRatio="none">
-      {[...HOURS, ...HOURS].map(({ clock }, i) => <Rect key={i} x={i} width={1.05} height={1} fill={lightAt({ sunrise, sunset, hours: HOURS }, clock).sky}/>)}
+      {[...HOURS, ...HOURS].map(({ clock }, i) => <Rect key={i} x={i} width={1.05} height={1} fill={lightAt({ month: 1, sunrise, sunset, hours: HOURS }, clock).sky}/>)}
     </Svg>
   </View>
 );

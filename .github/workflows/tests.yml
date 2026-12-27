@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - {system: windows-latest, python: "3.10.11"}  # what the results and the daily run use
-          - {system: ubuntu-latest, python: "3.12"}  # the tests that take Windows' file lock are skipped here
+          - {system: ubuntu-latest, python: "3.12"}  # a newer Python, on Linux
     runs-on: ${{ matrix.system }}
     timeout-minutes: 15
     steps:

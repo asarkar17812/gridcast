@@ -1,5 +1,11 @@
 # Weather corrections for next-day NYC load
 
+*First published on 26 December 2026. Exploratory: both periods had been looked at before.*
+
+Gridcast's [load model](load_model.md) forecasts New York City's electricity
+load for each hour of the next day. These experiments ask whether a small
+correction on top of it, mostly from the weather forecast, lowers its errors.
+
 On cool days, **the direction of the two-day temperature change may be
 enough**. The exploratory comparison could not distinguish the continuous
 trend from a rule using only its sign. Against the frozen model, the trend reduced
@@ -139,7 +145,9 @@ Use the private silver inputs from [the load backtest](load_model.md#reproduce)
 and the forecast archives from running load_check.py for 2024, 2025 and 2026.
 The [experiment script](../scripts/load_experiments.py) prints the scores,
 the paired trend versus sign intervals and the heating sensitivity checks.
-Omit --regional to skip the three slower per-hour fits.
+Omit --regional to skip the three slower per-hour fits. It saves nothing, so
+apart from the frozen forecast's own scores the figures above are not in
+`data/audit`.
 
 ~~~powershell
 .venv\Scripts\python scripts/load_experiments.py --year 2025 --regional

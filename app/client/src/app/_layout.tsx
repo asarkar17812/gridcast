@@ -7,12 +7,13 @@ import { Screen as Native } from 'react-native-screens';
 
 import { useAppFonts } from '../fonts';
 import { T, toTop } from '../parts/basics';
+import { Mark } from '../parts/mark';
 import { useAbove } from '../street/light';
 import { useStill } from '../street/moment';
 import { PAPER, RED, useColors, useGutter, useScreenKnown, useTextScale, useWide } from '../theme';
 
-const STREET = ['/', '/live', '/scores', '/record', '/about']; // the screens, side by side in this order
-const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
+const STREET = ['/', '/live', '/year', '/scores', '/record', '/about']; // the screens, side by side in this order
+const PICTURES = STREET.slice(0, 3); // here the frame is part of the sky, which changes with the hour
 
 const WALK = 460; // milliseconds from one screen to the next
 type Walk = { from?: number; to: number; way: Animated.Value };
@@ -116,7 +117,7 @@ function Bar({ children, ...list }: TabListProps) {
     <View {...list} role="navigation" style={!wide && { backgroundColor: colors.bar, paddingBottom: Platform.OS === 'web' ? 0 : bottom }}>
       {wide && <Behind/>}
       <View style={wide ? [styles.barWide, { paddingHorizontal: gutter }] : styles.bar}>
-        {wide && <T kind="heading" role="none" color={ink} style={turn}>Gridcast</T>}
+        {wide && <View style={styles.name}><Mark size={34} edge={ink}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></View>}
         <View style={wide ? styles.tabsWide : [styles.tabs, large && styles.rows]}>{children}</View>
       </View>
     </View>
@@ -137,6 +138,7 @@ function App() {
           <Bar>
             <TabTrigger name="index" href="/" asChild><Tab path="/">Forecast</Tab></TabTrigger>
             <TabTrigger name="live" href="/live" asChild><Tab path="/live">Live</Tab></TabTrigger>
+            <TabTrigger name="year" href="/year" asChild><Tab path="/year">Year</Tab></TabTrigger>
             <TabTrigger name="scores" href="/scores" asChild><Tab path="/scores">Accuracy</Tab></TabTrigger>
             <TabTrigger name="record" href="/record" asChild><Tab path="/record">Record</Tab></TabTrigger>
             <TabTrigger name="about" href="/about" asChild><Tab path="/about">About</Tab></TabTrigger>
@@ -163,6 +165,7 @@ const styles = StyleSheet.create({
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
   bar: { width: '100%' },
   barWide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: 60 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tabs: { flexDirection: 'row' },
   rows: { flexWrap: 'wrap' },
   tabsWide: { flexDirection: 'row', gap: 28 },

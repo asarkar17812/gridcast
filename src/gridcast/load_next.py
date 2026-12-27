@@ -1,6 +1,6 @@
 """Changes tried for the next load model. The frozen model of the 2027 test is only called here, never edited.
 
-One so far: a mark on the own date of a holiday that falls on a Saturday or Sunday. The frozen calendar marks only
+It holds one: a mark on the own date of a holiday that falls on a Saturday or Sunday. The frozen calendar marks only
 the weekday on which it is observed, so Saturday 4 July 2026 looked like the day after a holiday.
 
 ``STRENGTH`` is the size of that mark: 1 is a full weekday holiday, 0 the frozen calendar. It was taken from load
