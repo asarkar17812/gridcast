@@ -11,13 +11,18 @@ const dark: typeof light = {
   ours: '#4c9cf2', link: '#83b8f7', range90: '#1d3659', range50: '#27507f', other: '#8792a3', out: '#ff7c6b', stripe: '#d9a50a', gap: '#0f1622',
 };
 
-/** The website's pages are written in advance, for no screen in particular. Only then is the visitor's screen known. */
-const useScreenKnown = () => useSyncExternalStore(() => () => {}, () => true, () => false);
+/** In the website's pages the colours have names, so that the right ones show before any script has run: see app/+html.tsx. */
+const named = Object.fromEntries(Object.keys(light).map((name) => [name, `var(--${name})`])) as typeof light;
+const css = (colors: typeof light) => `:root{${Object.entries(colors).map(([name, color]) => `--${name}:${color}`).join(';')}}`;
+export const colorNames = `${css(light)}@media(prefers-color-scheme:dark){${css(dark)}}`;
 
 export function useColors() {
   const scheme = useColorScheme();
-  return useScreenKnown() && scheme === 'dark' ? dark : light;
+  return Platform.OS === 'web' ? named : scheme === 'dark' ? dark : light;
 }
+
+/** The website's pages are written in advance, for no screen in particular. Only then is the visitor's screen known. */
+const useScreenKnown = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
 /** How much larger than usual the reader has set their text. */
 export function useTextScale() {

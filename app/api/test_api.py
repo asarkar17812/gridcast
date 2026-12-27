@@ -16,6 +16,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 import local
+import publish
 import service
 
 NOON = datetime(2026, 12, 26, 17, tzinfo=timezone.utc)  # in New York
@@ -113,6 +114,10 @@ def test_the_public_ledger_fits_together():
     assert service.broken(service.entries(local.read(service.LEDGER))) is None
 
 
+def test_the_app_carries_the_newest_answers():
+    assert json.loads(local.SAVED.read_text(encoding="utf-8")) == json.loads(json.dumps(local.saved())), "Run: python app/api/local.py --save"
+
+
 # On this computer ------------------------------------------------------------------------------------------------------
 
 @pytest.fixture
@@ -185,3 +190,50 @@ def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):
         with pytest.raises(ValueError, match="so the copy stays"):
             aws.refresh({}, None)
     assert aws.bucket[service.LEDGER] == longer
+
+
+# Publishing --------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def built(tmp_path, monkeypatch):
+    """A built app of one file of each sort, laid out for Amazon."""
+    for name in ("+not-found.html", "index.html", "record.html", "scores.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+        file = tmp_path / "dist" / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(f"new {name}")
+    monkeypatch.setattr(local, "WEBSITE", tmp_path / "dist")
+    publish.lay_out(tmp_path / "laid out")
+    return tmp_path / "laid out"
+
+
+def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, monkeypatch):
+    calls = []
+    monkeypatch.setattr(publish, "aws", lambda *arguments: calls.append([str(argument) for argument in arguments]))
+    publish.publish(built, {"website": "site", "data": "data", "distribution": "D1"})
+    assert {file.relative_to(built / "data").as_posix() for file in (built / "data").rglob("*.json")} == {
+        *local.example_names(), service.SCORES, service.HOTTEST}
+    assert not any("ledger" in argument for call in calls for argument in call)
+    copies = [(call[3], call[call.index("--include") + 1]) for call in calls if call[1] == "cp"]
+    assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),
+                      ("s3://site", "*.html"), ("s3://site", "*.js"), ("s3://site", "*.ttf")]
+    assert all(call[-4:] == ["--exclude", "_expo/static/*", "--exclude", "assets/*"] for call in calls if call[:2] == ["s3", "sync"] and "s3://site" in call)
+
+
+def test_publishing_stops_at_a_file_whose_type_it_does_not_know(built, monkeypatch):
+    monkeypatch.setattr(publish, "aws", lambda *arguments: None)
+    (built / "website/film.xyz").write_text("?")
+    with pytest.raises(KeyError, match="xyz"):
+        publish.publish(built, {"website": "site", "data": "data", "distribution": "D1"})
+
+
+def test_publishing_notices_an_old_version(built, monkeypatch):
+    monkeypatch.setattr(local.Handler, "log_message", lambda *args: None)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), local.Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_port}"
+    assert publish.outdated(built, address) == []
+    (built / "website/scores.html").write_text("newer")
+    assert publish.outdated(built, address) == ["/scores"]
+    server.shutdown()
+    server.server_close()
+    assert len(publish.outdated(built, address)) == 5

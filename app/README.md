@@ -11,6 +11,7 @@ codebase makes the website, the iPhone app and the Android app. The website is o
 | [infra](infra) | The list of what to create on Amazon | [Terraform](https://developer.hashicorp.com/terraform) |
 
 All numbers and sentences about results are worked out in [`api/service.py`](api/service.py). The client only shows them.
+It carries the examples and the scores with it, so they show at once on a slow connection, and also without one.
 
 NYISO's values may not be republished, so the app holds none. It reads only files that are public in this repository.
 
@@ -34,7 +35,8 @@ browser. Every saved change shows at once.
 **On a phone:** install [Expo Go](https://expo.dev/go), start the service with `python app/api/local.py --lan`, run
 `npm start`, and scan the code it shows. The phone and the computer must be on the same Wi-Fi.
 
-**Tests:** `python -m pytest app/api`, and in `app/client` also `npm test` and `npm run types`.
+**Tests:** `python -m pytest app/api`, and in `app/client` also `npm test` and `npm run types`. After a change of the
+examples or the scores, run `python app/api/local.py --save`: it updates what the app carries. A test reminds you.
 
 ## Put it on Amazon
 
@@ -66,24 +68,43 @@ Then, in a new window:
 
 ```powershell
 aws login
-cd app/client
-npm ci
-npm run build
-cd ../infra
+cd app/infra
 terraform init
 terraform apply
+cd ../client
+npm ci
+npm run build
+cd ../..
+python app/api/publish.py
 ```
 
 `aws login` opens the browser, so no key is ever stored in a file you write. It also chooses the region: newer accounts
 allow only one. `terraform apply` asks for the e-mail address for cost warnings, lists everything it would create, and
-does nothing until you type `yes`. At the end it prints the website's address.
+does nothing until you type `yes`. That creates the places and rights. `publish.py` then fills them with the app, checks
+that the public address shows it, and prints the address.
 
-- **To update it,** run `npm run build` and `terraform apply` again.
+- **To update the app,** run the last five lines again, or let GitHub do it (below).
+- **To change the set-up in `infra`,** run `terraform apply` again. GitHub never does that.
 - **To remove everything,** run `terraform destroy`.
 - **Keep `infra/terraform.tfstate`.** Terraform remembers there what it created, and cannot change or remove it without
   that file. Git ignores it.
 - **To answer Terraform's questions once,** write them into `infra/terraform.tfvars`, for example
   `email = "you@example.com"`. Git ignores that file too.
+
+### Let GitHub publish it
+
+Once this is set up, every change of the app on `main` goes online by itself, after all [tests](../.github/workflows/app.yml)
+have passed. To go back to an earlier version, revert the change on `main`.
+
+1. In `infra/terraform.tfvars`, name the repository that may publish: `github = "owner/name"`. For a repository created
+   after 15 July 2026, [GitHub adds two numbers](https://docs.github.com/en/actions/reference/security/oidc):
+   `"owner@123/name@456"`. Then run `terraform apply`.
+2. On GitHub, under Settings, Secrets and variables, Actions, add the secret `AMAZON_ROLE` with what
+   `terraform output -raw github_role` prints, and the variable `AMAZON` with what `terraform output -raw publish` prints.
+
+No Amazon key is stored on GitHub. Each run proves which repository and branch it comes from, and gets access for an hour.
+That access can replace the app's files and code, but create nothing and change no rights
+([`infra/publish.tf`](infra/publish.tf)).
 
 ## What is not done
 

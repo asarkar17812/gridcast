@@ -13,27 +13,10 @@ resource "aws_s3_bucket_public_access_block" "data" {
   restrict_public_buckets = true
 }
 
-locals {
-  repository = "${path.module}/../.."
-  data = merge(
-    { for name in fileset("${local.repository}/demo/fixtures", "????-??-??.json") : "examples/${name}" => "demo/fixtures/${name}" },
-    { for name in ["load_2026.json", "load_days_2026.json"] : name => "data/audit/${name}" },
-  )
-}
-
-resource "aws_s3_object" "data" {
-  for_each     = local.data
-  bucket       = aws_s3_bucket.data.id
-  key          = each.key
-  source       = "${local.repository}/${each.value}"
-  source_hash  = filemd5("${local.repository}/${each.value}")
-  content_type = "application/json"
-}
-
 resource "aws_s3_object" "ledger" {
   bucket = aws_s3_bucket.data.id
   key    = "ledger.jsonl"
-  source = "${local.repository}/forecasts/ledger.jsonl"
+  source = "${path.module}/../../forecasts/ledger.jsonl"
   lifecycle { ignore_changes = all } # only the first copy comes from here: `refresh` keeps it up to date
 }
 
@@ -99,6 +82,7 @@ resource "aws_lambda_function" "function" {
   timeout          = 30
   environment { variables = { BUCKET = aws_s3_bucket.data.id } }
   depends_on = [aws_cloudwatch_log_group.function, aws_iam_role_policy.function]
+  lifecycle { ignore_changes = [filename, source_code_hash] } # only the first code comes from here: `publish.py` updates it
 }
 
 # Every hour at 40 minutes past: ten minutes after the daily run's attempts at 9:30 and 10:30 -----------------------------

@@ -3,6 +3,8 @@ import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import saved from './saved.json';
+
 export type Hour = {
   name: string; clock: number; outside: boolean;
   q05: number; q25: number; q50: number; q75: number; q95: number; baseline: number; outcome: number;
@@ -30,8 +32,9 @@ function address() {
   return `http://${computer ?? 'localhost'}:8000`;
 }
 
+/** The examples and the scores come with the app, so they show at once. The service then brings anything newer. */
 export function useApi<T>(name: 'examples' | 'scores' | 'record') {
-  const [data, setData] = useState<T>();
+  const [data, setData] = useState((saved as Record<string, unknown>)[name] as T | undefined);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     setFailed(false);
