@@ -46,7 +46,7 @@ Cut in range loss, with 98.75% intervals:
 | 4. 06:00, by hours ahead | **1.70% (1.26 to 2.16)** | 2.57% (1.91 to 3.32) | 2.71% (0.51 to 5.31) | No: -0.14% in March to May |
 
 - **Rules 1 to 3** have next to nothing to work with. Before any change the ranges of 10:00 held 52, 82 and 92% of hours where 50, 80 and 90% were claimed.
-- **Rule 2 agrees with another study** of the same day. There, [wider ranges when weather forecasts disagree](https://github.com/asarkar17812/gridcast/pull/17) gained 0.3% (-0.2 to 0.7) in the summers of 2009 to 2019, on a simpler base forecast and with another measure of disagreement.
+- **Rule 2 agrees with another study** of the same day. There, [wider ranges when weather forecasts disagree](hot_days_weather.md) gained 0.3% (-0.2 to 0.7) in the summers of 2009 to 2019, on a simpler base forecast and with another measure of disagreement.
 - **No rule passed,** so none was tried on 2024 to 2026.
 
 ### Narrower ranges at 06:00
