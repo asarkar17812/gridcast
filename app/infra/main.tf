@@ -2,7 +2,7 @@
 #
 #   visitor ─ CloudFront ─┬─ website bucket                     the built app
 #                         └─ /api/* ─ API Gateway ─ Lambda ─ data bucket
-#                             once an hour ─ Lambda ─ copies the public ledger from GitHub into the data bucket
+#                             once an hour ─ Lambda ─ copies the public ledger, electricity use and weather into the data bucket
 #
 # No bucket is open to the public, and nothing here holds a value of NYISO's.
 
@@ -31,12 +31,18 @@ variable "region" {
   default     = null
 }
 
+variable "domain" {
+  description = "An address of your own, such as example.org. Left out, the app has only the one that Amazon gives it"
+  type        = string
+  default     = null
+}
+
 provider "aws" {
   region = var.region
   default_tags { tags = { Project = "gridcast" } }
 }
 
-output "website" { value = "https://${aws_cloudfront_distribution.app.domain_name}" }
+output "website" { value = local.address }
 
 # The bill ------------------------------------------------------------------------------------------------------------
 

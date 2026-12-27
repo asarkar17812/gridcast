@@ -52,7 +52,7 @@ Percentages in brackets are 95% intervals: they show how uncertain each result i
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
 | Daily run | Forecasts, backs up and uploads checksums on a schedule | [forecasts/README.md](forecasts/README.md) |
 | Web page | Example forecasts with made-up numbers, the 2026 scores, and the record of daily forecasts | [The page](#the-page), [demo/](demo) |
-| App | The same as an app for the web and phones, on Amazon: [open it](https://d1khr02wex4gv6.cloudfront.net) | [app/](app/README.md) |
+| App | The same as an app for the web and phones, on Amazon: [open it](https://gridcastnyc.org) | [app/](app/README.md) |
 | Tests | More than 200, all offline. GitHub runs them on every code change | [tests/](tests) |
 
 Battery earnings are *simulated energy-market cash flow*, not achievable profit. This project is not

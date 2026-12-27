@@ -20,7 +20,7 @@ from pathlib import Path
 import local
 import service
 
-CODE = ["aws.py", "service.py"]  # what the two functions run. For their first time, app/infra/api.tf names them too
+CODE = ["aws.py", "city.py", "service.py"]  # what the two functions run. For their first time, app/infra/api.tf names them too
 FOREVER = ["_expo/static", "assets"]  # Expo puts a fingerprint in the names of these files, so they never change
 
 
@@ -78,7 +78,7 @@ def outdated(folder, address):
     """The parts of the public address that do not answer with this version."""
     expected = {
         "/": (folder / "website/index.html").read_bytes(),
-        **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("scores", "record", "about")},
+        **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("live", "scores", "record", "about")},
         "/api/examples": json.dumps(local.ROUTES["/api/examples"]()).encode(),
         "/api/scores": json.dumps(local.ROUTES["/api/scores"]()).encode(),
     }

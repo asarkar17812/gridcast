@@ -14,7 +14,8 @@
     "preset": "jest-expo"
   },
   "dependencies": {
-    "@expo-google-fonts/archivo": "0.4.2",
+    "@expo-google-fonts/overpass": "0.4.1",
+    "@expo-google-fonts/sansita": "0.4.1",
     "expo": "58.1.5",
     "expo-constants": "58.0.16",
     "expo-font": "58.0.12",

@@ -16,6 +16,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import city
 import local
 import publish
 import service
@@ -52,13 +53,16 @@ def test_the_example_days_are_ready_to_show():
     days = service.examples(local.read, local.example_names())["days"]
     assert [day["date"] for day in days] == list(service.DAYS)  # an ordinary day first, the clock changes last
     assert [day["name"] for day in days if day["odd"]] == ["Clocks go forward", "Clocks go back"]
-    assert [day["name"] for day in days if day["caution"]] == ["Hot summer day", "Storm in summer"]
-    assert "14 days expected to be busiest" in days[1]["caution"] and "75% of the time" in days[1]["caution"]
+    assert [(day["name"], day["busy"]) for day in days if day["caution"] or day["busy"]] == [("Hot day", 75), ("Storm", 75)]
+    assert "14 days were expected to be this busy" in days[1]["caution"] and "75% of the time, not 90%" in days[1]["caution"]
+    assert [day["verdict"].split(".")[0] for day in days] == [
+        "All 24 made-up hours landed in the band", "All 24 made-up hours landed in the band", "6 of 24 made-up hours fell outside the band",
+        "All 23 made-up hours landed in the band", "11 of 25 made-up hours fell outside the band"]
     for day in days:
         names = [hour["name"] for hour in day["hours"]]
         assert len(set(names)) == len(names) in (23, 24, 25)  # no two hours of a day share a name
         assert day["hours"][day["peak"]]["q50"] == max(hour["q50"] for hour in day["hours"])
-        assert f"{sum(not hour['outside'] for hour in day['hours'])}" in day["verdict"]
+        assert day["hours"][day["worst"]]["name"] in day["verdict"].replace("noon", "12 PM")
     autumn = next(day for day in days if day["date"] == "2026-11-01")
     assert [hour["name"] for hour in autumn["hours"]][:4] == ["12 AM", "1 AM EDT", "1 AM EST", "2 AM"]
 
@@ -73,20 +77,20 @@ def test_a_day_that_is_not_marked_as_made_up_stops_everything():
 def test_the_scores_are_the_ones_in_the_readme():
     got = service.scores(local.read)
     assert [(g["name"], g["operator_mw"], g["gridcast_mw"], g["verdict"]) for g in got["groups"]] == [
-        ("All hours", 130, 119, "8% smaller misses"),
-        ("Outside summer", 104, 90, "14% smaller misses"),
-        ("Summer (June to August)", 197, 196, "No clear difference"),
-        ("Busiest 5% of hours", 317, 325, "No clear difference"),
+        ("All hours", 130, 119, "8% smaller"),
+        ("Outside summer", 104, 90, "14% smaller"),
+        ("Summer, June to August", 197, 196, "No clear difference"),
+        ("The 5% expected to be busiest", 317, 325, "No clear difference"),
     ]
-    assert got["summary"] == ("The grid operator's forecast missed by 130 megawatts on average, and Gridcast by 119. "
-                              "Overall, its misses were 8% smaller. In summer, there was no clear difference.")
-    assert got["simple_rule"] == {"verdict": "4% smaller misses", "interval": "3 to 6% smaller"}
+    assert got["summary"] == ("Gridcast missed by 119 megawatts on average, the grid operator by 130. "
+                              "That's 8% less overall, but no clear difference in summer or in the busiest hours.")
+    assert got["simple_rule"] == {"verdict": "4% smaller", "interval": "3 to 6%"}
     assert (got["inside_90"], got["hottest"]) == (89, {"days": 14, "inside_90": 75})
 
 
 @pytest.mark.parametrize("gain, verdict, interval", [
-    ([0.08, 0.04, 0.13], "8% smaller misses", "4 to 13% smaller"),
-    ([-0.08, -0.13, -0.04], "8% larger misses", "4 to 13% larger"),
+    ([0.08, 0.04, 0.13], "8% smaller", "4 to 13%"),
+    ([-0.08, -0.13, -0.04], "8% larger", "4 to 13%"),
     ([0.08, -0.01, 0.13], "No clear difference", "1% larger to 13% smaller"),
     ([0.02, -0.001, 0.04], "No clear difference", "the same to 4% smaller"),
 ])
@@ -94,12 +98,111 @@ def test_smaller_is_said_only_if_the_whole_interval_says_so(gain, verdict, inter
     assert service._change(gain) == {"verdict": verdict, "interval": interval}
 
 
+# The live page -----------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("day, rises, sets", [  # by the US Naval Observatory's tables for New York
+    ("2026-06-21", "05:25", "20:31"), ("2026-12-21", "07:17", "16:32"), ("2026-03-20", "06:59", "19:08"), ("2026-11-01", "06:26", "16:53")])
+def test_the_sun_keeps_its_times(day, rises, sets):
+    for at, table in zip(service.sun(day), (rises, sets)):
+        minutes = int(table[:2]) * 60 + int(table[3:])
+        assert abs(at.hour * 60 + at.minute - minutes) <= 4
+
+
+def known_city(now, degrees=55, weeks=5):
+    """Five weeks in which the city used 5,000 megawatts at every hour, and the same temperature all along."""
+    hours = [city.key(now + timedelta(hours=h)) for h in range(-weeks * 168, 60)]
+    past = city.key(now - timedelta(hours=30))
+    return {"changed": {}, "use": {hour: 5000 for hour in hours if hour <= past}, "measured": {hour: degrees for hour in hours if hour <= city.key(now)},
+            "expected": {hour: {"degrees": degrees, "sky": "rain", "words": "Rain"} for hour in hours if hour > city.key(now)}}
+
+
+@pytest.mark.parametrize("day, lengths", [("2026-12-26", [24, 24]), ("2027-03-13", [24, 23]), ("2027-11-07", [25, 24])])
+def test_the_live_page_has_today_and_tomorrow_whole(day, lengths):
+    now = service.midnight(day) + timedelta(hours=12)
+    got = service.live(lambda name: json.dumps(known_city(now)), now)
+    assert [len(day["hours"]) for day in got["days"]] == lengths and got["days"][0]["date"] == day
+    starts = [hour["start"] for each in got["days"] for hour in each["hours"]]
+    assert [b - a for a, b in zip(starts, starts[1:])] == [3600] * (len(starts) - 1)
+    assert {hour["q50"] for each in got["days"] for hour in each["hours"]} == {5000}  # the same weather, so the same use
+    assert got["days"][1]["hours"][0]["words"] == "Rain"
+
+
+def test_the_live_estimate_moves_with_the_temperature():
+    now = service.midnight("2027-07-15") + timedelta(hours=12)
+    at, degrees = now, {now - timedelta(hours=h): 55 for h in range(5 * 168)}
+    use = {hour: 5000 for hour in degrees}
+    assert service.estimate(use, degrees, at) == 5000
+    hot = degrees | {now - timedelta(hours=h): 85 for h in range(72)}
+    assert service.estimate(use, hot, at) == pytest.approx(5000 + 25 * service.WARMTH["above_60"] + 13 * service.WARMTH["above_72"])
+    cold = degrees | {now - timedelta(hours=h): 20 for h in range(72)}
+    assert service.estimate(use, cold, at) == pytest.approx(5000 + 30 * service.WARMTH["below_50"])
+
+
+def test_the_live_page_survives_gaps_but_not_a_lost_month():
+    now = service.midnight("2026-12-26") + timedelta(hours=12)
+    data = known_city(now)
+    for hours in range(167, 170):  # the thermometer fell silent for three hours, a week ago
+        del data["measured"][city.key(now - timedelta(hours=hours))]
+    for hours in range(14 * 24 - 40, 14 * 24 + 40):  # and nobody published the use of three days
+        data["use"].pop(city.key(now - timedelta(hours=hours)), None)
+    assert len(service.live(lambda name: json.dumps(data), now)["days"]) == 2
+    with pytest.raises(LookupError):
+        service.live(lambda name: json.dumps(data | {"use": dict(list(data["use"].items())[:24])}), now)
+
+
+USE = b"""BA,Date,Hour,Sub-Region,Demand,Local,UTC
+NYIS,12/25/2026,1,ZONA,1700,12/25/2026 1:00:00 AM,12/25/2026 6:00:00 AM
+NYIS,12/25/2026,1,ZONJ,"4,512",12/25/2026 1:00:00 AM,12/25/2026 6:00:00 AM
+NYIS,12/25/2026,2,ZONJ,,12/25/2026 2:00:00 AM,12/25/2026 7:00:00 AM
+"""
+
+
+def test_the_files_are_read_as_they_are_published():
+    assert city.used(USE.replace(b'"4,512"', b"4512")) == {"2026-12-25T05": 4512}  # each line names the end of its hour
+    assert city.measured(b"station,valid,tmpf\nNYC,2026-12-25 05:51,37.00\nNYC,2026-12-25 06:51,\n") == {"2026-12-25T05": 37}
+    hour = {"startTime": "2026-12-25T18:00:00-05:00", "temperature": 41, "shortForecast": "Chance Light Rain", "probabilityOfPrecipitation": {"value": 30}}
+    assert city.expected(json.dumps({"properties": {"periods": [hour]}})) == {"2026-12-25T23": {"degrees": 41, "words": "Chance Light Rain", "sky": "clouds"}}
+
+
+@pytest.mark.parametrize("words, chance, sky", [("Mostly Clear", 0, "clear"), ("Partly Sunny", 10, "clear"), ("Mostly Cloudy", 0, "clouds"),
+                                                ("Snow Showers Likely", 70, "snow"), ("Light Rain", 80, "rain"), ("Slight Chance Snow", 20, "clouds")])
+def test_the_sky_shows_rain_only_if_it_is_likely(words, chance, sky):
+    assert city.sky(words, chance) == sky
+
+
+def answers(address, since=None):
+    if address == city.FORECAST:
+        raise OSError("no answer")
+    if address.startswith("https://www.eia.gov"):
+        return None if since else (USE.replace(b'"4,512"', b"4512"), "Fri, 25 Dec 2026 15:00:00 GMT")
+    return b"station,valid,tmpf\nNYC,2026-12-25 05:51,37.00\n", None
+
+
+def test_what_a_silent_service_had_said_before_stays():
+    now = datetime(2026, 12, 26, 17, tzinfo=timezone.utc)
+    old = known_city(now) | {"changed": {"2026_Jan_Jun": "long ago"}}
+    new, problems = city.gather(old, now, get=answers)
+    assert problems == ["OSError: no answer"] and new["expected"] == old["expected"]
+    assert new["use"]["2026-12-25T05"] == 4512 and new["measured"]["2026-12-25T05"] == 37
+    assert new["changed"] == {"2026_Jul_Dec": "Fri, 25 Dec 2026 15:00:00 GMT"}
+    assert min(new["use"]) >= city.key(now - timedelta(weeks=city.WEEKS))
+    again, _ = city.gather(new, now, get=answers)  # nothing has changed since
+    assert again == new
+
+
+def test_around_new_year_both_half_years_are_asked_for():
+    assert city.halves(datetime(2027, 1, 10, tzinfo=timezone.utc)) == ["2026_Jul_Dec", "2027_Jan_Jun"]
+    assert city.halves(datetime(2027, 3, 1, tzinfo=timezone.utc)) == ["2027_Jan_Jun"]
+
+
+# The record --------------------------------------------------------------------------------------------------------------
+
 def test_the_record_says_whether_tomorrow_is_in():
     before = service.record(lambda name: ledger("2026-12-25", "2026-12-26"), NOON)
     assert before["tomorrow"] == {"title": "Sunday, December 27, 2026", "made": None}
     after = service.record(lambda name: ledger("2026-12-25", "2026-12-26", "2026-12-27"), NOON)
     assert after["tomorrow"]["made"] == "Dec 26, 9:30 AM"
-    assert after["last"] == "The newest real forecast is for Sunday, December 27. It was saved on Saturday, December 26 at 9:30 AM, New York time."
+    assert after["last"] == "The real forecast for Sunday, December 27 was saved on Saturday at 9:30 AM."
     assert (after["days"], after["missed"], after["broken"], after["newest"][0]["day"]) == (3, 0, None, "2026-12-27")
 
 
@@ -150,7 +253,7 @@ def address(tmp_path, monkeypatch):
 
 
 def test_the_local_service_answers_and_shows_the_app(address):
-    for route in local.ROUTES:
+    for route in set(local.ROUTES) - {"/api/live"}:  # that one asks the internet
         with urllib.request.urlopen(address + route) as answer:
             assert json.load(answer)
     for page in ("/", "/record"):
@@ -200,13 +303,30 @@ def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):
     longer = ledger("2027-01-01", "2027-01-02", "2027-01-03")
     aws.bucket[service.LEDGER] = old
     monkeypatch.setattr(aws, "fetch", lambda: longer)
-    assert aws.refresh({}, None) == {"entries": 3, "new": 1}
+    assert aws.refresh_ledger() == {"entries": 3, "new": 1}
     assert aws.bucket[service.LEDGER] == longer
     for wrong in (old, ledger("2027-01-01", "2027-01-05", "2027-01-06"), longer + b'{"previous_line_sha256": "0"}\n'):
         monkeypatch.setattr(aws, "fetch", lambda: wrong)
         with pytest.raises(ValueError, match="so the copy stays"):
-            aws.refresh({}, None)
+            aws.refresh_ledger()
     assert aws.bucket[service.LEDGER] == longer
+
+
+def test_each_half_of_the_hourly_run_works_without_the_other(aws, monkeypatch):
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(aws, "fetch", lambda: ledger("2027-01-05"))  # not a continuation
+    monkeypatch.setattr(city.gather, "__defaults__", (answers,))
+    with pytest.raises(ExceptionGroup) as problems:
+        aws.refresh({}, None)
+    assert [type(error) for error in problems.value.exceptions] == [ValueError, OSError]
+    assert service.CITY in aws.bucket  # kept all the same
+    aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
+    assert len(json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"]) == 2
+
+
+def test_both_functions_get_all_the_code_they_need():
+    setup = (local.ROOT / "app/infra/api.tf").read_text(encoding="utf-8")
+    assert all(f'"{name}"' in setup or f"/{name}" in setup for name in publish.CODE)
 
 
 # Publishing --------------------------------------------------------------------------------------------------------------
@@ -214,7 +334,7 @@ def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "about.html", "index.html", "record.html", "scores.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "index.html", "live.html", "record.html", "scores.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")
@@ -253,4 +373,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/scores"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 6
+    assert len(publish.outdated(built, address)) == 7

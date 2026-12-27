@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
-      "adaptiveIcon": { "foregroundImage": "./assets/icon-foreground.png", "backgroundColor": "#14213a" }
+      "adaptiveIcon": { "foregroundImage": "./assets/icon-foreground.png", "backgroundColor": "#9c3a26" }
     },
     "web": { "output": "static", "favicon": "./assets/icon.png" },
     "plugins": [["expo-router", { "sitemap": false }]]

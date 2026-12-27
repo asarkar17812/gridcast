@@ -1,30 +1,36 @@
 """What the app shows, worked out from files that are public in this repository.
 
-Three functions, one for each screen: `examples`, `scores` and `record`. Each takes `read`, a function that returns a file
-by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
+Four functions, one for each screen: `examples`, `live`, `scores` and `record`. Each takes `read`, a function that returns a
+file by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
 
-Nothing here holds a value of NYISO's: the example days are made up, and the scores and the record are already public.
+Nothing here comes from NYISO's files: the example days are made up, the live page uses data of the US government (city.py),
+and the scores and the record are already public.
 """
 import hashlib
 import json
+import math
+from contextlib import suppress
 from datetime import date, datetime, timedelta, timezone
+from statistics import mean
 
 SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"  # and examples/YYYY-MM-DD.json
+CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
 OPERATOR, SIMPLE, GRIDCAST = "ISO as published", "ISO, stronger simple rule", "FINAL MODEL (average of three)"
 GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
     ("other months", "Outside summer"),
-    ("June-August", "Summer (June to August)"),
-    ("5% of hours forecast highest", "Busiest 5% of hours"),
+    ("June-August", "Summer, June to August"),
+    ("5% of hours forecast highest", "The 5% expected to be busiest"),
 ]
-DAYS = {  # the example days in the order the app shows them: button, heading, what happens on such a day
-    "2026-01-14": ("Winter day", "An ordinary winter day", "Use is highest around 6 PM, when it is dark and people come home."),
-    "2026-07-15": ("Hot summer day", "A hot summer day", "Air conditioners push use up until 5 PM."),
-    "2026-08-12": ("Storm in summer", "A storm on a hot day", "The forecast expects a hot evening."),
-    "2026-03-08": ("Clocks go forward", "The day the clocks go forward", "There is no 2 AM, so the day has 23 hours."),
-    "2026-11-01": ("Clocks go back", "The day the clocks go back", "1 AM comes twice, so the day has 25 hours."),
+DAYS = {  # the example days in the order the app shows them: button, heading, what happens
+    "2026-01-14": ("Winter day", "An ordinary winter day", "Busiest around 6 PM, when it's dark and people get home."),
+    "2026-07-15": ("Hot day", "A hot summer day", "Air conditioners push use up until 5 PM."),
+    "2026-08-12": ("Storm", "A storm on a hot day", "The forecast expects a hot evening."),
+    "2026-03-08": ("Clocks go forward", "The clocks go forward", "There's no 2 AM, so 23 hours."),
+    "2026-11-01": ("Clocks go back", "The clocks go back", "1 AM comes twice, so 25 hours."),
 }
-BUSY = 9000  # MW. On days expected to reach this much, the ranges held less often than they should: see HOTTEST
+STORM = {"date": "2026-08-12", "clock": 18, "text": "A storm cools the city", "verdict": ", after a storm cooled the city. Real storms trip Gridcast up too."}
+BUSY = 9000  # MW. On days expected to reach this much, the band held less often than they should: see HOTTEST
 
 
 # New York time. Written out, because Python on Windows has no time zone tables of its own ------------------------------
@@ -47,6 +53,17 @@ def midnight(day):
     """The moment a day begins in New York."""
     begins = datetime.combine(date.fromisoformat(day), datetime.min.time(), timezone.utc)
     return next(at for at in (begins + timedelta(hours=h) for h in (4, 5)) if new_york(at).hour == 0)
+
+
+def sun(day):
+    """When the sun rises and sets in New York on a date, to within a few minutes."""
+    day = date.fromisoformat(day)
+    year = 2 * math.pi * (day.timetuple().tm_yday - 81) / 365
+    tilt, latitude = 0.4093 * math.sin(year), math.radians(40.71)
+    half = math.acos((math.cos(math.radians(90.833)) - math.sin(latitude) * math.sin(tilt)) / (math.cos(latitude) * math.cos(tilt)))
+    minutes = 720 + 4 * 74.0 - (9.87 * math.sin(2 * year) - 7.53 * math.cos(year) - 1.5 * math.sin(year))
+    noon = datetime.combine(day, datetime.min.time(), timezone.utc) + timedelta(minutes=minutes)
+    return tuple(new_york(noon + side * timedelta(minutes=math.degrees(half) * 4)) for side in (-1, 1))
 
 
 def moment(text):
@@ -82,35 +99,42 @@ def about(value):
     return f"{(value + 5) // 10 * 10:,}"
 
 
+def _hour_names(times):
+    """'5 PM'. The hour that comes twice when the clocks go back also gets its time zone."""
+    names = [clock(at, minutes=False) for at in times]
+    return [f"{name} {at:%Z}" if names.count(name) > 1 else name for name, at in zip(names, times)]
+
+
 def _example(day, hottest):
     # Real forecasts hold values that may not be shown, so a file that does not call itself made up stops everything.
     if day.get("simulated") is not True or day.get("source") != "Gridcast synthetic demo":
         raise ValueError(f"{day.get('date')} is not marked as made up")
     times = [new_york(moment(row["start"])) for row in day["hours"]]
-    names = [clock(at, minutes=False) for at in times]
+    names = _hour_names(times)
     hours = [{
         **{key: row[key] for key in ("q05", "q25", "q50", "q75", "q95", "baseline", "outcome")},
         "clock": at.hour,
-        # the hour that comes twice when the clocks go back also gets its time zone
-        "name": f"{name} {at:%Z}" if names.count(name) > 1 else name,
+        "name": name,
         "outside": not row["q05"] <= row["outcome"] <= row["q95"],
     } for row, at, name in zip(day["hours"], times, names)]
 
     middle = [row["q50"] for row in hours]
-    peak, low = middle.index(max(middle)), middle.index(min(middle))
+    peak = middle.index(max(middle))
     miss, worst = max((abs(row["outcome"] - row["q50"]), -i) for i, row in enumerate(hours))
-    inside = sum(not row["outside"] for row in hours)
-    landed = f"All {inside} hours landed in the blue band." if inside == len(hours) else \
-        f"{inside} of {len(hours)} hours landed in the blue band. The red dots did not."
+    outside = sum(row["outside"] for row in hours)
+    landed = f"{outside} of {len(hours)} made-up hours fell outside the band." if outside else f"All {len(hours)} made-up hours landed in the band."
     name, title, note = DAYS[day["date"]]
+    sunrise, sunset = sun(day["date"])
+    storm = STORM if day["date"] == STORM["date"] else None
     return {
-        "date": day["date"], "name": name, "title": title, "note": note, "peak": peak, "hours": hours,
+        "date": day["date"], "name": name, "title": title, "note": note, "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": peak, "hours": hours,
         "odd": len(hours) != 24,  # shown only to those who ask for more days
-        "summary": f"Highest: about {about(middle[peak])} MW at {hours[peak]['name']}. Lowest: about {about(middle[low])} MW at {hours[low]['name']}.",
-        "caution": f"On days this busy the band is less reliable. In 2026, on the {hottest['days']} days expected to be busiest, "
-                   f"the real number landed in Gridcast's band {hottest['inside_90']}% of the time, not 90%." if middle[peak] >= BUSY else None,
-        "verdict": f"The line with dots is what happened. {landed} The forecast was furthest off at {hours[-worst]['name']}, by about {about(miss)} MW."
-                   + (f" {day['outcome_note']}" if day.get("outcome_note") else ""),
+        "worst": -worst, "storm": storm and {"clock": storm["clock"], "text": storm["text"]},
+        "caution": f"In 2026, {hottest['days']} days were expected to be this busy. On those, the real number landed in the band "
+                   f"{hottest['inside_90']}% of the time, not 90%." if middle[peak] >= BUSY else None,
+        "busy": hottest["inside_90"] if middle[peak] >= BUSY else None,  # how often the band held on such days, in percent
+        "verdict": f"{landed} Biggest miss: about {about(miss)} MW at {'noon' if hours[-worst]['clock'] == 12 else hours[-worst]['name']}"
+                   + (storm["verdict"] if storm else "." if outside < 5 else ". Misses often come in runs."),
     }
 
 
@@ -118,6 +142,80 @@ def examples(read, names):
     hottest = _hottest(read)
     days = [_example(json.loads(read(name)), hottest) for name in names]
     return {"days": sorted(days, key=lambda day: list(DAYS).index(day["date"]))}
+
+
+# Today and tomorrow, from public data --------------------------------------------------------------------------------------
+
+WEEKS = 3  # that many of the same weekday are averaged
+# Fitted to 2023 to 2025 and tested on 2026 by fit_live.py. Megawatts for each degree Fahrenheit above 60, more above 72, and below 50.
+WARMTH = {"above_60": 70, "above_72": 136, "below_50": 44}
+BANDS = {"half": 0.026, "most": 0.075}  # the band is this much of the estimate up and down
+TESTED = {"miss": 211, "inside": 89, "inside_summer": 82}  # 2026: average miss in megawatts, and hours inside the band in percent
+
+
+def temperature(degrees, at):
+    """In that hour, or in the closest one if the thermometer fell silent for up to three."""
+    for hours in (0, -1, 1, -2, 2, -3, 3):
+        if (value := degrees.get(at + timedelta(hours=hours))) is not None:
+            return value
+    raise LookupError(f"No temperature for {at:%Y-%m-%d %H}:00 UTC")
+
+
+def felt(degrees, at):
+    """The temperature that matters for heating and cooling. Buildings warm up slowly, so the two days before count too."""
+    before = [degrees.get(at - timedelta(hours=h)) for h in range(48)]
+    known = [value for value in before if value is not None]
+    if len(known) < 40:
+        raise LookupError(f"Too few temperatures before {at:%Y-%m-%d %H}:00 UTC")
+    return 0.4 * temperature(degrees, at) + 0.3 * mean(value for value in before[:24] if value is not None) + 0.3 * mean(known)
+
+
+def warmth(degrees, at):
+    """What the weather adds to the city's use, in megawatts."""
+    now = felt(degrees, at)
+    return WARMTH["above_60"] * max(0, now - 60) + WARMTH["above_72"] * max(0, now - 72) + WARMTH["below_50"] * max(0, 50 - now)
+
+
+def estimate(use, degrees, at):
+    """The same hour in the last three weeks, moved to this hour's temperature."""
+    known = []
+    for then in (at - timedelta(weeks=w) for w in range(1, WEEKS + 1)):
+        if then in use:
+            with suppress(LookupError):  # a week without temperatures is left out
+                known.append(use[then] - warmth(degrees, then))
+    if len(known) < 2:
+        raise LookupError(f"No use for the weeks before {at:%Y-%m-%d %H}:00 UTC")
+    return mean(known) + warmth(degrees, at)
+
+
+def _live_day(day, use, degrees, sky):
+    begins, ends = midnight(day), midnight((date.fromisoformat(day) + timedelta(days=1)).isoformat())
+    times = [begins + timedelta(hours=h) for h in range(int((ends - begins).total_seconds()) // 3600)]
+    local = [new_york(at) for at in times]
+    hours = []
+    for at, here, name in zip(times, local, _hour_names(local)):
+        middle, weather = estimate(use, degrees, at), sky.get(at, {})
+        levels = {"q05": -BANDS["most"], "q25": -BANDS["half"], "q50": 0, "q75": BANDS["half"], "q95": BANDS["most"]}
+        hours.append({"name": name, "clock": here.hour, "start": int(at.timestamp()), **{level: round(middle * (1 + share)) for level, share in levels.items()},
+                      "degrees": round(temperature(degrees, at)), "sky": weather.get("sky", "clear"), "words": weather.get("words", "")})
+    middle = [hour["q50"] for hour in hours]
+    sunrise, sunset = sun(day)
+    return {"date": day, "title": _named(date.fromisoformat(day)), "weekday": f"{date.fromisoformat(day):%A}",
+            "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": middle.index(max(middle)), "hours": hours}
+
+
+def live(read, now):
+    """An estimate for each hour of today and tomorrow. It is much simpler than Gridcast's own forecast, which stays private."""
+    city = json.loads(read(CITY))
+    use, sky = ({moment(f"{hour}:00Z"): value for hour, value in city[name].items()} for name in ("use", "expected"))
+    degrees = {at: hour["degrees"] for at, hour in sky.items()} | {moment(f"{hour}:00Z"): value for hour, value in city["measured"].items()}
+    today = new_york(now).date()
+    published = max(use) + timedelta(hours=1)
+    return {
+        "days": [_live_day((today + timedelta(days=n)).isoformat(), use, degrees, sky) for n in (0, 1)],
+        **TESTED,
+        "until": _named(new_york(published - timedelta(hours=1)).date()),  # the last day with published use
+    }
 
 
 # The scores of the 2026 test ---------------------------------------------------------------------------------------------
@@ -133,12 +231,12 @@ def _change(gain):
     if low < 0 < high:
         return {"verdict": "No clear difference", "interval": f"{_side(low)} to {_side(high)}"}
     small, large = sorted(round(abs(x)) for x in (low, high))
-    return {"verdict": f"{_side(middle)} misses", "interval": f"{small} to {large}% {'smaller' if middle > 0 else 'larger'}"}
+    return {"verdict": _side(middle), "interval": f"{small} to {large}%"}
 
 
-def _said(change):
-    size = change["verdict"].removesuffix(" misses")
-    return "there was no clear difference" if size == change["verdict"] else f"its misses were {size}"
+def _less(change):
+    """The same within a sentence: '8% less'."""
+    return change["verdict"].replace("smaller", "less").replace("larger", "more").replace("No", "no")
 
 
 def _hottest(read):
@@ -155,10 +253,12 @@ def scores(read):
         "gridcast_mw": round(operator[key][GRIDCAST]["mae"]),
         **_change(operator[key][GRIDCAST]["mae_gain"]),
     } for key, name in GROUPS]
-    year, _, summer, _ = groups
+    year, _, summer, busiest = groups
+    rest = f"but {_less(summer)} in summer or in the busiest hours" if summer["verdict"] == busiest["verdict"] == "No clear difference" else \
+        f"{_less(summer)} in summer and {_less(busiest)} in the busiest hours"
     return {
-        "summary": f"The grid operator's forecast missed by {year['operator_mw']} megawatts on average, and Gridcast by {year['gridcast_mw']}. "
-                   f"Overall, {_said(year)}. In summer, {_said(summer)}.",
+        "summary": f"Gridcast missed by {year['gridcast_mw']} megawatts on average, the grid operator by {year['operator_mw']}. "
+                   f"That's {_less(year)} overall, {rest}.",
         "groups": groups,
         "simple_rule": _change(simple[GRIDCAST]["mae_gain"]),
         "inside_90": round(100 * operator["all hours"][GRIDCAST]["cover_90"]),
@@ -192,9 +292,11 @@ def record(read, now, newest=7):
             days[line["day"]] = {
                 "day": line["day"], "title": short_date(line["day"]),
                 "made": f"{new_york(made):%b} {new_york(made).day}, {clock(new_york(made))}",
-                "sentence": f"The newest real forecast is for {_named(date.fromisoformat(line['day']))}. "
-                            f"It was saved on {_named(new_york(made))} at {clock(new_york(made))}, New York time.",
+                "sentence": f"The real forecast for {_named(date.fromisoformat(line['day']))} was saved on "
+                            f"{new_york(made):%A} at {clock(new_york(made))}.",
                 "in_time": made < midnight(line["day"]), "checksum": line["forecast_sha256"],
+                "hours": round((made - midnight(line["day"])).total_seconds() / 3600, 2),  # from the day's first moment: negative is before it
+                **dict(zip(("sunrise", "sunset"), (at.hour for at in sun(line["day"])))),
             }
     saved = [days[day] for day in sorted(days)]
     span = (date.fromisoformat(saved[-1]["day"]) - date.fromisoformat(saved[0]["day"])).days + 1 if saved else 0

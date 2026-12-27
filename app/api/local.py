@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import city
 import service
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,7 +23,21 @@ EXAMPLES = {f"examples/{path.name}": path  # the web page's example days, and on
             for folder in (ROOT / "demo" / "fixtures", Path(__file__).with_name("examples")) for path in folder.glob("????-??-??.json")}
 
 
+NOW = Path(__file__).with_name(".city.json")  # electricity use and weather, asked for at most once an hour
+
+
+def read_city():
+    now = datetime.now(timezone.utc)
+    if not NOW.exists() or now.timestamp() - NOW.stat().st_mtime > 3600:
+        new, problems = city.gather(json.loads(NOW.read_bytes()) if NOW.exists() else None, now)
+        NOW.write_text(json.dumps(new), encoding="utf-8")
+        print(*problems, sep="\n", end="")
+    return NOW.read_bytes()
+
+
 def read(name):
+    if name == service.CITY:
+        return read_city()
     return (EXAMPLES.get(name) or ROOT / ("forecasts" if name == service.LEDGER else "data/audit") / name).read_bytes()
 
 
@@ -32,6 +47,7 @@ def example_names():
 
 ROUTES = {
     "/api/examples": lambda: service.examples(read, example_names()),
+    "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
     "/api/scores": lambda: service.scores(read),
     "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
 }

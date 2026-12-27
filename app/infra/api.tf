@@ -26,7 +26,7 @@ data "archive_file" "code" {
   type        = "zip"
   output_path = "${path.module}/.terraform/api.zip"
   dynamic "source" {
-    for_each = ["aws.py", "service.py"]
+    for_each = ["aws.py", "city.py", "service.py"]
     content {
       filename = source.value
       content  = file("${path.module}/../api/${source.value}")
@@ -37,7 +37,7 @@ data "archive_file" "code" {
 locals {
   functions = { # what each may do, besides reading the data and writing its log
     api     = []
-    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = "${aws_s3_bucket.data.arn}/ledger.jsonl" }]
+    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "city.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
   }
 }
 
@@ -79,7 +79,7 @@ resource "aws_lambda_function" "function" {
   filename         = data.archive_file.code.output_path
   source_code_hash = data.archive_file.code.output_base64sha256
   memory_size      = 256
-  timeout          = 30
+  timeout          = each.key == "refresh" ? 120 : 30 # it asks three slow services
   environment { variables = { BUCKET = aws_s3_bucket.data.id } }
   depends_on = [aws_cloudwatch_log_group.function, aws_iam_role_policy.function]
   lifecycle { ignore_changes = [filename, source_code_hash] } # only the first code comes from here: `publish.py` updates it

@@ -3,7 +3,7 @@
 output "publish" {
   description = "For publish.py. On GitHub it is the variable AMAZON. None of it is secret"
   value = jsonencode({
-    address      = "https://${aws_cloudfront_distribution.app.domain_name}"
+    address      = local.address
     data         = aws_s3_bucket.data.id
     distribution = aws_cloudfront_distribution.app.id
     region       = aws_s3_bucket.data.region
