@@ -1,0 +1,187 @@
+"""Would a weather bulletin that is two hours old serve the evening and the same-day forecast better than one that is six? The plan
+is docs/fresher_bulletin.md. Exploratory, on years already seen.
+
+    python scripts/fresher_bulletin.py fetch   the bulletins that start two hours before 21:00 and before 06:00, from NOAA's public archive
+    python scripts/fresher_bulletin.py         the screen
+
+``fetch`` reads Central Park's few lines of each bulletin with small range requests and keeps them, with NOAA's upload time, in
+data/research/nbs_fresh.jsonl. It can be stopped and started again. The screen needs what scripts/same_day.py needs. Results go to
+data/audit/fresher_bulletin.json: cuts in percent, none of NYISO's values.
+"""
+import json
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
+import all_cases  # noqa: E402
+import evening_fit  # noqa: E402
+import four_ideas  # noqa: E402
+import same_day  # noqa: E402
+from gridcast import evening, today  # noqa: E402
+from gridcast import load_score as ls  # noqa: E402
+from gridcast.ingestion import bronze, bulletin  # noqa: E402
+from gridcast.timeutil import EASTERN  # noqa: E402
+
+DAY = pd.Timedelta(days=1)
+AGE = pd.Timedelta(hours=2)  # the fresher bulletin starts this long before the forecast is made, and must be uploaded by then
+EVENING, MORNING = evening.MADE_AT, today.MADE_AT  # 21:00 on the day before, 06:00 on the day itself
+STORE = four_ideas.ROOT / "data" / "research" / "nbs_fresh.jsonl"
+STATION = "KNYC"
+
+
+def made(day: pd.Timestamp, hour: int) -> pd.Timestamp:
+    """``hour`` New York time on ``day``, in UTC."""
+    return (day + pd.Timedelta(hours=hour)).tz_localize(EASTERN).tz_convert("UTC")
+
+
+# --- from NOAA's archive ------------------------------------------------------
+
+
+def fetch_one(run: pd.Timestamp) -> dict:
+    """Central Park's block of the bulletin started at ``run`` and the time NOAA's archive gives for the file's upload."""
+    with bulletin._session() as session:
+        address = bulletin.url(run)
+        head = session.head(address, headers={"User-Agent": bronze.USER_AGENT}, timeout=30)
+        if head.status_code in (403, 404):
+            return {"run": run.isoformat(), "missing": True}
+        head.raise_for_status()
+        text = bulletin._find(session, address, int(head.headers["Content-Length"]), STATION)
+    return {"run": run.isoformat(), "uploaded": pd.to_datetime(head.headers["Last-Modified"], utc=True).isoformat(), "text": text.decode("ascii")}
+
+
+def stored() -> dict[pd.Timestamp, dict]:
+    if not STORE.exists():
+        return {}
+    return {pd.Timestamp(row["run"]): row for row in map(json.loads, STORE.read_text(encoding="utf-8").splitlines())}
+
+
+def fetch() -> None:
+    _, x, _ = four_ideas.load()
+    days = pd.DatetimeIndex(x["local_day"].unique())
+    wanted = sorted({made(d - DAY, EVENING) - AGE for d in days} | {made(d, MORNING) - AGE for d in days})
+    todo, lock, failed = [r for r in wanted if r not in stored()], threading.Lock(), []
+    STORE.parent.mkdir(parents=True, exist_ok=True)
+
+    def one(run: pd.Timestamp) -> None:
+        try:
+            row = fetch_one(run)
+        except Exception as exc:  # one bulletin that cannot be read now is fetched by the next call
+            failed.append(f"{run:%Y-%m-%d %H} UTC: {exc!r}")
+            return
+        with lock, STORE.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(row) + "\n")
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(one, todo))
+    have = stored()
+    print(f"{len(wanted)} bulletins wanted, {len(have)} kept, {sum('missing' in r for r in have.values())} of them not in the archive, {len(failed)} failed this time")
+    for line in failed[:5]:
+        print("  ", line)
+
+
+def read(text: str) -> pd.DataFrame:
+    """Central Park's temperature, wet bulb and cloud by forecast time, from its block of a bulletin.
+
+    ``bulletin.parse`` insists on three stations, so the block is handed to it under each of their names."""
+    block = text.encode("ascii")
+    return evening.station_weather(bulletin.parse(b"".join(block.replace(STATION.encode(), s.encode(), 1) for s in bulletin.STATIONS)))
+
+
+def counted(rows: dict[pd.Timestamp, dict]) -> dict[pd.Timestamp, pd.DataFrame]:
+    """The fetched bulletins that NOAA's archive shows uploaded no later than two hours after their start."""
+    return {run: read(row["text"]) for run, row in rows.items() if "text" in row and pd.Timestamp(row["uploaded"]) <= run + AGE}
+
+
+# --- the terms, with the fresher bulletin where it counts ---------------------
+
+
+def evening_terms(x: pd.DataFrame, runs: dict, used: pd.Series, fresh: dict) -> pd.DataFrame:
+    """As ``all_cases.weather_terms`` at 21:00, but with the bulletin of 19:00 where it counts. With no fresh bulletin it is the same."""
+    starts, parts = pd.DatetimeIndex(sorted(runs)), []
+    for day in pd.DatetimeIndex(x["local_day"].unique()):
+        at = made(day - DAY, EVENING)
+        i, first = starts.searchsorted(at - evening.OLD, side="right") - 1, used.get(day)
+        if at - AGE in fresh:
+            start, newer = at - AGE, fresh[at - AGE]
+        elif i >= 0:
+            start, newer = starts[i], runs[starts[i]]
+        else:
+            continue
+        if first not in runs or start <= first:
+            continue
+        parts.append(evening.change(newer, runs[first], day))
+    return evening.weather_terms(x, pd.concat(parts) if parts else None)
+
+
+def morning_terms(x: pd.DataFrame, runs: dict, fresh: dict, evening_fresh: dict | None = None) -> pd.DataFrame:
+    """As ``same_day.weather_terms`` at 06:00, but with the bulletin of 04:00 where it counts. The older bulletin is the one the
+    evening forecast used: as screened, or with ``evening_fresh`` the bulletin of 19:00 where that counted."""
+    starts, parts = pd.DatetimeIndex(sorted(runs)), []
+    for day in pd.DatetimeIndex(x["local_day"].unique()):
+        at, before = made(day, MORNING), made(day - DAY, EVENING)
+        new, old = starts.searchsorted(at - evening.OLD, side="right") - 1, starts.searchsorted(before - evening.OLD, side="right") - 1
+        newer = (at - AGE, fresh[at - AGE]) if at - AGE in fresh else (starts[new], runs[starts[new]]) if new >= 0 else None
+        older = (before - AGE, evening_fresh[before - AGE]) if evening_fresh and before - AGE in evening_fresh else (starts[old], runs[starts[old]]) if old >= 0 else None
+        if newer is None or older is None or newer[0] <= older[0]:
+            continue
+        parts.append(evening.change(newer[1], older[1], day))
+    return evening.weather_terms(x, pd.concat(parts) if parts else None)
+
+
+def newer_by(x: pd.DataFrame, runs: dict, fresh: dict, hour: int, back: pd.Timedelta) -> dict:
+    """On the scored days: how often the fresher bulletin counted, and by how many hours it is newer than the one used now."""
+    starts, hours, days = pd.DatetimeIndex(sorted(runs)), [], pd.DatetimeIndex(x.loc[x["local_day"].dt.year.isin(four_ideas.SCORED), "local_day"].unique())
+    for day in days:
+        at = made(day - back, hour)
+        i = starts.searchsorted(at - evening.OLD, side="right") - 1
+        if at - AGE in fresh and i >= 0:
+            hours.append((at - AGE - starts[i]) / pd.Timedelta(hours=1))
+    return {"days": len(days), "days on which it counted": len(hours), "hours newer, on average": float(np.mean(hours)) if hours else None}
+
+
+def main() -> None:
+    base, x, _ = four_ideas.load()
+    runs = all_cases.bulletins()
+    used = pd.read_parquet(four_ideas.SILVER / "weather_forecast.parquet", filters=[("source", "==", "nbm")]).groupby("local_day")["run_time"].first()
+    fresh = counted(stored())
+    candidate, load = evening_fit.candidate(), all_cases.load_terms(x, base, EVENING)
+    step = lambda terms: four_ideas.moved(base, x, terms.join(load)) - base  # noqa: E731  the evening forecast's step, in MW
+    start = candidate + step(all_cases.weather_terms(x, runs, used, EVENING))  # the evening forecast as screened
+    if not np.array_equal(start.to_numpy(), (candidate + all_cases.additions(base, x, runs, used)["C: 21:00, with today's load"]).to_numpy()):
+        raise SystemExit("This is not the evening forecast as it was screened.")
+    start_e = candidate + step(evening_terms(x, runs, used, fresh))
+    same = same_day.forecasts(x, start, runs, MORNING)  # the same-day forecast as screened
+    same_s = same_day.moved(start, x, same_day.load_terms(x, start, MORNING).join(morning_terms(x, runs, fresh)), MORNING)
+    same_t = same_day.moved(start_e, x, same_day.load_terms(x, start_e, MORNING).join(morning_terms(x, runs, fresh, fresh)), MORNING)
+    stored_parts = pd.read_parquet(four_ideas.SILVER / "load_parts.parquet")
+    rule = same_day.simple_rule(x, stored_parts[[f"simple rule|{level}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1).loc[x.index], MORNING)
+
+    k = x["local_hour"] >= MORNING
+    part = lambda t: t[k]  # noqa: E731
+    out = {"the fresher bulletin, evening": newer_by(x, runs, fresh, EVENING, DAY), "the fresher bulletin, morning": newer_by(x, runs, fresh, MORNING, 0 * DAY),
+           "E: the evening forecast with the bulletin of 19:00, against the evening forecast": all_cases.table(start_e, start, x),
+           "S: the same-day forecast with the bulletin of 04:00, against the same-day forecast": all_cases.table(part(same_s), part(same), x[k]),
+           "both together, against the same-day forecast": all_cases.table(part(same_t), part(same), x[k]),
+           "S against the simple rule made at 06:00": all_cases.table(part(same_s), part(rule), x[k]),
+           "the same-day forecast against the simple rule made at 06:00": all_cases.table(part(same), part(rule), x[k])["all hours"]}
+    (four_ideas.ROOT / "data" / "audit" / "fresher_bulletin.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+
+    for name in ("the fresher bulletin, evening", "the fresher bulletin, morning"):
+        print(name, out[name])
+    first = out["E: the evening forecast with the bulletin of 19:00, against the evening forecast"]
+    print("cases: " + " | ".join(n for n in first if n != "better in all cases"))
+    for name, t in out.items():
+        if "better in all cases" in t:
+            print(f"{name}:\n     " + "  ".join(f"{t[n]['cut'][0]:+.1%}" for n in t if n != "better in all cases") + f"   all cases: {t['better in all cases']}")
+            print("     all hours [{:+.1%}, {:+.1%}]  June to August [{:+.1%}, {:+.1%}]  9,000 MW or more [{:+.1%}, {:+.1%}]".format(*t["all hours"]["cut"][1:], *t["June to August"]["cut"][1:], *t["9,000 MW or more"]["cut"][1:]))
+    c = out["the same-day forecast against the simple rule made at 06:00"]["cut"]
+    print(f"the same-day forecast as screened against the simple rule: {c[0]:+.1%} [{c[1]:+.1%}, {c[2]:+.1%}]")
+
+
+if __name__ == "__main__":
+    fetch() if sys.argv[1:] == ["fetch"] else main()

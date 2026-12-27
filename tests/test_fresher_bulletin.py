@@ -1,0 +1,85 @@
+"""A fresher bulletin: which one it is, when it counts, and that without one the terms are those of the earlier screens."""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import all_cases  # noqa: E402
+import fresher_bulletin as fb  # noqa: E402
+import same_day as s  # noqa: E402
+from gridcast import evening  # noqa: E402
+from gridcast.ingestion import bulletin  # noqa: E402
+from test_all_cases import runs_for, used  # noqa: E402
+from test_evening import text_of  # noqa: E402
+from test_four_ideas import world  # noqa: E402, F401
+
+DAY = pd.Timestamp("2025-01-15")
+utc = lambda text: pd.Timestamp(text, tz="UTC")  # noqa: E731
+
+
+def test_the_fresher_bulletin_starts_two_hours_before_the_forecast():
+    assert fb.made(pd.Timestamp("2027-01-11"), 21) - fb.AGE == utc("2027-01-12 00:00")  # 19:00 in winter
+    assert fb.made(pd.Timestamp("2027-07-11"), 21) - fb.AGE == utc("2027-07-11 23:00")  # 19:00 in summer
+    assert fb.made(pd.Timestamp("2027-01-12"), 6) - fb.AGE == utc("2027-01-12 09:00")
+    assert fb.made(pd.Timestamp("2027-07-12"), 6) - fb.AGE == utc("2027-07-12 08:00")
+    assert fb.made(pd.Timestamp("2027-03-14"), 6) - fb.AGE == utc("2027-03-14 08:00")  # the clocks went forward that night
+    assert fb.made(pd.Timestamp("2027-11-07"), 6) - fb.AGE == utc("2027-11-07 09:00")  # and back
+
+
+def test_a_bulletin_counts_only_if_it_was_uploaded_within_two_hours():
+    block = text_of("2027-01-12 09:00", 32).decode("ascii")
+    block = block[block.index(" KNYC"):] if " KNYC" in block else block
+    run = utc("2027-01-12 09:00")
+    row = lambda uploaded: {"run": run.isoformat(), "uploaded": uploaded, "text": block}  # noqa: E731
+    assert list(fb.counted({run: row("2027-01-12T11:00:00+00:00")})) == [run]
+    assert fb.counted({run: row("2027-01-12T11:00:01+00:00")}) == {}
+    assert fb.counted({run: {"run": run.isoformat(), "missing": True}}) == {}
+
+
+def test_central_parks_block_is_read_as_the_whole_bulletin_is():
+    text = text_of("2027-01-12 09:00", 32)
+    whole = evening.station_weather(bulletin.parse(text))
+    start = text.index(b"KNYC") - 1
+    end = text.find(b"NBM", start + 20)
+    end = len(text) if end < 0 else text.rfind(b"\n", 0, end) + 1
+    pd.testing.assert_frame_equal(fb.read(text[start:end].decode("ascii")), whole)
+    assert len(whole) > 5 and whole["temp"].notna().all()
+
+
+def test_without_a_fresher_bulletin_the_terms_are_those_of_the_screens(world):  # noqa: F811
+    x, base, _, _ = world
+    runs = runs_for(x)
+    pd.testing.assert_frame_equal(fb.evening_terms(x, runs, used(x), {}), all_cases.weather_terms(x, runs, used(x), 21))
+    pd.testing.assert_frame_equal(fb.morning_terms(x, runs, {}), s.weather_terms(x, runs, 6))
+    pd.testing.assert_frame_equal(fb.morning_terms(x, runs, {}, {}), s.weather_terms(x, runs, 6))
+
+
+def test_a_fresher_bulletin_is_used_on_its_day_and_only_there(world):  # noqa: F811
+    x, base, _, _ = world
+    runs, day = runs_for(x), x["local_day"] == DAY
+    starts = pd.DatetimeIndex(sorted(runs))
+    for terms, at, screened in ((lambda fresh: fb.evening_terms(x, runs, used(x), fresh), fb.made(DAY - pd.Timedelta(days=1), 21), all_cases.weather_terms(x, runs, used(x), 21)),
+                                (lambda fresh: fb.morning_terms(x, runs, fresh), fb.made(DAY, 6), s.weather_terms(x, runs, 6))):
+        now = runs[starts[starts.searchsorted(at - evening.OLD, side="right") - 1]]  # the bulletin used now
+        warmer = now.assign(temp=now["temp"] + 3.0, wet=now["wet"] + 3.0)
+        made = terms({at - fb.AGE: warmer})
+        pd.testing.assert_frame_equal(made[~day], screened[~day])
+        np.testing.assert_allclose((made["cold dry"] - screened["cold dry"])[day], 3 / 0.75 * evening.seasons(x)[1][day])  # three degrees warmer, on a cold day
+        assert (made["cold dry"] != screened["cold dry"])[day].all()
+        pd.testing.assert_frame_equal(terms({at - fb.AGE + pd.Timedelta(hours=1): warmer}), screened)  # one that starts later is not looked at
+        pd.testing.assert_frame_equal(terms({at - fb.AGE - pd.Timedelta(hours=1): warmer}), screened)  # nor is another hour's
+
+
+def test_together_the_morning_is_compared_with_the_evenings_fresher_bulletin(world):  # noqa: F811
+    x, base, _, _ = world
+    runs, day = runs_for(x), x["local_day"] == DAY
+    starts = pd.DatetimeIndex(sorted(runs))
+    morning, before = fb.made(DAY, 6), fb.made(DAY - pd.Timedelta(days=1), 21)
+    old = runs[starts[starts.searchsorted(before - evening.OLD, side="right") - 1]]
+    fresh = {morning - fb.AGE: old.assign(temp=old["temp"] + 5.0), before - fb.AGE: old.assign(temp=old["temp"] + 2.0)}
+    alone, together = fb.morning_terms(x, runs, fresh), fb.morning_terms(x, runs, fresh, fresh)
+    cold = evening.seasons(x)[1][day]
+    np.testing.assert_allclose(alone.loc[day, "cold dry"], 5 / 0.75 * cold)  # against the bulletin the evening forecast used as screened
+    np.testing.assert_allclose(together.loc[day, "cold dry"], 3 / 0.75 * cold)  # against the bulletin of 19:00
