@@ -50,6 +50,7 @@ In the order they were made. They are exploratory: most use 2025 and 2026, which
 | [Narrower ranges](narrow_ranges.md) | **Failed.** 1.4% (0.7 to 2.2) better over all hours, but worse on days of 9,000 MW or more |
 | [Fresher bulletin, later forecasts](fresher_bulletin.md) | Passed, with small gains: evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2). Both forecasts use it from their first day that counts |
 | [Fresher bulletin at 10:00](fresher_bulletin_ten.md) | **Failed.** Freshness added 0.2% (-0.1 to 0.5), and the summer gain was not established |
+| [How wide the range should be](range_width.md) | Plan fixed on 27 December 2026, on forecasts made again for 2010 to 2019. No result yet |
 
 ## Feasibility and the battery
 
