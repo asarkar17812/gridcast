@@ -1,6 +1,6 @@
 # Gridcast's same-day forecast
 
-*Fixed on 27 December 2026, before its first day that counts. Anything added later is marked with its date. The [forecast of 10:00](load_model.md), the [evening forecast](evening_forecast.md), their records and tests stay as they are.*
+*Fixed on 27 December 2026, before its first day that counts, and [changed once](#changed-on-27-december-2026) later that day, also before it. Anything added later is marked with its date. The [forecast of 10:00](load_model.md), the [evening forecast](evening_forecast.md), their records and tests stay as they are.*
 
 **What it is.** A third forecast, made from 06:00 New York time for the hours of today from 06:00 on: last evening's forecast, brought up to date with the night's load and a newer weather bulletin.
 
@@ -17,21 +17,23 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 
 | Term | Value | Weight |
 |---|---|---|
-| Today so far | mean miss of the evening forecast over the hours of today that start by 04:00, in quarters of the range | 0.330 |
-| The same for the next hours | today so far × the larger of 0 and (1 − hours after 06:00 ÷ 8) | 0.203 |
-| The same on warm days | today so far × warm | 0.118 |
-| Late yesterday | mean miss of yesterday's evening forecast over the hours that start from 20:00 to 23:00 | 0.041 |
-| Newer bulletin warmer, on warm days | warm × change of the day's mean temperature ÷ 0.75 °C | 0.051 |
-| Newer bulletin warmer, on cold days | cold × the same | -0.109 |
-| Newer bulletin more humid, on warm days | warm × change of the day's mean wet bulb ÷ 0.75 °C | 0.050 |
-| Newer bulletin cloudier, on warm days | warm × change of the hour's cloud ÷ 25 points | -0.023 |
+| Today so far | mean miss of the evening forecast over the hours of today that start by 04:00, in quarters of the range | 0.319 |
+| The same for the next hours | today so far × the larger of 0 and (1 − hours after 06:00 ÷ 8) | 0.202 |
+| The same on warm days | today so far × warm | 0.114 |
+| Late yesterday | mean miss of yesterday's evening forecast over the hours that start from 20:00 to 23:00 | 0.033 |
+| Newer bulletin warmer, on warm days | warm × change of the day's mean temperature ÷ 0.75 °C | 0.181 |
+| Newer bulletin warmer, on cold days | cold × the same | -0.203 |
+| Newer bulletin more humid, on warm days | warm × change of the day's mean wet bulb ÷ 0.75 °C | 0.131 |
+| Newer bulletin cloudier, on warm days | warm × change of the hour's cloud ÷ 25 points | 0.013 |
 
 - **A miss** is NYISO's hourly load less the middle of the evening forecast, divided by a quarter of that hour's range and held within 3. Load for an hour counts as known two hours after the hour starts, so at 06:00 the hours up to 04:00.
-- **The newer bulletin** is the newest one that started at least six hours before 06:00, usually at 00 UTC. *Change* is its value less that of the bulletin that was six hours old at 21:00 the evening before. Everything else about bulletins, *warm* and *cold* is as in the [evening forecast](evening_forecast.md#the-model).
+- **The newer bulletin** is the one that starts at 04:00 New York time (09 UTC in winter, 08 UTC in summer), if NOAA uploaded it by 06:00. If it came later or is not there, it is the newest six-hourly one that started at least six hours before 06:00, usually at 00 UTC. *Change* is its value less that of the
+  newer bulletin of the evening forecast it starts from, over the hours of today that both cover. The bulletin of 04:00 has no value before 08:00 in summer or 10:00 in winter, so its day's mean is a mean over the later hours. If no bulletin is newer than the evening forecast's, there is no weather news.
+  Everything else about bulletins, *warm* and *cold* is as in the [evening forecast](evening_forecast.md#the-model).
 - **In words:** if the night's load ran above the evening forecast, about a third of that is added to every later hour, and more to the next few.
-- **What cannot be had changes nothing** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has. If it has nothing new at all, it saves nothing at any hour. Without last evening's forecast for
+- **What cannot be had changes nothing** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has. A bulletin of 04:00 that came too late is not waited for. If it has nothing new at all, it saves nothing at any hour. Without last evening's forecast for
   today there is no same-day forecast. The night has four known hours when the clocks go forward and six when they go back.
-- The weights come from one ridge fit on January 2024 to November 2026. If this text and the files with the checksums below differ, the files decide.
+- The weights come from one ridge fit on January 2024 to November 2026, with the bulletins of 19:00 and 04:00 where they counted. If this text and the files with the checksums below differ, the files decide.
 
 ## On years already seen
 
@@ -114,6 +116,8 @@ It may be repaired until it is used, with a note and the date here. What the tex
 *27 December 2026, later the same day, still before the first forecast was saved:* the script was repaired after a second independent check, and its SHA-256 is now `bdac34b4074cd2a83b68938e86a5a041e1332bec8cdf11df0bc4d3400f4f0dc0`. Question B gets an answer only if the rule can be made on at least 300 days of the year. With fewer it is called
 "incomplete", as question A is. Before, B was answered from whatever days were left.
 
+*27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_today.py` names the two changed model files, and its SHA-256 is now `268b8f435eb50e8ce1eec73da7d36b25d317a9330edde96e8ff7704b32c875a8`. Nothing else in it changed.
+
 ## What this can and cannot show
 
 - **A is the easy question,** because a forecast made later knows more. B is the fair one, and on past years it was open in summer.
@@ -121,21 +125,35 @@ It may be repaired until it is used, with a note and the date here. What the tex
 - **It leans on the evening forecast.** On a morning without one there is no same-day forecast.
 - **It says nothing about the hours before 07:00.**
 
+## Changed on 27 December 2026
+
+The model was changed once, on the day it was fixed and before any day counted.
+
+- **What changed:** the two bulletins. The newer one was the newest six-hourly bulletin that is six hours old. It is now the bulletin of 04:00 if NOAA uploaded it by 06:00, and the six-hourly one only without it. The older one was the bulletin that was six hours old at 21:00 the evening before. It is now the newer bulletin
+  of the evening forecast, which [changed in the same way](evening_forecast.md#changed-on-27-december-2026). The eight weights were fitted again with both:
+  0.330, 0.203, 0.118, 0.041, 0.051, -0.109, 0.050 and -0.023 became 0.319, 0.202, 0.114, 0.033, 0.181, -0.203, 0.131 and 0.013.
+- **Why:** NOAA's upload times showed that bulletins are public within about an hour. A [screen](fresher_bulletin.md) with its plan fixed first found the forecast 1.4% (0.8 to 1.9) better on the hours from 06:00 when both forecasts use the fresher bulletin, ahead in all ten cases. An independent check found no use of later
+  data. The author then decided to use it from the first day that counts.
+- **Not freshness alone:** the bulletin of 04:00 speaks only for the later hours of the day, so the term "the day's mean" became a mean over those hours. In the screen of the same-day forecast by itself, about a third of its 1.5% came with that.
+- **What did not change:** the terms, the night's load and late yesterday, the record, and the rule the forecast is judged by. The table of past years and the chances above are of the forecast before the change.
+- **Before the change** `today.py` had the SHA-256 `47f0c29cdd107e79722d6376a599fb845d69b18d1406cd5f53969bb76e709654` and `evening.py` `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8`. No day that counts was made with them.
+- Two [candidates](fresher_bulletin_2027.md) that were to test the fresher bulletin on 2027 were withdrawn, since the forecast itself now uses it.
+
 ## Files
 
 | File | SHA-256, line endings normalised |
 |---|---|
-| [`src/gridcast/today.py`](../src/gridcast/today.py) | `47f0c29cdd107e79722d6376a599fb845d69b18d1406cd5f53969bb76e709654` |
-| [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8` |
+| [`src/gridcast/today.py`](../src/gridcast/today.py) | `3443980177195ab6879fd87cdca2b61ba41b54a704f91873367654c63050d185` |
+| [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a` |
 
-These two are the model and stay as they are. The program around them may be repaired, with a note and the date here. A changed model gets a new name and starts its own record.
+These two are the model and stay as they are from the first day that counts. The program around them may be repaired, with a note and the date here. From then on a changed model gets a new name and starts its own record.
 
 On 27 December 2026 the forecast for that day was made once as a trial at 03:00, in a working copy, with the real load files and bulletins. Two of the five night hours were out, and it moved the evening forecast by -7 to -4 MW. Nothing was saved or scored.
 
 ```powershell
 .venv\Scripts\python scripts/today_forecast.py                    # today's, from 06:00
 .venv\Scripts\python scripts/today_forecast.py --try 2026-12-28   # makes one and shows it, saving no forecast
-.venv\Scripts\python scripts/same_day.py fit                      # where the weights come from
+.venv\Scripts\python scripts/fresher_bulletin.py fit              # where the weights come from; needs the bulletins of `fetch`
 .venv\Scripts\python scripts/compare_today.py --interim            # from 1 May 2027; --score from 1 March 2028
 .venv\Scripts\python -m pytest tests/test_today.py tests/test_compare_today.py -q
 ```

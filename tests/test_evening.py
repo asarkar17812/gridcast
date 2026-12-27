@@ -158,7 +158,56 @@ def test_it_is_saved_once_from_nine_in_the_evening_and_never_changed(evening_of,
     assert live.sha(before) == entry["forecast_sha256"] and entry["model_code_sha256"] == evening_run.model_checksums() and len(entry["reading_code_sha256"]) == 5
     monkeypatch.setattr(evening_run, "load_file", lambda today: Reply(load_csv(300.0)))
     assert evening_run.run(at("2027-01-11 22:10")) is None and evening_run.file_of("2027-01-12").read_bytes() == before and len(evening_run.ledger()) == 1
-    assert [f"{run:%d %H}" for run in asked] == ["11 18"]  # nothing newer than six hours was asked for
+    assert [f"{run:%d %H}" for run in asked] == ["12 00", "11 18"]  # the bulletin of 19:00 was asked for first, and NOAA did not have it
+
+
+# --- the bulletin of 19:00 ----------------------------------------------------
+
+FRESH = text_of("2027-01-12 00:00", 38)  # it starts at 19:00 New York time, and is 1.67 degrees C colder than the first
+
+
+def with_fresh(written):
+    """NOAA's copy also has the bulletin of 19:00, with this upload time."""
+    return lambda run: {"2027011200": (FRESH, "https://example.org/f", written), "2027011118": (NEWER, "https://example.org/b", None)}.get(f"{run:%Y%m%d%H}")
+
+
+def test_the_bulletin_of_seven_in_the_evening_is_used_if_noaa_uploaded_it_by_nine(evening_of, monkeypatch):
+    folder, _ = evening_of
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 02:00:00 GMT"))  # 21:00 in New York, to the second
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC" and entry["newer_bulletin_sha256"] == live.sha(FRESH) and entry["missing"] == []
+    np.testing.assert_allclose(moved(folder), 75 * (evening.WEIGHTS["today"] + (38 - 41) * 5 / 9 / 0.75 * evening.WEIGHTS["cold dry"]), atol=0.006)
+    kept = evening_run._kept("bulletin/2027011200")
+    assert len(kept) == 1 and kept[0]["last_modified"] == "Tue, 12 Jan 2027 02:00:00 GMT" and evening_run._kept("bulletin/2027011118") == []
+
+
+@pytest.mark.parametrize("written", ["Tue, 12 Jan 2027 02:00:01 GMT", None, "not a time"])
+def test_uploaded_after_nine_it_does_not_count_and_the_six_hourly_bulletin_is_used(evening_of, monkeypatch, written):
+    folder, _ = evening_of
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh(written))
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == [] and evening_run._kept("bulletin/2027011200") == []
+    np.testing.assert_allclose(moved(folder), 75 * (evening.WEIGHTS["today"] - 3 * evening.WEIGHTS["cold dry"]), atol=0.006)
+
+
+def test_a_kept_bulletin_counts_by_the_upload_time_kept_with_it(evening_of, monkeypatch):
+    nine = pd.Timestamp("2027-01-12 02:00", tz="UTC")
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 01:10:00 GMT"))
+    assert evening_run.fresh_bulletin(nine) == (FRESH, pd.Timestamp("2027-01-12 00:00", tz="UTC"))
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 05:00:00 GMT"))  # NOAA uploaded it again in the night
+    assert evening_run.fresh_bulletin(nine) == (FRESH, pd.Timestamp("2027-01-12 00:00", tz="UTC")) and len(evening_run._kept("bulletin/2027011200")) == 1
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: (NEWER, "https://example.org/b", "Sun, 11 Jul 2027 23:40:00 GMT"))
+    assert evening_run.fresh_bulletin(pd.Timestamp("2027-07-12 01:00", tz="UTC")) is None  # the text is another bulletin's
+    asked = []
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: asked.append(run))
+    evening_run.fresh_bulletin(pd.Timestamp("2027-07-13 01:00", tz="UTC"))
+    assert asked == [pd.Timestamp("2027-07-12 23:00", tz="UTC")]  # in summer 19:00 is 23 UTC
+
+
+def test_in_time_means_within_two_hours_of_the_start():
+    run = pd.Timestamp("2027-01-12 00:00", tz="UTC")
+    assert evening_run.in_time(run, "Tue, 12 Jan 2027 00:40:00 GMT") and evening_run.in_time(run, "2027-01-12T02:00:00+00:00")
+    assert not evening_run.in_time(run, "Tue, 12 Jan 2027 02:00:01 GMT") and not evening_run.in_time(run, None) and not evening_run.in_time(run, "soon")
 
 
 def test_keeping_it_touches_nothing_of_the_daily_forecast(evening_of):

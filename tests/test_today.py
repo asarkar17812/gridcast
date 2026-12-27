@@ -124,6 +124,50 @@ def test_a_colder_bulletin_this_morning_raises_a_cold_day(morning_of, monkeypatc
     np.testing.assert_allclose(move, expected(hour, -3 * W["cold dry"]), atol=0.006)
 
 
+EARLY = text_of("2027-01-12 09:00", 29)  # the bulletin of 04:00, 1.67 degrees C colder than the evening forecast's
+
+
+def test_the_bulletin_of_four_is_used_if_noaa_uploaded_it_by_six(morning_of, monkeypatch):
+    folder, middle = morning_of
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: (EARLY, "https://example.org/e", "Tue, 12 Jan 2027 11:00:00 GMT") if f"{run:%Y%m%d%H}" == "2027011209" else None)
+    entry = today_run.run(at("2027-01-12 06:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-12 09:00 UTC" and entry["newer_bulletin_sha256"] == live.sha(EARLY) and entry["older_bulletin_sha256"] == live.sha(NEWER) and entry["missing"] == []
+    hour, move = moved(middle)
+    np.testing.assert_allclose(move, expected(hour, (29 - 32) * 5 / 9 / 0.75 * W["cold dry"]), atol=0.006)
+    kept = evening_run._kept("bulletin/2027011209", today_run.home())
+    assert len(kept) == 1 and kept[0]["last_modified"] == "Tue, 12 Jan 2027 11:00:00 GMT" and evening_run._kept("bulletin/2027011209") == []  # kept here, not with the evening forecast
+
+
+def test_uploaded_after_six_it_does_not_count_and_the_six_hourly_bulletin_is_used(morning_of, monkeypatch):
+    folder, middle = morning_of
+    replies = {"2027011209": (EARLY, "https://example.org/e", "Tue, 12 Jan 2027 11:00:01 GMT"), "2027011200": (COLDER, "https://example.org/b", None)}
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: replies.get(f"{run:%Y%m%d%H}"))
+    entry = today_run.run(at("2027-01-12 06:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC" and entry["missing"] == []
+    hour, move = moved(middle)
+    np.testing.assert_allclose(move, expected(hour, -3 * W["cold dry"]), atol=0.006)
+
+
+def test_the_older_bulletin_is_the_one_the_evening_forecast_used(morning_of, monkeypatch):
+    line = next(e for e in evening_run.ledger() if e["day"] == "2027-01-12")
+    six = pd.Timestamp("2027-01-11 18:00", tz="UTC")
+    assert line["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and today_run.older_bulletin(DAY, line) == (NEWER, six)
+    without = {k: v for k, v in line.items() if not k.startswith("newer_bulletin")}  # an evening forecast that had no newer bulletin
+    assert today_run.older_bulletin(DAY, without) == (NEWER, six)  # then the six-hourly one that was six hours old at 21:00
+    next((evening_run.home() / "bulletin" / "2027011118").glob("*.txt")).unlink()
+    assert today_run.older_bulletin(DAY, line) is None and today_run.older_bulletin(DAY, without) is None  # its copy is gone, and NOAA has none here
+
+
+def test_without_a_bulletin_newer_than_the_evening_forecasts_there_is_no_weather_news_and_no_waiting(morning_of, monkeypatch):
+    folder, middle = morning_of
+    midnight = pd.Timestamp("2027-01-12 00:00", tz="UTC")
+    monkeypatch.setattr(today_run, "older_bulletin", lambda day, entry: (MORNING, midnight))  # the evening forecast had the bulletin of 19:00, which is 00 UTC
+    entry = today_run.run(at("2027-01-12 06:10"))  # the bulletin of 04:00 is not there, and the six-hourly one is that same bulletin
+    assert entry["missing"] == ["a bulletin newer than the evening forecast's"] and "newer_bulletin_run" not in entry and entry["used"] == ["today's load", "late yesterday"]
+    hour, move = moved(middle)
+    np.testing.assert_allclose(move, expected(hour), atol=0.006)
+
+
 @pytest.mark.parametrize("trouble, missing", [
     ("NOAA is down", ["a newer bulletin: ConnectionError"]), ("no bulletin yet", ["a newer bulletin"]),
     ("NYISO is down", ["today's load: ConnectionError", "yesterday's load: ConnectionError"]), ("the night is not out", ["today's load: 3 of 5 hours"]),

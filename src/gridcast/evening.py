@@ -5,7 +5,8 @@
 ``q`` is the saved forecast of 10:00, ``m`` the mild-day correction (mild_day.py) and ``r`` the one for rain, snow and sun
 (rain_snow_sun.py). ``u`` is what has become known since 10:00:
 
-- the newest weather bulletin that is at least six hours old at 21:00, less the one the 10:00 forecast used, for Central Park;
+- the weather bulletin that starts at 19:00, two hours before the forecast is made, if NOAA uploaded it by 21:00, or else the
+  newest six-hourly bulletin that is six hours old; less the one the 10:00 forecast used, for Central Park;
 - how far today's load has been from today's 10:00 forecast, from the hour that starts at 09:00 to the one that starts at 19:00.
 
 Each of the three is held between -1 and 1. Every number is fixed here, and nothing is fitted when a forecast is made. What it
@@ -21,10 +22,12 @@ from gridcast.ingestion.weather import local_day_hours
 from gridcast.load_inputs import wet_bulb
 
 MADE_AT, FIRST_HOUR, LAST_HOUR = 21, 9, 19  # New York time on the day before; load for an hour counts as known two hours after it starts
-OLD = pd.Timedelta(hours=6)  # a bulletin counts as known six hours after its start
+FRESH = pd.Timedelta(hours=2)  # the newer bulletin starts this long before the forecast is made, and counts if it was uploaded by then
+OLD = pd.Timedelta(hours=6)  # without it: a six-hourly bulletin counts as known six hours after its start
 STATION = "KNYC"
-# Ridge fit on every usable hour from January 2024 to November 2026, rounded (scripts/evening_fit.py). Not refitted.
-WEIGHTS = {"warm dry": 0.215, "cold dry": -0.183, "warm wet": 0.146, "warm cloud": -0.067, "today": 0.225, "today, warm": 0.002}
+# Ridge fit on every usable hour from January 2024 to November 2026, with the bulletin of 19:00 where it counted, rounded
+# (scripts/fresher_bulletin.py fit). Not refitted.
+WEIGHTS = {"warm dry": 0.241, "cold dry": -0.229, "warm wet": 0.178, "warm cloud": -0.072, "today": 0.217, "today, warm": -0.001}
 
 
 def station_weather(parsed: pd.DataFrame) -> pd.DataFrame:

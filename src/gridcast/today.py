@@ -7,8 +7,8 @@
 - how far today's load has been from the evening forecast, over the hours that start by 04:00; the same again for the next
   hours, fading to nothing eight hours after 06:00; and the same again on warm days;
 - how far yesterday's load was from yesterday's evening forecast in the hours that start from 20:00 to 23:00;
-- the newest weather bulletin that is six hours old at 06:00, less the one that was six hours old at 21:00 the evening before
-  (four terms, as in the evening forecast).
+- the weather bulletin that starts at 04:00 if NOAA uploaded it by 06:00, or else the newest six-hourly bulletin that is six
+  hours old; less the newer bulletin of the evening forecast it starts from (four terms, as in the evening forecast).
 
 Every number is fixed here, and nothing is fitted when a forecast is made. What it is tested by is written in
 docs/today_forecast.md. Neither the forecast of 10:00 nor the evening forecast uses this file.
@@ -23,8 +23,9 @@ from gridcast import evening
 MADE_AT, LAST_KNOWN = 6, 4  # New York time today; load for an hour counts as known two hours after it starts
 LATE = (20, 23)  # the hours of yesterday that were not known when the evening forecast was made
 NEAR, CAP = 8, 2.0  # hours over which "the next hours" fade; the largest move, in quarters of the range
-# Ridge fit on every usable hour from 06:00 on, January 2024 to November 2026, rounded (scripts/same_day.py fit). Not refitted.
-WEIGHTS = {"today": 0.33, "today, next hours": 0.203, "today, warm": 0.118, "late yesterday": 0.041, "warm dry": 0.051, "cold dry": -0.109, "warm wet": 0.05, "warm cloud": -0.023}
+# Ridge fit on every usable hour from 06:00 on, January 2024 to November 2026, with the bulletins of 19:00 and 04:00 where they
+# counted, rounded (scripts/fresher_bulletin.py fit, "both together"). Not refitted.
+WEIGHTS = {"today": 0.319, "today, next hours": 0.202, "today, warm": 0.114, "late yesterday": 0.033, "warm dry": 0.181, "cold dry": -0.203, "warm wet": 0.131, "warm cloud": 0.013}
 
 
 def mean_miss(load: np.ndarray, q: np.ndarray, local_hour: np.ndarray, first: int, last: int) -> float:

@@ -8,7 +8,7 @@ Nothing that makes the other two forecasts imports this module, so trouble here 
 - ``data/today/ledger.jsonl``              when it was made, from what, and its checksum; each line holds the checksum of the one before
 - ``data/today/load``, ``bulletin``        NYISO's load files and the newer bulletin as they were fetched, by checksum
 
-Only today's hours up to 04:00 and bulletins that are six hours old at 06:00 are used, whenever the run takes place. A run
+Only today's hours up to 04:00 are used, and no bulletin that NOAA uploaded after 06:00, whenever the run takes place. A run
 before 06:00 or from 10:00 is refused. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, so that the
 next one can try again; from 07:00 it saves with what it has and names what was missing. A run that could get nothing new at
 all saves nothing at any hour: a copy of the evening forecast is no forecast of its own.
@@ -87,8 +87,33 @@ def load_of(day: pd.Timestamp) -> tuple[pd.Series, str]:
 
 
 def known_at(day: pd.Timestamp, hour: int) -> pd.Timestamp:
-    """The start of the newest bulletin that is six hours old at ``hour`` on ``day``."""
+    """The start of the newest six-hourly bulletin that is six hours old at ``hour`` on ``day``."""
     return ((day + pd.Timedelta(hours=hour)).tz_localize(EASTERN).tz_convert("UTC") - evening.OLD).floor("6h")
+
+
+def older_bulletin(day: pd.Timestamp, entry: dict) -> tuple[bytes, pd.Timestamp] | None:
+    """The newer bulletin of the evening forecast for ``day``, whose ledger line is ``entry``: the copy the evening run kept.
+    If that forecast had none, the six-hourly bulletin that was six hours old at 21:00 the evening before."""
+    if "newer_bulletin_sha256" not in entry:
+        run = known_at(day - DAY, evening.MADE_AT)
+        return (text, run) if (text := bulletin_of(run)) is not None else None
+    run = pd.Timestamp(entry["newer_bulletin_run"].removesuffix(" UTC"), tz="UTC")
+    for row in reversed(evening_run._kept(f"bulletin/{run:%Y%m%d%H}", evening_run.home())):
+        path = bronze.ROOT / row["path"]
+        if row["sha256"] == entry["newer_bulletin_sha256"] and path.exists() and live.sha(text := path.read_bytes()) == row["sha256"]:
+            return text, run
+    return None
+
+
+def newer_bulletin(day: pd.Timestamp) -> tuple[bytes, pd.Timestamp] | None:
+    """The bulletin of 04:00 on ``day``, if NOAA uploaded it by 06:00. Without it, the newest six-hourly bulletin that is six
+    hours old at 06:00."""
+    at = (day + pd.Timedelta(hours=today.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC")
+    fresh = evening_run.fresh_bulletin(at, home())
+    if fresh is not None:
+        return fresh
+    run = known_at(day, today.MADE_AT)
+    return (text, run) if (text := bulletin_of(run)) is not None else None
 
 
 def bulletin_of(run: pd.Timestamp) -> bytes | None:
@@ -158,14 +183,16 @@ def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
         except wrong as exc:
             missing.append(f"yesterday's load: {type(exc).__name__}")
 
-    changed, old_run, new_run = None, known_at(day - DAY, evening.MADE_AT), known_at(day, today.MADE_AT)
+    changed = None
     try:
-        old, new = bulletin_of(old_run), bulletin_of(new_run)
+        old, new = older_bulletin(day, entry), newer_bulletin(day)
         if old is None or new is None:
             missing.append("a newer bulletin")
+        elif new[1] <= old[1]:  # the bulletin of 04:00 came too late, and the six-hourly one is the evening forecast's own
+            missing.append("a bulletin newer than the evening forecast's")
         else:
-            parts |= {"older_bulletin_sha256": live.sha(old), "newer_bulletin_sha256": live.sha(new), "newer_bulletin_run": f"{new_run:%Y-%m-%d %H:%M} UTC"}
-            changed = evening.change(evening.station_weather(bulletin.parse(new)), evening.station_weather(bulletin.parse(old)), day)
+            parts |= {"older_bulletin_sha256": live.sha(old[0]), "newer_bulletin_sha256": live.sha(new[0]), "newer_bulletin_run": f"{new[1]:%Y-%m-%d %H:%M} UTC"}
+            changed = evening.change(evening.station_weather(bulletin.parse(new[0])), evening.station_weather(bulletin.parse(old[0])), day)
             used.append("a newer bulletin")
     except wrong as exc:
         missing.append(f"a newer bulletin: {type(exc).__name__}")

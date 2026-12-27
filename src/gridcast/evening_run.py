@@ -8,8 +8,9 @@ they were made with. Nothing that makes the daily forecast imports this module, 
 - ``data/evening/ledger.jsonl``              when it was made, from what, and its checksum; each line holds the checksum of the one before
 - ``data/evening/load``, ``bulletin``        today's load file and the newer bulletin as they were fetched, by checksum
 
-A run later in the evening gives the same forecast as one at 21:00 if NYISO has not changed today's hours up to 19:00,
-because later hours and newer bulletins are left out. A run before 21:00, or after tomorrow has begun, is refused. Before
+A run later in the evening gives the same forecast as one at 21:00 if NYISO has not changed today's hours up to 19:00 and
+NOAA has not replaced the bulletin, because later hours and newer bulletins are left out: the bulletin of 19:00 counts only if
+NOAA uploaded it by 21:00. A run before 21:00, or after tomorrow has begun, is refused. Before
 23:00 a run that lacks the newer bulletin or some of today's load saves nothing, so that the next one can try again; from
 23:00 it saves with what it has and names what was missing.
 """
@@ -187,10 +188,44 @@ def from_noaa(run: pd.Timestamp) -> tuple[bytes, str, str | None] | None:
         return text, address, head.headers.get("Last-Modified")
 
 
+def in_time(run: pd.Timestamp, written: str | None) -> bool:
+    """Was the bulletin started at ``run`` uploaded no later than two hours after its start? ``written`` is NOAA's time for the file."""
+    try:
+        when = pd.to_datetime(written, utc=True)
+    except (ValueError, TypeError):
+        return False
+    return bool(pd.notna(when) and when <= run + evening.FRESH)
+
+
+def fresh_bulletin(at: pd.Timestamp, place: Path | None = None) -> tuple[bytes, pd.Timestamp] | None:
+    """The bulletin that starts two hours before ``at`` (UTC), if NOAA uploaded it by ``at``. A copy kept under ``place`` counts
+    by the upload time kept with it; one fetched now is kept there. None if there is none, or it came too late."""
+    run = at - evening.FRESH
+    key = f"bulletin/{run:%Y%m%d%H}"
+    for row in reversed(_kept(key, place)):
+        path = bronze.ROOT / row["path"]
+        if in_time(run, row.get("last_modified")) and path.exists() and live.sha(text := path.read_bytes()) == row["sha256"]:
+            return text, run
+    found = from_noaa(run)
+    if found is None or not in_time(run, found[2]):
+        return None
+    try:
+        if bulletin.parse(found[0])["run"].iloc[0] != run:
+            return None
+    except (ValueError, KeyError):
+        return None
+    _keep(key, ".txt", *found, place)
+    return found[0], run
+
+
 def newer_bulletin(day: pd.Timestamp, after: pd.Timestamp) -> tuple[bytes, pd.Timestamp] | None:
-    """The newest bulletin started after ``after`` that is six hours old at 21:00 on the day before ``day``."""
-    known = (day - DAY + pd.Timedelta(hours=evening.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC") - evening.OLD
-    run = known.floor("6h")
+    """The bulletin of 19:00 on the day before ``day``, if NOAA uploaded it by 21:00. Without it, the newest six-hourly bulletin
+    that is six hours old at 21:00. Either counts only if it started after ``after``."""
+    at = (day - DAY + pd.Timedelta(hours=evening.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC")
+    fresh = fresh_bulletin(at)
+    if fresh is not None and fresh[1] > after:
+        return fresh
+    run = (at - evening.OLD).floor("6h")
     while run > after:
         key = f"bulletin/{run:%Y%m%d%H}"
         have = [r for r in _kept(key) if (bronze.ROOT / r["path"]).exists() and live.sha((bronze.ROOT / r["path"]).read_bytes()) == r["sha256"]]
