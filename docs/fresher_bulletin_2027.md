@@ -42,8 +42,8 @@ For a day D, from the files whose checksums the ledgers name. A copy counts only
 | Newer bulletin | The bulletin of 19:00 if it counts. Else the newer bulletin named in the evening forecast's line | The bulletin of 04:00 if it counts. Else the newer bulletin named in the same-day forecast's line |
 
 - **What the daily run lacked stays missing.** A line that names no load file means no news from the load. Without an older bulletin there is no weather news, and for the evening candidate no rain, snow and sun either, as in the forecast. If neither newer bulletin is there, there is no weather news.
-- **When a bulletin counts.** Its upload time is the earliest that this project has on record: the one saved with [`fresher_bulletin.py keep`](../scripts/fresher_bulletin.py), or else the one NOAA's archive gives when the candidates are made. `keep` is run from time to time during 2027. It saves bulletins and upload times, and makes and
-  scores nothing. A bulletin that NOAA's archive does not hold, or shows as uploaded too late, does not count. If the archive cannot be asked, nothing is made.
+- **When a bulletin counts.** Its text and its upload time are taken together: both as [`fresher_bulletin.py keep`](../scripts/fresher_bulletin.py) first saved them, or else both as NOAA's archive gives them when the candidates are made. `keep` is run from time to time during 2027. It saves bulletins and upload times, and makes and
+  scores nothing. A bulletin that neither holds, or that was uploaded too late, does not count. If the archive cannot be asked for a bulletin that was not saved, nothing is made.
 - **For the same-day candidate one more thing changes, and it matters.** The bulletin of 04:00 has no value before 08:00 in summer or 10:00 in winter. The change of the day's mean temperature and wet bulb is taken over the hours that both bulletins cover, so here it is a mean over the later hours of the day. On years already
   seen, 1.0 of the 1.5 points came with the day's mean as before, and the rest with this.
 
@@ -51,7 +51,7 @@ For a day D, from the files whose checksums the ledgers name. A copy counts only
 
 Fixed before the first day of 2027.
 
-1. **When:** once, after the final score of the 2027 test has been saved, so not before 1 March 2028. One interim look may be quoted from 1 May 2027: January to April, labelled interim, deciding nothing. Before these dates no candidate is made or scored for any day from December 2026 on.
+1. **When:** once, after the final score of the 2027 test has been saved, so not before 1 March 2028. One interim look may be quoted from 1 May 2027: January to April, labelled interim, deciding nothing. Until then no candidate is made or scored for any day from December 2026 on, except for January to April 2027 at the interim look. Days of 2028 are not made or scored before 1 March 2029.
 2. **Which days and hours:** for each candidate, the days and hours of the 51 whole weeks from Monday 4 January to Sunday 26 December 2027 that count for the forecast it changes, scored with the same load.
 3. **Left out, and named:** a day on which a file that the candidate needs can no longer be read. A lost newer bulletin of the daily run does not matter on a day on which the fresher one counts.
 4. **Enough days:** at least 300 days after those are left out, and at least 270 on which the fresher bulletin counts. Otherwise the answer is "incomplete".
@@ -63,15 +63,15 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
    for 51 weeks (the matching value of Student's t for fewer).
 
 7. **What follows.** A yes says that the fresher bulletin belongs in the next version of that forecast. If the estimated gain is zero or less, the candidate is dropped. Anything else is "not shown": it is read once more for 104 weeks to 31 December 2028, on or after 1 March 2029, with the
-   [second boundary](v2_2027_rule.md#added-before-the-first-day) of the other comparisons, 300 days of 2028 and 270 with the fresher bulletin, and dropped if it fails there. If the forecast it changes is dropped or stops before the end of 2028, there is no second look and the answer stays "not shown". Nothing here decides
+   [second boundary](v2_2027_rule.md#added-before-the-first-day) of the other comparisons, 300 days of 2028 and 270 with the fresher bulletin, and dropped if it fails there. If the forecast it changes is dropped or stops before December 2028, there is no second look and the answer stays "not shown". Nothing here decides
    about the two forecasts' own records.
 8. **Reported, deciding nothing:** the cut for the four seasons and the four load levels, and the cut without the days on which the daily run had no newer bulletin of its own.
 
 | If the true gain is | Evening candidate, first look | by the second | Same-day candidate, first look | by the second |
 |---|---|---|---|---|
-| nothing | under 1% | under 1% | 1% | 1 to 2% |
-| half of what was seen (0.35% and 0.8%) | under 1% | 1% | 9 to 12% | 27 to 32% |
-| all that was seen (0.7%, and 1.6% on the hours from 07:00) | 8 to 9% | 64 to 66% | 58 to 62% | 96% |
+| nothing | under 1% | under 1% | 1 to 2% | 1 to 4% |
+| half of what was seen (0.35% and 0.8%) | under 1% | 1 to 3% | 9 to 12% | 27 to 32% |
+| all that was seen (0.7%, and 1.6% on the hours from 07:00) | 8 to 10% | 64 to 71% | 58 to 62% | 96% |
 
 *Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13, by two separate programs.* One year will most likely not show the evening candidate's gain, even if it is real. The script that makes the candidates again and applies this rule is added here with its checksum before any figure is quoted.
 
@@ -86,7 +86,7 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 
 | File | SHA-256, line endings normalised |
 |---|---|
-| [`src/gridcast/fresher.py`](../src/gridcast/fresher.py) | `db0c3bf3e010a5aa8a7cdf3083b32375ca54a11059cc28ff0a7e94d342ddfe1a` |
+| [`src/gridcast/fresher.py`](../src/gridcast/fresher.py) | `b0e4faf3fc389d50321106c233c9bb37d9d6333f5b695e0012ea0942e50e3b03` |
 | [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8` |
 | [`src/gridcast/today.py`](../src/gridcast/today.py) | `47f0c29cdd107e79722d6376a599fb845d69b18d1406cd5f53969bb76e709654` |
 | [`src/gridcast/mild_day.py`](../src/gridcast/mild_day.py) | `9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778` |

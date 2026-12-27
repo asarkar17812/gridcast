@@ -63,9 +63,18 @@ def fetch_one(run: pd.Timestamp) -> dict:
 
 
 def stored() -> dict[pd.Timestamp, dict]:
-    if not STORE.exists():
-        return {}
-    return {pd.Timestamp(row["run"]): row for row in map(json.loads, STORE.read_text(encoding="utf-8").splitlines())}
+    """What is kept for each bulletin: the text and upload time saved first, or the note that the archive did not hold it. A last
+    line that was cut off while it was written is passed over."""
+    out: dict[pd.Timestamp, dict] = {}
+    for line in STORE.read_text(encoding="utf-8").splitlines() if STORE.exists() else []:
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        run = pd.Timestamp(row["run"])
+        if "text" not in out.get(run, {}):
+            out[run] = row
+    return out
 
 
 def wanted_for(days: pd.DatetimeIndex) -> list[pd.Timestamp]:
@@ -82,7 +91,8 @@ def fetch(days: pd.DatetimeIndex | None = None) -> None:
     if days is None:
         days = pd.DatetimeIndex(four_ideas.load()[1]["local_day"].unique())
     wanted = wanted_for(days)
-    todo, lock, failed = [r for r in wanted if r not in stored()], threading.Lock(), []
+    have = stored()
+    todo, lock, failed = [r for r in wanted if "text" not in have.get(r, {})], threading.Lock(), []  # one the archive did not hold is asked for again
     STORE.parent.mkdir(parents=True, exist_ok=True)
 
     def one(run: pd.Timestamp) -> None:

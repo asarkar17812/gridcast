@@ -1,4 +1,5 @@
 """A fresher bulletin: which one it is, when it counts, and that without one the terms are those of the earlier screens."""
+import json
 import sys
 from pathlib import Path
 
@@ -38,6 +39,24 @@ def test_two_bulletins_are_wanted_for_each_day_and_none_is_fetched_twice(tmp_pat
     fb.fetch(days[:2])
     fb.fetch(days)
     assert sorted(asked) == wanted and len(asked) == len(set(asked)) and sorted(fb.stored()) == wanted
+
+
+def test_what_was_saved_first_stays_and_a_missing_bulletin_is_asked_for_again(tmp_path, monkeypatch):
+    days = pd.date_range("2027-01-12", "2027-01-12")
+    first, second = fb.wanted_for(days)
+    monkeypatch.setattr(fb, "STORE", tmp_path / "nbs.jsonl")
+    replies = {first: {"run": first.isoformat(), "missing": True}, second: {"run": second.isoformat(), "uploaded": "2027-01-12T09:40:00+00:00", "text": "as first saved"}}
+    asked = []
+    monkeypatch.setattr(fb, "fetch_one", lambda run: asked.append(run) or replies[run])
+    fb.fetch(days)
+    replies = {first: {"run": first.isoformat(), "uploaded": "2027-01-12T00:45:00+00:00", "text": "there after all"}, second: {"run": second.isoformat(), "uploaded": "2027-01-13T20:00:00+00:00", "text": "uploaded again"}}
+    fb.fetch(days)
+    assert asked == [first, second, first]  # only the one that was missing is asked for again
+    kept = fb.stored()
+    assert kept[first]["text"] == "there after all" and (kept[second]["text"], kept[second]["uploaded"]) == ("as first saved", "2027-01-12T09:40:00+00:00")
+    with fb.STORE.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"run": second.isoformat(), "uploaded": "2027-01-13T20:00:00+00:00", "text": "uploaded again"}) + "\n" + '{"run": "2027-01-1')  # a later copy, and a line cut off
+    assert fb.stored() == kept
 
 
 def test_a_bulletin_counts_only_if_it_was_uploaded_within_two_hours():

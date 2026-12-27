@@ -6,8 +6,9 @@ the daily runs saved and from NOAA's archive, and be judged then: docs/fresher_b
 Each candidate is the forecast it changes, with two differences:
 
 - **the newer bulletin** is the one that starts two hours before the forecast is made, at 19:00 New York time for the evening
-  forecast and at 04:00 for the same-day forecast, if NOAA's archive shows it uploaded no later than two hours after its start.
-  Otherwise it is the newer bulletin that the daily run used;
+  forecast and at 04:00 for the same-day forecast, if it was uploaded no later than two hours after its start. Its text and
+  its upload time are those this project saved first or, if it saved none, those NOAA's archive gives when the candidate is
+  made. Otherwise it is the newer bulletin that the daily run used;
 - **the weights** are those below, fitted like the forecast's own with that bulletin.
 
 The older bulletin, the load, the forecast it starts from and every other number are those of the forecast it changes. The
@@ -36,7 +37,7 @@ def start(day: pd.Timestamp, hour: int) -> pd.Timestamp:
 
 
 def counts(started: pd.Timestamp, uploaded: pd.Timestamp) -> bool:
-    """Was the bulletin public when the forecast was made? ``uploaded`` is the time NOAA's archive gives for the file."""
+    """Was the bulletin public when the forecast was made? ``uploaded`` is the upload time on record for the text that is used."""
     return uploaded <= started + AGE
 
 
