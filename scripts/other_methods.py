@@ -7,6 +7,7 @@
     python scripts/other_methods.py develop             every method and the weights of the mixtures, on 2011 to 2014
     python scripts/other_methods.py judge               once: 2015 to 2019, by the rule in docs/other_methods.md
     python scripts/other_methods.py recent              the same methods and weights on 2025 and January to November 2026
+    python scripts/other_methods.py after               looked at after the results: why a method does better or worse
 
 ``old`` needs scripts/older_years.py up to its forecasts, ``recent`` needs build_load_inputs.py. The methods need packages that Gridcast does
 not use, so this runs in an environment of its own: see docs/other_methods.md. Results go to data/audit/other_methods.json: cuts as shares
@@ -343,6 +344,7 @@ TRAINED = {"similar days": similar_days, "random forest": random_forest, "quanti
 # --- pretrained model for time series --------------------------------------------------
 
 REACH = 16384  # hours of the past that the model reads, 22 months
+REVISION = "beab35ff4ac40b6a0c1c814cc2911c87af64cc2f"
 SERIES = {"pretrained, time series": ("temp", "wet", "off")}
 
 
@@ -354,7 +356,7 @@ def pretrained_series(x: pd.DataFrame, days: list[pd.Timestamp], known: tuple[st
         from chronos import Chronos3Pipeline
 
         torch.set_num_threads(1)
-        pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", device_map="cpu")
+        pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", revision=REVISION, device_map="cpu")
     z = pd.DataFrame({"iso": x["iso"], "temp": x["temp"], "wet": x["wet"], "off": ((x["weekday"] >= 5) | (x["holiday"] > 0)).astype(float)})[list(known)]
     load = x["load"].where(~frozen(x.index)).to_numpy(np.float32)
     values, day, hour, out = z.to_numpy(np.float32), x["local_day"].to_numpy(), x["local_hour"].to_numpy(), []
@@ -631,6 +633,46 @@ def recent() -> None:
     print(json.dumps({"all": out["carries over"], **{k: out["from 16 January 2025"][k] for k in ("rule", "carries over", "better alone")}}, indent=1))
 
 
+def anatomy(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
+    """Of what each forecast's misses are made, and how alike they are to the misses of Gridcast and of NYISO."""
+    y, day = x["load"].to_numpy(), x["local_day"].to_numpy()
+    miss = {n: f[:, ls.MIDDLE] - y for n, f in q.items()} | {"NYISO": x["iso"].to_numpy() - y}
+    out = {}
+    for n, e in miss.items():
+        shift = pd.Series(e).groupby(day).transform("mean").to_numpy()
+        out[n] = {"mean error": float(np.abs(e).mean()), "bias": float(e.mean()), "share of squared miss that is one shift of the day": float((shift**2).sum() / (e**2).sum()),
+                  "alike Gridcast": float(np.corrcoef(e, miss[GRIDCAST])[0, 1]), "alike NYISO": float(np.corrcoef(e, miss["NYISO"])[0, 1])}
+    return out
+
+
+def after() -> None:
+    """Looked at after the results; decides nothing."""
+    chosen, out = kept()["2011 to 2014"]["weights"], {}
+    for label, years, which in (("2011 to 2014", "old", CHOICE), ("2015 to 2019", "old", JUDGED), ("2025 and 2026", "recent", (2025, 2026))):
+        x, made = forecasts(years, which)
+        q, y = with_mixtures(made, chosen), x["load"].to_numpy()
+        hour, bad = x["local_hour"].to_numpy(), pd.Series(np.abs(x["iso"].to_numpy() - y)).groupby(x["local_day"].to_numpy()).transform("mean").to_numpy()
+        third = np.searchsorted(np.quantile(bad, [1 / 3, 2 / 3]), bad)
+        week = x["local_day"].dt.to_period("W-SUN").to_numpy()
+        saved = pd.Series(ls.pinball(y, q[GRIDCAST]) - ls.pinball(y, q[SEVEN])).groupby(week).sum().sort_values()
+        out[label] = {
+            "misses": anatomy(x, q),
+            "best weights for these years themselves": {m: rounded(names, weights(y, [made[n] for n in names])) for m, names in MIXTURES.items()},
+            "all seven, by hour": {k: against(x, q[SEVEN], q[GRIDCAST], (hour >= a) & (hour < b)) for k, (a, b) in {"0 to 6": (0, 6), "6 to 12": (6, 12), "12 to 18": (12, 18), "18 to 24": (18, 24)}.items()},
+            "all seven, days by NYISO's miss": {k: against(x, q[SEVEN], q[GRIDCAST], third == i) for i, k in enumerate(("smallest third", "middle third", "largest third"))},
+            "all seven, without the best 5% of weeks": against(x, q[SEVEN], q[GRIDCAST], ~np.isin(week, saved.index[-int(np.ceil(0.05 * len(saved))) :])),
+            "pretrained series, cases": {c: against(x, q[SERIES_NAME], q[GRIDCAST], k) for c, k in cases(x).items()},
+        }
+    keep("after the results", out)
+    for label, v in out.items():
+        print(label)
+        print(pd.DataFrame(v["misses"]).T.round(2).to_string())
+        print(json.dumps(v["best weights for these years themselves"]))
+        for part in list(v)[2:]:
+            for k, r in v[part].items() if "loss" not in v[part] else [(part, v[part])]:
+                show(k[:32], r)
+
+
 if __name__ == "__main__":
     command, *rest = sys.argv[1:]
-    {"fit": fit, "pretrained": pretrained, "develop": develop, "judge": judge, "recent": recent}[command](*rest)
+    {"fit": fit, "pretrained": pretrained, "develop": develop, "judge": judge, "recent": recent, "after": after}[command](*rest)
