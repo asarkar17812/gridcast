@@ -14,10 +14,8 @@ export default function About() {
     <Screen tab={TAB} title="About Gridcast" lead={LEAD}>
       <View style={styles.notes}>
         <Note title="Who made it">
-          <T>I'm Ayush Sarkar. I've been studying math and computer science, and I keep looking for ways to use my education to help other people.</T>
-          <T>I had this random idea while taking a class on inverse problems and data assimilation. Climate change is a growing threat, and I figured I could have some fun making something that applies directly to people's lives.</T>
-          <T>I also wanted to work on real logistics and on software from end to end, and not only on numerical algorithms in Python. So I've been learning to use AWS, AI and other tools along the way.</T>
-          <T>Claude Code in particular has been instrumental to Gridcast's development. I had come across much of the modeling and math on my own before this. The project has been a good way to practice what I've been learning, while I work toward an AWS certificate.</T>
+          <T>Hi, I'm Ayush. I've been studying math and CS, but I've been increasingly looking for ways to use my education to help others. I had this random idea for a project while taking a class on inverse problems and data assimilation, and given the increasing threats of climate change, I figured I could mess around and have some fun making something directly applicable to people's lives.</T>
+          <T>I've also wanted more exposure to actual logistics and end-to-end software, rather than only numerical algorithms in Python, so I've been trying to learn how to use AWS, AI, and other tools along the way. Claude Code in particular has been instrumental to Gridcast's development, and while I'd encountered much of the modeling and math on my own before this, it felt like a good way to practice what I've been learning alongside an AWS certificate.</T>
           <Out href="mailto:ayush.sarkar@nyu.edu">ayush.sarkar@nyu.edu</Out>
         </Note>
         <Note title="The result for 2026">
