@@ -10,7 +10,7 @@
 | `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
 | `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
 | `evening/`, `today/` | Downloads, forecasts, ledger and log of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts |
-| `research/` | Downloads of single studies: load, load forecasts and temperatures of 2005 to 2019 ([weekend holidays](../docs/next_load_model.md), [school days](../docs/school_days.md)), and the [fresher weather bulletins](../docs/fresher_bulletin.md) with their upload times |
+| `research/` | Downloads of single studies: load, load forecasts and temperatures of 2005 to 2019 ([weekend holidays](../docs/next_load_model.md), [school days](../docs/school_days.md)), the [fresher weather bulletins](../docs/fresher_bulletin.md) with their upload times, and the model's inputs for October 2008 to December 2020 ([another structure](../docs/structure.md)) |
 
 ## Sources and terms
 
