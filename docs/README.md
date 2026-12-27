@@ -57,6 +57,7 @@ In the order they were made. They are exploratory: most use 2025 and 2026, which
 | [Data other than weather](new_data.md) | **Nothing added.** What electricity buyers had ordered cut 3.3% (98.75% interval 0.7 to 5.7) in 2016 to 2019, but showed no reliable gain in 2026. Other zones, subway riders and the United Nations week failed |
 | [Another structure](structure.md) | **Evening: yes.** A gain for every known hour, with new weights, was 5.4% (4.4 to 6.5) better on 2015 to 2019, years the model had not seen. At 06:00 it passed but is less sure on recent years. New weights passed narrowly, and learning from all years failed |
 | [Evening forecast, each hour by itself](evening_hourly.md) | **Passed.** With the bulletin of 19:00 it is 5.2% (3.3 to 7.0) better than the evening forecast as it runs today, in all ten cases. The same-day forecast on top of it is about as good as before, and probably a little worse in autumn. The evening forecast uses it since 27 December 2026 |
+| [Other forecasting methods](other_methods.md) | **None of seven is better by itself. Mixed in, they are:** 11.4% (9.4 to 13.5) better at 10:00 on 2015 to 2019 and 5.8% (3.5 to 7.9) since January 2025, in all ten cases. A neural network and a pretrained time-series model do most of it. One mark of the plan was missed, so a mixture is proposed as a candidate and nothing has changed |
 
 ## Feasibility and the battery
 
