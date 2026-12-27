@@ -108,10 +108,10 @@ def unstamped(posted: pd.Series, file_date: pd.Series) -> pd.Series:
     return posted.where(~late, file_date + pd.Timedelta(hours=8))
 
 
-def mos(model: str, site: str) -> pd.DataFrame:
+def mos(model: str, site: str, years: range = range(int(START[:4]), int(END[:4]) + 1)) -> pd.DataFrame:
     """Every value of the bulletins of 00 UTC, in the units of the load model."""
     with old.apart():
-        rows = [r for r in bronze.read_manifest("mos") if r["key"].startswith(f"{model}/{site}/")]
+        rows = [r for r in bronze.read_manifest("mos") if r["key"].startswith(f"{model}/{site}/") and int(r["key"][-4:]) in years]
     raw = pd.concat([pd.read_csv(bronze.ROOT / r["path"], usecols=["runtime", "ftime", "tmp", "dpt", "cld", "wsp"]) for r in rows])
     run, time = (pd.to_datetime(raw[c]).dt.tz_localize("UTC") for c in ("runtime", "ftime"))
     out = pd.DataFrame({"run": run, "valid_time": time, "temperature_2m": (raw["tmp"] - 32) * 5 / 9, "dew_point_2m": (raw["dpt"] - 32) * 5 / 9,
@@ -119,10 +119,10 @@ def mos(model: str, site: str) -> pd.DataFrame:
     return out[run.dt.hour == 0].dropna(subset=["temperature_2m"]).drop_duplicates(["run", "valid_time"])
 
 
-def day_ahead(native: pd.DataFrame, site: str) -> pd.DataFrame:
+def day_ahead(native: pd.DataFrame, site: str, days: pd.DatetimeIndex | None = None) -> pd.DataFrame:
     """For each local day the bulletin of 00 UTC on the day before, hourly between its three-hourly values. A missing one is left out, not replaced."""
     runs, parts = dict(tuple(native.groupby("run"))), []
-    for day in pd.date_range(START, END):
+    for day in pd.date_range(START, END) if days is None else days:
         run = (day - DAY).tz_localize("UTC")
         if run not in runs:
             continue
