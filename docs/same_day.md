@@ -46,6 +46,8 @@ Looked at after the result:
 - **Mean error** on the hours from 06:00: 120.9 MW for the forecast of 10:00 the day before, 114.4 for the evening forecast, 99.4 for the forecast of 06:00.
 - **The ranges become too wide.** Only the middle moves, so 93.7% of hours fall inside the 90% range. The evening forecast has 91.1%. Narrower ranges were not tried.
 
+*Added on 27 December 2026:* the forecast of 06:00 is now made every morning as Gridcast's [same-day forecast](today_forecast.md), with fixed weights and its own record.
+
 ## What this does not show
 
 - **How it does live.** The load here is NYISO's final version, and each hour is taken as known two hours after it starts. A live run sees the first published values.

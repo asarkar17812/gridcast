@@ -123,6 +123,8 @@ hour is not above zero, so "better in all cases" then fails.
 without any evening forecast and the days on which the simple rule of 21:00 could not be moved. A day's first line whose file matches decides, as the text above says. Each evening's run now also saves GitHub's list of the pushes to the branch on this computer (`data/evening/uploads.jsonl`), in case
 GitHub stops listing old ones.
 
+*27 December 2026, later still:* `evening_run.py` and `evening_upload.py` were opened so that the [same-day forecast](today_forecast.md) can share their code. What they do for the evening forecast is unchanged, and its tests pass as before.
+
 ## What this can and cannot show
 
 - **A is nearly a foregone conclusion,** because a later forecast knows more. B is the fair question, and on past years it was open in summer and at high load.

@@ -33,10 +33,10 @@ What the lines mean, and how the forecast will be judged, is on the main branch 
 """
 
 
-def _clear_old_lock(git: Git, remote: str) -> None:
+def _clear_old_lock(git: Git, remote: str, branch: str = BRANCH) -> None:
     """A git that was killed can leave the lock of this branch's own name behind, which would stop every later upload.
     No upload takes ten minutes, so an older one is nobody's."""
-    lock = git.root / git.line("rev-parse", "--git-common-dir") / "refs" / "remotes" / remote / f"{BRANCH}.lock"
+    lock = git.root / git.line("rev-parse", "--git-common-dir") / "refs" / "remotes" / remote / f"{branch}.lock"
     try:
         if lock.exists() and time.time() - lock.stat().st_mtime > 600:
             lock.unlink()
@@ -44,20 +44,22 @@ def _clear_old_lock(git: Git, remote: str) -> None:
         pass  # the upload itself will say what is wrong
 
 
-def ledger(root: Path = bronze.ROOT, remote: str = "origin") -> str | None:
-    """Upload new lines of the evening ledger. Returns what was done, or None if there was nothing new."""
-    git, tracked, path = Git(root), f"refs/remotes/{remote}/{BRANCH}", evening_run.ledger_path()
-    _clear_old_lock(git, remote)
+def ledger(root: Path = bronze.ROOT, remote: str = "origin", branch: str = BRANCH, path: Path | None = None, note: bytes = NOTE) -> str | None:
+    """Upload new lines of a ledger to its branch. Returns what was done, or None if there was nothing new.
+
+    Without further arguments it is the evening forecast's ledger. The same-day forecast gives its own branch, file and note."""
+    git, tracked, path = Git(root), f"refs/remotes/{remote}/{branch}", path or evening_run.ledger_path()
+    _clear_old_lock(git, remote, branch)
     here, parent, there = path.read_bytes() if path.exists() else b"", None, b""
-    if git.line("ls-remote", "--heads", remote, f"refs/heads/{BRANCH}"):
-        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{BRANCH}:{tracked}")
+    if git.line("ls-remote", "--heads", remote, f"refs/heads/{branch}"):
+        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")
         parent = git.line("rev-parse", tracked)
         if NAME in git.line("ls-tree", "--name-only", parent).split():
             there = git("cat-file", "blob", f"{parent}:{NAME}")
         if here == there:
             return None
     if not here.startswith(there) or (here and not here.endswith(b"\n")):
-        raise RuntimeError("the evening ledger here does not continue the uploaded one, so it was not uploaded")
+        raise RuntimeError("the ledger here does not continue the uploaded one, so it was not uploaded")
     lines = here[len(there):].count(b"\n")
 
     with tempfile.TemporaryDirectory() as folder:
@@ -65,26 +67,27 @@ def ledger(root: Path = bronze.ROOT, remote: str = "origin") -> str | None:
         if parent:
             git("read-tree", parent, index=index)
         else:
-            note = git.line("hash-object", "-w", "--no-filters", "--stdin", data=NOTE)
-            git("update-index", "--add", "--cacheinfo", f"100644,{note},README.md", index=index)
+            blob = git.line("hash-object", "-w", "--no-filters", "--stdin", data=note)
+            git("update-index", "--add", "--cacheinfo", f"100644,{blob},README.md", index=index)
         if here:
             blob = git.line("hash-object", "-w", "--no-filters", "--stdin", data=here)
             git("update-index", "--add", "--cacheinfo", f"100644,{blob},{NAME}", index=index)
         tree = git.line("write-tree", index=index)
     if parent and git.line("diff-tree", "-r", "--name-only", parent, tree) != NAME:
-        raise RuntimeError("the upload would have changed more than the evening ledger, so it was stopped")
-    message = f"Evening ledger: {lines} new line{'s' if lines > 1 else ''}" if lines else "The record of the evening forecast starts here"
+        raise RuntimeError("the upload would have changed more than the ledger, so it was stopped")
+    kind = branch.split("-")[0]
+    message = f"{kind.capitalize()} ledger: {lines} new line{'s' if lines > 1 else ''}" if lines else "The record starts here"
     commit = git.line("commit-tree", tree, *(["-p", parent] if parent else []), "-m", message)
-    git("push", "--quiet", remote, f"{commit}:refs/heads/{BRANCH}")
-    return f"{lines} evening ledger line{'s' if lines > 1 else ''} uploaded" if lines else f"branch {BRANCH} started"
+    git("push", "--quiet", remote, f"{commit}:refs/heads/{branch}")
+    return f"{lines} {kind} ledger line{'s' if lines > 1 else ''} uploaded" if lines else f"branch {branch} started"
 
 
 # --- when each line became public ---------------------------------------------
 
 
-def listed(known: frozenset = frozenset()) -> list[dict]:
+def listed(known: frozenset = frozenset(), branch: str = BRANCH) -> list[dict]:
     """GitHub's own list of the pushes to the branch, oldest first. With ``known`` ids, only as far back as a page that holds one."""
-    url, params, out = f"https://api.github.com/repos/{REPOSITORY}/activity", {"ref": f"refs/heads/{BRANCH}", "per_page": 100}, []
+    url, params, out = f"https://api.github.com/repos/{REPOSITORY}/activity", {"ref": f"refs/heads/{branch}", "per_page": 100}, []
     while url:
         reply = bronze.get(url, params)
         page = [{k: u[k] for k in ("id", "timestamp", "activity_type", "after")} for u in reply.json()]
@@ -93,35 +96,36 @@ def listed(known: frozenset = frozenset()) -> list[dict]:
     return out[::-1]
 
 
-def saved() -> list[dict]:
-    return [u for _, u in bronze.read_jsonl(evening_run.home() / "uploads.jsonl")]
+def saved(place: Path | None = None) -> list[dict]:
+    return [u for _, u in bronze.read_jsonl((place or evening_run.home()) / "uploads.jsonl")]
 
 
-def keep(root: Path = bronze.ROOT) -> int:
+def keep(root: Path = bronze.ROOT, branch: str = BRANCH, place: Path | None = None) -> int:
     """Save what GitHub lists and is not saved yet. Returns how many pushes were new."""
-    have = frozenset(u["id"] for u in saved())
-    new, git = [u for u in listed(have) if u["id"] not in have], Git(root)
+    place = place or evening_run.home()
+    have = frozenset(u["id"] for u in saved(place))
+    new, git = [u for u in listed(have, branch) if u["id"] not in have], Git(root)
     for u in new:
         if u["after"].strip("0"):
             try:
-                git("update-ref", f"refs/uploads/evening/{u['id']}", u["after"])
+                git("update-ref", f"refs/uploads/{branch.split('-')[0]}/{u['id']}", u["after"])
             except RuntimeError:
                 pass  # the commit is not here; its time is still worth keeping
-        bronze.append_jsonl(evening_run.home() / "uploads.jsonl", u)
+        bronze.append_jsonl(place / "uploads.jsonl", u)
     return len(new)
 
 
-def first_seen(root: Path = bronze.ROOT, remote: str = "origin") -> tuple[dict[bytes, object], str | None]:
+def first_seen(root: Path = bronze.ROOT, remote: str = "origin", branch: str = BRANCH, place: Path | None = None) -> tuple[dict[bytes, object], str | None]:
     """GitHub's time of the first push that held each ledger line, from its list now and the list saved here; and what went
     wrong, if GitHub could not be asked. The times are text, as GitHub gives them."""
     git, problem, now = Git(root), None, []
     try:
-        now = listed()
-        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{BRANCH}:refs/remotes/{remote}/{BRANCH}")
+        now = listed(frozenset(), branch)
+        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:refs/remotes/{remote}/{branch}")
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:  # requests' errors are OSErrors too
-        problem = f"GitHub's list of the pushes to the branch {BRANCH} could not be read ({exc})"
+        problem = f"GitHub's list of the pushes to the branch {branch} could not be read ({exc})"
     seen: dict[bytes, object] = {}
-    for push in sorted({u["id"]: u for u in [*saved(), *now]}.values(), key=lambda u: u["timestamp"]):
+    for push in sorted({u["id"]: u for u in [*saved(place), *now]}.values(), key=lambda u: u["timestamp"]):
         try:
             text = git("cat-file", "blob", f"{push['after']}:{NAME}")
         except RuntimeError:  # the first push held only the note, or the commit is not here

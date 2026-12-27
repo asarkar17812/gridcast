@@ -101,6 +101,11 @@ A second task, *Gridcast evening load forecast*, makes the [evening forecast](ev
 - **Its second copy** is a folder of its own, given with `--copy-to`. Today's load as first published cannot be fetched again, so keep it on another disk.
 - **After losing the disk,** copy that folder back to `data/evening` before the next evening. The set-up command is on [its page](evening_forecast.md#files).
 
+## The same-day forecast
+
+A third task, *Gridcast same-day load forecast*, makes the [same-day forecast](today_forecast.md) at 06:10, with further tries at 06:40 and 07:10. It keeps its own files under `data/today` and only reads from the other two forecasts. It needs last evening's forecast: on a morning without one it makes none, and says so in
+`data/today/run.log`. Its ledger goes to the branch `today-record`, and its second copy to a folder of its own.
+
 ## Check an existing backup
 
 Between daily runs, use `python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an

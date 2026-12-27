@@ -111,15 +111,15 @@ def test_githubs_list_is_kept_here_and_still_dates_a_line_when_github_forgets(ev
     write("one", "two")
     evening_upload.ledger(here)
     listed = pushes(there, "2027-01-11T21:11:00Z", "2027-01-12T21:11:00Z")
-    monkeypatch.setattr(evening_upload, "listed", lambda known=frozenset(): listed)
+    monkeypatch.setattr(evening_upload, "listed", lambda *a: listed)
     assert evening_upload.keep(here) == 2 and evening_upload.keep(here) == 0
     assert git(here, "rev-parse", "refs/uploads/evening/1") == listed[0]["after"] and len(evening_upload.saved()) == 2
     seen, problem = evening_upload.first_seen(here)
     assert problem is None and seen == {b"one": "2027-01-11T21:11:00Z", b"two": "2027-01-12T21:11:00Z"}
-    monkeypatch.setattr(evening_upload, "listed", lambda known=frozenset(): listed[1:])  # GitHub lists only the newest push
+    monkeypatch.setattr(evening_upload, "listed", lambda *a: listed[1:])  # GitHub lists only the newest push
     assert evening_upload.first_seen(here)[0][b"one"] == "2027-01-11T21:11:00Z"
 
-    def down(known=frozenset()):
+    def down(*a):
         raise OSError("no network")
 
     monkeypatch.setattr(evening_upload, "listed", down)

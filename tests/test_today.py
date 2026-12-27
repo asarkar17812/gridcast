@@ -1,0 +1,180 @@
+"""The same-day forecast: its formula, what it may know at 06:00, and that keeping it never touches the other two forecasts."""
+import numpy as np
+import pandas as pd
+import pytest
+import requests
+
+from gridcast import evening_run, evening_upload, live, today, today_run
+from gridcast.load_score import LEVELS
+from gridcast.timeutil import EASTERN
+from test_evening import DAY, NEWER, TODAY, Reply, evening_of, inputs_from, text_of  # noqa: F401
+from test_evening_upload import BRANCH as EVENING_BRANCH
+from test_evening_upload import evening as repositories  # noqa: F401
+from test_live import at
+from test_upload import git, place  # noqa: F401
+
+MORNING, COLDER = text_of("2027-01-12 00:00", 32), text_of("2027-01-12 00:00", 23)  # as the bulletin of 18 UTC, and five degrees C colder
+W = today.WEIGHTS
+
+
+def csv_for(day: pd.Timestamp, value) -> bytes:
+    """NYISO's file for a day: the hours it holds so far, with the load ``value(hour)`` gives, or none where it gives None."""
+    lines = ['"Time Stamp","Time Zone","Name","PTID","Integrated Load"']
+    for h in range(24):
+        if (v := value(h)) is not None:
+            lines += [f'"{day:%m/%d/%Y} {h:02d}:00:00","EST","N.Y.C.",61761,{v}', f'"{day:%m/%d/%Y} {h:02d}:00:00","EST","WEST",61752,1500']
+    return ("\n".join(lines) + "\n").encode()
+
+
+@pytest.fixture
+def morning_of(evening_of, monkeypatch):  # noqa: F811
+    """06:00 on 12 January 2027: both evening forecasts are saved, and the night's load and a newer bulletin are out."""
+    folder, _ = evening_of
+    saved = evening_run.saved_forecast(TODAY)[0]
+    table = pd.DataFrame({"local_hour": saved["local_hour"]} | {f"evening_q{round(q * 100):02d}": saved[f"model_q{round(q * 100):02d}"] for q in LEVELS}, index=saved.index)
+    evening_run.save(table.rename_axis("valid_time_utc"), {"missing": []}, TODAY, pd.Timestamp("2027-01-10 21:10", tz=EASTERN))
+    evening_run.run(at("2027-01-11 21:10"))
+    middle = float(pd.read_csv(evening_run.file_of("2027-01-12"))["evening_q50"].iloc[0])
+    files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= 4 else 9999 if h == 5 else None),  # one quarter above all night; 05:00 is not known yet by the rule
+             TODAY: csv_for(TODAY, lambda h: 5150 if h >= 20 else 5000)}  # two quarters above late yesterday
+    monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: (MORNING, "https://example.org/b", None) if f"{run:%Y%m%d%H}" == "2027011200" else None)
+    return folder, middle
+
+
+def expected(hour: np.ndarray, weather: float = 0.0) -> np.ndarray:
+    """One quarter above all night, two quarters above late yesterday, on a cold day: the move in MW."""
+    return 75 * np.clip(W["today"] + W["today, next hours"] * np.clip(1 - (hour - 6) / 8, 0, None) + 2 * W["late yesterday"] + weather, -2, 2)
+
+
+def everything_else(folder):
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file() and "data/today" not in p.relative_to(folder).as_posix()}
+
+
+def moved(middle):
+    made = pd.read_csv(today_run.file_of("2027-01-12"), index_col=0)
+    return made["local_hour"].to_numpy(), made["today_q50"].to_numpy() - middle
+
+
+# --- the formula --------------------------------------------------------------
+
+
+def test_a_miss_counts_only_in_its_hours():
+    q, hour = np.tile(5000.0 + 50.0 * np.arange(-3, 4), (24, 1)), np.arange(24)
+    load = np.where(hour <= 4, 5075.0, 9999.0)
+    assert today.so_far(load, q, hour) == pytest.approx(1.0)
+    assert today.late_yesterday(np.where(hour >= 20, 5150.0, 9999.0), q, hour) == pytest.approx(2.0)
+    assert np.isnan(today.so_far(np.full(24, np.nan), q, hour))
+    load[2] = 9999.0  # one wild hour counts as three quarters at most
+    assert today.so_far(load, q, hour) == pytest.approx((4 + 3) / 5)
+
+
+def test_it_covers_the_hours_from_six_and_moves_them_by_its_weights():
+    x = inputs_from(NEWER).drop(columns="load")
+    q = np.tile(5000.0 + 50.0 * np.arange(-3, 4), (24, 1))
+    with pytest.raises(ValueError, match="from 06:00"):
+        today.forecast(x, q, None, 1.0, 2.0)
+    late = x["local_hour"].to_numpy() >= 6
+    made = today.forecast(x[late], q[late], None, 1.0, 2.0)
+    np.testing.assert_allclose(made[:, 3] - 5000, expected(x.loc[late, "local_hour"].to_numpy()))
+    np.testing.assert_allclose(today.forecast(x[late], q[late], None, float("nan"), float("nan")), q[late])  # no news, no change
+    fade = np.clip(1 - (x.loc[late, "local_hour"].to_numpy() - 6) / 8, 0, None)
+    wild = 75 * np.clip((W["today"] + W["late yesterday"]) * 3 + W["today, next hours"] * np.minimum(30 * fade, 3), -2, 2)  # each term counts as three at most
+    np.testing.assert_allclose(today.forecast(x[late], q[late], None, 30.0, 30.0)[:, 3] - 5000, wild)
+    assert W["today"] > 0 and W["today, next hours"] > 0  # a miss carries over, most to the next hours
+
+
+# --- keeping it ---------------------------------------------------------------
+
+
+def test_it_is_saved_once_from_six_and_never_changed(morning_of, monkeypatch):
+    folder, middle = morning_of
+    with pytest.raises(RuntimeError, match="not before 06:00"):
+        today_run.run(at("2027-01-12 05:59"))
+    entry = today_run.run(at("2027-01-12 06:10"))
+    assert entry["day"] == "2027-01-12" and entry["missing"] == [] and entry["load_hours"] == 5 and entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC"
+    hour, move = moved(middle)
+    assert list(hour) == list(range(6, 24))
+    np.testing.assert_allclose(move, expected(hour), atol=0.006)
+    before = today_run.file_of("2027-01-12").read_bytes()
+    assert live.sha(before) == entry["forecast_sha256"] and entry["model_code_sha256"] == today_run.model_checksums()
+    monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(csv_for(day, lambda h: 9000)))
+    assert today_run.run(at("2027-01-12 06:40")) is None and today_run.file_of("2027-01-12").read_bytes() == before and len(today_run.ledger()) == 1
+
+
+def test_keeping_it_touches_nothing_of_the_other_two_forecasts(morning_of):
+    folder, _ = morning_of
+    before = everything_else(folder)
+    today_run.run(at("2027-01-12 06:10"))
+    assert everything_else(folder) == before and today_run.file_of("2027-01-12").exists()
+
+
+def test_it_is_not_made_when_too_much_of_the_day_is_over(morning_of):
+    with pytest.raises(RuntimeError, match="not from 10:00"):
+        today_run.run(at("2027-01-12 10:05"))
+    assert not today_run.ledger_path().exists()
+
+
+def test_a_colder_bulletin_this_morning_raises_a_cold_day(morning_of, monkeypatch):
+    _, middle = morning_of
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: (COLDER, "https://example.org/b", None) if f"{run:%Y%m%d%H}" == "2027011200" else None)
+    today_run.run(at("2027-01-12 06:10"))
+    hour, move = moved(middle)
+    np.testing.assert_allclose(move, expected(hour, -3 * W["cold dry"]), atol=0.006)
+
+
+@pytest.mark.parametrize("trouble, missing", [
+    ("NOAA is down", ["a newer bulletin: ConnectionError"]), ("no bulletin yet", ["a newer bulletin"]),
+    ("NYISO is down", ["today's load: ConnectionError", "yesterday's load: ConnectionError"]), ("the night is not out", ["today's load: 3 of 5 hours"]),
+])
+def test_what_may_still_come_is_waited_for_until_seven(morning_of, monkeypatch, trouble, missing):
+    folder, middle = morning_of
+
+    def down(*_):
+        raise requests.ConnectionError("down")
+
+    if trouble == "NOAA is down":
+        monkeypatch.setattr(evening_run, "from_noaa", down)
+    elif trouble == "no bulletin yet":
+        monkeypatch.setattr(evening_run, "from_noaa", lambda run: None)
+    elif trouble == "NYISO is down":
+        monkeypatch.setattr(evening_run, "load_file", down)
+    else:
+        files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= 2 else None), TODAY: csv_for(TODAY, lambda h: 5150 if h >= 20 else 5000)}
+        monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
+    with pytest.raises(RuntimeError, match="the next run tries again"):
+        today_run.run(at("2027-01-12 06:40"))
+    assert not today_run.ledger_path().exists()
+    assert today_run.run(at("2027-01-12 07:10"))["missing"] == missing
+
+
+@pytest.mark.parametrize("trouble", ["no evening forecast", "another evening forecast", "no inputs"])
+def test_without_last_evenings_forecast_there_is_none(morning_of, trouble):
+    if trouble == "no evening forecast":
+        evening_run.file_of("2027-01-12").unlink()
+    elif trouble == "another evening forecast":
+        evening_run.file_of("2027-01-12").write_bytes(evening_run.file_of("2027-01-12").read_bytes() + b"\n")
+    else:
+        (live.LIVE / "inputs" / "2027-01-12.main.parquet").unlink()
+    with pytest.raises(evening_run.NothingToBuildOn):
+        today_run.run(at("2027-01-12 06:10"))
+    assert not today_run.ledger_path().exists()
+
+
+def test_without_yesterdays_evening_forecast_the_late_hours_are_no_news(morning_of):
+    _, middle = morning_of
+    evening_run.file_of("2027-01-11").unlink()
+    entry = today_run.run(at("2027-01-12 06:10"))
+    assert entry["missing"] == ["yesterday's evening forecast"]
+    hour, move = moved(middle)
+    np.testing.assert_allclose(move, expected(hour) - 75 * 2 * W["late yesterday"], atol=0.006)
+
+
+def test_its_ledger_goes_to_a_branch_of_its_own(repositories, tmp_path):  # noqa: F811
+    here, there = repositories
+    path = tmp_path / "ledger.jsonl"
+    path.write_bytes(b"one\n")
+    assert evening_upload.ledger(here, branch="today-record", path=path, note=b"the same-day record\n") == "1 today ledger line uploaded"
+    assert git(there, "ls-tree", "-r", "--name-only", "today-record").split() == ["README.md", "ledger.jsonl"]
+    assert git(there, "branch", "--list", EVENING_BRANCH) == "" and git(here, "status", "--porcelain") == ""
+    assert evening_upload.ledger(here, branch="today-record", path=path, note=b"x") is None

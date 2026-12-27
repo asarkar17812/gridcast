@@ -1,6 +1,7 @@
 """How much better is a forecast made on the day itself? The plan is docs/same_day.md. Exploratory, on years already seen.
 
-    python scripts/same_day.py
+    python scripts/same_day.py         the screen
+    python scripts/same_day.py fit     the weights written in src/gridcast/today.py, from all months
 
 Needs what scripts/all_cases.py needs. Results go to data/audit/same_day.json: cuts in percent, none of NYISO's values.
 """
@@ -15,13 +16,13 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 import all_cases  # noqa: E402
 import evening_fit  # noqa: E402
 import four_ideas  # noqa: E402
-from gridcast import evening  # noqa: E402
+from gridcast import evening, today  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 MADE_AT = {"06:00": 6, "10:00": 10}  # New York time on the day itself
-CAP, NEAR = 2.0, 8  # quarters of the range; hours over which "the next hours" fade
+CAP = today.CAP  # quarters of the range
 AHEAD = {"the next 4 hours": (0, 4), "4 to 8 hours ahead": (4, 8), "later hours": (8, 24)}
 
 
@@ -45,11 +46,9 @@ def weather_terms(x: pd.DataFrame, runs: dict, hour: int) -> pd.DataFrame:
 def load_terms(x: pd.DataFrame, start: pd.DataFrame, hour: int) -> pd.DataFrame:
     """What today's and late yesterday's load say about the starting point's miss, as known at ``hour`` today."""
     miss, day = misses(x, start), x["local_day"]
-    today = miss[x["local_hour"] <= hour - 2].groupby(day).mean()
-    late = miss[x["local_hour"] >= 20].groupby(day).mean()
-    so_far, ahead = day.map(today), (x["local_hour"] - hour).clip(lower=0)
-    return pd.DataFrame({"today": so_far, "today, next hours": so_far * (1 - ahead / NEAR).clip(lower=0), "today, warm": so_far * four_ideas.seasons(x)[0],
-                         "late yesterday": day.map(late.set_axis(late.index + DAY))})
+    so_far = miss[x["local_hour"] <= hour - 2].groupby(day).mean()
+    late = miss[x["local_hour"] >= today.LATE[0]].groupby(day).mean()
+    return today.load_terms(x, day.map(so_far), day.map(late.set_axis(late.index + DAY)), hour)  # for 06:00 the forecast's own terms, for every day at once
 
 
 def moved(start: pd.DataFrame, x: pd.DataFrame, terms: pd.DataFrame, hour: int) -> pd.DataFrame:
@@ -109,5 +108,18 @@ def main() -> None:
         print(f"{name} simple rule against the evening forecast: {s[0]:+.1%} [{s[1]:+.1%}, {s[2]:+.1%}]")
 
 
+def fit() -> None:
+    """The weights of the forecast of 06:00 from every usable hour it covers, January 2024 to November 2026."""
+    base, x, _ = four_ideas.load()
+    runs, hour = all_cases.bulletins(), today.MADE_AT
+    used = pd.read_parquet(four_ideas.SILVER / "weather_forecast.parquet", filters=[("source", "==", "nbm")]).groupby("local_day")["run_time"].first()
+    start = evening_fit.candidate() + all_cases.additions(base, x, runs, used)["C: 21:00, with today's load"]
+    terms = load_terms(x, start, hour).join(weather_terms(x, runs, hour)).fillna(0).clip(-3, 3)
+    k = (ls.usable(x) & (x["local_hour"] >= hour)).to_numpy()
+    a = terms.loc[k, list(today.WEIGHTS)].to_numpy()
+    fitted = np.linalg.solve(a.T @ a + four_ideas.PENALTY * np.eye(a.shape[1]), a.T @ misses(x, start).to_numpy()[k])
+    print("today.WEIGHTS =", {name: round(float(w), 3) for name, w in zip(today.WEIGHTS, fitted)})
+
+
 if __name__ == "__main__":
-    main()
+    fit() if sys.argv[1:] == ["fit"] else main()

@@ -70,16 +70,17 @@ def model_checksums() -> dict[str, str]:
 
 
 @contextmanager
-def only_one_run():
+def only_one_run(place: Path | None = None):
     """A lock of its own, so that this and the daily forecast never wait for each other."""
     take, let_go = live._locks()
-    home().mkdir(parents=True, exist_ok=True)
-    with (home() / "run.lock").open("a+b") as f:
+    place = place or home()
+    place.mkdir(parents=True, exist_ok=True)
+    with (place / "run.lock").open("a+b") as f:
         f.seek(0)
         try:
             take(f)
         except OSError:
-            raise RuntimeError("another evening run is in progress") from None
+            raise RuntimeError("another run is in progress") from None
         try:
             yield
         finally:
@@ -90,18 +91,18 @@ def only_one_run():
 # --- what is kept here --------------------------------------------------------
 
 
-def _kept(key: str) -> list[dict]:
-    """The downloads listed here under ``key``, oldest first."""
-    return [entry for _, entry in bronze.read_jsonl(home() / "manifest.jsonl") if entry["key"] == key]
+def _kept(key: str, place: Path | None = None) -> list[dict]:
+    """The downloads listed under ``key``, oldest first, here or in another program's folder."""
+    return [entry for _, entry in bronze.read_jsonl((place or home()) / "manifest.jsonl") if entry["key"] == key]
 
 
-def _keep(key: str, suffix: str, body: bytes, url: str, written: str | None) -> dict:
+def _keep(key: str, suffix: str, body: bytes, url: str, written: str | None, place: Path | None = None) -> dict:
     """Write a download once under its checksum, then list it. The same content is not listed twice."""
-    sha = live.sha(body)
-    for row in _kept(key):
+    sha, place = live.sha(body), place or home()
+    for row in _kept(key, place):
         if row["sha256"] == sha and (bronze.ROOT / row["path"]).exists():
             return row
-    path = home() / key / f"{sha[:12]}{suffix}"
+    path = place / key / f"{sha[:12]}{suffix}"
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
         draft = path.with_suffix(".part")
@@ -110,7 +111,7 @@ def _keep(key: str, suffix: str, body: bytes, url: str, written: str | None) -> 
         live._name_once(draft, path)
     row = {"key": key, "url": url, "path": path.relative_to(bronze.ROOT).as_posix(), "sha256": sha, "bytes": len(body), "last_modified": written,
            "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    bronze.append_jsonl(home() / "manifest.jsonl", row)
+    bronze.append_jsonl(place / "manifest.jsonl", row)
     return row
 
 
@@ -328,14 +329,14 @@ def run(clock: Callable[[], pd.Timestamp] = live.now) -> dict | None:
 # --- second copy --------------------------------------------------------------
 
 
-def copy(folder: Path) -> tuple[int, list[str]]:
+def copy(folder: Path, source: Path | None = None) -> tuple[int, list[str]]:
     """Bring a second copy of ``data/evening`` up to date. Returns how many files were copied and the problems found.
 
     Today's load as first published cannot be fetched again, so the copy belongs on another disk. Nothing in it is ever
     replaced, except the lists and the log by longer ones that begin with the old."""
-    copied, problems = 0, []
-    for path in sorted(p for p in home().rglob("*") if p.is_file() and p.name != "run.lock" and p.suffix != ".part"):
-        target = folder / path.relative_to(home())
+    copied, problems, source = 0, [], source or home()
+    for path in sorted(p for p in source.rglob("*") if p.is_file() and p.name != "run.lock" and p.suffix != ".part"):
+        target = folder / path.relative_to(source)
         try:
             data = path.read_bytes()
             if target.exists():
@@ -351,5 +352,5 @@ def copy(folder: Path) -> tuple[int, list[str]]:
             os.replace(draft, target)
             copied += 1
         except OSError as exc:
-            problems.append(f"{path.relative_to(home()).as_posix()}: {exc!r}")
+            problems.append(f"{path.relative_to(source).as_posix()}: {exc!r}")
     return copied, problems

@@ -1,0 +1,131 @@
+# Gridcast's same-day forecast
+
+*Fixed on 27 December 2026, before its first day that counts. Anything added later is marked with its date. The [forecast of 10:00](load_model.md), the [evening forecast](evening_forecast.md), their records and tests stay as they are.*
+
+**What it is.** A third forecast, made from 06:00 New York time for the hours of today from 06:00 on: last evening's forecast, brought up to date with the night's load and a newer weather bulletin.
+
+**Why.** On years already seen, a forecast made at 06:00 was [about 11% better](same_day.md) than the evening forecast on those hours, in every season and at every load level. Nearly all of that comes from knowing how today's load has run so far. A simple rule that carries today's miss
+forward gets more than half of it.
+
+## The model
+
+For each hour from 06:00 and all seven levels $q$ of the evening forecast, with $w$ the width of its 90% range:
+
+$$q_{\text{today}} = q + \tfrac{w}{4} u$$
+
+$u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term is held between -3 and 3. Nothing is fitted when a forecast is made.
+
+| Term | Value | Weight |
+|---|---|---|
+| Today so far | mean miss of the evening forecast over the hours of today that start by 04:00, in quarters of the range | 0.330 |
+| The same for the next hours | today so far × (1 − hours after 06:00 ÷ 8), at least 0 | 0.203 |
+| The same on warm days | today so far × warm | 0.118 |
+| Late yesterday | mean miss of yesterday's evening forecast over the hours that start from 20:00 to 23:00 | 0.041 |
+| Newer bulletin warmer, on warm days | warm × change of the day's mean temperature ÷ 0.75 °C | 0.051 |
+| Newer bulletin warmer, on cold days | cold × the same | -0.109 |
+| Newer bulletin more humid, on warm days | warm × change of the day's mean wet bulb ÷ 0.75 °C | 0.050 |
+| Newer bulletin cloudier, on warm days | warm × change of the hour's cloud ÷ 25 points | -0.023 |
+
+- **A miss** is NYISO's hourly load less the middle of the evening forecast, divided by a quarter of that hour's range and held within 3. Load for an hour counts as known two hours after the hour starts, so at 06:00 the hours up to 04:00.
+- **The newer bulletin** is the newest one that started at least six hours before 06:00, usually at 00 UTC. *Change* is its value less that of the bulletin that was six hours old at 21:00 the evening before. Everything else about bulletins, *warm* and *cold* is as in the [evening forecast](evening_forecast.md#the-model).
+- **In words:** if the night's load ran above the evening forecast, about a third of that is added to every later hour, and more to the next few.
+- **What cannot be had counts as no news** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has. Without last evening's forecast for today there is no same-day forecast.
+- The weights come from one ridge fit on January 2024 to November 2026. If this text and the files with the checksums below differ, the files decide.
+
+## On years already seen
+
+2025 and January to November 2026, the hours from 06:00, against the evening forecast, with weights from earlier months only. These years chose the terms, so this **confirms nothing**.
+
+| Case | Hours | Range loss, MW | Cut (95% interval) |
+|---|---|---|---|
+| All hours | 12,577 | 33.44 → 29.91 | 10.6% (8.1 to 12.8) |
+| 2025 | 6,565 | 30.88 → 27.63 | 10.5% (7.1 to 13.6) |
+| 2026 | 6,012 | 36.23 → 32.40 | 10.6% (7.1 to 13.8) |
+| December to February | 2,682 | 27.48 → 25.07 | 8.8% (4.2 to 13.1) |
+| March to May | 3,307 | 24.63 → 22.87 | 7.1% (3.1 to 10.6) |
+| June to August | 3,312 | 58.61 → 51.07 | 12.9% (8.4 to 16.6) |
+| September to November | 3,276 | 21.75 → 19.58 | 10.0% (5.5 to 14.3) |
+| Peak below 7,000 MW | 9,265 | 24.50 → 21.96 | 10.4% (7.6 to 13.3) |
+| 7,000 to 8,000 MW | 1,836 | 48.82 → 42.36 | 13.2% (7.6 to 18.1) |
+| 8,000 to 9,000 MW | 900 | 59.71 → 54.49 | 8.7% (-1.6 to 16.4) |
+| 9,000 MW or more | 576 | 87.07 → 79.67 | 8.5% (-3.3 to 20.3) |
+| 5% of hours forecast highest | 632 | 85.48 → 79.98 | 6.4% (-4.5 to 16.8) |
+
+- **Against a simple rule made at 06:00** (NYISO's forecast plus its mean miss so far today) the cut is 4.8% (2.6 to 7.2). In June to August it is 0.6% (-3.3 to 4.8): not established.
+- **On days of 8,000 MW or more** the intervals include zero: there are few such days.
+- **Its ranges are too wide.** Only the middle moves, so 93.7% of hours fell inside the 90% range. Narrower ranges were not tried.
+
+## The record
+
+[`today_run.py`](../src/gridcast/today_run.py) makes one forecast a day and keeps it under `data/today`, apart from the other two forecasts, from which it only reads.
+
+- **Saved once,** from 06:00 and before 10:00, and never changed. Its ledger holds for each day when it was made, the checksums of the forecast, of the evening forecast it started from, of NYISO's load files and of both bulletins as fetched, what was missing, and the checksums of the code.
+  Each line holds the checksum of the line before.
+- **A later run gives the same forecast** if NYISO has not changed the hours used: later hours and newer bulletins are left out.
+- **A day counts** if its file matches its ledger line, was made in that time, and the two model files were the ones named below. A day recorded twice counts by its first line whose file matches.
+- **An hour counts only if it began after the forecast was saved.** A forecast saved at 06:10 therefore counts from 07:00.
+- **Its ledger is public from its first line.** With `--upload-ledger` each run pushes the new lines to the branch `today-record` of this repository, which holds nothing else, and saves GitHub's list of those pushes on this computer. It never touches the main branch or the evening forecast's branch.
+- **The files stay private,** like those of the other two forecasts. A second copy of `data/today` is kept with `--copy-to`. Days in December 2026 are practice.
+
+## How it will be judged
+
+Fixed before the first day that counts.
+
+1. **When:** once, after the final score of the 2027 test has been saved, so not before 1 March 2028. One interim look may be quoted from 1 May 2027: January to April, labelled interim, deciding nothing.
+2. **Which days and hours:** the 51 whole weeks from Monday 4 January to Sunday 26 December 2027; days on which this forecast, the evening forecast and the forecast of 10:00 all count; the hours that count here, with the load files of the 2027 test's final score. Fewer than 300 such days give "incomplete".
+3. **Loss:** range loss, the mean pinball loss over the seven levels, summed by week.
+4. **Two questions,** each with weekly losses $a_w$ (same-day forecast) and $b_w$ (opponent), $d_w=a_w-b_w$, and "yes" if
+
+$$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
+
+   for 51 weeks (the matching value of Student's t for fewer):
+
+   - **A. Is it better than the evening forecast?** The opponent is the evening forecast as saved.
+   - **B. Is it better than a simple rule made at the same hour?** The opponent has the ranges of the stronger simple rule as saved at 10:00 the day before (`strong_rule`), moved so that its middle is NYISO's forecast (`iso_forecast` in that file) plus the mean of load less that forecast over
+     the hours of today that start by 04:00, with the load of the file this run kept. If no such hour is known, the middle is NYISO's forecast.
+
+5. **What follows.** If A holds, the same-day forecast stays. If its estimated gain is zero or less, it is dropped. Anything else is "not shown": it runs on, and is read once more for 104 weeks to 31 December 2028, on or after 1 March 2029, with the
+   [second boundary](v2_2027_rule.md#added-before-the-first-day) of the other comparisons and 300 days of 2028. If A fails there, it is dropped. B decides nothing about keeping it, but its answer is given wherever A's is.
+6. **All cases:** the cut against the evening forecast is reported for the four seasons and the four load levels. "Better in all cases" means all eight are above zero, and a case without a single hour is not. It is reported and decides nothing.
+
+| If the true gain is | A is shown at the first look | by the second | B at the first look | by the second |
+|---|---|---|---|---|
+| nothing | under 1% | under 1% | 1 to 5% | 2 to 7% |
+| half of what was seen (5.0% for A, 2.5% for B) | 36% | 88% | 13 to 20% | 31 to 37% |
+| all that was seen (9.9% and 5.0%, on the hours from 07:00) | 100% | 100% | 56 to 59% | 91 to 95% |
+
+*Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13.* The script that applies this rule is added here with its checksum before any figure is quoted.
+
+## What this can and cannot show
+
+- **A is the easy question,** because a forecast made later knows more. B is the fair one, and on past years it was open in summer.
+- **Live, it sees first-published load.** The past years used NYISO's final values, so it could do slightly worse than above.
+- **It leans on the evening forecast.** On a morning without one there is no same-day forecast.
+- **It says nothing about the hours before 07:00.**
+
+## Files
+
+| File | SHA-256, line endings normalised |
+|---|---|
+| [`src/gridcast/today.py`](../src/gridcast/today.py) | `c984d59d9db5751d31963b8345fb654f47d4ba3e79069ab80b7bf4b5c276d8a9` |
+| [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8` |
+
+These two are the model and stay as they are. The program around them may be repaired, with a note and the date here. A changed model gets a new name and starts its own record.
+
+On 27 December 2026 the forecast for that day was made once as a trial at 03:00, in a working copy, with the real load files and bulletins. Two of the five night hours were out, and it moved the evening forecast by -7 to -4 MW. Nothing was saved or scored.
+
+```powershell
+.venv\Scripts\python scripts/today_forecast.py                    # today's, from 06:00
+.venv\Scripts\python scripts/today_forecast.py --try 2026-12-28   # makes one and shows it, saving no forecast
+.venv\Scripts\python scripts/same_day.py fit                      # where the weights come from
+.venv\Scripts\python -m pytest tests/test_today.py -q
+```
+
+To run it every morning, in PowerShell from the project folder, on a computer that keeps New York time:
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\today_forecast.py --copy-to "FOLDER" --upload-ledger' -WorkingDirectory "$PWD"
+$times = '6:10', '6:40', '7:10' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast same-day load forecast' -Action $run -Trigger $times -Settings $rules
+```
