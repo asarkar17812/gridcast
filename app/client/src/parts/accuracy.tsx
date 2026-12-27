@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { type Daily as DailyData, type Scores, useApi } from '../api';
 import { COAL, useWide } from '../theme';
-import { Inside, Out, Section, Sub, T } from './basics';
+import { Inside, Out, Sub, T } from './basics';
 import { Daily } from './daily';
 import { Monthly } from './monthly';
 import { B, Post, Says, Sign } from './post';
@@ -15,7 +15,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
   const gain = groups[0].verdict.match(/\d+%/)?.[0];
   return (
     <>
-      <Inside style={[styles.top, wide && styles.wideTop]}><Section>How far off is Gridcast?</Section><T kind="strong">These are results of the private forecast, not of the street above.</T></Inside>
+      <Inside style={styles.top}><T kind="strong">These are results of the private forecast, not of the street above.</T></Inside>
       {begun && <Daily data={daily.data!}/>}
       <Inside style={styles.test}>
         <Sub>The test on 2026</Sub>
@@ -40,8 +40,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
 }
 
 const styles = StyleSheet.create({
-  top: { paddingTop: 44, paddingBottom: 16, gap: 10 },
-  wideTop: { paddingTop: 60, paddingBottom: 18 },
+  top: { paddingBottom: 16 },
   test: { paddingBottom: 22, gap: 8 },
   lines: { gap: 10, maxWidth: 600 },
   leads: { flexDirection: 'row', alignItems: 'baseline', gap: 72 },

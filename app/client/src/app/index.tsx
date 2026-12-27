@@ -5,7 +5,7 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { type Hour, type Live as Data, type LiveDay, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
 import { Accuracy } from '../parts/accuracy';
-import { Button, Inside, Out, Part, Quiet, Screen, Section, T, toTop, Waiting } from '../parts/basics';
+import { Button, Inside, Out, Part, Quiet, Screen, T, toTop, Waiting } from '../parts/basics';
 import { Bill } from '../parts/bill';
 import { Curb, Days } from '../parts/days';
 import { Purpose, What } from '../parts/purpose';
@@ -135,19 +135,16 @@ export default function Live() {
   return (
     <Screen path="/" tab={TAB}>
       {current ? <LiveCity days={data.days} lead={lead} more={() => toTop('/#gridcast', !still)}/> : <Street year={year.data} lead={lead} failed={failed || !!data} retry={retry}/>}
-      <Part path="/" name="gridcast"><What/></Part>
-      {scores.data && <Part path="/" name="accuracy"><Accuracy scores={scores.data}/></Part>}
-      <Part path="/" name="better"><Purpose/></Part>
-      {year.data && <Part path="/" name="costs"><Bill home={year.data.home}/></Part>}
-      <Inside style={[styles.rest, wide && styles.two]}>
-        <View style={[styles.text, wide && styles.half]}>
-          <Section>About the live estimate</Section>
-          {data && <T>In the test, its band held the real number {data.inside}% of the time, but only {data.inside_summer}% in summer.</T>}
-        </View>
-        <View style={[styles.text, wide && styles.half]}>
-          <T kind="small">Electricity: <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. Energy Information Administration</Out>{data && `, published up to ${data.until}`}. Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>
-        </View>
-      </Inside>
+      <Part path="/" name="gridcast" title="What is Gridcast?"><What/></Part>
+      {scores.data && <Part path="/" name="accuracy" title="How far off is Gridcast?"><Accuracy scores={scores.data}/></Part>}
+      <Part path="/" name="better" title="What better forecasts could do"><Purpose/></Part>
+      {year.data && <Part path="/" name="costs" title="What electricity costs at home"><Bill home={year.data.home}/></Part>}
+      <Part path="/" name="estimate" title="About the live estimate">
+        <Inside style={[styles.rest, wide && styles.two]}>
+          {data && <T style={[styles.text, wide && styles.half]}>In the test, its band held the real number {data.inside}% of the time, but only {data.inside_summer}% in summer.</T>}
+          <T kind="small" style={[styles.text, wide && styles.half]}>Electricity: <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. Energy Information Administration</Out>{data && `, published up to ${data.until}`}. Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>
+        </Inside>
+      </Part>
     </Screen>
   );
 }

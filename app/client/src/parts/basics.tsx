@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { type Face, face } from '../fonts';
-import { COAL, PAPER, RED, size, useColors, useWide } from '../theme';
+import { PAINTS } from '../street/plan';
+import { COAL, PAPER, RED, ROAD, size, useColors, useWide } from '../theme';
 
 const KINDS = { // size, line height, typeface
   title: [50, 54, 'sign'], phoneTitle: [29, 32, 'sign'], heading: [27, 31, 'sign'], huge: [54, 56, 'sign'], phoneHuge: [36, 39, 'sign'],
@@ -36,8 +37,9 @@ const screens = new Map<string, ScrollViewInstance | null>(), parts = new Map<st
 /** Who follows a link wants to begin at the top of a screen or of its part, also on a screen that was scrolled before. */
 export const toTop = (path: string, animated = false) => screens.get(path.split('#')[0])?.scrollTo({ y: parts.get(path)?.() ?? 0, animated });
 
-/** A part of a screen that has an address of its own. */
-export function Part({ path, name, children }: { path: string; name: string; children: ReactNode }) {
+/** A part of a long screen, with an address of its own, is a block in the city: a street runs above it, whose sign has its name. */
+export function Part({ path, name, title, children }: { path: string; name: string; title: string; children: ReactNode }) {
+  const wide = useWide();
   const address = `${path}#${name}`, own = useRef<ViewInstance>(null), y = useRef(0);
   useEffect(() => {
     const web = Platform.OS === 'web', node = own.current as unknown as HTMLElement, main = web ? node.closest('main')! : undefined;
@@ -52,7 +54,13 @@ export function Part({ path, name, children }: { path: string; name: string; chi
     const later = setTimeout(end, 8000);
     return () => { clearTimeout(later); end(); forget(); };
   }, [address, name]);
-  return <View ref={own} id={name} onLayout={({ nativeEvent }) => { y.current = nativeEvent.layout.y; }}>{children}</View>;
+  return (
+    <View ref={own} id={name} style={[styles.block, wide && styles.wideBlock]} onLayout={({ nativeEvent }) => { y.current = nativeEvent.layout.y; }}>
+      <View aria-hidden style={[styles.street, wide && styles.wideStreet]}/>
+      <Inside style={styles.corner}><View style={[styles.sign, wide && styles.wideSign]}><T kind={wide ? 'large' : 'unit'} role="heading" aria-level={2} color={PAPER}>{title}</T></View></Inside>
+      {children}
+    </View>
+  );
 }
 
 /** One screen, which scrolls. The tab is the browser's, on the website. */
@@ -122,6 +130,13 @@ const styles = StyleSheet.create({
   screen: { width: '100%', flexGrow: 1 },
   inside: { width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 16 },
   wideInside: { paddingHorizontal: 40 },
+  block: { marginTop: 28, paddingTop: 8 },
+  wideBlock: { marginTop: 36, paddingTop: 10 },
+  street: { position: 'absolute', top: 16, left: 0, right: 0, height: 30, backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
+  wideStreet: { top: 20, height: 40 },
+  corner: { paddingBottom: 18 },
+  sign: { alignSelf: 'flex-start', margin: 2, backgroundColor: PAINTS.steel, borderWidth: 2, borderColor: PAPER, outlineWidth: 2, outlineStyle: 'solid', outlineColor: COAL, paddingHorizontal: 14, paddingVertical: 7 },
+  wideSign: { paddingHorizontal: 18, paddingVertical: 9 },
   button: { minHeight: 50, paddingHorizontal: 24, paddingVertical: 11, borderBottomWidth: 5, borderColor: RED, alignItems: 'center', justifyContent: 'center' },
   quiet: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', userSelect: 'none' },
   link: { textDecorationLine: 'underline' },
