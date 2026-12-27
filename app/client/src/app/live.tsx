@@ -7,9 +7,8 @@ import { page } from '../page';
 import { Go, Inside, Out, Quiet, Screen, T, Waiting } from '../parts/basics';
 import { Curb, Days } from '../parts/days';
 import { type Column, Table } from '../parts/table';
-import { Moment, useMoment, useStill } from '../street/moment';
+import { Moment, near, useMoment, useStill } from '../street/moment';
 import { about, called, mw, Picture } from '../street/picture';
-import { near } from '../street/scene';
 import { PAPER, useWide } from '../theme';
 
 const TITLE = 'New York City right now';
@@ -69,9 +68,8 @@ function LiveCity({ days }: { days: LiveDay[] }) {
     <>
       <Picture path="/live" title={today ? TITLE : 'New York City tomorrow'} slider={slider}
         lead={today ? `${day.title}, ${time}. ${weather(day.hours[near(now.at, day.hours)])} in Central Park.` : `${day.title}. ${weather(peak)} in Central Park around ${called(peak)}.`}
-       
-        hours={day.hours} skies={day as never} moment={moment} until={NEVER} shown={SHOWN} still={still}
-        when={(at) => (here && Math.abs(at - now.at) < 0.02 ? time : `${today ? '' : `${day.weekday}, `}${called(day.hours[near(at, day.hours)])}`) + ", not Gridcast's forecast"}
+        hours={day.hours} peak={day.peak} skies={day} brief moment={moment} until={NEVER} shown={SHOWN} still={still}
+        when={(at) => (here && Math.abs(at - now.at) < 0.02 ? time : `${today ? '' : `${day.weekday}, `}${called(day.hours[near(at, day.hours)])}`) + ", estimated, not Gridcast's forecast"}
         spoken={spoken} onMove={() => setMoved(true)}
         board={{ title: 'Rough estimate', text: `Not Gridcast's forecast: the last three ${day.weekday}s, averaged and adjusted for temperature.`, ask: 'How?', asks: 'How is it estimated?' }}/>
       <Curb>
@@ -80,7 +78,7 @@ function LiveCity({ days }: { days: LiveDay[] }) {
           {!here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>}
         </View>
         <T aria-live="polite" color={PAPER} style={styles.words}>
-          {`${today ? "Today's" : "Tomorrow's"} electricity use should be highest around ${called(peak)}, at about ${about(peak.q50)} megawatts (MW). Each lit window is ${wide ? 50 : 100} MW.`}
+          {`${today ? "Today's" : "Tomorrow's"} electricity use should be highest around ${called(peak)}, at about ${about(peak.q50)} megawatts (MW).`}
         </T>
       </Curb>
       <Inside style={styles.below}>

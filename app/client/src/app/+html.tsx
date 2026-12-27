@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 
+import { keyframes } from '../street/weather';
 import { colorNames } from '../theme';
 
 /** The frame of every page of the website. Phones do not use it. */
@@ -14,6 +15,8 @@ export default function Html({ children }: PropsWithChildren) {
         <meta name="color-scheme" content="light dark"/>
         <link rel="preload" href="/sansita.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
         <link rel="preload" href="/overpass.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
+        <link rel="icon" href="/icon.svg" type="image/svg+xml"/>
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
         <ScrollViewStyleReset/>
         <style>{`@font-face{font-family:Sansita;src:url(/sansita.woff2) format("woff2");font-weight:800;font-display:swap}
           @font-face{font-family:Overpass;src:url(/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -21,6 +24,7 @@ export default function Html({ children }: PropsWithChildren) {
           :focus-visible{outline:3px solid #122022;outline-offset:2px;box-shadow:0 0 0 7px #fff}
           main:focus{outline:none;box-shadow:none}
           @media(min-width:820px){html:not([data-ready]) #root{visibility:hidden;animation:late 0s 5s forwards}}@keyframes late{to{visibility:visible}}
+          ${keyframes}
           noscript{display:block;padding:24px;font:16px/1.5 system-ui,sans-serif}noscript a{color:var(--ink)}`}</style>
         <noscript><style>{'#root{visibility:visible!important}'}</style></noscript>
         {headNodes}
