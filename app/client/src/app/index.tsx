@@ -4,18 +4,20 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { type Hour, type Live as Data, type LiveDay, type Saved, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
-import { Button, Inside, Out, Quiet, Screen, Section, T, toTop, Waiting } from '../parts/basics';
+import { Accuracy } from '../parts/accuracy';
+import { Button, Inside, Out, Part, Quiet, Screen, Section, T, toTop, Waiting } from '../parts/basics';
 import { Bill } from '../parts/bill';
 import { Curb, Days } from '../parts/days';
-import { Purpose } from '../parts/purpose';
+import { Purpose, What } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
+import { Sights, Where } from '../parts/where';
 import { Moment, near, useMoment, useStill } from '../street/moment';
 import { about, called, mw, Picture } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
 const TITLE = "New York City's electricity use right now", LEAD = "Gridcast forecasts tomorrow's use. This is a rough estimate of today's.";
 const TAB = "Gridcast: New York City's electricity use right now";
-export const generateMetadata = () => page('/', TAB, "How much electricity New York City is using this hour, estimated from public data and the weather, and what appliances cost at home. By Gridcast, a daily forecast of the city's electricity use.");
+export const generateMetadata = () => page('/', TAB, "How much electricity New York City is using this hour, estimated from public data and the weather. Also: how far off Gridcast's daily forecast is, what better forecasts could do, and what appliances cost at home.");
 
 const NEVER = new Moment(0), SHOWN = { outcome: false, operator: false };
 /** The day and the place on its scale at this moment. A number belongs to the middle of its hour. */
@@ -57,6 +59,7 @@ function LiveCity({ days, more }: { days: LiveDay[]; more: () => void }) {
   }, []);
 
   const named = days.slice(days.indexOf(now.day)).map((each, i) => ({ ...each, name: i ? 'Tomorrow' : 'Today' }));
+  const most = days.some(({ hours }) => hours.some(({ q95 }) => q95 > 7600)) ? 10000 : 8000; // on cool days the picture ends lower, so that the band stands above the roofs
   const day = named.find((each) => each.date === chosen) ?? named[0], today = day.date === now.day.date, here = today && !moved;
   useEffect(() => { if (here) moment.glide(now.at, 600); }, [here, now.at, moment]);
   const hour = useMoment(moment, (at) => near(at, day.hours));
@@ -71,7 +74,7 @@ function LiveCity({ days, more }: { days: LiveDay[]; more: () => void }) {
     <>
       <Picture path="/" title={here ? TITLE : `New York City's electricity use ${today ? 'today' : 'tomorrow'}`} slider={slider}
         lead={today ? LEAD : "A rough estimate. Gridcast's own forecast is usually closer, but stays private."}
-        hours={day.hours} peak={day.peak} skies={day} brief least={beside ? 500 : undefined} moment={moment} until={NEVER} shown={SHOWN} still={still}
+        hours={day.hours} peak={day.peak} skies={day} brief least={beside ? 500 : undefined} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
         when={(at) => { const each = day.hours[near(at, day.hours)]; return `${day.weekday}, ${here && Math.abs(at - now.at) < 0.02 ? time : called(each)}: ${weather(each)}`; }}
         spoken={spoken} onMove={() => setMoved(true)}
         board={{ title: 'Rough estimate', text: `Not Gridcast's forecast: the last three ${day.weekday}s, averaged and adjusted for temperature.`, brief: "Not Gridcast's forecast.", ask: 'How?', asks: 'How is it estimated?' }}/>
@@ -84,10 +87,12 @@ function LiveCity({ days, more }: { days: LiveDay[]; more: () => void }) {
         <T aria-live="polite" color={PAPER} style={styles.words}>
           {`${today ? "Today's" : "Tomorrow's"} electricity use should be highest around ${called(peak)}, at about ${about(peak.q50)} megawatts (MW).`}
         </T>
+        <Where/>
       </Curb>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
         {table && <Table title={`${day.title}: live estimate, in megawatts`} columns={columns(room)} rows={day.hours} at={hour}/>}
+        <View style={styles.text}><Sights/></View>
       </Inside>
     </>
   );
@@ -115,7 +120,7 @@ function Street({ year, failed, retry }: { year?: Year; failed: boolean; retry: 
 }
 
 export default function Live() {
-  const wide = useWide(), still = useStill(), purpose = useRef(0); // how far down the page it says what Gridcast is for
+  const wide = useWide(), still = useStill();
   const { data, failed, retry } = useApi<Data>('live');
   const record = useApi<Saved>('record'), scores = useApi<Scores>('scores'), year = useApi<Year>('year');
   const here = usePathname() === '/';
@@ -128,9 +133,11 @@ export default function Live() {
   const current = data && placeOf(data.days, Date.now() / 1000), all = scores.data?.groups[0];
   return (
     <Screen path="/" tab={TAB}>
-      {current ? <LiveCity days={data.days} more={() => toTop('/', !still, purpose.current)}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
-      <View onLayout={({ nativeEvent }) => { purpose.current = nativeEvent.layout.y; }}><Purpose gain={all?.verdict}/></View>
-      {year.data && <Bill home={year.data.home}/>}
+      {current ? <LiveCity days={data.days} more={() => toTop('/#gridcast', !still)}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
+      <Part path="/" name="gridcast"><What/></Part>
+      {scores.data && <Part path="/" name="accuracy"><Accuracy scores={scores.data}/></Part>}
+      <Part path="/" name="better"><Purpose/></Part>
+      {year.data && <Part path="/" name="costs"><Bill home={year.data.home}/></Part>}
       <Inside style={[styles.rest, wide && styles.two]}>
         <View style={[styles.text, wide && styles.half]}>
           <Section>About the live estimate</Section>
@@ -149,7 +156,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: 24, minHeight: 56 },
   words: { minHeight: 26, maxWidth: 1100 },
   wait: { minHeight: 92 },
-  below: { paddingTop: 12 },
+  below: { paddingTop: 12, gap: 10 },
   rest: { paddingBottom: 48, gap: 10 },
   two: { flexDirection: 'row', alignItems: 'baseline', gap: 72, paddingBottom: 60 },
   half: { flex: 1 },

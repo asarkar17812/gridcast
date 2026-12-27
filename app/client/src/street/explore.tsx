@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Day, Year } from '../api';
 import { Inside, T } from '../parts/basics';
 import { Curb, Switch } from '../parts/days';
+import { Sights, Where } from '../parts/where';
 import { useWide } from '../theme';
 import { useExample } from './day';
 import { Moment, near, useStill } from './moment';
@@ -41,7 +42,7 @@ export function Explore({ path, title, year, days, look }: { path: string; title
   return (
     <>
       <Picture brief below={wide ? 300 : 210} least={wide ? 490 : 560} {...now.picture} path={path} title={title} moment={moment} still={still}/>
-      <Curb first={<Switch label="Which days" options={KINDS} chosen={kind} onChoose={change}/>} full={now.full}>{now.controls}</Curb>
+      <Curb first={<Switch label="Which days" options={KINDS} chosen={kind} onChoose={change}/>} full={now.full}>{now.controls}<Where/></Curb>
       <Inside style={styles.below}>
         <View style={wide && styles.asks}>{now.asks}</View>
         {now.below}
@@ -50,6 +51,7 @@ export function Explore({ path, title, year, days, look }: { path: string; title
           <View style={[styles.text, wide && styles.half]}>
             {now.notes}
             <T kind="small">The street is zero, so twice as high is twice as much electricity. One megawatt runs about {year.home.coolers} window air conditioners. The windows and the people are only drawn.</T>
+            <Sights/>
           </View>
         </View>
       </Inside>

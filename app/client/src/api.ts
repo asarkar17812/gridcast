@@ -34,9 +34,12 @@ export type Home = { rows: { key: string; name: string; use: string; share: numb
 export type Year = { months: Month[]; busiest: string; night: string; since: number; until: string; home: Home };
 
 type Change = { verdict: string; interval: string };
+/** How far off both were in one month, in megawatts. */
+export type Missed = { name: string; gridcast: number; operator: number };
 export type Scores = {
   summary: string;
   groups: (Change & { name: string; operator_mw: number; gridcast_mw: number })[];
+  months: { rows: Missed[]; words: string; note: string };
   simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
 };
 

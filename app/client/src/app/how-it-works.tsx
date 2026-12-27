@@ -54,7 +54,7 @@ export default function HowItWorks() {
           ))}
         </View>
         <View style={styles.links}>
-          <Go href="/scores">How far off it was</Go>
+          <Go href="/#accuracy">How far off is Gridcast?</Go>
           <Out href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Model notes</Out>
           <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
         </View>

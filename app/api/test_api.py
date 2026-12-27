@@ -106,6 +106,14 @@ def test_the_scores_are_the_ones_in_the_readme():
     assert (got["inside_90"], got["hottest"]) == (89, {"days": 14, "inside_90": 75})
 
 
+def test_the_months_show_where_gridcast_was_no_better():
+    got = service.scores(local.read)["months"]
+    assert [row["name"] for row in got["rows"]] == ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"]
+    assert (got["rows"][0], got["rows"][6]) == ({"name": "January", "gridcast": 95, "operator": 114}, {"name": "July", "gridcast": 233, "operator": 231})
+    assert got["words"] == "Gridcast was no better in June and July."
+    assert got["note"].endswith("Over all months it then misses by 129 megawatts, not 130.")
+
+
 @pytest.mark.parametrize("gain, verdict, interval", [
     ([0.08, 0.04, 0.13], "8% smaller", "4 to 13%"),
     ([-0.08, -0.13, -0.04], "8% larger", "4 to 13%"),
@@ -291,7 +299,7 @@ def test_the_home_table_adds_up():
     rows = {row["key"]: row for row in home["rows"]}
     assert (rows["heater"]["kwh"], rows["heater"]["day"], rows["heater"]["month"], rows["heater"]["share"]) == ("12", "$3.96", "$119", 1)  # 1.5 kW x 8 hours x 33 cents
     assert (rows["cooler"]["kwh"], rows["cooler"]["day"], rows["cooler"]["month"]) == ("4.3", "$1.41", "$42")
-    assert (rows["fridge"]["kwh"], rows["laptop"]["kwh"], rows["laptop"]["day"]) == ("1.0", "0.04", "1¢")
+    assert (rows["fridge"]["kwh"], rows["laptop"]["kwh"], rows["laptop"]["day"]) == ("0.99", "0.04", "1¢")
     assert "about 1,900 window air conditioners" in home["city"] and "2.3 million" in home["city"]
 
 
@@ -500,8 +508,8 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{server.server_port}"
     assert publish.outdated(built, address) == []
-    (built / "website/scores.html").write_text("newer")
-    assert publish.outdated(built, address) == ["/scores"]
+    (built / "website/record.html").write_text("newer")
+    assert publish.outdated(built, address) == ["/record"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 8
+    assert len(publish.outdated(built, address)) == 7

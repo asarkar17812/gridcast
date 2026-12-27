@@ -6,17 +6,26 @@ import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { Daily as Data, DailyDay } from '../api';
 import { PAINTS } from '../street/plan';
 import { COAL, PAPER, RED, ROAD, TEAL, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
-import { Inside, Quiet, Section, T } from './basics';
+import { Inside, Quiet, Sub, T } from './basics';
 import { type Column, Table } from './table';
 
 const WHO = [['gridcast', 'Gridcast'], ['operator', 'Grid operator'], ['simple_rule', 'Simple rule']] as const;
 type Who = (typeof WHO)[number][0];
 
 /** Each has a shape of its own, not only a colour. */
-function Shape({ who, r }: { who: Who; r: number }) {
+export function Shape({ who, r }: { who: Who; r: number }) {
   if (who === 'gridcast') return <Circle r={r} fill={YELLOW} stroke={COAL} strokeWidth={r / 3}/>;
   if (who === 'operator') return <Rect x={-r * 0.85} y={-r * 0.85} width={r * 1.7} height={r * 1.7} fill={TEAL} stroke="#ffffff" strokeWidth={r / 3.4}/>;
   return <Rect x={-r * 1.35} y={-r * 0.38} width={r * 2.7} height={r * 0.76} fill={PAPER} stroke={COAL} strokeWidth={r / 6}/>;
+}
+
+/** Which column of a chart the reader points at, or else the newest. */
+export function usePick(left: number, cell: number, count: number) {
+  const [at, setAt] = useState<number>();
+  const choose = (from: number) => setAt(Math.max(0, Math.min(Math.floor((from - left) / cell), count - 1)));
+  const touch = ({ nativeEvent }: GestureResponderEvent) => choose(nativeEvent.locationX);
+  const hover = Platform.OS === 'web' ? { onPointerMove: ({ nativeEvent }: { nativeEvent: { offsetX: number } }) => choose(nativeEvent.offsetX), onPointerLeave: () => setAt(undefined) } as object : {};
+  return [at ?? count - 1, { onStartShouldSetResponder: () => true, onResponderGrant: touch, onResponderMove: touch, ...hover }] as const;
 }
 
 /** One day in words. */
@@ -29,18 +38,14 @@ function told(day: DailyDay) {
 function Chart({ days }: { days: DailyDay[] }) {
   const wide = useWide(), scale = useTextScale(), many = wide ? 30 : 14; // the newest days. The table has all of them
   const [width, setWidth] = useState(0);
-  const [at, setAt] = useState<number>();
-  const newest = days.slice(-many), chosen = newest[at ?? newest.length - 1] ?? newest.at(-1)!;
+  const newest = days.slice(-many);
   const top = (wide ? 44 : 64) * scale, // on a phone the words may need two lines
-     height = wide ? 210 : 170, foot = 30 * scale, left = 62 * scale, right = wide ? 30 : 14;
+     height = wide ? 210 : 170, foot = 30 * scale, left = 72 * scale, right = wide ? 30 : 14;
   const most = Math.max(100, Math.ceil(Math.max(...newest.flatMap((day) => WHO.map(([who]) => day[who] ?? 0))) / 50) * 50), step = most > 400 ? 200 : most > 150 ? 100 : 50;
   const cell = (width - left - right) / many, x = (i: number) => left + (i + 0.5) * cell, y = (mw: number) => top + height * (1 - mw / most), r = Math.max(3, Math.min(cell * 0.17, 6)), apart = cell * 0.29;
-  const choose = (from: number) => setAt(Math.max(0, Math.min(Math.floor((from - left) / cell), newest.length - 1)));
-  const touch = ({ nativeEvent }: GestureResponderEvent) => choose(nativeEvent.locationX);
-  const hover = Platform.OS === 'web' ? { onPointerMove: ({ nativeEvent }: { nativeEvent: { offsetX: number } }) => choose(nativeEvent.offsetX), onPointerLeave: () => setAt(undefined) } as object : {};
+  const [at, hands] = usePick(left, cell, newest.length), chosen = newest[at] ?? newest.at(-1)!;
   return (
-    <View aria-hidden style={{ height: top + height + foot }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-      onStartShouldSetResponder={() => true} onResponderGrant={touch} onResponderMove={touch} {...hover}>
+    <View aria-hidden style={{ height: top + height + foot }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} {...hands}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {width > 0 && (
           <Svg width={width} height={top + height + foot}>
@@ -63,7 +68,7 @@ function Chart({ days }: { days: DailyDay[] }) {
         )}
         <T kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.told, { left: wide ? left : 14 }]}>{told(chosen)}</T>
         {Array.from({ length: Math.floor(most / step) + 1 }, (_, i) => i * step).map((mw) => (
-          <T key={mw} kind="small" color={PAPER} style={[styles.scale, { top: y(mw) - (mw ? 10 : 14) * scale, width: left - 8 }]}>{mw}{mw === step * Math.floor(most / step) ? ' MW' : ''}</T>
+          <T key={mw} kind="small" color={PAPER} style={[styles.scale, { top: y(mw) - (mw ? 10 : 20) * scale, width: left - 8 }]}>{mw}{mw === step * Math.floor(most / step) ? ' MW' : ''}</T>
         ))}
         {width > 0 && [0, newest.length - 1].filter((i, n) => !n || (i - 0) * cell > 90 * scale).map((i) => (
           <T key={i} kind="small" color={PAPER} style={[styles.day, { top: y(0) + 10, left: Math.min(Math.max(x(i) - 50 * scale, 4), width - 104 * scale), width: 100 * scale }]}>{newest[i].title.split(', ')[1]}</T>
@@ -85,7 +90,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
   const without = days.filter((day) => day.gridcast === null);
   const words = (
     <Inside style={styles.words}>
-      <Section>2027, day by day</Section>
+      <Sub>2027, day by day</Sub>
       <T style={styles.line}>{said}</T>
       {far && <T style={styles.line}>The simple rule is the operator's forecast, corrected for its recent misses. In 2026 it was harder to beat than the operator.</T>}
     </Inside>

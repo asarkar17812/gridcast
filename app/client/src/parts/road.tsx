@@ -19,7 +19,7 @@ const Crossing = ({ width, pitch }: { width: number; pitch: number }) => (
   </Svg>
 );
 
-const AZURE = '#58bcc8'; // the operator's teal, light enough for the asphalt
+export const AZURE = '#58bcc8'; // the operator's teal, light enough for the asphalt
 type Who = 'Gridcast' | 'Grid operator';
 const LONG = { wide: 62, narrow: 42 }; // a bike, in points
 /** Somebody on a bike, whose front wheel is at the drawing's left edge. Gridcast wears yellow. */
