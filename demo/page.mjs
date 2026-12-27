@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { record, results } from './facts.mjs';
-import { Example, html, peak } from './public/example.mjs';
+import { Example, html, peak, Record, Scores } from './public/parts.mjs';
 
 const FIXTURE = /^(\d{4}-\d{2}-\d{2})\.json$/;
 const VOID = new Set(['input']); // the tags used here that have no end tag
@@ -33,38 +33,16 @@ export async function examples(folder) {
   }));
 }
 
-const whole = (x) => Math.abs(Math.round(x));
-const change = (x) => (Math.round(x) ? `${whole(x)}% ${x < 0 ? 'better' : 'worse'}` : 'the same');
-
-/** Better or worse only if the whole 95% interval says so. */
-export const verdict = ({ change: middle, low, high }) => (low < 0 && high > 0 ? 'No clear difference' : change(middle));
-export const interval = ({ low, high }) => ((low < 0) === (high < 0)
-  ? `${[whole(low), whole(high)].sort((a, b) => a - b).join(' to ')}% ${low < 0 ? 'better' : 'worse'}` : `${change(low)} to ${change(high)}`);
-
-function Scores({ groups }) {
-  const most = Math.max(...groups.flatMap((g) => [g.operator_mw, g.gridcast_mw]));
-  const bar = (who, name, mw) => html`<p class=${who}><span>${name}</span> <b><svg aria-hidden="true" width=${`${(100 * mw) / most}%`}></svg>${mw.toFixed(0)}</b></p>`;
-  return html`<ul class="scores">${groups.map((g) => html`<li>
-    <div><h3>${g.name}</h3><p>${verdict(g)}</p></div>
-    <div>${bar('operator', 'Grid operator', g.operator_mw)}${bar('gridcast', 'Gridcast', g.gridcast_mw)}</div>
-  </li>`)}</ul>`;
-}
-
-const dates = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
-
-export function recordLine({ days, first, last, missed }) {
-  if (!days) return 'No day is on record yet.';
-  return `${days} ${days === 1 ? 'day' : 'days'} on record, ${dates.formatRange(new Date(first), new Date(last))}. ${missed || 'None'} missed.`;
-}
+const FIRST = '2026-07-15'; // the day shown first, if it is there
 
 export async function writePage({ template, fixtures, root }) {
   const [days, { groups }, saved] = [await examples(fixtures), await results(root), await record(root)];
+  const day = days.find(({ date }) => date === FIRST) ?? days[0];
   const parts = {
-    example: toText(html`<${Example} days=${days} day=${days[0]} hour=${peak(days[0])} shown=${false}/>`),
-    scores: toText(html`<${Scores} groups=${groups}/>`),
-    intervals: `With 95% certainty: ${groups.map((g) => `${g.name.toLowerCase()} ${interval(g)}`).join('; ')}.`,
-    record: recordLine(saved),
+    example: html`<${Example} days=${days} day=${day} hour=${peak(day)} shown=${false}/>`,
+    scores: html`<${Scores} groups=${groups}/>`,
+    record: html`<${Record} ...${saved}/>`,
   };
-  const data = `<script type="application/json" id="days">${JSON.stringify(days).replaceAll('<', '\\u003c')}</script>`;
-  return template.replace(/<!-- (\w+) -->/g, (_, name) => parts[name]).replace('</body>', () => `${data}\n</body>`);
+  const data = JSON.stringify({ days, saved }).replaceAll('<', '\\u003c');
+  return template.replace(/<!-- (\w+) -->/g, (_, name) => toText(parts[name])).replace('</body>', () => `<script type="application/json" id="data">${data}</script>\n</body>`);
 }

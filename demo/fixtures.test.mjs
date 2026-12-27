@@ -21,6 +21,7 @@ function local(iso) {
 
 const regular = Array.from({length: 24}, (_, h) => h);
 const cases = [
+  ['2026-03-08', '2026-03-07', regular.filter(h => h !== 2), [10, 19]],
   ['2026-07-15', '2026-07-14', regular, [17]],
   ['2026-08-12', '2026-08-11', regular, [17]],
   ['2026-11-01', '2026-10-31', [0, 1, ...regular.slice(1)], [18]],

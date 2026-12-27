@@ -1,7 +1,7 @@
 {
   "date": "2026-08-12",
-  "name": "Storm",
-  "note": "A hot evening is expected.",
+  "name": "Storm ends the heat",
+  "note": "The forecast expects a hot evening.",
   "outcome_note": "A storm cooled the city at 6 PM. The real model misses these too.",
   "issued_at": "2026-08-11T13:35:00Z",
   "timezone": "America/New_York",

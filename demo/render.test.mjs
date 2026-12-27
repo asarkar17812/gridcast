@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 
-import { examples, interval, recordLine, toText, verdict } from './page.mjs';
-import { html } from './public/example.mjs';
+import { examples, toText } from './page.mjs';
+import { html, Record, signed } from './public/parts.mjs';
 import { file } from './server.mjs';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'gridcast-render-'));
@@ -17,10 +17,11 @@ test('all that the page says is there without JavaScript', async () => {
   const day = JSON.parse(await readFile(path.join(import.meta.dirname, 'fixtures', '2026-07-15.json'), 'utf8'));
   const [body] = page.split('<script type="application/json"');
   assert.doesNotMatch(page, /<!-- \w+ -->|undefined|NaN|\[object/);
-  assert.match(body, /<polyline class="forecast" points="0\.00,/);
-  assert.equal(body.match(/<tr><th scope="row">/g).length, day.hours.length);
-  assert.equal(body.match(/<h3>/g).length, 4);
+  assert.match(body, /<polyline class="ours" points="0\.00,/);
+  assert.equal(/<table class="hours">(.*?)<\/table>/s.exec(body)[1].match(/<th scope="row">/g).length, day.hours.length);
+  assert.equal(/<ul class="scores">(.*?)<\/ul>/s.exec(body)[1].match(/<h3>/g).length, 4);
   assert.match(body, /\d+ days on record, December 25/);
+  assert.match(body, /<table class="saved">.*<code>[0-9a-f]{12}<\/code>/s);
   assert.doesNotMatch(page, /\sstyle=|\son\w+=/, 'the security policy of the page would block these');
 });
 
@@ -29,17 +30,21 @@ test('text is escaped, and only what a tag needs is written', () => {
   assert.equal(toText(html`<input value="1"/>`), '<input value="1">');
 });
 
-test('better or worse is said only when the whole interval agrees', () => {
-  assert.deepEqual([[-8.1, -12.6, -4.1], [-0.5, -4.6, 2.9], [7, 2, 11]].map(([change, low, high]) => [verdict({ change, low, high }), interval({ low, high })]), [
-    ['8% better', '4 to 13% better'], ['No clear difference', '5% better to 3% worse'], ['7% worse', '2 to 11% worse'],
-  ]);
+test('a change is rounded, with a sign that is not a hyphen', () => {
+  assert.deepEqual([-8.1, -0.4, 0.4, 2.9].map(signed), ['\u22128', '0', '0', '+3']);
 });
 
-test('the record is told in one line', () => {
-  const line = (...args) => recordLine(Object.fromEntries(args.map((x, i) => [['days', 'first', 'last', 'missed'][i], x]))).replaceAll('\u2009', ' ');
-  assert.equal(line(0), 'No day is on record yet.');
-  assert.equal(line(1, '2026-12-25', '2026-12-25', 0), '1 day on record, December 25, 2026. None missed.');
-  assert.equal(line(300, '2026-12-25', '2027-10-31', 11), '300 days on record, December 25, 2026 – October 31, 2027. 11 missed.');
+test('the record tells of late and missed days, and lists the latest ones first', () => {
+  const day = (n, minutes_before = 869) => ({ day: `2027-01-0${n}`, minutes_before, checksum: `${n}`.repeat(64) });
+  const text = (...args) => toText(html`<${Record} days=${args[0]} missed=${args[1] ?? []}/>`).replaceAll('\u2009', ' ');
+  assert.match(text([]), /No day is on record yet\./);
+  assert.match(text([day(1)]), />1 day on record, January 1, 2027\. None missed\.</);
+  const page = text([day(1), day(3, 0), day(4), day(5), day(6), day(7, 61)], ['2027-01-02', '2027-01-03']);
+  assert.match(page, />6 days on record, January 1 \u2013 7, 2027\. 2 missed\.</);
+  assert.deepEqual([...page.matchAll(/<th scope="row">([^<]*)<\/th>\s*<td>([^<]*)<\/td><td><code>(\w*)</g)].map((m) => m.slice(1)), [
+    ['Thu, Jan 7', '1 h 1 min', '777777777777'], ['Wed, Jan 6', '14 h 29 min', '666666666666'], ['Tue, Jan 5', '14 h 29 min', '555555555555'],
+    ['Mon, Jan 4', '14 h 29 min', '444444444444'], ['Sun, Jan 3', 'No, too late', '333333333333'],
+  ]);
 });
 
 test('a file that is not marked as made up stops the page, and a link to a file elsewhere is not followed', async (t) => {
