@@ -3,70 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gridcast · NYC load forecast</title>
-<link rel="stylesheet" href="/styles.css">
-<script defer src="/app.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Gridcast: tomorrow's electricity use in New York City</title>
+<meta name="description" content="Next-day hourly forecasts of New York City's electricity use, with honest ranges, 2026 test results and a public record.">
+<meta property="og:title" content="Gridcast: tomorrow's electricity use in New York City">
+<meta property="og:description" content="Next-day hourly forecasts with honest ranges, 2026 test results and a public record.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script defer src="app.js"></script>
 </head>
 <body>
-<header><div class="wrap top">
-  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#343eb3"/><path d="M6 21h5l4-11 6 17 4-12 2 6h3" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>Gridcast</div>
-  <span class="badge">Simulated data</span>
-  <button id="info" class="plain">About this demo <span aria-hidden="true">ⓘ</span></button>
-</div></header>
-<main class="wrap">
-  <section class="heading">
-    <div><div class="eyebrow">New York City &nbsp; / &nbsp; Zone J</div>
-    <h1>Day-ahead load forecast</h1>
-    <div class="sub" id="issue">Loading simulated forecasts…</div></div>
-    <div class="dates">
-      <button id="prev" aria-label="Previous example day">‹</button>
-      <select id="date" aria-label="Example forecast day"></select>
-      <button id="next" aria-label="Next example day">›</button>
+<a class="skip" href="#example">Skip to the forecast</a>
+<header class="wrap bar">
+  <a class="brand" href="#top"><img src="icon.svg" alt="" width="30" height="30">Gridcast</a>
+  <nav aria-label="On this page"><a href="#example">Example</a><a href="#results">Results</a><a href="#record">Record</a></nav>
+  <a class="code" href="https://github.com/asarkar17812/gridcast">Code on GitHub</a>
+</header>
+<main id="top">
+  <section class="wrap hero">
+    <h1>How much electricity will New York City use tomorrow?</h1>
+    <p>Gridcast answers every morning, hour by hour, and says how sure it is. In a test on 2026, its forecasts missed by <a href="#results">8% less than the grid operator's</a> on average.</p>
+  </section>
+
+  <section class="wrap" id="example" aria-labelledby="dayTitle">
+    <div class="madeup">
+      <p class="tag"><strong>Made-up numbers.</strong> The real forecasts start from the grid operator's, which Gridcast has no licence to republish. These four days show how they look. Everything outside this striped box is real.</p>
+      <div class="days" id="days" role="group" aria-label="Example day"></div>
+      <div id="error" role="alert" hidden></div>
+      <div id="forecast" hidden>
+        <h2 id="dayTitle"></h2>
+        <p id="note"></p>
+        <p id="summary" class="soft"></p>
+        <ul class="legend">
+          <li><i class="k-line"></i>Forecast</li>
+          <li><i class="k-50"></i>50% range</li>
+          <li><i class="k-90"></i>90% range</li>
+          <li><i class="k-start"></i>Starting forecast</li>
+          <li class="after"><i class="k-real"></i>What happened</li>
+          <li class="after"><i class="k-out"></i>Outside the 90% range</li>
+        </ul>
+        <div class="plot">
+          <div id="chart" role="slider" aria-label="Hour of the day" tabindex="0" aria-valuemin="0"></div>
+          <aside aria-hidden="true">
+            <div id="hour"></div>
+            <div class="big"><span id="value"></span> <small>MW</small></div>
+            <dl>
+              <div><dt>50% range</dt><dd id="r50"></dd></div>
+              <div><dt>90% range</dt><dd id="r90"></dd></div>
+              <div><dt>Starting forecast</dt><dd id="base"></dd></div>
+              <div class="after"><dt>What happened</dt><dd id="real"></dd></div>
+            </dl>
+          </aside>
+        </div>
+        <div class="reveal">
+          <button id="reveal" class="main" aria-expanded="false">Show what happened</button>
+          <p id="verdict" aria-live="polite">Point at the chart, or use the arrow keys, to read an hour.</p>
+        </div>
+        <details>
+          <summary>How to read the chart</summary>
+          <p>The line is the middle estimate: demand is as likely to be above it as below. It should land in the darker band about 5 hours in 10, and in the whole band about 9 hours in 10. Each range is for one hour, not for the day as a whole.</p>
+          <p>The starting forecast stands in for the grid operator's. Gridcast learns how that one tends to miss, and corrects it. What happened was drawn at random from the ranges, and lowered on purpose for the storm. So it says nothing about how good the real model is.</p>
+        </details>
+        <details>
+          <summary>All hours as a table</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="All hours as a table"><table class="hours"><thead><tr><th scope="col">Hour</th><th scope="col">Forecast</th><th scope="col">50% range</th><th scope="col">90% range</th><th scope="col">Starting</th><th scope="col" class="after">Happened</th></tr></thead><tbody id="rows"></tbody></table></div>
+          <p class="soft">In MW, New York time, by the start of each hour. <button id="download" class="link">Download as CSV</button></p>
+        </details>
+      </div>
     </div>
   </section>
-  <div id="error" role="alert" hidden></div>
-  <div id="dashboard" hidden>
-    <section class="stats" aria-label="Daily summary">
-      <article><h2>Forecast peak</h2><strong id="peak"></strong><div id="peakTime"></div></article>
-      <article><h2>Forecast low</h2><strong id="low"></strong><div id="lowTime"></div></article>
-      <article><h2>Daily energy</h2><strong id="energy"></strong><div id="duration"></div></article>
-    </section>
-    <section class="panel">
-      <div class="panelHead"><h2>Hourly demand</h2>
-        <div class="seg" aria-label="Forecast interval" role="group">
-          <button data-band="90" aria-pressed="true">90% range</button>
-          <button data-band="50" aria-pressed="false">50% range</button>
-        </div>
+
+  <section class="wrap split" id="results" aria-labelledby="resultsTitle">
+    <div>
+      <h2 id="resultsTitle">8% smaller misses, but no gain in summer</h2>
+      <p>The model was frozen and then scored once on January to November 2026.</p>
+      <p>Part of the gain is timing: Gridcast runs about two and a half hours after the grid operator and sees slightly newer data. Against a simple fix of the operator's forecast, its misses were <span id="factSimple">4% smaller (3 to 6%)</span>.</p>
+      <p>Ranges meant to hold the real figure 90% of the time did so <span id="factInside">89%</span> of the time, but only <span id="factHottest">75% on the 14 days</span> expected to be busiest.</p>
+      <p><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Notes on the model and its limits</a></p>
+    </div>
+    <div>
+      <p class="chartTitle">Average miss of next-day forecasts, in MW. Shorter is better.</p>
+      <ul class="legend"><li><i class="k-operator"></i>Grid operator (NYISO)</li><li><i class="k-ours"></i>Gridcast</li></ul>
+      <table class="scores"><thead class="hide"><tr><th scope="col">Hours</th><th scope="col">Average miss</th><th scope="col">Change, with its 95% interval</th></tr></thead><tbody id="scores"><tr><td colspan="3">Loading the scores.</td></tr></tbody></table>
+      <p class="soft">Minus means smaller misses. In brackets is the 95% interval, which shows how uncertain each change is. Computed from NYISO data on electricity use.</p>
+    </div>
+  </section>
+
+  <section class="wrap split" id="record" aria-labelledby="recordTitle">
+    <div>
+      <h2 id="recordTitle">Every forecast goes on record before its day begins</h2>
+      <p>That the model was frozen before the 2026 test rests on the author's word. The 2027 test asks for less trust: the model stays the same all year, each forecast is recorded in advance, and the final score comes once, on or after 1 March 2028. December 2026 is practice.</p>
+      <p>The forecasts stay private for now. A fingerprint of each file goes to GitHub at once, so a forecast shown later can be checked against it. The times here are from the author's computer. <a href="https://github.com/asarkar17812/gridcast/activity">GitHub's own upload log</a> is the independent check.</p>
+      <p><a href="https://github.com/asarkar17812/gridcast/blob/main/forecasts/README.md">Rules of the 2027 test</a></p>
+    </div>
+    <div>
+      <p class="chartTitle" id="recordCount">Loading the record.</p>
+      <div class="scroll"><table class="saved"><thead><tr><th scope="col">Forecast for</th><th scope="col">Saved before it began</th><th scope="col">Fingerprint</th></tr></thead><tbody id="saved"></tbody></table></div>
+      <div class="reveal">
+        <button id="check">Check the record</button>
+        <p id="checked" aria-live="polite">Each line holds the fingerprint of the line before it, so a changed line shows. Your browser can check them all.</p>
       </div>
-      <div class="legend"><span><i></i>Median forecast</span><label><input id="compare" type="checkbox" checked>Baseline</label><span><b></b><span id="bandLabel">90% range</span></span></div>
-      <div class="plot">
-        <div id="chart" role="slider" aria-label="Inspect an hour of forecast demand" tabindex="0" aria-valuemin="0"></div>
-        <aside>
-          <div class="eyebrow" id="selected"></div>
-          <strong id="value"></strong>
-          <div class="sub">Median demand</div>
-          <dl>
-            <dt id="interval"></dt><dd id="range"></dd>
-            <dt class="ref">Baseline</dt><dd class="ref" id="base"></dd>
-            <dt class="ref">Difference</dt><dd class="ref" id="delta"></dd>
-          </dl>
-          <button id="reset" class="plain">Jump to peak ↗</button>
-        </aside>
-      </div>
-      <div class="caption">New York local time · Select a point or use the arrow keys to inspect an hour.</div>
-    </section>
-    <section class="tablePanel">
-      <div class="panelHead"><h2>Hourly values <small>MW</small></h2><button id="download" class="plain">↓ &nbsp;Download CSV</button></div>
-      <div class="scroll"><table><thead><tr><th>Hour starting</th><th>Median</th><th>90% range</th><th>50% range</th><th>Baseline</th></tr></thead><tbody id="rows"></tbody></table></div>
-    </section>
-    <footer id="source"></footer>
-  </div>
+    </div>
+  </section>
+
+  <section class="wrap more" aria-labelledby="moreTitle">
+    <h2 id="moreTitle">What else is in the project</h2>
+    <ul>
+      <li><h3><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Three models, averaged</a></h3><p>Ridge regression, boosted trees and a weather-driven model, fitted again each month on past data only.</p></li>
+      <li><h3><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/data_assimilation.md">A second forecast by Bayesian filter</a></h3><p>A Kalman filter follows the operator's drifting error. Its parameters are sampled by MCMC. It is tested over 2027 as well.</p></li>
+      <li><h3><a href="https://github.com/asarkar17812/gridcast/blob/main/docs/feasibility_report.md">A battery simulator</a></h3><p>Better price forecasts added only 4.5% (2 to 8%) to a simulated battery's 2025 earnings, and their lead over a simple rule could be chance.</p></li>
+    </ul>
+  </section>
 </main>
-<dialog id="about"><form method="dialog"><button aria-label="Close" class="plain">✕</button></form>
-<h2>How to read this forecast</h2>
-<p>These three dates use invented demand curves for New York City. No live forecasts, measured loads or NYISO values are shown.</p>
-<p>The line shows the median for each hour. The shaded area spans the 5th to 95th percentiles or the 25th to 75th percentiles. Each range describes one hour. It is not a probability for the entire day.</p>
-<p>The baseline is an invented comparison forecast. A positive difference means the median is higher. The peak is the highest hourly median. Daily energy sums hourly medians over the local day.</p>
-<p>Clock changes make the March day 23 hours long and the November day 25 hours long. EDT and EST distinguish repeated hours.</p></dialog>
+<footer class="wrap">Gridcast is not affiliated with or endorsed by NYISO. The code is under the MIT licence.</footer>
 </body>
 </html>

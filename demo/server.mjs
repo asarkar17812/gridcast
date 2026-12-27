@@ -1,27 +1,39 @@
-// Read-only server for the Gridcast demo. It serves made-up data only and needs nothing but Node 24.
+// Read-only server for the Gridcast page. It needs nothing but Node 24. The forecasts it serves are made up. The scores
+// and the record of daily forecasts are real, and come from files that are public in this repository (facts.mjs).
 //
 //     node demo/server.mjs              http://127.0.0.1:4173, reachable from this computer only
 //     PORT=5000 node demo/server.mjs    another port
 //
-// GET /api/days                   {"days": ["2026-03-08", ...]}
+// GET /api/days                   {"days": [{"date": "2026-03-08", "name": "23-hour day"}, ...]}
 // GET /api/forecast/YYYY-MM-DD    demo/fixtures/YYYY-MM-DD.json, byte for byte
-// GET /, /index.html, /styles.css, /app.js    from demo/public
+// GET /api/results                average misses in the 2026 test
+// GET /api/record                 when each daily forecast was saved
+// GET /api/ledger                 forecasts/ledger.jsonl, byte for byte
+// GET / and the names in ASSETS   from demo/public
+//
+// export.mjs writes the same answers to files, for a host that only serves files.
 //
 // A requested path is only ever compared with these, never turned into a file name, so no path leads elsewhere.
 import { readdir, readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 
+import { ledger, record, results } from './facts.mjs';
+
 const HOST = '127.0.0.1';
 const PORT = 4173;
 const FIXTURE = /^(\d{4}-\d{2}-\d{2})\.json$/;
 const FORECAST = /^\/api\/forecast\/(\d{4}-\d{2}-\d{2})$/;
 const JSON_TYPE = 'application/json; charset=utf-8';
-const ASSETS = new Map([
+const FACTS = new Map([['/api/results', results], ['/api/record', record]]);
+export const ASSETS = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/icon.svg', ['icon.svg', 'image/svg+xml']],
+  ['/archivo.woff2', ['archivo.woff2', 'font/woff2']],
+  ['/archivo-licence.txt', ['archivo-licence.txt', 'text/plain; charset=utf-8']],
 ]);
 
 function send(req, res, status, type, body, headers = {}) {
@@ -60,29 +72,36 @@ async function listDays(folder) {
   return entries.filter((e) => e.isFile()).map((e) => FIXTURE.exec(e.name)?.[1]).filter(Boolean).sort();
 }
 
-/** Real forecasts hold values that may not be shown, so a file that does not call itself simulated is never sent. */
-function isDemo(bytes, day) {
+/** The example, or null. Real forecasts hold values that may not be shown, so only a file that calls itself simulated counts. */
+function example(bytes, day) {
   try {
     const fixture = JSON.parse(bytes);
-    return fixture?.simulated === true && fixture.source === 'Gridcast synthetic demo' && fixture.date === day;
+    return fixture?.simulated === true && fixture.source === 'Gridcast synthetic demo' && fixture.date === day ? fixture : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function createServer({ fixtures = path.join(import.meta.dirname, 'fixtures'), assets = path.join(import.meta.dirname, 'public') } = {}) {
+export function createServer({ fixtures = path.join(import.meta.dirname, 'fixtures'), assets = path.join(import.meta.dirname, 'public'), root } = {}) {
+  const fixture = (day) => read(path.join(fixtures, `${day}.json`));
+
   async function answer(req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return sendJson(req, res, 405, { error: 'read-only' }, { allow: 'GET, HEAD', connection: 'close' });
     }
     const route = req.url.split('?', 1)[0]; // compared as sent, without decoding
 
-    if (route === '/api/days') return sendJson(req, res, 200, { days: await listDays(fixtures) });
+    if (route === '/api/days') {
+      const days = await Promise.all((await listDays(fixtures)).map(async (date) => ({ date, name: example(await fixture(date), date)?.name })));
+      return sendJson(req, res, 200, { days: days.filter(({ name }) => name) });
+    }
+    if (FACTS.has(route)) return sendJson(req, res, 200, await FACTS.get(route)(root));
+    if (route === '/api/ledger') return send(req, res, 200, 'text/plain; charset=utf-8', await ledger(root));
 
     const day = FORECAST.exec(route)?.[1];
     if (day && (await listDays(fixtures)).includes(day)) {
-      const bytes = await read(path.join(fixtures, `${day}.json`));
-      if (bytes && !isDemo(bytes, day)) return sendJson(req, res, 500, { error: 'this file is not a valid demo fixture' });
+      const bytes = await fixture(day);
+      if (bytes && !example(bytes, day)) return sendJson(req, res, 500, { error: 'this file is not a valid demo fixture' });
       if (bytes) return send(req, res, 200, JSON_TYPE, bytes);
     }
 
@@ -113,5 +132,5 @@ if (import.meta.main) {
     console.error(error.code === 'EADDRINUSE' ? `Port ${port} is in use. Stop the other program or set PORT.` : error.message);
     process.exit(1);
   });
-  server.listen(port, HOST, () => console.log(`Gridcast demo with made-up data: http://${HOST}:${server.address().port}`));
+  server.listen(port, HOST, () => console.log(`Gridcast, with made-up forecasts: http://${HOST}:${server.address().port}`));
 }

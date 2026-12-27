@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+
+import { outcomes } from './outcomes.mjs';
 
 const ny = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
@@ -21,15 +23,22 @@ const regular = Array.from({length: 24}, (_, h) => h);
 const cases = [
   ['2026-03-08', '2026-03-07', regular.filter(h => h !== 2), [10, 19]],
   ['2026-07-15', '2026-07-14', regular, [17]],
+  ['2026-08-12', '2026-08-11', regular, [17]],
   ['2026-11-01', '2026-10-31', [0, 1, ...regular.slice(1)], [18]],
 ];
+
+test('there is a case here for every example day', () => {
+  assert.deepEqual(readdirSync(new URL('./fixtures/', import.meta.url)).sort(), cases.map(([date]) => date + '.json'));
+});
 
 for (const [date, previous, clock, peaks] of cases) {
   const file = new URL('./fixtures/' + date + '.json', import.meta.url);
   const data = JSON.parse(readFileSync(file, 'utf8'));
 
   test(date + ' is a complete synthetic New York day issued at 09:35 the prior day', () => {
-    assert.deepEqual(Object.keys(data).sort(), ['date', 'hours', 'issued_at', 'simulated', 'source', 'timezone']);
+    const { outcome_note, ...always } = data; // only the day of the storm has it
+    assert.equal(typeof outcome_note, date === '2026-08-12' ? 'string' : 'undefined');
+    assert.deepEqual(Object.keys(always).sort(), ['date', 'hours', 'issued_at', 'name', 'note', 'simulated', 'source', 'timezone']);
     assert.equal(data.date, date);
     assert.equal(data.timezone, 'America/New_York');
     assert.equal(data.source, 'Gridcast synthetic demo');
@@ -48,8 +57,8 @@ for (const [date, previous, clock, peaks] of cases) {
   test(date + ' has integer MW, ordered bands, a distinct baseline and the intended peak hours', () => {
     const levels = ['q05', 'q25', 'q50', 'q75', 'q95'];
     for (const row of data.hours) {
-      assert.deepEqual(Object.keys(row).sort(), ['baseline', ...levels, 'start']);
-      for (const key of [...levels, 'baseline']) {
+      assert.deepEqual(Object.keys(row).sort(), ['baseline', 'outcome', ...levels, 'start']);
+      for (const key of [...levels, 'baseline', 'outcome']) {
         assert.ok(Number.isSafeInteger(row[key]) && row[key] > 0, row.start + ' ' + key);
       }
       for (let j = 1; j < levels.length; j++) {
@@ -67,5 +76,9 @@ for (const [date, previous, clock, peaks] of cases) {
       assert.ok(medians[i] > medians[i - 1] && medians[i] > medians[i + 1]);
     }
     if (date === '2026-07-15') assert.ok(max > 8800 && max < 9300);
+  });
+
+  test(date + ' has the outcomes that the rule in outcomes.mjs draws, not chosen ones', () => {
+    assert.deepEqual(data.hours.map(row => row.outcome), outcomes(data));
   });
 }
