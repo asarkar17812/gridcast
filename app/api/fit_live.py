@@ -5,7 +5,6 @@
 It prints the numbers that service.py holds. The temperatures are those that were measured, not forecast, so the live page
 does a little worse than this.
 """
-import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
