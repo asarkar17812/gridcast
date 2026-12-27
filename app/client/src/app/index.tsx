@@ -36,7 +36,7 @@ export default function Forecast() {
   if (!examples.data) return <Screen path="/" tab={TAB}><Inside><T kind="title">{TITLE}</T><Waiting failed={examples.failed} retry={examples.retry}/></Inside></Screen>;
   return (
     <Screen path="/" tab={TAB}>
-      <DayForecast days={examples.data.days} title={TITLE} lead={wide ? 'Gridcast forecasts it every morning, hour by hour. In a test on 2026, it missed by about 2% on average.' : 'Off by about 2% on average in a 2026 test.'} onDay={look}>
+      <DayForecast days={examples.data.days} title={TITLE} lead={wide ? 'Gridcast forecasts it every morning, hour by hour. In a test on 2026, it missed by about 2% on average.' : 'Gridcast was off by about 2% in a 2026 test.'} onDay={look}>
         {(day, hour, shown, compare) => (
           <Inside style={styles.below}>
             <View style={styles.lines}>

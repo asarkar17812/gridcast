@@ -29,7 +29,7 @@ export default function Scores() {
       </Inside>
       <Road groups={data.groups}/>
       <Post title={`Before you quote ${gain ? `the ${gain}` : 'this'}`} signs={[
-        <Sign key="timing"><Says><B>Part of the gain is timing:</B> Gridcast runs about two and a half hours after the operator's forecast, on newer data. Against that forecast corrected for its recent misses, Gridcast's were only <B>{data.simple_rule.verdict}</B>.</Says></Sign>,
+        <Sign key="timing"><Says><B>Part of the gain is timing:</B> Gridcast runs about two and a half hours after the operator's forecast, on newer data. Against that forecast corrected for its recent misses, Gridcast's misses were only <B>{data.simple_rule.verdict}</B>.</Says></Sign>,
         <Sign key="band" band><Says>Gridcast's yellow band held the real number <B>{data.inside_90}% of the time</B> (aim: 90%), but only <B>{data.hottest.inside_90}% on the {data.hottest.days} days</B> expected to be busiest.</Says></Sign>,
         <Sign key="author">
           <Says><B>The 2026 test was run in December,</B> on days already past. Only the author can vouch that the model was fixed first. The 2027 test is public.</Says>

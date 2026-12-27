@@ -69,7 +69,7 @@ test('a day can be chosen, read hour by hour, and compared with what happened', 
   await fireEvent.press(screen.getByRole('radio', { name: 'Storm' }));
   expect(screen.queryByText(/made-up hours/)).toBeNull();
   expect(screen.getByText(/75% of the time, not 90%/)).toBeOnTheScreen();
-  expect(screen.getByText('On days this busy, the band held only 75%.', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText('In 2026, the band held only 75% on days this busy.', { includeHiddenElements: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Show what happened' }));
   expect(await screen.findByText(/6 of 24 made-up hours fell outside the band/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Compare with the grid operator' }));

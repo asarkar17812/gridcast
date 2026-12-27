@@ -113,8 +113,8 @@ function Labels({ at, hours, moment, lights, shown, note, busy }: { at: Frame; h
       })}
       {narrow
         ? calm ? <Label x={x(8.4)} y={Math.min(y(most(4, 17)) - line - 8, y(6000) - 2 * line - 4)} width={260 * scale} color={ink} back={back}>The band should hold 9 hours in 10</Label>
-          : <T kind="small" color={ink} style={[styles.free, { left: 16, top: y(10000) + 6, width: Math.min(170, at.width * 0.43) * scale }]}>{busy ? `On days this busy, the band held only ${busy}%.` : 'The band should hold 9 hours in 10'}</T>
-        : <Label kind="body" x={x(calm ? 12.5 : 13.6)} y={calm ? above : y(least(11, 17)) + 16} width={280 * scale} color={ink} back={back}>{busy ? `On days this busy, the band held only ${busy}% of the time.` : '9 times out of 10, the real number should land in the yellow band.'}</Label>}
+          : <T kind="small" color={ink} style={[styles.free, { left: 16, top: y(10000) + 6, width: Math.min(170, at.width * 0.43) * scale }]}>{busy ? `In 2026, the band held only ${busy}% on days this busy.` : 'The band should hold 9 hours in 10'}</T>
+        : <Label kind="body" x={x(calm ? 12.5 : 13.6)} y={calm ? above : y(least(11, 17)) + 16} width={280 * scale} color={ink} back={back}>{busy ? `In 2026, the band held only ${busy}% of the time on days this busy.` : '9 times out of 10, the real number should land in the yellow band.'}</Label>}
       {note && !narrow && <Label kind="smallStrong" x={x(note.hour)} y={low < 5600 ? y(most(evening - 3, evening + 3)) - 42 : y(least(note.hour - 2, note.hour + 3)) + 14} width={240 * scale} color={ink} back={back}>{note.text}</Label>}
       {hours.map((each, i) => each.clock % every === 0 && each.clock !== hours[i - 1]?.clock && Math.abs(x(i) - x(hour)) > apart
         && <Label key={i} x={Math.max(x(i), 26 * scale)} y={foot} width={70 * scale} color={PAPER}>{called(each)}</Label>)}

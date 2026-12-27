@@ -71,7 +71,7 @@ function LiveCity({ days }: { days: LiveDay[] }) {
         lead={today ? `${day.title}, ${time}. ${weather(day.hours[near(now.at, day.hours)])} in Central Park.` : `${day.title}. ${weather(peak)} in Central Park around ${called(peak)}.`}
        
         hours={day.hours} skies={day as never} moment={moment} until={NEVER} shown={SHOWN} still={still}
-        when={(at) => (here && Math.abs(at - now.at) < 0.02 ? `${time}, estimated` : `${today ? '' : `${day.weekday}, `}${called(day.hours[near(at, day.hours)])}, estimated`)}
+        when={(at) => (here && Math.abs(at - now.at) < 0.02 ? time : `${today ? '' : `${day.weekday}, `}${called(day.hours[near(at, day.hours)])}`) + ", not Gridcast's forecast"}
         spoken={spoken} onMove={() => setMoved(true)}
         board={{ title: 'Rough estimate', text: `Not Gridcast's forecast: the last three ${day.weekday}s, averaged and adjusted for temperature.`, ask: 'How?', asks: 'How is it estimated?' }}/>
       <Curb>
