@@ -55,6 +55,7 @@ In the order they were made. They are exploratory: most use 2025 and 2026, which
 | [How wide the range should be](range_width.md) | **No rule passed.** On forecasts made again for 2010 to 2019 the ranges of 10:00 were right, also on the busiest days. Narrower ranges at 06:00 gained 1.7% (1.4 to 2.1), but nothing in spring |
 | [Better weather for hot days](hot_days_weather.md) | **None of four ideas helped clearly.** More weather models forecast the weather better, but not the load. The sea breeze gave 0.8% (-0.4 to 1.8) in 2009 to 2019, below the mark of 1% |
 | [Data other than weather](new_data.md) | **Nothing added.** What electricity buyers had ordered cut 3.3% (98.75% interval 0.7 to 5.7) in 2016 to 2019, but showed no reliable gain in 2026. Other zones, subway riders and the United Nations week failed |
+| [Another structure](structure.md) | **Evening: yes.** A gain for every known hour, with new weights, was 5.4% (4.4 to 6.5) better on 2015 to 2019, years the model had not seen. At 06:00 it passed but is less sure on recent years. New weights passed narrowly, and learning from all years failed |
 
 ## Feasibility and the battery
 
