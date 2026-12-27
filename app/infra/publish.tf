@@ -59,8 +59,8 @@ resource "aws_iam_role_policy" "github" {
     Statement = [
       { Effect = "Allow", Action = "s3:ListBucket", Resource = [aws_s3_bucket.website.arn, aws_s3_bucket.data.arn] },
       {
-        Effect   = "Allow"
-        Action   = ["s3:PutObject", "s3:DeleteObject"]
+        Effect = "Allow"
+        Action = ["s3:PutObject", "s3:DeleteObject"]
         Resource = [
           "${aws_s3_bucket.website.arn}/*",
           "${aws_s3_bucket.data.arn}/examples/*",
