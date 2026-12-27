@@ -7,11 +7,11 @@ const ROOT = path.join(import.meta.dirname, '..');
 const OPERATOR = 'ISO as published';
 const SIMPLE = 'ISO, stronger simple rule';
 const GRIDCAST = 'FINAL MODEL (average of three)';
-const GROUPS = [ // name in the scores, label, note: the same four as in the README's chart
-  ['all hours', 'All hours', 'January to November'],
-  ['other months', 'Outside summer', 'January to May, September to November'],
-  ['June-August', 'Summer', 'June to August'],
-  ['5% of hours forecast highest', 'Busiest hours', 'The 5% of hours the operator forecast highest'],
+const GROUPS = [ // name in the scores, name on the page: the same four as in the README's chart
+  ['all hours', 'All hours'],
+  ['other months', 'Outside summer'],
+  ['June-August', 'Summer'],
+  ['5% of hours forecast highest', 'Busiest 5% of hours'],
 ];
 const HOTTEST = '9,000 MW or more';
 
@@ -25,8 +25,8 @@ export async function results(root = ROOT) {
   const hottest = (await json(root, 'load_days_2026.json'))[HOTTEST];
   const [operator, simple] = [scores['against ISO as published'], scores['against ISO, stronger simple rule']];
   return {
-    groups: GROUPS.map(([key, name, note]) => ({
-      name, note, operator_mw: operator[key][OPERATOR].mae, gridcast_mw: operator[key][GRIDCAST].mae, ...change(operator[key][GRIDCAST].mae_gain),
+    groups: GROUPS.map(([key, name]) => ({
+      name, operator_mw: operator[key][OPERATOR].mae, gridcast_mw: operator[key][GRIDCAST].mae, ...change(operator[key][GRIDCAST].mae_gain),
     })),
     simple_rule: { mw: simple['all hours'][SIMPLE].mae, ...change(simple['all hours'][GRIDCAST].mae_gain) },
     inside_90: operator['all hours'][GRIDCAST].cover_90,
@@ -45,20 +45,15 @@ export function midnight(day) {
 
 export const ledger = (root = ROOT) => readFile(path.join(root, 'forecasts', 'ledger.jsonl'));
 
-/** Each day's first line for the main forecast. The daily run may be adding a line just now, so a cut-off last line is left out. */
+/** How many days have a main forecast, from when to when, and how many days between were missed or saved too late. */
 export async function record(root = ROOT) {
-  const lines = (await ledger(root)).toString().split('\n').slice(0, -1);
-  const days = new Map();
+  const lines = (await ledger(root)).toString().split('\n').slice(0, -1); // the daily run may be adding a line just now
+  const saved = new Map();
   for (const line of lines) {
-    const { day, set, made_at, forecast_sha256 } = JSON.parse(line);
-    if (set !== 'main' || days.has(day)) continue;
-    days.set(day, { day, saved_at: made_at, minutes_before: Math.floor((midnight(day) - Date.parse(made_at)) / 60_000), checksum: forecast_sha256 });
+    const { day, set, made_at } = JSON.parse(line);
+    if (set === 'main' && !saved.has(day)) saved.set(day, Date.parse(made_at) < midnight(day)); // only a day's first line counts
   }
-  const saved = [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
-  const missed = [];
-  for (let t = Date.parse(saved[0]?.day), end = Date.parse(saved.at(-1)?.day); t <= end; t += 86_400_000) {
-    const day = new Date(t).toISOString().slice(0, 10);
-    if (!(days.get(day)?.minutes_before > 0)) missed.push(day);
-  }
-  return { days: saved, missed };
+  const [first, last] = [[...saved.keys()].sort()[0], [...saved.keys()].sort().at(-1)];
+  const span = saved.size ? (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1 : 0;
+  return { days: saved.size, first, last, missed: span - [...saved.values()].filter(Boolean).length };
 }

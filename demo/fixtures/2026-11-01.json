@@ -1,7 +1,7 @@
 {
   "date": "2026-11-01",
   "name": "25-hour day",
-  "note": "Clocks go back at 2 AM, so the 1 AM hour comes twice.",
+  "note": "The clocks go back, so 1 AM comes twice.",
   "issued_at": "2026-10-31T13:35:00Z",
   "timezone": "America/New_York",
   "source": "Gridcast synthetic demo",
