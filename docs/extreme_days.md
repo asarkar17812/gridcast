@@ -2,7 +2,7 @@
 
 *Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any score on 2003 to 2008 was computed. A check of the code led to [some changes](#changes-before-the-judgement), also before any score. The frozen forecast, its [2027 test](../forecasts/README.md), the two later forecasts and their records are not touched.*
 
-**In short:** one of three ideas passes. On 216 busy days of 2003 to 2008, for which this project had never scored a forecast, a [mixture of three methods](other_methods.md) cut Gridcast's range loss by 10.7% (95% interval 7.1 to 14.0). It is a candidate for the next version, and nothing has changed.
+**In short:** one of three ideas passes. On 216 busy days of 2003 to 2008, for which this project had never scored a forecast, a [mixture of three methods](other_methods.md) cut Gridcast's range loss by 10.7% (95% interval 7.1 to 14.0). The same mixture is [recorded daily in 2027](mix_2027.md) for a test of its own. Nothing else has changed.
 Shifting the forecast on busy days and widening the range on difficult days both failed. Ranges did not fail on busy days in general. They fail on days when the methods disagree, about one day in 16 and seldom a busy one: there the 90% range held 78% of hours. That can be seen in advance, but the rule tried here does not mend it well enough.
 The errors of 2026, when the forecast was too high on the busiest days, would not have been mended by anything tested.
 
@@ -84,15 +84,15 @@ The busiest days of each year, $B$ of 1.40 or more, Gridcast's 90% range:
 
 ## What this means
 
-- **For the next version:** the mixture has now passed a test on busy days it was not chosen on. That makes it the best candidate for extreme demand. It needs PyTorch and a pretrained model of 46 million parameters in the daily run.
-- **For the ranges:** leave the widths of the frozen forecast alone. A later version should be judged on days when methods disagree as well as on busy days. A new width rule would need new days, because these years have now been used.
-- **How long a proof would take,** if the gains stay as they were since January 2025, for a good chance (80%) of reaching a statistic of 2.5:
+- **For the next version:** the mixture has now passed on busy days it was not chosen on, which makes it the best candidate for extreme demand. The same mixture is [recorded every morning of 2027](mix_2027.md) for a test of its own. This study changes nothing in that test, and its result is no substitute for it.
+- **For the ranges:** leave the widths of the frozen forecast alone. A later version should be judged on days when the methods disagree as well as on busy days. A new width rule needs new days, because these years have now been used. The record of 2027 keeps all three parts of the mixture, so it can serve for that.
+- **How long a proof on busy days takes.** If the gains stay as they were since January 2025, a good chance (80%) of a statistic of 2.5 needs:
 
-| Question | Needs |
-|---|---|
-| Is the mixture better over all days? | About one year. In 2027 alone the chance is roughly three in four |
-| Is it better at $B$ of 1.25 or more? | About three years. In 2027 alone roughly one in four |
-| Is it better at $B$ of 1.40 or more? | Five to ten years |
+| Question | Needs | Chance in 2027 alone |
+|---|---|---|
+| Is the mixture better over all days? | About one year | [84% by that test's own rule](mix_2027.md#what-this-can-and-cannot-show), 23% if the gain is half as large |
+| Is it better at $B$ of 1.25 or more? | About three years | Roughly one in four |
+| Is it better at $B$ of 1.40 or more? | Five to ten years | Less than one in ten |
 
 So 2027 can settle the mixture as a whole, but not extreme demand by itself. If the true gains are half as large, each takes about four times as long.
 
