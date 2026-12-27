@@ -55,7 +55,7 @@ Roughly in the order they were made. A pass changes no forecast by itself. 2026 
 | [School and religious days off](school_days.md) | **No mark added.** Religious days off passed, with load 2.5% lower (98.3% interval 1.0 to 4.6), but no such effect is seen since 2023. Two other groups failed | 2005 to 2019 |
 | [Better in all cases?](all_cases.md) | **At 21:00 yes,** by 5.5% (3.7 to 7.4), mostly from knowing more. At 10:00 and 17:00 no | 2025 and 2026, seen |
 | [A forecast made on the day itself](same_day.md) | **Better.** At 06:00, 10.6% (8.1 to 12.8) better than the evening forecast. Not established from 8,000 MW up | 2025 and 2026, seen |
-| [Narrower ranges](narrow_ranges.md) | **Failed.** 1.4% (0.7 to 2.2) better over all hours, but not on days of 9,000 MW or more: -0.5% (-1.8 to 1.4) | 2025 and 2026, seen |
+| [Narrower ranges](narrow_ranges.md) | **Failed.** 1.4% (0.7 to 2.2) better over all hours, but -0.5% (-1.8 to 1.4) on days of 9,000 MW or more, where it had to be better | 2025 and 2026, seen |
 | [Fresher bulletin, later forecasts](fresher_bulletin.md) | **Passed, with small gains:** evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2), the second not from freshness alone. Both use it | 2025 and 2026, seen |
 | [Fresher bulletin at 10:00](fresher_bulletin_ten.md) | **Failed.** Freshness added 0.2% (-0.1 to 0.5), and no summer gain was established | 2025 and 2026, seen |
 | [How wide the range should be](range_width.md) | **No rule passed.** At 10:00 nothing needed repair, even on the busiest days. Narrower ranges at 06:00 gained 1.7% (1.4 to 2.1), but nothing in spring | 2010 to 2019, the gain on 2013 to 2019 |

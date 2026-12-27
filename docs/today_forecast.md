@@ -58,7 +58,7 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
   not established either: 1.7% (-4.5 to 8.1) and 1.7% (-5.6 to 7.9).
 - **On days of 8,000 MW or more** the intervals include zero: there are few such days.
 - **Its ranges are too wide.** Only the middle moves, so 93.7% of hours fell inside the 90% range. Narrower ranges were not tried.
-  *Added on 27 December 2026:* [narrower ranges](narrow_ranges.md) were then tried once, on the same years, and did not pass: 1.4% (0.7 to 2.2) over all hours, but worse on days of 9,000 MW or more.
+  *Added on 27 December 2026:* [narrower ranges](narrow_ranges.md) were then tried once, on the same years, and did not pass: 1.4% (0.7 to 2.2) over all hours, but -0.5% (-1.8 to 1.4) on days of 9,000 MW or more. That case had to come out better and did not. Whether it is really worse there is not established. (*Corrected on 27 December 2026, later:* this sentence had said "worse" without the interval.)
 
 ## The record
 
