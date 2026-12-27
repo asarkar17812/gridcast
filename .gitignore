@@ -55,6 +55,7 @@ data/audit/*
 !data/audit/school_days.json
 !data/audit/new_data.json
 !data/audit/structure.json
+!data/audit/other_methods.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
 
