@@ -76,7 +76,7 @@ The frozen model forecasts the next day, every day, before it begins. The record
 
 ## Reproduce
 
-First run `backfill_nyiso.py`, `backfill_weather.py` and `run_baselines.py`, as listed in the [README](../README.md). The development years use `--year 2024` and `--year 2025`.
+First run `backfill_nyiso.py`, `backfill_weather.py` and `run_baselines.py`, as listed in [Reproduce the results](reproduce.md#the-commands-in-order). The development years use `--year 2024` and `--year 2025`.
 
 ```powershell
 .venv\Scripts\python scripts/build_load_inputs.py

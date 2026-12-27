@@ -1,11 +1,13 @@
 """The app's service on Amazon: two small functions that AWS Lambda runs, and the bucket they read.
 
 `api` answers the app's requests. `refresh` runs once an hour: it copies the public ledger from GitHub into the bucket, so
-that the app shows each new forecast's entry, and gathers the city's electricity use and weather for the live page. boto3
+that the app shows each new forecast's entry, does the same with the daily scores of 2027, and gathers the city's
+electricity use and weather for the live page. boto3
 comes with Lambda, so nothing has to be installed.
 """
 import json
 import os
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -15,6 +17,7 @@ import city
 import service
 
 LEDGER_URL = "https://raw.githubusercontent.com/asarkar17812/gridcast/main/forecasts/ledger.jsonl"
+DAILY_URL = "https://raw.githubusercontent.com/asarkar17812/gridcast/score-record/ledger.jsonl"
 bucket = boto3.resource("s3").Bucket(os.environ["BUCKET"])
 
 
@@ -22,11 +25,21 @@ def read(name):
     return bucket.Object(name).get()["Body"].read()
 
 
+def known(name):
+    return any(item.key == name for item in bucket.objects.filter(Prefix=name))
+
+
+def read_new(name):
+    """A file that the hourly run makes. Before its first time, it is empty."""
+    return read(name) if known(name) else b""
+
+
 ROUTES = {
     "/api/examples": lambda: service.examples(read, [item.key for item in bucket.objects.filter(Prefix="examples/")]),
     "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
     "/api/year": lambda: service.year(read),
     "/api/scores": lambda: service.scores(read),
+    "/api/daily": lambda: service.daily(read_new),
     "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
 }
 
@@ -41,26 +54,38 @@ def api(event, context):
     }
 
 
-def fetch():
-    with urllib.request.urlopen(LEDGER_URL, timeout=20) as response:
+def fetch(address):
+    with urllib.request.urlopen(address, timeout=20) as response:
         return response.read()
 
 
-def refresh_ledger():
-    """The record only ever grows. A ledger that changes or loses an old line, or does not fit together, is refused."""
-    old, new = read(service.LEDGER), fetch()
+def copy(name, old, new):
+    """A record only ever grows. One that changes or loses an old line, or does not fit together, is refused."""
     if not new.startswith(old):
-        raise ValueError("GitHub's ledger does not continue the copy here, so the copy stays")
+        raise ValueError(f"GitHub's {name} does not continue the copy here, so the copy stays")
     if number := service.broken(service.entries(new)):
-        raise ValueError(f"Entry {number} of GitHub's ledger does not fit the one before it, so the copy stays")
+        raise ValueError(f"Line {number} of GitHub's {name} does not fit the one before it, so the copy stays")
     if new != old:
-        bucket.Object(service.LEDGER).put(Body=new)
-    return {"entries": len(service.entries(new)), "new": len(service.entries(new)) - len(service.entries(old))}
+        bucket.Object(name).put(Body=new)
+    return len(service.entries(new))
+
+
+def refresh_ledger():
+    return {"entries": copy(service.LEDGER, read(service.LEDGER), fetch(LEDGER_URL))}
+
+
+def refresh_daily():
+    try:
+        new = fetch(DAILY_URL)
+    except urllib.error.HTTPError as error:
+        if error.code != 404 or known(service.DAILY):
+            raise
+        return {"scores": 0}  # the first comes on 2 January 2027
+    return {"scores": copy(service.DAILY, read_new(service.DAILY), new)}
 
 
 def refresh_city():
-    known = any(item.key == service.CITY for item in bucket.objects.filter(Prefix=service.CITY))
-    new, problems = city.gather(json.loads(read(service.CITY)) if known else None, datetime.now(timezone.utc))
+    new, problems = city.gather(json.loads(read(service.CITY)) if known(service.CITY) else None, datetime.now(timezone.utc))
     bucket.Object(service.CITY).put(Body=json.dumps(new).encode())
     if problems:
         raise OSError("; ".join(problems))
@@ -68,9 +93,9 @@ def refresh_city():
 
 
 def refresh(event, context):
-    """Each of the two runs whatever happens to the other. What went wrong stands in Amazon's log, and Amazon tries again."""
+    """Each of the three runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
     done, problems = {}, []
-    for step in (refresh_ledger, refresh_city):
+    for step in (refresh_ledger, refresh_daily, refresh_city):
         try:
             done |= step()
         except Exception as error:

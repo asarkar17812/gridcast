@@ -1,4 +1,4 @@
-// The first screen of the forecast and of the live page: the street, the chart above it, and the slider below the hours.
+// The street, the chart above it, and the slider below the hours.
 import { usePathname } from 'expo-router';
 import { type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from 'react';
 import { type DimensionValue, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
@@ -7,7 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import type { Hour } from '../api';
 import { Quiet, T } from '../parts/basics';
 import { Mark } from '../parts/mark';
-import { COAL, PALE, PAPER, RED, ROAD, TEAL, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, RED, ROAD, size, TEAL, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import { inkOn, type Light, lightAt, mix, setAbove, type Skies, topOf, turned } from './light';
 import { between, Moment, near, useMoment } from './moment';
 import { PAINTS } from './plan';
@@ -145,7 +145,7 @@ function useBoxes({ at, hours, shown, peak, scale, texts: { band, note } }: { at
       const long = text.length * letter * scale;
       let box: ReturnType<typeof place> | undefined;
       for (const most of widths) {
-        const w = Math.min(long + 8, most * scale), h = Math.ceil(long / (w - 14)) * (narrow ? 20 : 24) * scale, next = place(w, h, around(hour, w, h));
+        const w = Math.min(long + 8, most * scale, width - 12), h = Math.ceil(long / (w - 14)) * (narrow ? 20 : 24) * scale, next = place(w, h, around(hour, w, h));
         if (!next.crowded) return { text, ...next };
         box ??= next;
       }
@@ -178,7 +178,7 @@ function Labels({ at, hours, peak, moment, lights, shown, note, band }: { at: Fr
   const scale = useTextScale();
   const hour = useMoment(moment, (now) => near(now, hours));
   const { narrow, x } = at, ink = useInk(moment, lights), dry = useDry(moment, lights), sky = useMoment(moment, (now) => blend(lights, now, (light) => light.sky));
-  const every = narrow ? 6 : 3, apart = (narrow ? 46 : 60) * scale, foot = at.street + at.strip + 4;
+  const every = !narrow ? 3 : scale < 1.5 ? 6 : 12, apart = (narrow ? 46 : 60) * scale, foot = at.street + at.strip + 4;
   const texts = useMemo(() => ({ band: narrow ? band.short : band.long, note }), [narrow, band.short, band.long, note]);
   const boxes = useBoxes({ at, hours, shown, peak, scale, texts }), meaning = !boxes.band?.crowded || band.short ? boxes.band : undefined;
   const words = ({ x: left, y: top, w, text, crowded }: Box & { text: string; crowded?: boolean }, kind: 'small' | 'smallStrong' | 'body') => (
@@ -223,7 +223,7 @@ function Billboard({ at, board }: { at: Frame; board: Board }) {
     <View style={[styles.sign, styles.smallSign, open && styles.openSign, { paddingHorizontal: wide ? 12 : 10 }, place]}>
       {title}
       {open && <T kind="small" color={COAL} aria-live="polite">{board.text}</T>}
-      <View style={open ? styles.openShort : w > 230 ? styles.short : styles.corner}><Quiet label={open ? 'Close' : board.ask} aria-label={open ? undefined : board.asks} kind="small" color={COAL} aria-expanded={open} onPress={() => setOpen(!open)}/></View>
+      <View style={open ? styles.openShort : w > 230 ? styles.short : styles.corner}>{!open && w > 230 && <T kind="small" color={COAL}>{board.brief}</T>}<Quiet label={open ? 'Close' : board.ask} aria-label={open ? undefined : board.asks} kind="small" color={COAL} aria-expanded={open} onPress={() => setOpen(!open)}/></View>
     </View>
   );
 }
@@ -259,19 +259,22 @@ function useLinger(now: boolean) {
 
 const BALANCED = Platform.OS === 'web' && ({ textWrap: 'balance' } as object); // no line with a single word
 type Note = { hour: number; text: string }; // words beside the curve, at some hour. A phone has no room for them
-export type Board = { title: string; text: string; ask: string; asks: string }; // the billboard, and the question that opens it: as seen, and in full
+export type Board = { title: string; text: string; brief: string; ask: string; asks: string }; // the billboard: with room for its words, and else with a few of them and a question that opens it, as seen and in full
 
-export function Picture({ path, title, lead, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, band = LIKELY, dashed = 'Grid operator', brief = false, below, least, slider }: {
+export function Picture({ path, title, lead, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, band = LIKELY, dashed = 'Grid operator', brief = false, below, least, slider, second = false, bare = false }: {
   path: string; title: string; lead?: string; hours: Hour[]; peak: number; skies: Skies; moment: Moment; until: Moment; shown: Shown; still: boolean;
   when: (at: number) => string; spoken: (hour: Hour) => string; onMove: () => void; board: Board; note?: Note;
   band?: Band; dashed?: string; // what the band and the dashed line stand for
   brief?: boolean; // the heading is short, so that on a wide screen the numbers fit beside it
   below?: number; least?: number; // points of the window to leave for what stands around the picture, and how low it may get
   slider?: Ref<ViewInstance>;
+  second?: boolean; // it doesn't stand at the top of its page
+  bare?: boolean; // the street alone, before there are numbers
 }) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const window = useWindowDimensions();
+  const told = useRoom(360) && scale < 1.3; // what Gridcast does, beside its name
   const roomy = scale < 1.3, row = useRoom(least === undefined ? 1160 : 1040) && brief, inside = wide && roomy && !row && least === undefined; // otherwise the numbers stand above the chart, not in it
   const [box, setBox] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
@@ -286,23 +289,23 @@ export function Picture({ path, title, lead, hours, peak, skies, moment, until, 
   return (
     <View testID="picture" style={[styles.picture, { backgroundColor: sky, minHeight: tall(wide, window.height, below, least) }]}
       onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>
-      <Above moment={moment} lights={lights} here={here}/>
-      {at && <Scene at={at} hours={now} skies={skies} lights={drawn} moment={moment} shown={shown} until={until} still={still} sign={roomy} here={moves}/>}
+      {!second && <Above moment={moment} lights={lights} here={here}/>}
+      {at && <Scene at={at} hours={now} skies={skies} lights={drawn} moment={moment} shown={shown} until={until} still={still} sign={roomy && !bare} here={moves} bare={bare}/>}
       <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, { paddingLeft: gutter, paddingRight: row ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
-        {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
+        {!wide && !second && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T>{told && <T kind="small" color={ink} style={styles.does}>{"forecasts the city's\nelectricity use"}</T>}</View>}
         <View style={[styles.words, row && styles.half]}>
-          <T kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide && styles.narrowTitle}>{title}</T>
+          <T kind={wide ? 'title' : 'phoneTitle'} role="heading" aria-level={second ? 2 : 1} color={ink} style={!wide && styles.narrowTitle}>{title}</T>
           {lead && <T kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</T>}
-          {!roomy && <T kind="strong" color={ink}>{board.title}. {board.text}</T>}
+          {!roomy && !bare && <T kind="strong" color={ink}>{board.title}. {board.text}</T>}
         </View>
-        {!inside && <View style={!row && styles.above}>{reading}</View>}
+        {!inside && <View style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>}
       </View>
-      <View style={[styles.air, wide && styles.wideAir, least !== undefined && (row || !wide) && styles.briefAir, !roomy && styles.lowAir, SIDEWAYS]} {...hand}/>
-      {at && <Labels at={at} hours={hours} peak={peak} moment={moment} lights={lights} shown={shown} note={note} band={band}/>}
-      {at && inside && <View pointerEvents="none" style={[styles.reading, { left: gutter, top: at.top - 8 }]}>{reading}</View>}
-      {at && roomy && <Billboard key={board.title + title} at={at} board={board}/>}
+      <View style={[styles.air, wide && styles.wideAir, least !== undefined && (row || !wide) && styles.briefAir, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
+      {at && !bare && <Labels at={at} hours={hours} peak={peak} moment={moment} lights={lights} shown={shown} note={note} band={band}/>}
+      {at && inside && !bare && <View pointerEvents="none" style={[styles.reading, { left: gutter, top: at.top - 8 }]}>{reading}</View>}
+      {at && roomy && !bare && <Billboard key={board.title + title} at={at} board={board}/>}
       <View style={[styles.pause, { right: Math.max(4, gutter - 11) }]}><Pause color={ink}/></View>
-      {at && <Slider ref={slider} label={`${board.title}: hour of the day`} at={at} hours={now} moment={moment} lights={lights} spoken={spoken} onMove={onMove}/>}
+      {at && !bare && <Slider ref={slider} label={`${board.title}: hour of the day`} at={at} hours={now} moment={moment} lights={lights} spoken={spoken} onMove={onMove}/>}
     </View>
   );
 }
@@ -312,18 +315,20 @@ const styles = StyleSheet.create({
   head: { paddingTop: 8, gap: 2 },
   headWide: { paddingTop: 4, gap: 6 },
   headRow: { flexDirection: 'row', gap: 40 },
-  words: { gap: 2 },
+  does: { fontSize: size(13), lineHeight: size(15), marginLeft: 3 },
+  words: { gap: 4 },
   half: { flex: 1, gap: 6 },
   row: { columnGap: 24 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   narrowTitle: { marginTop: 4 },
   pause: { position: 'absolute', top: 0 },
-  air: { flexGrow: 1, flexShrink: 0, minHeight: 388 },
+  air: { flexGrow: 1, flexShrink: 0, minHeight: 374 },
   wideAir: { minHeight: 440 },
   briefAir: { minHeight: 300 },
   lowAir: { minHeight: 520 },
   reading: { position: 'absolute' },
   above: { marginTop: 10 },
+  unseen: { opacity: 0 }, // it still keeps its place
   beside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, minHeight: 44 },
   figures: { fontVariant: ['tabular-nums'] },
   keyLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -337,7 +342,7 @@ const styles = StyleSheet.create({
   wholeSign: { justifyContent: 'center', gap: 3 },
   smallSign: { paddingTop: 8 },
   openSign: { backgroundColor: PAINTS.board, borderWidth: 2, borderTopWidth: 6, borderBottomWidth: 6, borderColor: COAL, paddingTop: 6, gap: 3 },
-  short: { marginTop: -10 },
+  short: { marginTop: -10, flexDirection: 'row', alignItems: 'center', gap: 8 },
   openShort: { marginTop: -4, marginBottom: -4 },
   corner: { position: 'absolute', right: 10, bottom: -4 },
 });
