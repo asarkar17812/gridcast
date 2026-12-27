@@ -223,24 +223,21 @@ def live(read, now):
 
 # A typical day of each month, from public data -------------------------------------------------------------------------------
 
-KINDS = {  # as the button says it, as the heading says it, and what such days have in common
-    "normal": ("Normal", "A normal", ""), "hot": ("Hot", "A hot", " that reached 90°F"),
-    "stormy": ("Stormy", "A stormy", " with at least half an inch of rain"), "snowy": ("Snowy", "A snowy", " with snow"),
-}
+KINDS = {"normal": ("Normal", "A normal"), "hot": ("Hot", "A hot"), "stormy": ("Stormy", "A stormy"), "snowy": ("Snowy", "A snowy")}  # as the button and the table's title say it
 
 
-def _typical(month, name, kind, normal, years):
+def _typical(month, name, kind, normal):
     at = lambda pick: kind["q50"].index(pick(kind["q50"]))
     hour = lambda clock: _hour_names([datetime(2026, 1, 1, clock)])[0].replace("12 PM", "noon").replace("12 AM", "midnight")
     top, low, usual = max(kind["q50"]), min(kind["q50"]), max(normal["q50"])
     more = top - usual
     than = f"about {about(abs(more))} MW {'more' if more > 0 else 'less'} than" if abs(more) >= 100 else "about the same as"
     compared = "" if kind is normal else f" That's {than} on a normal {month} day."
-    button, heading, shared = KINDS[name]
+    button, heading = KINDS[name]
     return {
         **kind, "kind": name, "name": button, "title": f"{heading} {month} day", "peak": at(max),
-        "lead": f"New York City's electricity use on {kind['days']} weekdays{shared}, {years}.",
-        "note": f"Use peaks around {hour(at(max))}, at about {about(top)} megawatts (MW)." + (compared or f" The low, around {hour(at(min))}, is about {about(low)}."),
+        "lead": f"Gridcast learns from past days, here {kind['days']} {button.lower()} {month} weekdays.",
+        "note": f"Highest around {hour(at(max))}, at about {about(top)} megawatts (MW)." + (compared or f" Lowest around {hour(at(min))}, at about {about(low)}."),
     }
 
 
@@ -258,14 +255,14 @@ def year(read):
         sunrise, sunset = sun(middle.isoformat())
         months.append({"month": number, "name": f"{middle:%B}", "sunrise": sunrise.hour, "sunset": sunset.hour,
                        "missing": f"Too few {' or '.join(KINDS[name][0].lower() for name in KINDS if name not in kinds)} {middle:%B} weekdays to average.",
-                       "kinds": [_typical(f"{middle:%B}", name, kinds[name], kinds["normal"], f"{saved['from']} to {saved['to']}") for name in KINDS if name in kinds]})
+                       "kinds": [_typical(f"{middle:%B}", name, kinds[name], kinds["normal"]) for name in KINDS if name in kinds]})
     peaks = {name: max(kinds["normal"]["q50"]) for name, kinds in zip((month["name"] for month in months), saved["months"])}
     busiest, quietest = max(peaks, key=peaks.get), min(peaks, key=peaks.get)
     asleep = mean(min(kinds["normal"]["q50"]) / max(kinds["normal"]["q50"]) for kinds in saved["months"])
     return {"months": months, "home": _home(months),
-            "busiest": f"On a normal weekday, use peaks about {_tens(peaks[busiest] / peaks[quietest] - 1)}% higher in {busiest} than in {quietest}. That's largely air conditioning.",
+            "busiest": f"A normal {busiest} weekday peaks about {_tens(peaks[busiest] / peaks[quietest] - 1)}% higher than one in {quietest}. That's largely air conditioning.",
             "night": f"At 4 AM the city still uses about {_tens(asleep)}% of what it uses in that day's busiest hour. Refrigerators, subways and hospitals keep running.",
-            "until": _named(date.fromisoformat(saved["until"])) + f", {saved['until'][:4]}"}
+            "since": saved["from"], "until": _named(date.fromisoformat(saved["until"])) + f", {saved['until'][:4]}"}
 
 
 # What it means at home -------------------------------------------------------------------------------------------------

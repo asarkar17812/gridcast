@@ -145,7 +145,7 @@ const OUT: Out[] = [ // `start` is how far along the street each one is at first
   { who: 'red', hours: [[8, 21]], start: 0.64, left: true },
   { who: 'walker', hours: [[7, 9], [16, 20]], start: 0.56, dog: true },
   { who: 'rider', hours: [[7, 18]], start: 0.3, bike: true },
-  { who: 'late', hours: [[21, 24], [0, 0]], start: 0.24 },
+  { who: 'late', hours: [[21, 24], [0, 0]], start: 0.34 },
 ];
 const within = (hours: Out['hours'], clock: number) => hours.some(([from, to]) => clock >= from && clock <= to);
 

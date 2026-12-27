@@ -46,29 +46,31 @@ async function measure() {
     for (const each of screen.getAllByTestId(name)) await fireEvent(each, 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...layout } } });
   }
 }
-const slider = () => screen.getByRole('slider', { name: /^(Made-up numbers|Rough estimate): hour of the day$/ });
+const slider = () => screen.getByRole('slider', { name: /: hour of the day$/ });
 const step = () => fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
 beforeEach(() => { jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true); }); // nothing glides, so nothing has to be waited for
 beforeEach(() => { Dimensions.set({ window: { width: 390, height: 844, scale: 3, fontScale: 1 } }); });
 
 test('a day can be chosen, read hour by hour, and compared with what happened', async () => {
   await render(<HowItWorks/>);
-  await screen.findByText('How Gridcast forecasts tomorrow');
+  await screen.findByText('How Gridcast works');
+  expect(screen.queryByText('Made-up numbers')).toBeNull(); // it opens on real past days
+  await fireEvent.press(screen.getByRole('radio', { name: 'Example forecast' }));
   await measure();
   expect(screen.getByText('Made-up numbers')).toBeOnTheScreen();
-  expect(screen.getByText('6 PM, made-up day', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText('5 PM, made-up day', { includeHiddenElements: true })).toBeOnTheScreen(); // the hour stays when the kind of day changes
   expect(screen.queryByText(/which can't be republished\.$/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Why are the numbers made up?' }));
   expect(screen.getByText(/which can't be republished\.$/)).toBeOnTheScreen();
 
-  expect(slider()).toHaveAccessibilityValue({ text: '6 PM: forecast about 6,540 megawatts, likely 6,290 to 6,830' });
+  expect(slider()).toHaveAccessibilityValue({ text: '5 PM: forecast about 6,480 megawatts, likely 6,220 to 6,780' });
   await step();
-  expect(slider()).toHaveAccessibilityValue({ text: '7 PM: forecast about 6,440 megawatts, likely 6,190 to 6,710' });
+  expect(slider()).toHaveAccessibilityValue({ text: '6 PM: forecast about 6,540 megawatts, likely 6,290 to 6,830' });
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Surprise storm' }));
   expect(screen.queryByText(/made-up hours/)).toBeNull();
   expect(screen.getByText(/75% of the time, not 90%/)).toBeOnTheScreen();
-  expect(screen.getByText('The band held only 75% on days like this', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText('Band held only 75% on such days', { includeHiddenElements: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Show what happened' }));
   expect(await screen.findByText(/6 of 24 made-up hours fell outside the band/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Compare with the grid operator' }));
@@ -100,13 +102,21 @@ test('the main page follows the clock, and says that it is not the forecast', as
   const now = Number(slider().props['aria-valuenow'] ?? slider().props.accessibilityValue.now);
   expect(Math.abs(now - (Date.now() / 1000 - LIVE.days[0].hours[0].start) / 3600 + 0.5)).toBeLessThanOrEqual(0.6);
   expect(slider()).toHaveAccessibleName('Rough estimate: hour of the day');
-  expect(screen.getAllByText(/estimated, not Gridcast's forecast$/, { includeHiddenElements: true }).length).toBeGreaterThan(0);
+  expect(screen.getByText(/This is a rough estimate of today's/)).toBeOnTheScreen();
   expect(screen.getByText(/missed by 211 megawatts on average, against Gridcast's 119/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to now' })).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Tomorrow' }));
   expect(screen.getByText("New York City's electricity use tomorrow")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to now' }));
   expect(screen.getByText("New York City's electricity use right now")).toBeOnTheScreen();
+});
+
+test('the main page says what Gridcast is for, and that it has not happened yet', async () => {
+  await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  for (const heading of ['What is Gridcast?', 'What it improves', 'For all of New York City', 'For you']) expect(screen.getByRole('heading', { name: heading })).toBeOnTheScreen();
+  expect(screen.getByText(/that made the misses 8% smaller overall, with no clear difference in summer or in the busiest hours/)).toBeOnTheScreen();
+  expect(screen.getByText(/the operator doesn't use Gridcast/)).toBeOnTheScreen();
 });
 
 test('the main page says what appliances cost, also while the live numbers are missing', async () => {
@@ -126,22 +136,29 @@ test('the main page says what appliances cost, also while the live numbers are m
 test('the year has a day for each month and weather, and keeps the wish while the months change', async () => {
   const today = jest.spyOn(Date.prototype, 'getMonth').mockReturnValue(6); // it opens on the reader's month
   await render(<HowItWorks/>);
-  await screen.findByText('A normal July day');
+  await screen.findByText(/^Gridcast learns from past days, here \d+ normal July weekdays/);
   today.mockRestore();
   await measure();
   const hours = screen.getByRole('slider', { name: 'Real averages: hour of the day' }), months = screen.getByRole('slider', { name: 'Month' });
   const { kinds: [normal, hot] } = ANSWERS['/api/year'].months[6];
   await fireEvent.press(screen.getByRole('radio', { name: 'Hot' }));
-  expect(screen.getByText('A hot July day')).toBeOnTheScreen();
+  expect(screen.getByText(/, here \d+ hot July weekdays/)).toBeOnTheScreen();
   expect(screen.getByText(hot.note)).toBeOnTheScreen();
   expect(hours).toHaveAccessibilityValue({ text: new RegExp(`normal day ${(Math.round(normal.q50[hot.peak] / 10) * 10).toLocaleString('en-US')}$`) });
   expect(screen.getByRole('radio', { name: 'Snowy' })).toBeDisabled();
   const change = (actionName: string) => fireEvent(months, 'accessibilityAction', { nativeEvent: { actionName } });
   for (let n = 0; n < 5; n += 1) await change('increment');
-  expect(screen.getByText('A normal December day')).toBeOnTheScreen(); // no December day is hot
+  expect(screen.getByText(/, here \d+ normal December weekdays/)).toBeOnTheScreen(); // no December day is hot
   expect(screen.getByRole('radio', { name: 'Hot' })).toBeDisabled();
   for (let n = 0; n < 4; n += 1) await change('decrement');
-  expect(screen.getByText('A hot August day')).toBeOnTheScreen();
+  expect(screen.getByText(/, here \d+ hot August weekdays/)).toBeOnTheScreen();
+  await step();
+  const at = hours.props['aria-valuenow'] ?? hours.props.accessibilityValue.now;
+  await fireEvent.press(screen.getByRole('radio', { name: 'Example forecast' })); // the other kind of day keeps the hour
+  expect(slider()).toHaveAccessibleName('Made-up numbers: hour of the day');
+  expect(slider()).toHaveAccessibilityValue({ now: at });
+  await fireEvent.press(screen.getByRole('radio', { name: 'Real past days' }));
+  expect(screen.getByText(/, here \d+ hot August weekdays/)).toBeOnTheScreen();
 });
 
 test('nothing moves until asked to where the device asks for less movement', async () => {

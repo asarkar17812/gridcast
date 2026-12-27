@@ -1,11 +1,11 @@
 // One day of Gridcast as a subway line: each stop is a time, with what happens then.
 import { StyleSheet, View } from 'react-native';
 
-import { COAL, RED, size, useColors, useTextScale, useWide } from '../theme';
+import { COAL, RED, size, useColors, useRoom, useTextScale } from '../theme';
 import { T } from './basics';
 
 export function Stops({ label, stops }: { label: string; stops: [time: string, text: string][] }) {
-  const wide = useWide(), colors = useColors(), scale = useTextScale();
+  const wide = useRoom(1000), colors = useColors(), scale = useTextScale();
   const middle = (wide ? 11 : 14 * scale) - 4; // of the first line of words, on a phone
   return (
     <View role="list" aria-label={label} style={wide ? styles.across : styles.down}>
@@ -37,6 +37,6 @@ const styles = StyleSheet.create({
   upright: { left: 7, width: 8 },
   on: { bottom: 0 },
   stop: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: '#ffffff', borderWidth: 4, borderColor: COAL },
-  words: { flex: 1, gap: 2, paddingBottom: 22 },
-  wideWords: { paddingRight: 28, paddingBottom: 0, gap: 6 },
+  words: { flex: 1, gap: 8, paddingBottom: 22 },
+  wideWords: { paddingRight: 28, paddingBottom: 0 },
 });

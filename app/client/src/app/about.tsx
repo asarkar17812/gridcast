@@ -1,7 +1,7 @@
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { page } from '../page';
-import { Go, Inside, Out, Screen, T } from '../parts/basics';
+import { Go, Inside, Out, Screen, Section, T } from '../parts/basics';
 import { LitWindow, Stone, Wall } from '../street/home';
 import { COAL, useColors, useWide } from '../theme';
 
@@ -23,7 +23,7 @@ export default function About() {
             first={<T color={COAL}><T kind={wide ? 'phoneHuge' : 'phoneLarge'} color={COAL}>Hi, I'm Ayush.</T> I've been studying math and CS, but I've been increasingly looking for ways to use my education to help others. I had this random idea for a project while taking a class on inverse problems and data assimilation, and given the increasing threats of climate change, I figured I could mess around and have some fun making something directly applicable to people's lives.</T>}
             second={<T color={COAL}>I've also wanted more exposure to actual logistics and end-to-end software, rather than only numerical algorithms in Python, so I've been trying to learn how to use AWS, AI, and other tools along the way. Claude Code in particular has been instrumental to Gridcast's development, and while I'd encountered much of the modeling and math on my own before this, it felt like a good way to practice what I've been learning alongside an AWS certificate.</T>}
           />
-          <Stone wider><T role="link" kind="strong" color={COAL} onPress={() => Linking.openURL(MAIL)} style={styles.mail} {...{ href: MAIL }}>ayush.sarkar@nyu.edu</T></Stone>
+          <Stone wider><T color={COAL} style={styles.contact}>Contact: <T role="link" kind="strong" color={COAL} onPress={() => Linking.openURL(MAIL)} style={styles.mail} {...{ href: MAIL }}>ayush.sarkar@nyu.edu</T></T></Stone>
         </Inside>
       </Wall>
       <Inside style={[styles.rest, wide && styles.wideRest]}>
@@ -33,7 +33,7 @@ export default function About() {
         </View>
         <View style={[styles.answer, wide && styles.wideAnswer]}>
           <View style={styles.text}>
-            <T kind="heading">Does it work?</T>
+            <Section>Does it work?</Section>
             <T>A bit, in a test on January to November 2026, but not clearly in summer or in the busiest hours. A public test runs all through 2027.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>
@@ -41,7 +41,7 @@ export default function About() {
             </View>
           </View>
           <View style={styles.text}>
-            <T kind="heading">What it's made with</T>
+            <Section>What it's made with</Section>
             <T>The models are in Python, the app in React Native, on Amazon's cloud.</T>
             <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
           </View>
@@ -55,13 +55,14 @@ export default function About() {
 const styles = StyleSheet.create({
   house: { paddingVertical: 24 },
   wideHouse: { paddingVertical: 40, paddingHorizontal: 90 },
+  contact: { paddingVertical: 10 },
   mail: { paddingVertical: 10, textDecorationLine: 'underline' },
   rest: { paddingTop: 34, paddingBottom: 48, gap: 30 },
   wideRest: { paddingTop: 56, paddingBottom: 64, flexDirection: 'row', gap: 72 },
   question: { flex: 1, gap: 28 },
   answer: { gap: 30 },
   wideAnswer: { flex: 1.5 },
-  text: { gap: 8, maxWidth: 680 },
+  text: { gap: 10, maxWidth: 600 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 28 },
-  apart: { borderTopWidth: 1.5, paddingTop: 16, maxWidth: 680 },
+  apart: { borderTopWidth: 1.5, paddingTop: 16, maxWidth: 600 },
 });

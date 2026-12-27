@@ -64,7 +64,7 @@ Every page in `docs/`, with its answer in a line, is in the [index](docs/README.
 | Daily run | Forecasts, backs up and uploads checksums on a schedule | [docs/daily_run.md](docs/daily_run.md) |
 | App | The website above. The same code makes phone versions, which are in no app store. Its service is Python on AWS Lambda, set up with Terraform | [app/README.md](app/README.md) |
 | First web page | Example forecasts with made-up numbers, and a check of the record in your browser. [Still online](https://asarkar17812.github.io/gridcast/), on GitHub Pages | [demo/README.md](demo/README.md) |
-| Tests | About 700, all offline. GitHub runs them on every code change | [tests/](tests) |
+| Tests | About 700, all offline. GitHub runs them on every pull request and every code change on `main` | [tests/](tests) |
 
 ## Run it yourself
 

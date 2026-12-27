@@ -20,6 +20,7 @@ export const mw = (value: number) => value.toLocaleString('en-US');
 export const about = (value: number) => mw(Math.round(value / 10) * 10);
 export const called = ({ clock, name }: Pick<Hour, 'clock' | 'name'>) => (clock === 12 ? 'Noon' : name);
 
+const BALANCED = Platform.OS === 'web' && ({ textWrap: 'balance' } as object); // no line with a single word
 const LEVELS = ['q05', 'q25', 'q50', 'q75', 'q95', 'baseline', 'outcome'] as const;
 
 /** Another day's numbers don't jump into place: the line and its band move there. */
@@ -93,7 +94,7 @@ function Reading({ hours, moment, shown, lights, when, band, dashed, row }: { ro
     <View key={name} style={styles.keyLine}><Key of={of}/><T kind={wide ? 'body' : 'small'} color={ink} style={styles.figures}>{name} {text}</T></View>
   ));
   return (
-    <View aria-hidden style={wide && dry !== '' && { backgroundColor: dry }}>
+    <View aria-hidden style={wide && !row && dry !== '' && { backgroundColor: dry }}>
       <T kind={wide ? 'strong' : 'smallStrong'} color={ink}>{title}</T>
       {wide && !row ? <>{figure}{keys}</> : <View style={[styles.beside, row && styles.row]}>{figure}<View>{keys}</View></View>}
     </View>
@@ -122,7 +123,7 @@ function useBoxes({ at, hours, shown, peak, scale, texts: { band, note } }: { at
     const { narrow, width, x, y, street, plan } = at, sx = width / plan.base;
     const levels = (['q05', 'q95', ...(shown.outcome ? ['outcome'] as const : []), ...(shown.operator ? ['baseline'] as const : [])] as const);
     const chart = hours.map((hour) => { const all = levels.map((level) => y(hour[level]!)); return [Math.min(...all), Math.max(...all)]; });
-    const taken: Box[] = [
+    const still: Box[] = [
       ...plan.buildings.flatMap((each) => {
         const roof = each.shop + each.floors * each.storey + 14;
         const box = (from: number, long: number, up: number) => ({ x: (each.x + from) * sx, y: street - up * at.sy, w: long * sx, h: up * at.sy });
@@ -133,20 +134,21 @@ function useBoxes({ at, hours, shown, peak, scale, texts: { band, note } }: { at
       { ...at.sign },
       { x: x(peak) - 4, y: chart[peak][0], w: 8, h: street - chart[peak][0] }, // the line down to the hour that shows first
     ];
-    const place = (w: number, h: number, spots: [left: number, up: number][]): Box & { crowded?: boolean } => {
+    let taken = still;
+    const place = (w: number, h: number, spots: [left: number, up: number][], over = false): Box & { crowded?: boolean; lost?: boolean } => {
       const free = spots.map(([left, up]) => ({ x: left, y: up, w, h })).find((box) => box.x >= 6 && box.x + w <= width - 6 && box.y > at.top - (narrow ? 24 : 32) * scale
         && hours.every((_, i) => x(i) < box.x - at.cell || x(i) > box.x + w + at.cell || box.y + h < chart[i][0] - 5 || box.y > chart[i][1] + 5)
-        && taken.every((other) => box.x + w <= other.x || other.x + other.w <= box.x || box.y + h <= other.y || other.y + other.h <= box.y));
-      if (free) taken.push(free);
-      return free ?? { x: spots[0][0], y: spots[0][1], w, h, crowded: true };
+        && taken.every((other) => (over && other.h === 2) || box.x + w <= other.x || other.x + other.w <= box.x || box.y + h <= other.y || other.y + other.h <= box.y));
+      if (free) taken = [...taken, free];
+      return free ? { ...free, crowded: over } : { x: 0, y: 0, w, h, crowded: true, lost: true };
     };
     /** Beside the chart, as close to an hour as there is room. */
     const beside = (text: string, hour: number, letter: number, widths: number[]) => {
       const long = text.length * letter * scale;
       let box: ReturnType<typeof place> | undefined;
-      for (const most of widths) {
-        const w = Math.min(long + 8, most * scale, width - 12), h = Math.ceil(long / (w - 14)) * (narrow ? 20 : 24) * scale, next = place(w, h, around(hour, w, h));
-        if (!next.crowded) return { text, ...next };
+      for (const [most, over] of [...widths.map((width) => [width, false] as const), ...widths.map((width) => [width, true] as const)]) { // rather over a line of the scale than not at all
+        const w = Math.min(long + 8, most * scale, width - 12), h = Math.ceil(long / (w - 14)) * (narrow ? 20 : 24) * scale, next = place(w, h, around(hour, w, h), over);
+        if (!next.lost) return { text, ...next };
         box ??= next;
       }
       return { text, ...box! };
@@ -160,18 +162,33 @@ function useBoxes({ at, hours, shown, peak, scale, texts: { band, note } }: { at
         return [...[10, 30, 50].flatMap((gap): [number, number][] => [[left, foot + gap], [left, top - h - gap]]), ...LINES.map((mark): [number, number] => [left, y(mark) + 4])];
       });
     };
-    const words = band === undefined ? undefined : beside(band, Math.min(13.5, hours.length - 9), narrow ? 6.9 : 7.7, narrow ? [250, 180, 156] : [330]);
     const line = 20 * scale, side = narrow ? 8 : 16;
-    const marks = LINES.flatMap((mark) => {
-      const text = mw(mark) + (mark === 10000 ? ' MW' : ''), w = (text.length * 8.2 + 14) * scale, above = y(mark) - line - 1, below = y(mark) + 1;
-      const inner = Array.from({ length: 43 }, (_, i) => x(22 - i / 2) - w / 2).filter((left) => left > 0);
-      const box = place(w, line, narrow
-        ? [...[width - side - w, side, ...inner].map((left): [number, number] => [left, below]), [width - side - w, above]]
-        : [width - side - w, side, ...inner].flatMap((left): [number, number][] => [[left, above], [left, below]]));
-      return box.crowded ? [] : [{ text, ...box }]; // better no number than one that covers the band
-    });
-    return { marks, note: note && !narrow ? beside(note.text, note.hour, 7.4, [240]) : undefined, band: words };
+    /** Everything beside the chart, with the scale's numbers below each other on one side. */
+    const all = (right: boolean) => {
+      taken = still;
+      const marks = LINES.flatMap((mark) => {
+        const text = mw(mark) + (mark === 10000 ? ' MW' : ''), w = (text.length * 8.2 + 22) * scale, left = right ? width - side - w : side;
+        const box = place(w, line, (narrow ? [y(mark) + 1, y(mark) - line - 1] : [y(mark) - line - 1, y(mark) + 1]).map((up): [number, number] => [left, up]));
+        return box.crowded ? [] : [{ text, right, ...box }]; // better no number than one that covers the band
+      });
+      const words = band === undefined ? undefined : beside(band, Math.min(13.5, hours.length - 9), narrow ? 6.9 : 7.7, narrow ? [250, 210, 180, 156, 122] : [330]);
+      return { marks, note: note && !narrow ? beside(note.text, note.hour, 7.4, [240]) : undefined, band: words };
+    };
+    const worth = ({ marks, band: words }: ReturnType<typeof all>) => marks.length + (words && !words.crowded ? 1.5 : 0);
+    const right = all(true), left = all(false);
+    return worth(left) > worth(right) ? left : right;
   }, [at, hours, shown, peak, scale, band, note]);
+}
+
+type Words = Box & { text: string; crowded?: boolean; lost?: boolean; right?: boolean };
+/** Words beside the chart. Where something passes behind them, they stand on a piece of sky. */
+function Label({ place: { x, y, w, h, text, crowded, right }, kind, at, hours, moment, ink, back }: { place: Words; kind: 'small' | 'smallStrong' | 'body'; at: Frame; hours: Hour[]; moment: Moment; ink: string; back: { dry: string; sky: string } }) {
+  const crossed = useMoment(moment, (now) => at.x(now) > x - 3 && at.x(now) < x + w + 3 && y + h > at.y(between(hours.map((hour) => hour.q50), now)));
+  return (
+    <View style={[styles.free, right ? styles.right : styles.centre, { left: x, top: y, width: w }]}>
+      <T kind={kind} color={ink} style={[styles.middle, BALANCED, (crowded || crossed || back.dry !== '') && { backgroundColor: back.dry || back.sky, paddingHorizontal: 4 }]}>{text}</T>
+    </View>
+  );
 }
 
 function Labels({ at, hours, peak, moment, lights, shown, note, band }: { at: Frame; hours: Hour[]; peak: number; moment: Moment; lights: Light[]; shown: Shown; note?: Note; band: Band }) {
@@ -180,17 +197,13 @@ function Labels({ at, hours, peak, moment, lights, shown, note, band }: { at: Fr
   const { narrow, x } = at, ink = useInk(moment, lights), dry = useDry(moment, lights), sky = useMoment(moment, (now) => blend(lights, now, (light) => light.sky));
   const every = !narrow ? 3 : scale < 1.5 ? 6 : 12, apart = (narrow ? 46 : 60) * scale, foot = at.street + at.strip + 4;
   const texts = useMemo(() => ({ band: narrow ? band.short : band.long, note }), [narrow, band.short, band.long, note]);
-  const boxes = useBoxes({ at, hours, shown, peak, scale, texts }), meaning = !boxes.band?.crowded || band.short ? boxes.band : undefined;
-  const words = ({ x: left, y: top, w, text, crowded }: Box & { text: string; crowded?: boolean }, kind: 'small' | 'smallStrong' | 'body') => (
-    <View key={text} style={[styles.free, styles.centre, { left, top, width: w }]}>
-      <T kind={kind} color={ink} style={[styles.middle, (crowded || dry !== '') && { backgroundColor: dry || sky, paddingHorizontal: 4 }]}>{text}</T>
-    </View>
-  );
+  const boxes = useBoxes({ at, hours, shown, peak, scale, texts }), meaning = boxes.band && !boxes.band.lost && (!boxes.band.crowded || (narrow && !boxes.note)) ? boxes.band : undefined;
+  const words = (place: Words, kind: 'small' | 'smallStrong' | 'body') => <Label key={place.text} place={place} kind={kind} at={at} hours={hours} moment={moment} ink={ink} back={{ dry, sky }}/>;
   return (
     <View aria-hidden style={StyleSheet.absoluteFill} pointerEvents="none">
       {boxes.marks.map((mark) => words(mark, 'small'))}
       {meaning && words(meaning, narrow ? 'small' : 'body')}
-      {boxes.note && words(boxes.note, 'smallStrong')}
+      {boxes.note && !boxes.note.lost && words(boxes.note, 'smallStrong')}
       {hours.map((each, i) => each.clock % every === 0 && each.clock !== hours[i - 1]?.clock && Math.abs(x(i) - x(hour)) > apart
         && <Name key={i} x={Math.max(x(i), 26 * scale)} y={foot}>{called(each)}</Name>)}
       <ChosenHour at={at} hours={hours} moment={moment} y={foot}/>
@@ -244,7 +257,7 @@ const tall = (wide: boolean, window: number, below = wide ? 176 : 196, least = w
 /** What the yellow band is called beside its numbers, and what it means, with little room and with more. Without the short
     words, a picture that has no room for the long ones does without. */
 export type Band = { name: string; short?: string; long: string };
-const LIKELY: Band = { name: 'Likely', short: 'The band should hold 9 hours in 10', long: '9 times out of 10, the real number should land in the yellow band.' };
+const LIKELY: Band = { name: 'Likely', short: '9 times out of 10, the real number should land in the band', long: '9 times out of 10, the real number should land in the yellow band.' };
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);
@@ -257,30 +270,29 @@ function useLinger(now: boolean) {
   return now || was;
 }
 
-const BALANCED = Platform.OS === 'web' && ({ textWrap: 'balance' } as object); // no line with a single word
 type Note = { hour: number; text: string }; // words beside the curve, at some hour. A phone has no room for them
 export type Board = { title: string; text: string; brief: string; ask: string; asks: string }; // the billboard: with room for its words, and else with a few of them and a question that opens it, as seen and in full
 
-export function Picture({ path, title, lead, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, band = LIKELY, dashed = 'Grid operator', brief = false, below, least, slider, second = false, bare = false }: {
+export type PictureProps = {
   path: string; title: string; lead?: string; hours: Hour[]; peak: number; skies: Skies; moment: Moment; until: Moment; shown: Shown; still: boolean;
   when: (at: number) => string; spoken: (hour: Hour) => string; onMove: () => void; board: Board; note?: Note;
   band?: Band; dashed?: string; // what the band and the dashed line stand for
   brief?: boolean; // the heading is short, so that on a wide screen the numbers fit beside it
   below?: number; least?: number; // points of the window to leave for what stands around the picture, and how low it may get
   slider?: Ref<ViewInstance>;
-  second?: boolean; // it doesn't stand at the top of its page
   bare?: boolean; // the street alone, before there are numbers
-}) {
+};
+
+export function Picture({ path, title, lead, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, band = LIKELY, dashed = 'Grid operator', brief = false, below, least, slider, bare = false }: PictureProps) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const window = useWindowDimensions();
-  const told = useRoom(360) && scale < 1.3; // what Gridcast does, beside its name
   const roomy = scale < 1.3, row = useRoom(least === undefined ? 1160 : 1040) && brief, inside = wide && roomy && !row && least === undefined; // otherwise the numbers stand above the chart, not in it
   const [box, setBox] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
   const now = useMorph(hours, still), count = now.length;
   const at = useMemo(() => (box && head !== undefined
-    ? frame(box.width, box.height, head + (wide ? 40 : 20), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, inside ? box.width * 0.36 : 0) : undefined), [box, head, count, wide, scale, inside]);
+    ? frame(box.width, box.height, head + (wide ? 40 : 20), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, inside ? Math.max(box.width * 0.36, gutter + 360 * scale) : 0) : undefined), [box, head, count, wide, scale, inside, gutter]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i, shown.outcome)), [skies, shown.outcome]), lights = useSoft(drawn, still);
   const here = usePathname() === path, moves = useLinger(here);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky));
@@ -289,12 +301,12 @@ export function Picture({ path, title, lead, hours, peak, skies, moment, until, 
   return (
     <View testID="picture" style={[styles.picture, { backgroundColor: sky, minHeight: tall(wide, window.height, below, least) }]}
       onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>
-      {!second && <Above moment={moment} lights={lights} here={here}/>}
+      <Above moment={moment} lights={lights} here={here}/>
       {at && <Scene at={at} hours={now} skies={skies} lights={drawn} moment={moment} shown={shown} until={until} still={still} sign={roomy && !bare} here={moves} bare={bare}/>}
-      <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, { paddingLeft: gutter, paddingRight: row ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
-        {!wide && !second && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T>{told && <T kind="small" color={ink} style={styles.does}>{"forecasts the city's\nelectricity use"}</T>}</View>}
+      <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
+        {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
-          <T kind={wide ? 'title' : 'phoneTitle'} role="heading" aria-level={second ? 2 : 1} color={ink} style={!wide && styles.narrowTitle}>{title}</T>
+          <T kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide && styles.narrowTitle}>{title}</T>
           {lead && <T kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</T>}
           {!roomy && !bare && <T kind="strong" color={ink}>{board.title}. {board.text}</T>}
         </View>
@@ -302,8 +314,8 @@ export function Picture({ path, title, lead, hours, peak, skies, moment, until, 
       </View>
       <View style={[styles.air, wide && styles.wideAir, least !== undefined && (row || !wide) && styles.briefAir, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
       {at && !bare && <Labels at={at} hours={hours} peak={peak} moment={moment} lights={lights} shown={shown} note={note} band={band}/>}
-      {at && inside && !bare && <View pointerEvents="none" style={[styles.reading, { left: gutter, top: at.top - 8 }]}>{reading}</View>}
-      {at && roomy && !bare && <Billboard key={board.title + title} at={at} board={board}/>}
+      {at && inside && !bare && <View pointerEvents="none" style={[styles.reading, { left: gutter, top: at.top - 8, maxWidth: at.reading - gutter - 12 }]}>{reading}</View>}
+      {at && roomy && !bare && <Billboard key={board.title} at={at} board={board}/>}
       <View style={[styles.pause, { right: Math.max(4, gutter - 11) }]}><Pause color={ink}/></View>
       {at && !bare && <Slider ref={slider} label={`${board.title}: hour of the day`} at={at} hours={now} moment={moment} lights={lights} spoken={spoken} onMove={onMove}/>}
     </View>
@@ -315,9 +327,8 @@ const styles = StyleSheet.create({
   head: { paddingTop: 8, gap: 2 },
   headWide: { paddingTop: 4, gap: 6 },
   headRow: { flexDirection: 'row', gap: 40 },
-  does: { fontSize: size(13), lineHeight: size(15), marginLeft: 3 },
-  words: { gap: 4 },
-  half: { flex: 1, gap: 6 },
+  words: { gap: 8 },
+  half: { flex: 1 },
   row: { columnGap: 24 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   narrowTitle: { marginTop: 4 },
@@ -329,13 +340,14 @@ const styles = StyleSheet.create({
   reading: { position: 'absolute' },
   above: { marginTop: 10 },
   unseen: { opacity: 0 }, // it still keeps its place
-  beside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, minHeight: 44 },
+  beside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, minHeight: 44 },
   figures: { fontVariant: ['tabular-nums'] },
   keyLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   key: { width: 20, height: 14, borderWidth: 1.5, borderColor: COAL },
-  band: { backgroundColor: YELLOW, borderTopWidth: 4, borderBottomWidth: 4, borderTopColor: PALE, borderBottomColor: PALE, borderLeftColor: PALE, borderRightColor: PALE },
+  band: { backgroundColor: YELLOW, borderTopWidth: 4, borderBottomWidth: 4, borderTopColor: PALE, borderBottomColor: PALE, borderLeftColor: PALE, borderRightColor: PALE, outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: COAL },
   thin: { height: 7, borderColor: '#ffffff' },
   centre: { alignItems: 'center' },
+  right: { alignItems: 'flex-end', paddingRight: 4 },
   middle: { textAlign: 'center' },
   free: { position: 'absolute' },
   sign: { position: 'absolute' },

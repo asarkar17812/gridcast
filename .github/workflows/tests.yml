@@ -1,9 +1,11 @@
-# Runs every test after each code change, with the exact package versions behind the tested results.
+# Runs every test on each pull request and each code change on main, with the exact package versions behind the tested
+# results. Another branch is tested once it has a pull request, or by hand: Actions, Tests, "Run workflow".
 # The daily upload changes only the forecast ledger, not code, so it does not start a run.
 name: Tests
 
 on:
   push:
+    branches: [main]
     paths-ignore: [forecasts/ledger.jsonl]
   pull_request:
   workflow_dispatch:

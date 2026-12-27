@@ -31,7 +31,7 @@ export type Typical = {
 export type Month = { month: number; name: string; sunrise: number; sunset: number; kinds: Typical[]; missing: string }; // the normal kind comes first. `missing` names the ones it hardly ever has
 /** What appliances use and cost. A share is of the hungriest one's use. `coolers` says how many air conditioners one megawatt runs. */
 export type Home = { rows: { key: string; name: string; use: string; share: number; kwh: string; day: string; month: string }[]; cents: number; coolers: string; city: string };
-export type Year = { months: Month[]; busiest: string; night: string; until: string; home: Home };
+export type Year = { months: Month[]; busiest: string; night: string; since: number; until: string; home: Home };
 
 type Change = { verdict: string; interval: string };
 export type Scores = {

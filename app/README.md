@@ -5,8 +5,8 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 
 | Page | What it shows |
 |---|---|
-| Live | What the city uses right now, estimated, and what appliances use and cost at home |
-| How it works | An example forecast with made-up numbers, one day of Gridcast, average days for each month and weather, and the limits |
+| Live | What the city uses right now, estimated. What Gridcast improves, and what better forecasts could do. What appliances use and cost |
+| How it works | One street with a switch: real averages of past days, or an example forecast with made-up numbers. Then one day of Gridcast, and the limits |
 | Accuracy | The 2026 test, and from January 2027 the score of each day |
 | Record | The daily forecasts saved so far, with their check codes |
 | About | Who made it, and why |
