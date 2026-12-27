@@ -40,7 +40,22 @@ September to November. Its rule allows that, narrowly.
 - **It helps most soon after it is made:** 10.2% (6.2 to 14.0) from midnight to 06:00, 5.7% (3.1 to 8.1) in the morning, 3.3% (1.2 to 5.4) from 12:00 to 18:00, when load is highest, and 3.8% (1.9 to 5.8) after that.
 - **The old years matter.** With gains that learn from 2024 on alone the cut is 4.1% (2.4 to 5.8), and spring is a little worse (-0.4%). So that version would not have passed.
 - **With the hour of 19:00 missing** and its miss taken from 18:00, the new forecast still gains 4.2% (2.3 to 5.9) on today's forecast with every hour. Autumn is then a little worse (-0.8%).
-- **The ranges become wider than needed.** Only the middle moves. The 90% range holds 91.4% of hours today and 93.2% with the new forecast.
+- **The ranges become wider than needed.** All seven levels move together and the width stays as it is. The 90% range holds 91.4% of hours today and 93.2% with the new forecast.
+
+### After an independent check
+
+*Added on 27 December 2026, after the results. It decides nothing.*
+
+A check with code of its own, which reused the project's code only to read the inputs and to build the opponents, got the same figures: 5.21% (3.36 to 6.98) for the evening forecast and 1.05% (-0.01 to 2.10) for the same-day forecast. It found no use of load from after 21:00: with all later load deleted, the forecast stayed the same.
+With the misses of a week earlier in place of the known ones, or with days paired at random, no gain was left (-0.2 to -1.0%). The plan's text is as it was committed. It changed what is said about the same-day forecast:
+
+- **The same-day comparison leaned towards the new side.** In 2024, which is only learnt from, today's evening forecast as screened is still the forecast of 10:00, while the new one is already moved by the gains. With the same start in 2024 on both sides the same-day forecast gains 0.6% (-0.6 to 1.7), in June to August
+  1.5% (-0.0 to 3.2), and loses 1.5% in September to November (-3.7 to 0.5). Its rule still holds.
+- **Against the same-day forecast with its published weights,** which were fitted on these same years, the new chain gains nothing: -0.3% (-1.6 to 0.9), and -2.2% (-4.6 to 0.0) in September to November.
+- **So the same-day forecast is about as good as before, not better,** and probably a little worse in autumn. The gain is the evening forecast's.
+- **All ten cases together are a close call.** Autumn's gain is 0.1 MW an hour, and in resampled weeks all ten cases came out better only 44 times in 100.
+- **What could cost more when it runs.** One gain on the hour of 19:00 is as large as 0.68. By the check's figures, with the last two hours missing the cut is 2.6% and autumn is 1.5% worse; with three it is 1.5% (-0.5 to 3.5). With independent errors of 28 MW in every known hour it is 4.3%. The whole move can reach 4 quarters
+  of the range, where it is at most 1 today.
 
 ### What follows
 
