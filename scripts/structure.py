@@ -1,7 +1,7 @@
 """Does another structure forecast the load better? Weights, memory, and how the later forecasts use each hour's miss.
 
     python scripts/structure.py fit FIRST LAST    the parts of the model on old years, month by month (2011-01 to 2019-12)
-    python scripts/structure.py develop           the ideas on 2011 to 2014, where their settings were chosen
+    python scripts/structure.py develop           the ideas on 2012 to 2014, where their settings were chosen (with 2011)
     python scripts/structure.py judge             once: the ideas on 2015 to 2019, by the rule in docs/structure.md
     python scripts/structure.py recent            whether the same ideas carry over to 2025 and 2026, years already seen
 
@@ -43,7 +43,7 @@ DAY = pd.Timedelta(days=1)
 AUDIT = bronze.ROOT / "data" / "audit" / "structure.json"
 FITS = old_years.HOME / "fits"
 WARM_UP = "2008-11-01"  # the first month has no 28-day history
-DEVELOPED, HELD_BACK = ("2011-01", "2014-12"), ("2015-01", "2019-12")
+DEVELOPED, HELD_BACK, JUDGED = ("2011-01", "2014-12"), ("2015-01", "2019-12"), "2015 to 2019"
 
 # Settings, all chosen on 2011 to 2014
 WEIGHTS = {"linear": 0.25, "boosted trees": 0.0, "weather-driven": 0.75}
@@ -142,12 +142,14 @@ def published(x: pd.DataFrame, start: pd.DataFrame, terms: pd.DataFrame, weights
 
 
 def present(x: pd.DataFrame, base: pd.DataFrame) -> dict[int, dict[str, pd.DataFrame]]:
-    """Today's evening and same-day forecasts from their load terms alone: the newer bulletins of old years would be of another kind. Each once
-    with weights refitted every month and once with the published ones, which later years chose."""
+    """Today's evening and same-day forecasts from their load terms alone: the newer bulletins of old years would be of another kind. Each
+    with weights refitted every month and with the published ones, which later years chose; at 06:00 on top of either evening forecast."""
     late = all_cases.load_terms(x, base, evening.MADE_AT)
-    at_21 = {"refitted": corrected(x, base, late, 1.0), "published": published(x, base, late, evening.WEIGHTS, 1.0)}
-    at_6 = {"refitted": corrected(x, at_21["refitted"], same_day.load_terms(x, at_21["refitted"], today.MADE_AT), today.CAP, today.MADE_AT),
-            "published": published(x, at_21["published"], same_day.load_terms(x, at_21["published"], today.MADE_AT), today.WEIGHTS, today.CAP, today.MADE_AT)}
+    at_21, at_6 = {"refitted": corrected(x, base, late, 1.0), "published": published(x, base, late, evening.WEIGHTS, 1.0)}, {}
+    for name, start in at_21.items():
+        terms = same_day.load_terms(x, start, today.MADE_AT)
+        at_6[f"refitted on {name}"] = corrected(x, start, terms, today.CAP, today.MADE_AT)
+        at_6[f"published on {name}"] = published(x, start, terms, today.WEIGHTS, today.CAP, today.MADE_AT)
     return {21: at_21, 6: at_6}
 
 
@@ -233,25 +235,34 @@ def ideas(x: pd.DataFrame, parts: dict[str, pd.DataFrame], first: str) -> dict:
     short = mix(parts | {"weather-driven": parts["weather-driven, short"]}, WEIGHTS)
     rows = x["local_day"] >= pd.Period(first, "M").start_time
     on_day = rows & (x["local_hour"] >= today.MADE_AT)
-    now = present(x, average)
-    loss = lambda q, r: ls.pinball(x.loc[r & ls.usable(x), "load"].to_numpy(), q.loc[(r & ls.usable(x))].to_numpy()).mean()  # noqa: E731
-    best = {t: min(now[t].values(), key=lambda q: loss(q, r)) for t, r in ((21, rows), (6, on_day))}  # the harder opponent of the two
+    loss = lambda q, r: float(ls.pinball(x.loc[r & ls.usable(x), "load"].to_numpy(), q.loc[r & ls.usable(x)].to_numpy()).mean())  # noqa: E731
+    best, opponents = {}, {}
+    for name, base in (("average", average), ("weighted", weighted)):
+        now = present(x, base)
+        for t, r in ((21, rows), (6, on_day)):
+            losses = opponents[f"{name}, made at {t}:00"] = {k: loss(q, r) for k, q in now[t].items()}
+            best[name, t] = now[t][min(losses, key=losses.get)]  # the hardest opponent
     new = {(name, t): hourly_gain(x, base, t) for name, base in (("average", average), ("weighted", weighted)) for t in (10, 21, 6)}
     questions = {
         "weights": score(x, weighted, average, rows),
-        "evening": score(x, new["weighted", 21], best[21], rows),
-        "same day": score(x, new["weighted", 6], best[6], on_day),
+        "evening": score(x, new["weighted", 21], best["average", 21], rows),
+        "same day": score(x, new["weighted", 6], best["average", 6], on_day),
         "memory": score(x, weighted, short, rows),
     }
     others = {
+        "gains alone, evening": score(x, new["weighted", 21], best["weighted", 21], rows),  # both on the new weights
+        "gains alone, same day": score(x, new["weighted", 6], best["weighted", 6], on_day),
+        "weights alone, evening": score(x, best["weighted", 21], best["average", 21], rows),  # both with the present corrections
+        "weights alone, same day": score(x, best["weighted", 6], best["average", 6], on_day),
+        "weights, with a memory of four years": score(x, short, mix(parts | {"weather-driven": parts["weather-driven, short"]}, PLAIN), rows),
         "weather-driven part alone against the average": score(x, parts["weather-driven"], average, rows),
         "average against the simple rule": score(x, average, parts["simple rule"], rows),
-        "hourly gains on the average at 21:00 against the present method": score(x, new["average", 21], best[21], rows),
-        "hourly gains on the average at 06:00 against the present method": score(x, new["average", 6], best[6], on_day),
+        "hourly gains on the average at 21:00 against the present method": score(x, new["average", 21], best["average", 21], rows),
+        "hourly gains on the average at 06:00 against the present method": score(x, new["average", 6], best["average", 6], on_day),
         "hourly gains at 10:00 on top of the weights": score(x, new["weighted", 10], weighted, rows),
-        "present method at 21:00 against the forecast of 10:00": score(x, best[21], average, rows),
+        "present method at 21:00 against the forecast of 10:00": score(x, best["average", 21], average, rows),
     }
-    return {"questions": questions, "others": others}
+    return {"questions": questions, "others": others, "losses of the present methods, MW": opponents}
 
 
 # --- years already seen ---------------------------------------------------------------
@@ -268,7 +279,8 @@ def one_recent_month(name: str) -> pd.DataFrame:
 
 
 def recent() -> None:
-    """The later forecasts here have their weather corrections and newer bulletins, as they were screened. 2024 is only learnt from."""
+    """The later forecasts here have their weather corrections and newer bulletins, as they were screened: bulletins count six hours after
+    their start, and all weights are refitted every month. 2024 is only learnt from."""
     base, x, _ = four_ideas.load()
     stored = pd.read_parquet(four_ideas.SILVER / "load_parts.parquet")
     parts = {p: stored[[f"{p}|{level}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1).loc[x.index] for p in WEIGHTS}
@@ -321,8 +333,8 @@ def record(name: str, result: dict) -> None:
 
 
 def show(result: dict) -> None:
-    for group in result.values():
-        for name, r in group.items():
+    for group in ("questions", "others"):
+        for name, r in result[group].items():
             print(f"{name}   t {r['statistic']:.2f}" + "".join(f"   {k}: {r[k]}" for k in ("passed", "carries over") if k in r))
             print("    " + "  ".join(f"{k} {100 * c['cut'][0]:+.1f} ({100 * c['cut'][1]:.1f} to {100 * c['cut'][2]:.1f})" for k, c in r["cases"].items()))
 
@@ -332,7 +344,7 @@ def on_old_years(name: str, first: str, last: str) -> None:
     parts = old_parts(DEVELOPED[0], last)
     x = old_inputs().loc[parts["linear"].index]
     out = ideas(x, parts, first)
-    if name == "2015 to 2019":
+    if name == JUDGED:
         for question, r in out["questions"].items():
             r["passed"] = passed(r, LEAST[question])
     record(name, out)
@@ -345,7 +357,9 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["develop"]:
         on_old_years("2012 to 2014", "2012-01", DEVELOPED[1])
     elif sys.argv[1:] == ["judge"]:
-        on_old_years("2015 to 2019", *HELD_BACK)
+        if AUDIT.exists() and JUDGED in json.loads(AUDIT.read_text(encoding="utf-8")):
+            sys.exit("already judged: the held-back years count once")
+        on_old_years(JUDGED, *HELD_BACK)
     elif sys.argv[1:] == ["recent"]:
         recent()
     else:

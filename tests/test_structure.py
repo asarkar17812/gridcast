@@ -1,4 +1,5 @@
-"""The hourly gains may use only what is known when a forecast is made, contain the present method, and find a miss that lasts."""
+"""The hourly gains may use only what is known when a forecast is made, contain the present method, and find a miss that lasts.
+The inputs of old years count from the time when they were posted, in the project's units."""
 import sys
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import old_years  # noqa: E402
 import structure as s  # noqa: E402
 from gridcast.load_models import weather as weather_part  # noqa: E402
 from test_four_ideas import world  # noqa: E402, F401
@@ -85,3 +87,31 @@ def test_equal_weights_are_the_average_and_the_rule_needs_all_three():
     good = {"statistic": 2.6, "cases": {"all hours": {"cut": (0.02, 0, 0)}, "June to August": {"cut": (0.0, 0, 0)}}}
     assert s.passed(good, 0.02) and not s.passed(good, 0.021) and not s.passed(good | {"statistic": 2.4}, 0.02)
     assert not s.passed(good | {"cases": good["cases"] | {"June to August": {"cut": (-0.001, 0, 0)}}}, 0.02)
+
+
+def test_a_weather_file_counts_from_when_it_was_posted():
+    days = pd.to_datetime(["2016-04-13", "2016-04-14", "2019-06-01"])
+    posted = pd.Series(pd.to_datetime(["2016-04-13 08:09", "2016-04-14 12:26", "2020-02-03 15:00"]), index=days)
+    known = old_years.known_from(posted)
+    assert list(known) == [posted.iloc[0], posted.iloc[1], pd.Timestamp("2019-06-01 08:00")]  # the last shows only a later upload
+
+
+def test_old_bulletins_arrive_in_the_projects_units(tmp_path, monkeypatch):
+    monkeypatch.setattr(old_years, "HOME", tmp_path)
+    monkeypatch.setattr(old_years.bronze, "ROOT", tmp_path)
+    lines = ["station,model,runtime,ftime,tmp,dpt,cld,wsp", "KNYC,GFS,2015-07-01 00:00:00,2015-07-01 06:00:00,86,68,BK,10", "KNYC,GFS,2015-07-01 05:00:00,2015-07-01 09:00:00,50,50,OV,0"]
+    (tmp_path / "one.csv").write_text("\n".join(lines))
+    monkeypatch.setattr(old_years.bronze, "read_manifest", lambda _: [{"key": "mos/KNYC/2015", "path": "one.csv"}])
+    row, = old_years.mos_bulletins("NYC").to_dict("records")  # a run at an odd hour is dropped
+    assert row["run"] == pd.Timestamp("2015-07-01", tz="UTC") and row["valid_time"] == pd.Timestamp("2015-07-01 06:00", tz="UTC")
+    np.testing.assert_allclose([row[c] for c in ("temperature_2m", "dew_point_2m", "wind_speed_10m", "cloud_cover")], [30, 20, 5.14, 70], atol=0.01)
+
+
+def test_the_hardest_opponent_is_chosen_and_both_corrections_start_from_either_evening(world):  # noqa: F811
+    x, base, _, _ = world
+    now = s.present(x, base)
+    assert set(now[21]) == {"refitted", "published"} and len(now[6]) == 4
+    early, january = x["local_hour"] < 6, x["local_day"] >= "2025-01-01"
+    for name, q in now[6].items():
+        pd.testing.assert_frame_equal(q[early], now[21][name.split(" on ")[1]][early])  # before 06:00 nothing is moved
+        assert np.abs((q - now[21][name.split(" on ")[1]])[january & ~early].to_numpy()).max() > 0

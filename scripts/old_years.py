@@ -8,8 +8,8 @@ The same inputs as in src/gridcast/load_inputs.py, known by 10:00 New York time 
 - The National Blend starts later, so its place is taken by the National Weather Service's GFS MOS bulletins (run of 00 UTC on
   the day before, taken as known six hours after its start). They give cloud in five classes, read as 0, 20, 40, 70 and 100%.
 - NYISO's rooftop-solar forecast does not go back this far. Its column is 0.
-- NYISO's weather file is written at 08:00 each day. For part of 2019 and 2020 its list shows only the time of a later upload,
-  so every file counts as known at 08:00.
+- NYISO's weather file is usually written at 08:00 each day. Its list shows when. For part of 2019 and 2020 the list shows only
+  a later upload, so these files count as known at 08:00.
 
 The years end before the closed data of 2021 and 2022. NYISO's values stay in data/research, which is not in version control.
 """
@@ -88,6 +88,7 @@ def download() -> None:
                     bronze.store("iem", key, ".csv", bronze.get(MOS, query))
     for year in range(int(START[:4]), int(END[:4]) + 1):
         _weather_files(year)
+    posted()
 
 
 # --- tables -------------------------------------------------------------------
@@ -121,15 +122,27 @@ def mos_bulletins(site: str) -> pd.DataFrame:
     return out[out["run"].dt.hour.isin([0, 6, 12, 18])].drop_duplicates(["run", "valid_time"])
 
 
+def posted() -> pd.Series:
+    """When NYISO's list says each weather file was posted. The list is kept after the first call."""
+    with apart():
+        return pd.concat([nyiso.portal_posted("iso_weather", max(f"{y}-01-01", START), f"{y}-12-31") for y in range(int(START[:4]), int(END[:4]) + 1)])
+
+
+def known_from(times: pd.Series) -> pd.Series:
+    """When each weather file counts as known: when it was posted, or at 08:00 if the list shows only an upload on a later day."""
+    day = times.index.to_series()
+    return times.where(times < day + DAY, day + pd.Timedelta(hours=8))
+
+
 def nyiso_weather() -> pd.DataFrame:
-    parts = []
-    for path in sorted((HOME / "nyiso_weather").glob("*.csv")):
+    parts, known = [], known_from(posted())
+    for path in sorted(p for p in (HOME / "nyiso_weather").glob("*.csv") if p.stem >= START):
         date, raw = pd.Timestamp(path.stem), pd.read_csv(path)
         raw = raw[raw["Station ID"].isin(load_inputs.SITES)]
         f = pd.DataFrame({"site": raw["Station ID"], "date": pd.to_datetime(raw["Vintage Date"]), "kind": raw["Vintage"].str.lower()})
         for name, column in zip(load_inputs.WX, ["Max Temp", "Min Temp", "Max Wet Bulb", "Min Wet Bulb"]):
             f[name] = (pd.to_numeric(raw[column], errors="coerce") - 32) * 5 / 9
-        parts.append(f.assign(file_date=date, posted=date + pd.Timedelta(hours=8)))
+        parts.append(f.assign(file_date=date, posted=known[date]))
     return pd.concat(parts, ignore_index=True)
 
 
