@@ -4,7 +4,8 @@
     python app/api/local.py --lan    also from a phone on the same network, to try the app there
     python app/api/local.py --save   only writes the answers that the app carries with it, after they have changed
 
-Once the app is built (see ../README.md), the first address shows it too.
+Once the app is built (see ../README.md), the first address shows it too. The live page alone asks the internet, at most
+once an hour, and keeps the answer in .city.json.
 """
 import json
 import sys

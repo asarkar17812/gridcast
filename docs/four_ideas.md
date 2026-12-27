@@ -5,20 +5,22 @@
 
 **In short:** none of the four makes the forecast clearly better. Rain, snow and sun passed the mark, by a hair, with a cut of 0.5%. A second weather model did more on average but not reliably. Nothing here changes the forecast.
 
+The forecast is Gridcast's [main one](load_model.md): New York City's electricity load for each hour of the next day, the plain average of three models. [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page.
+
 ## Results
 
 | Cut in range loss against the frozen average | 2025 | Jan to Nov 2026 | Both (95% interval) | June to August, both | Passes |
 |---|---|---|---|---|---|
-| 1. Second weather model | 0.3% | 1.5% | 0.9% (-0.2 to 2.0) | 0.9% (-1.0 to 2.8) | No |
+| 1. Second weather model | 0.3% | 1.5% | 0.9% (-0.2 to 2.0) | 0.9% (-1.0 to 2.7) | No |
 | 2. Rain, snow and sun | 0.5% | 0.6% | **0.5% (0.2 to 0.9)** | 0.2% (-0.4 to 0.9) | **Yes, all hours** |
-| 3. Weights that follow recent results | -0.2% | 0.2% | 0.0% (-0.4 to 0.5) | 0.0% (-0.8 to 0.8) | No |
-| 4. Smoother learner | 0.3% | 0.9% | 0.6% (-0.3 to 1.5) | **-1.1% (-1.9 to -0.3)** | No |
+| 3. Weights that follow recent results | -0.2% | 0.2% | 0.0% (-0.4 to 0.4) | 0.0% (-0.8 to 0.8) | No |
+| 4. Smoother learner | 0.3% | 0.9% | 0.6% (-0.3 to 1.5) | **-1.1% (-1.8 to -0.3)** | No |
 
 16,765 hours, of which 4,416 are in June to August. None passes the stricter reading, which needs 2.8 standard errors over all hours: the ideas reach 1.2, 2.1, 0.0 and 0.9.
 
 - **Rain, snow and sun** passes and is too small to matter by itself: 0.17 MW of a loss of 32.3. Rain and snow raise load on cold days, and sun lowers it. On warm days sun raises it. The gain comes on top of the mild-day correction
   (0.5% against it alone, 0.1 to 0.9). A second calculation from the raw files, without shared code, gave the same three cuts.
-- **A second weather model** gained most in summer (1.1% in 2025 and 0.8% in 2026), but that is far from established. Without its three best weeks 0.3% is left of 0.9%. More models would be the natural next step, but the
+- **A second weather model** gained in both summers (1.1% in 2025 and 0.8% in 2026) and as much in the other months (0.9% over both years, as in summer), but none of this is established. Without its three best weeks 0.3% is left of 0.9%. More models would be the natural next step, but the
   [archive used here](https://open-meteo.com/en/docs/single-runs-api) holds single runs of other models only since 2 April 2026, which is one summer.
 - **Weights that follow recent results** gave the weather-driven model 0.4, the simple rule 0.1 and gained nothing. The plain average stands.
 - **The smoother learner** helped outside summer (1.9%, 0.5 to 3.3) and hurt in summer. With the mild-day correction it adds nothing (-0.6%, -1.4 to 0.2), so it found much of the same effect. It always chose the weakest penalty
@@ -27,12 +29,17 @@
 
 *Correction to the plan:* it says that ECMWF's forecast was never compared with the load. An earlier check, not published here, had set it against the model's daily misses of 2024 and 2025. It had not been used in a forecast.
 
+*Added on 27 December 2026:* the plan was changed once, two minutes after it was first committed and before the script was: its date, and its reason for leaving out religious and school holidays.
+
 ## What follows
 
 **Rain, snow and sun earned a forward test and does not get one of its own now.** This was decided after seeing the result. If all of the gain is real (0.4% with weights fitted once a year), such a test would show it in 36 of 100 cases after one year and in 62 after two. If half of
 it is real, in 5 and 11. The terms are kept, as they are, for the next version of the model, which needs a forward record as a whole anyway. That record can start in June or July 2027.
 
 *Added on 27 December 2026:* in seven bulletins NOAA's code for a missing value, -99, had been read as a value. Read as missing, no figure for rain, snow and sun changes by more than 0.002 points. The 2025 figure is corrected from 0.4 to 0.5% (0.455%, wrongly rounded).
+
+*Added on 27 December 2026:* three ends of intervals in the table had been rounded twice and are corrected from the saved results: 2.8 to 2.7 for the second weather model in summer, 0.5 to 0.4 for the weights over all hours, and -1.9 to -1.8 for the smoother learner in summer.
+The gain without the three best weeks and the chances of a forward test are not in the saved results.
 
 *Added on 27 December 2026:* the terms are now part of Gridcast's [evening forecast](evening_forecast.md), which keeps its own record from 2027.
 

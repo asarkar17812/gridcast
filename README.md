@@ -27,7 +27,8 @@ Built in Python with pandas, SciPy and LightGBM. It runs every day.
 - **It says how sure it is.** Ranges meant to hold the real figure 90% of the time did so 89% of the time,
   but only 75% on the 14 days expected to be busiest.
 - **For a battery, better price forecasts barely paid.** They added 4.5% (2 to 8%) to its simulated 2025
-  earnings, and their lead over a simple bidding rule could be chance. See the
+  earnings compared with bids from day-ahead prices alone, and their lead over a simple bidding rule
+  could be chance. In a fixed schedule they added 0.9% (−2.4 to 4.8%). Wear is not counted. See the
   [feasibility report](docs/feasibility_report.md).
 
 Percentages in brackets are 95% intervals: they show how uncertain each result is.
@@ -36,7 +37,7 @@ Percentages in brackets are 95% intervals: they show how uncertain each result i
 
 - **No use of later data.** Forecasts use only what was public before their deadline, and tests check this.
   Past electricity use and prices are NYISO's final figures, and how soon they appeared is assumed.
-- **Recorded in advance.** Since 24 December 2026 a forecast is saved before each day begins, and its
+- **Recorded in advance.** Since 24 December 2026 the main forecast is saved before each day begins, and its
   checksum (a fingerprint of the file) is uploaded here. The forecasts stay private because they hold
   NYISO's data. The rules of a test over 2027 are [already fixed](forecasts/README.md). That test matters
   because nothing outside this repository proves that the model was frozen before it was scored on 2026.
@@ -44,16 +45,18 @@ Percentages in brackets are 95% intervals: they show how uncertain each result i
 
 ## What is inside
 
+Every page in `docs/`, with its answer in a line, is in the [index](docs/README.md).
+
 | Part | What it does | Start here |
 |---|---|---|
 | Data pipeline | Collects electricity use, prices and weather forecasts, with the time each file was published | [data/README.md](data/README.md) |
 | Load model | Forecasts electricity use ("load") by averaging three models: ridge regression, boosted trees and a weather-driven model | [docs/load_model.md](docs/load_model.md) |
 | Later forecasts | Two more forecasts a day, not in the results above: one at 21:00 the evening before and one at 06:00 on the day itself. Each has its own public record, which counts from 2027 | [docs/evening_forecast.md](docs/evening_forecast.md), [docs/today_forecast.md](docs/today_forecast.md) |
-| Bayesian filter | A second daily forecast, not in the results above: a Kalman filter with parameters sampled by MCMC, compared with an ELBO fit, ensemble Kalman and particle filters | [docs/data_assimilation.md](docs/data_assimilation.md) |
-| Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
-| Daily run | Forecasts, backs up and uploads checksums on a schedule | [forecasts/README.md](forecasts/README.md) |
-| Web page | Example forecasts with made-up numbers, the 2026 scores, and the record of daily forecasts | [The page](#the-page), [demo/](demo) |
-| App | The same as an app for the web and phones, on Amazon: [open it](https://gridcastnyc.org) | [app/](app/README.md) |
+| Bayesian filter | Another next-day forecast, saved with the main one, not in the results above: a Kalman filter with parameters sampled by MCMC, compared with an ELBO fit, ensemble Kalman and particle filters | [docs/data_assimilation.md](docs/data_assimilation.md) |
+| Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [Its rules and results](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours), [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
+| Daily run | Forecasts, backs up and uploads checksums on a schedule | [Rules of the 2027 test](forecasts/README.md), [running it](docs/daily_run.md) |
+| Web page | The public page linked above | [The page](#the-page), [demo/](demo) |
+| App | The same, plus a live estimate of what the city uses now, made from public data and not Gridcast's forecast. [Open it](https://gridcastnyc.org) on the web, on Amazon. Its phone versions are in no app store | [app/](app/README.md) |
 | Tests | More than 600, all offline. GitHub runs them on every code change | [tests/](tests) |
 
 Battery earnings are *simulated energy-market cash flow*, not achievable profit. This project is not
@@ -63,25 +66,20 @@ affiliated with or endorsed by NYISO.
 
 <img src="docs/images/page.png" width="820" alt="The top of the Gridcast web page. Under the heading How much electricity will New York City use tomorrow, a striped box holds an example with made-up numbers: a chart of a hot day with the hourly forecast, its 50% and 90% ranges and what happened, and beside it the numbers for 5 PM.">
 
-It is at <https://asarkar17812.github.io/gridcast/>. To run it on your own computer, with
+To run the [page](https://asarkar17812.github.io/gridcast/) on your own computer, with
 [Node](https://nodejs.org) 24 and nothing else to install:
 
 ```powershell
 node demo/server.mjs
 ```
 
-Then open <http://127.0.0.1:4173>. In the striped box are four invented days, because the real forecasts start from
-NYISO's and may not be republished. The rest is real: the scores come from [data/audit](data/audit) and the record
-from the [public ledger](forecasts/ledger.jsonl), whose checksums the page can check in your browser.
+Then open <http://127.0.0.1:4173>. The four days in the striped box are invented. The rest is real:
+the scores come from [data/audit](data/audit) and the record from the [public ledger](forecasts/ledger.jsonl), whose
+checksums the page can check in your browser.
 
-The page is plain HTML, CSS and JavaScript, and can be read before any script has run. Only the example and the check
-of the record use a library, [Preact](https://preactjs.com) with [htm](https://github.com/developit/htm), both kept in
-[demo/public/vendor](demo/public/vendor). It is made for everyone: keyboard, screen reader, large text, high contrast,
-small screens and slow connections.
-
-`node demo/export.mjs FOLDER` writes the same page as plain files, for any web host. GitHub does so and renews the
-[website](.github/workflows/website.yml) whenever the page changes or a daily forecast goes on record.
-`node --test "demo/*.test.mjs"` runs the tests, some of them in Chrome if it is installed.
+`node demo/export.mjs FOLDER` writes the page as plain files, for any web host. GitHub [does so](.github/workflows/website.yml)
+whenever the page changes or a daily forecast goes on record. `node --test "demo/*.test.mjs"` runs the tests, some of
+them in Chrome if it is installed.
 
 ## Setup
 
@@ -91,11 +89,11 @@ python -m venv .venv
 .venv\Scripts\python -m pip install --no-deps -e .
 ```
 
-`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). It should also install on 3.11 to 3.13, but not on 3.14. For newer versions use `pip install -e ".[dev]"` instead; the numbers may then differ slightly. On Linux, a [container](docs/container.md) with the same versions made the first two saved days again, byte for byte, and GitHub runs the tests there with Python 3.12. Nothing has been run on a Mac. Only the daily run needs Windows, and the tests that take its file lock are skipped elsewhere.
+`requirements-lock.txt` holds the exact versions behind every tested result (Python 3.10, Windows). It should also install on 3.11 to 3.13, but not on 3.14: there use `pip install -e ".[dev]"`, which may change the numbers slightly. GitHub also runs the tests on Linux, with Python 3.12, and a [Linux container](docs/container.md) made the first two saved days again, byte for byte. Nothing has been run on a Mac. Only `forecast_tomorrow.py`, which writes the official record, needs Windows.
 
 ## Reproduce
 
-Run in this order. Downloads are cached in `data/bronze`, so only the first run is slow: about 340 MB in some 6,000 small requests to NYISO, NOAA, Open-Meteo and the Iowa Environmental Mesonet. Some of them limit request rates; see [data/README.md](data/README.md).
+Run in this order. Downloads are cached in `data/bronze`, so only the first run is slow: about 340 MB in some 6,000 small requests to NYISO, NOAA, Open-Meteo and the Iowa Environmental Mesonet. Some of them limit request rates; see [data/README.md](data/README.md). The commands of each study are on its own [page](docs/README.md).
 
 | Command (prefix with `.venv\Scripts\python`) | What it does |
 |---|---|
@@ -109,32 +107,35 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 | `scripts/build_load_inputs.py` | Weather, solar and calendar inputs of the load model, with posting-time checks |
 | `scripts/load_check.py --year 2026` | Scores the day-ahead load model and its ranges. Also run it with `--year 2024` and `--year 2025`, the development years |
 | `scripts/load_days.py --year 2026` | The same scores by how high the day's load is expected to peak |
-| `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check |
-| `scripts/audit_healthcare.py` | The same audit for the healthcare alternative |
+| `scripts/fit_assimilation.py` | Samples the filter's parameters again (about 40 minutes; needs `load_check.py` for 2024 and 2025). Replaces the stored ones only if asked to |
+| `scripts/filter_alternatives.py` | Compares the filter with the alternatives on 2023 to 2025 (about 16 minutes; needs the same) |
+| `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check. `audit_healthcare.py` does the same for the healthcare alternative |
 | `scripts/readme_chart.py` | Draws the chart above from the saved 2026 scores |
-| `scripts/remake_days.py` | Makes saved daily forecasts again and measures the difference. Needs the private daily files |
+| `scripts/remake_days.py` | Makes saved daily forecasts again and measures the difference. `made_again.py` does so for the evening and same-day forecasts. Both need the private daily files |
 | `-m pytest` | Offline tests |
 
 ## The daily forecast
 
 | Command | What it does |
 |---|---|
-| `scripts/forecast_tomorrow.py` | Saves tomorrow's forecasts if they are not there yet. Windows runs it at 09:30, 10:30, 13:00, 17:00 and 21:00 (task "Gridcast daily load forecast"). With `--copy-to FOLDER` it also keeps a second copy of the daily files, which are not in version control. With `--upload-ledger` it also pushes new ledger lines, and nothing else, to the git remote. |
+| `scripts/forecast_tomorrow.py` | Saves tomorrow's forecasts, the main one and the filter's, if they are not there yet |
+| `scripts/evening_forecast.py` | Saves the [evening forecast](docs/evening_forecast.md) of tomorrow, from 21:00 |
+| `scripts/today_forecast.py` | Saves the [same-day forecast](docs/today_forecast.md) for the rest of today, from 06:00 and before 10:00 |
+| `scripts/capture_nyiso.py` | Keeps the [first versions](docs/daily_run.md#first-versions-of-other-nyiso-files) of NYISO files that the daily forecast does not save |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far. |
-| `scripts/fit_assimilation.py` | Samples the filter's parameters again and reports on them (about 40 minutes; needs `load_check.py` for 2024 and 2025). Not part of the daily run: it replaces the filter's stored parameters only if asked to. |
-| `scripts/filter_alternatives.py` | Compares that filter with an ELBO fit, an ensemble Kalman filter and particle filters on 2023 to 2025 (about 16 minutes; needs `load_check.py` for 2024 and 2025). It changes nothing in the daily run. |
 
 To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and `build_load_inputs.py`, and start with an empty ledger: move `ledger.jsonl` out of `forecasts/` and keep `frozen.json`. Otherwise you would add to a copy of this record.
 
-The scheduled task exists only on the author's computer, which must be on, with the author signed in, at one of those times. The run itself needs Windows; `live_report.py` does not. To stop it: `Unregister-ScheduledTask -TaskName 'Gridcast daily load forecast'` in PowerShell.
+The first four run as Windows tasks on the author's computer, which must be on and signed in. [docs/daily_run.md](docs/daily_run.md) has their hours, and how to set them up, pause them and recover.
 
 ## Rules the code enforces
 
 - Every time is UTC. NYISO files are New York wall-clock time, and hours are labelled by their start.
-- A day-ahead forecast may use only what was published by 10:00 New York time on the day before. File posting times are checked, not assumed.
+- The main forecast may use only what was published by 10:00 New York time on the day before. The posting times of forecast files are checked. Load for an hour counts as published two hours after the hour starts.
+- The evening and same-day forecasts stop at 21:00 and 06:00 in the same way. A weather bulletin counts only if NOAA had uploaded it by then, or if it started at least six hours before.
 - A short-range forecast may use only what was published 75 minutes before the hour, when real-time bids close. A test corrupts everything later and checks that nothing changes.
 - 2026 was the test year. The load model was frozen and then scored on it once. A changed load model needs new data for a clean test. Our short-range price forecasts were never scored on it.
-- Raw files are kept as downloaded, with a checksum and retrieval time. They are not in version control; see [data/README.md](data/README.md).
+- Raw files are kept as downloaded, with a checksum and retrieval time.
 
 ## Licence
 

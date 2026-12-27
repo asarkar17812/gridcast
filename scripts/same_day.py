@@ -1,9 +1,11 @@
 """How much better is a forecast made on the day itself? The plan is docs/same_day.md. Exploratory, on years already seen.
 
     python scripts/same_day.py         the screen
-    python scripts/same_day.py fit     the weights written in src/gridcast/today.py, from all months
+    python scripts/same_day.py fit     the same-day forecast's weights as they were before 27 December 2026, from all months
+                                       (now: scripts/fresher_bulletin.py fit)
 
-Needs what scripts/all_cases.py needs. Results go to data/audit/same_day.json: cuts in percent, none of NYISO's values.
+Needs what scripts/all_cases.py needs. Results go to data/audit/same_day.json:
+cuts as shares (0.05 is 5%) and range losses in MW, none of NYISO's values.
 """
 import json
 import sys

@@ -3,7 +3,8 @@
     python app/api/publish.py
 
 GitHub does this after each change of the app on `main`, once every test has passed. By hand it needs the built app
-(`npm run build` in app/client) and an Amazon sign-in (`aws login`). The places it fills are created by app/infra.
+(`npm run build` in app/client) and an Amazon sign-in (`aws login`). The places it fills are created by app/infra, and it
+asks Terraform's state there for their names, unless the variable AMAZON gives them.
 """
 import json
 import os

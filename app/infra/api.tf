@@ -2,7 +2,7 @@
 
 resource "aws_s3_bucket" "data" {
   bucket_prefix = "gridcast-data-"
-  force_destroy = true # all of it is a copy of this repository
+  force_destroy = true # all of it can be had again, from this repository and from public sources
 }
 
 resource "aws_s3_bucket_public_access_block" "data" {
@@ -79,7 +79,7 @@ resource "aws_lambda_function" "function" {
   filename         = data.archive_file.code.output_path
   source_code_hash = data.archive_file.code.output_base64sha256
   memory_size      = 256
-  timeout          = each.key == "refresh" ? 120 : 30 # it asks three slow services
+  timeout          = each.key == "refresh" ? 120 : 30 # it waits for four outside services in turn
   environment { variables = { BUCKET = aws_s3_bucket.data.id } }
   depends_on = [aws_cloudwatch_log_group.function, aws_iam_role_policy.function]
   lifecycle { ignore_changes = [filename, source_code_hash] } # only the first code comes from here: `publish.py` updates it

@@ -2,7 +2,7 @@
 
     python scripts/holiday_check.py download    load, load forecasts and temperatures of February 2005 to 2019, into data/research
     python scripts/holiday_check.py strength    how much of a weekday holiday a weekend holiday is worth, on those years
-    python scripts/holiday_check.py compare     the load model with and without the mark, November 2023 to November 2026
+    python scripts/holiday_check.py compare     the load model with and without the mark, November 2023 and January 2024 to November 2026
 
 ``compare`` needs build_load_inputs.py. Results go to data/audit/weekend_holidays.json: shares and errors, none of
 NYISO's values. The background is in docs/next_load_model.md.
@@ -213,10 +213,10 @@ def strength() -> None:
     print(json.dumps(out, indent=1))
 
 
-# --- November 2023 to November 2026 -------------------------------------------
+# --- November 2023, and January 2024 to November 2026 -------------------------
 
 MONTHS = [pd.Period("2023-11", "M"), *pd.period_range("2024-01", "2026-11", freq="M")]
-FULL = 1.0  # the mark that the notes on the frozen model ask for
+FULL = 1.0  # the same mark as on the weekday observed
 # four fits run at once, so each gets one thread: the forecasts are the same, and four times four threads block each other
 PARTS = load_models.PARTS | {"boosted trees": partial(trees.fit_predict, cfg={"threads": 1})}
 KINDS = ["weekend holiday", "holiday as observed", "day after", "24 December to 2 January", "ordinary weekend", "ordinary weekday"]

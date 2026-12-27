@@ -3,6 +3,7 @@
     python scripts/remake_days.py                 the newest days that decide whether the daily run may move here
     python scripts/remake_days.py --all           every saved day
     python scripts/remake_days.py --year 2026     the frozen model for a tested year, against the stored result (about 2 minutes)
+                                                  needs data/silver/load_model_2026.parquet, from load_check.py
 
 The rule is in forecasts/README.md: the seven newest saved days, and more if they lie in one month, must come out
 within 1 MW on average for each day, level and method. First every daily file is compared with its checksum in the

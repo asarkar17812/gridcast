@@ -119,6 +119,7 @@ def known_at_bid_close(series: pd.Series, hours: pd.DatetimeIndex, back: pd.Time
 def lookahead_for_hour(ahead: pd.DataFrame, hours: pd.DatetimeIndex, tie: str = "htp") -> pd.Series:
     """NYISO's own forecast of each hour's price: its newest run published before bids closed.
 
+    The price is the one at ``tie``, a line that ends inside Zone J, not the zone price.
     If that run is missing, the hour has no value rather than an older run's.
     """
     a = ahead.assign(hour=(ahead["end"] - pd.Timedelta(seconds=1)).dt.floor("h"))
