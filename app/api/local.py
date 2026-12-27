@@ -56,6 +56,7 @@ ROUTES = {
     "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
     "/api/year": lambda: service.year(read),
     "/api/scores": lambda: service.scores(read),
+    "/api/method": lambda: service.method(read),
     "/api/daily": lambda: service.daily(read),
     "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
 }
@@ -66,7 +67,7 @@ SAVED = Path(__file__).resolve().parents[1] / "client" / "src" / "saved.json"
 
 def saved():
     """What changes only with a new version of the app. The app shows it at once, also without a connection."""
-    return {name: ROUTES[f"/api/{name}"]() for name in ("examples", "year", "scores", "daily")}
+    return {name: ROUTES[f"/api/{name}"]() for name in ("examples", "year", "scores", "method", "daily")}
 
 
 class Handler(BaseHTTPRequestHandler):

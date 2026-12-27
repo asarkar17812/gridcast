@@ -114,6 +114,23 @@ def test_the_months_show_where_gridcast_was_no_better():
     assert got["note"].endswith("Over all months that brings its miss from 130 to 129 megawatts.")
 
 
+def test_the_method_has_the_numbers_of_the_model_notes():
+    """docs/load_model.md states the same results, rounded."""
+    got, notes = service.method(local.read), (local.ROOT / "docs/load_model.md").read_text(encoding="utf-8")
+    line = lambda name: next(row for row in notes.splitlines() if row.startswith(f"| {name}")).replace("*", "")
+    years = got["years"]
+    assert [year["name"] for year in years] == ["2024", "2025", "2026"]
+    parts = {part["name"]: " | ".join(f"{miss:.1f}" for miss in part["misses"]) for part in got["parts"]}
+    for name, part in (("ISO forecast as published", "Grid operator's forecast"), ("ISO, stronger simple rule", "Simple rule"), ("**This model**", "Gridcast, their average")):
+        assert f"| {parts[part]} |" in line(name)
+    assert "{}% ({:.0f} to {:.0f})".format(*got["first_rule"]) in line("Cut against the benchmark")
+    assert f"February 2026 covered {got['weakest']['inside_90']}%" in notes and got["weakest"]["month"] == "February"
+    assert "Cut against the stronger rule | " + " | ".join(f"{y['miss'][0]}% ({y['miss'][1]:.0f} to {y['miss'][2]:.0f})" for y in years) in line("Cut against the stronger rule")
+    assert [f"{year['inside_90']}%" for year in years] == line("Hours inside the 90% range").strip("| ").split(" | ")[1:]
+    assert [row["held"][2] for row in got["held"]] == [89, 89, 93, 75] and sum(row["days"] for row in got["held"][1:]) == got["held"][0]["days"] == 334
+    assert got["kinds"][-1]["miss"] == [-2.9, -10.4, 1.6]  # where Gridcast is no better it says so
+
+
 @pytest.mark.parametrize("gain, verdict, interval", [
     ([0.08, 0.04, 0.13], "8% smaller", "4 to 13%"),
     ([-0.08, -0.13, -0.04], "8% larger", "4 to 13%"),
@@ -402,7 +419,7 @@ class Bucket(dict):
 
 @pytest.fixture
 def aws(monkeypatch):
-    bucket = Bucket({name: local.read(name) for name in (*local.example_names(), service.SCORES, service.HOTTEST, service.LEDGER)})
+    bucket = Bucket({name: local.read(name) for name in (*local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.LEDGER)})
     boto3 = types.SimpleNamespace(resource=lambda kind: types.SimpleNamespace(Bucket=lambda name: bucket))
     monkeypatch.setitem(sys.modules, "boto3", boto3)
     monkeypatch.setenv("BUCKET", "data")
@@ -412,7 +429,7 @@ def aws(monkeypatch):
 
 
 def test_amazon_gives_the_same_answers_as_this_computer(aws):
-    for route in ("/api/examples", "/api/scores"):
+    for route in ("/api/examples", "/api/scores", "/api/method"):
         answer = aws.api({"rawPath": route}, None)
         assert answer["statusCode"] == 200 and json.loads(answer["body"]) == json.loads(json.dumps(local.ROUTES[route]()))
     assert json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["days"] >= 3
@@ -487,7 +504,7 @@ def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, mo
     monkeypatch.setattr(publish, "aws", lambda *arguments: calls.append([str(argument) for argument in arguments]))
     publish.publish(built, {"website": "site", "data": "data", "distribution": "D1"})
     assert {file.relative_to(built / "data").as_posix() for file in (built / "data").rglob("*.json")} == {
-        *local.example_names(), service.SCORES, service.HOTTEST, service.YEAR}
+        *local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.YEAR}
     assert not any("ledger" in argument for call in calls for argument in call)
     copies = [(call[3], call[call.index("--include") + 1]) for call in calls if call[1] == "cp"]
     assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),
@@ -512,4 +529,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/record"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 7
+    assert len(publish.outdated(built, address)) == 8

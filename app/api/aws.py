@@ -39,6 +39,7 @@ ROUTES = {
     "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
     "/api/year": lambda: service.year(read),
     "/api/scores": lambda: service.scores(read),
+    "/api/method": lambda: service.method(read),
     "/api/daily": lambda: service.daily(read_new),
     "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
 }
