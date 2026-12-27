@@ -2,6 +2,7 @@
 
     python scripts/evening_hourly.py            the two questions, by the rule on the page
     python scripts/evening_hourly.py after      what the page lists as shown and deciding nothing
+    python scripts/evening_hourly.py checked    two comparisons an independent check asked for, after the results
 
 It needs what scripts/structure.py recent needs (scripts/old_years.py, then scripts/structure.py fit 2011-01 2019-12) and the
 bulletins of scripts/fresher_bulletin.py fetch. Results go to data/audit/evening_hourly.json: cuts in percent and losses in MW,
@@ -63,8 +64,9 @@ def world() -> dict:
     corrections = evening_fit.candidate() - base  # the two weather corrections of 10:00
     news, load = fresher_bulletin.evening_terms(x, runs, used, fresh), all_cases.load_terms(x, base, EVENING)
     now = corrections + four_ideas.moved(base, x, news.join(load))
-    morning = lambda start: same_day.moved(start, x, same_day.load_terms(x, start, MORNING).join(fresher_bulletin.morning_terms(x, runs, fresh, fresh)), MORNING)  # noqa: E731
-    return {"x": x, "base": base, "corrections": corrections, "news": news, "load": load, "evening": now, "morning": morning}
+    since = fresher_bulletin.morning_terms(x, runs, fresh, fresh)
+    morning = lambda start: same_day.moved(start, x, same_day.load_terms(x, start, MORNING).join(since), MORNING)  # noqa: E731
+    return {"x": x, "base": base, "corrections": corrections, "news": news, "load": load, "evening": now, "morning": morning, "since": since}
 
 
 def new_evening(w: dict, before: tuple | None, gap: tuple | None = None) -> pd.DataFrame:
@@ -154,5 +156,25 @@ def after() -> None:
             line(name, t)
 
 
+def checked() -> None:
+    """Asked for by an independent check, after the results. Deciding nothing."""
+    w = world()
+    x, k = w["x"], w["x"]["local_hour"] >= MORNING
+    new, now = new_evening(w, old_years()), w["evening"]
+    # In 2024, which is only learnt from, today's evening forecast as screened is still the forecast of 10:00 with its corrections,
+    # while the new one is already moved by the gains. So the two same-day forecasts learnt from different starts.
+    same_start = new.where(x["local_day"].dt.year >= four_ideas.SCORED[0], now)
+    live_21 = structure.published(x, w["base"], w["news"].join(w["load"]), evening.WEIGHTS, 1.0) + w["corrections"]
+    terms = same_day.load_terms(x, live_21, MORNING).join(w["since"])[list(today.WEIGHTS)]
+    live_6 = structure.published(x, live_21, terms, today.WEIGHTS, today.CAP, MORNING)
+    out = {"the same-day forecast on top of it, with the same start in 2024 on both sides": all_cases.table(w["morning"](same_start)[k], w["morning"](now)[k], x[k]),
+           "the same-day forecast on top of it, against the same-day forecast with its published weights": all_cases.table(w["morning"](new)[k], live_6[k], x[k])}
+    out = {name: t | {"does not suffer": does_not_suffer(t)} for name, t in out.items()}
+    record("asked for by an independent check", out)
+    for name, t in out.items():
+        line(name, t)
+        print(f"     September to November {t['September to November']['cut'][0]:+.1%} ({t['September to November']['cut'][1]:+.1%} to {t['September to November']['cut'][2]:+.1%})   does not suffer: {t['does not suffer']}")
+
+
 if __name__ == "__main__":
-    {"": main, "after": after}.get("".join(sys.argv[1:]), lambda: sys.exit(__doc__))()
+    {"": main, "after": after, "checked": checked}.get("".join(sys.argv[1:]), lambda: sys.exit(__doc__))()
