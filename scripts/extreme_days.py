@@ -3,13 +3,14 @@
     python scripts/extreme_days.py learn     the numbers of the correction and of the width rule, from 2010 to 2019
     python scripts/extreme_days.py judge     once: the four questions on 2003 to 2008
     python scripts/extreme_days.py recent    the same on 2024 to November 2026, years seen many times
-    python scripts/extreme_days.py after     looked at after the results
+    python scripts/extreme_days.py after     beside the judgement: June to December 2002, and 2006 without the power cut in Queens
 
 Needs scripts/first_years.py and scripts/older_years.py up to their forecasts, the forecasts of scripts/other_methods.py, and for ``recent``
 load_check.py for 2024 to 2026. Results go to data/audit/extreme_days.json: shares, cuts and losses, none of NYISO's values.
 """
 from __future__ import annotations
 
+import copy
 import json
 import re
 import sys
@@ -36,6 +37,9 @@ TOGETHER = om.TOGETHER_MILD  # weeks hang together: standard errors are made 1.3
 BOUND = 2.5
 RIDGE, HELD, CAP = 2400.0, 3.0, 1.0  # as in the earlier corrections, but up to a full quarter of the 90% range
 FEW_DAYS = 60
+SMALL = 0.35  # question 4: a slope below this would lower the squared error by about 4% at most
+# 17 to 25 July 2006: part of Queens had no power
+QUEENS = (pd.Timestamp("2006-07-17"), pd.Timestamp("2006-07-25"))
 
 
 # --- what is known at 10:00 on the day before ---------------------------------
@@ -215,9 +219,9 @@ class Years:
     """Inputs, load, busyness, Gridcast's average, the simple rule and, on the days that have it, the mixture. ``own`` holds the middles of Gridcast's three parts."""
 
     def __init__(self, table: pd.DataFrame, whole: pd.Series, average: pd.DataFrame, simple: pd.DataFrame, members: dict[str, pd.DataFrame], own: pd.DataFrame, chance: pd.Series, first: str, last: str):
-        self.b, self.chance = busyness(table), chance
-        rows = whole & ls.usable(table) & table["local_day"].between(first, last)
-        rows = table.index[rows]
+        self.b = busyness(table)
+        since = table["local_day"].loc[average.index.min()]
+        rows = table.index[whole & ls.usable(table) & table["local_day"].between(since, last)]
         if not rows.isin(average.index).all():
             raise SystemExit("an hour has no forecast")
         self.x, self.q, self.simple = table.loc[rows], average.loc[rows].to_numpy(), simple.loc[rows].to_numpy()
@@ -226,7 +230,25 @@ class Years:
         self.z, self.average = table.loc[both], self.q[self.known]
         parts = [f.loc[both].to_numpy() for f in members.values()]
         self.mixture, self.middles = np.mean(parts, axis=0), np.column_stack([p[:, ls.MIDDLE] for p in parts])
-        self.own = own.loc[both].to_numpy()
+        # what a rule knows of the past may lie before the first year judged
+        self.terms, self.own_terms = (width_terms(self.z, m, q, chance) for m, q in ((self.middles, self.mixture), (own.loc[both].to_numpy(), self.average)))
+        self._cut(pd.Timestamp(first))
+
+    def _cut(self, first: pd.Timestamp) -> None:
+        """Keep the days from ``first`` on."""
+        x, z = (self.x["local_day"] >= first).to_numpy(), (self.z["local_day"] >= first).to_numpy()
+        self.x, self.q, self.simple = self.x[x], self.q[x], self.simple[x]
+        self.z, self.average, self.mixture, self.middles = self.z[z], self.average[z], self.mixture[z], self.middles[z]
+        self.terms, self.own_terms = self.terms[self.terms.index >= first], self.own_terms[self.own_terms.index >= first]
+
+    def without(self, days: tuple[pd.Timestamp, pd.Timestamp]) -> "Years":
+        """The same years with some days left out."""
+        out = copy.copy(self)
+        x, z = (~t["local_day"].between(*days).to_numpy() for t in (self.x, self.z))
+        out.x, out.q, out.simple = self.x[x], self.q[x], self.simple[x]
+        out.z, out.average, out.mixture, out.middles = self.z[z], self.average[z], self.mixture[z], self.middles[z]
+        out.terms, out.own_terms = (t[~((t.index >= days[0]) & (t.index <= days[1]))] for t in (self.terms, self.own_terms))
+        return out
 
 
 def _monthly(folder: Path, name: str) -> pd.DataFrame:
@@ -245,7 +267,11 @@ def first(start: str = "2003-01-01") -> Years:
     made = first_years.forecasts()
     members = {MEMBERS[0]: _part(made, MEMBERS[0])} | {n: _monthly(first_years.OTHERS, n) for n in MEMBERS[1:]}
     table = first_years.inputs()
-    return Years(table, first_years.whole(table), older_years.average(made), _part(made, "simple rule"), members, _middles(made), storm_chance(first_years.YEARS), start, first_years.END)
+    whole = first_years.whole(table)
+    wanted = table.index[whole & (table["local_day"] >= first_years.FIRST.start_time)]
+    if not all(wanted.isin(m.index).all() for m in members.values()):
+        raise SystemExit("a method of the mixture is not finished: run first_years.py others")
+    return Years(table, whole, older_years.average(made), _part(made, "simple rule"), members, _middles(made), storm_chance(first_years.YEARS), start, first_years.END)
 
 
 def older() -> Years:
@@ -285,10 +311,8 @@ def learn() -> None:
     a = older()
     terms = busy_terms(a.x, a.b)
     correction = fit_correction(a.x, a.q, terms)
-    w = width_terms(a.z, a.middles, a.mixture, a.chance)
-    width = fit_width(a.z, a.mixture, w)
-    constant = fit_width(a.z, a.mixture, w[[]])
-    own = fit_width(a.z, a.average, width_terms(a.z, a.own, a.average, a.chance))
+    width, constant = fit_width(a.z, a.mixture, a.terms), fit_width(a.z, a.mixture, a.terms[[]])
+    own = fit_width(a.z, a.average, a.own_terms)
     round_ = lambda d: {k: round(v, 3) for k, v in d.items()}  # noqa: E731
     keep("numbers", {"correction": round_(correction), "width": round_(width), "constant width": round_(constant), "width of Gridcast's own range": round_(own), "days": [int(a.x["local_day"].nunique()), int(a.z["local_day"].nunique())]})
     keep("2010 to 2019, which chose them", ask(a))
@@ -307,7 +331,7 @@ def ask(a: Years, alone: pd.Timestamp | None = None) -> dict:
     busy = by.index[a.b.reindex(by.index) >= BUSY]
     out["2. correction"] = {"slope": slope(by[busy].to_numpy(), s[busy].to_numpy(), busy)} | {k: score(a.x, new, a.q, r) for k, r in groups(a.x, a.b, alone).items() if r.any() and k != "B below 1.10"}
     # 3. the width of the mixture's range
-    f = factor(width_terms(a.z, a.middles, a.mixture, a.chance), n["width"])
+    f = factor(a.terms, n["width"])
     wide, same = scaled(a.mixture, f.reindex(a.z["local_day"]).to_numpy()), scaled(a.mixture, np.full(len(a.z), np.exp(n["constant width"]["constant"])))
     cases = groups(a.z, a.b, alone)
     out["3. width"] = {
@@ -316,7 +340,7 @@ def ask(a: Years, alone: pd.Timestamp | None = None) -> dict:
         "inside 90%, fifths of days from narrowed to widened": fifths(a.z, f, {"mixture": a.mixture, "one factor": same, "rule": wide, "Gridcast": a.average}),
         "mean factor in each fifth": [float(v.mean()) for v in np.array_split(np.sort(f.to_numpy()), 5)],
     }
-    g = factor(width_terms(a.z, a.own, a.average, a.chance), n["width of Gridcast's own range"])
+    g = factor(a.own_terms, n["width of Gridcast's own range"])
     own = scaled(a.average, g.reindex(a.z["local_day"]).to_numpy())
     out["3. width"]["side line: the same on Gridcast's own range"] = {k: score(a.z, own, a.average, r) for k, r in cases.items() if r.any()} | {"inside 90%, fifths": fifths(a.z, g, {"Gridcast": a.average, "rule": own})}
     out["1 and 3 together, against Gridcast"] = {k: score(a.z, wide, a.average, r) for k, r in cases.items() if r.any()}
@@ -350,7 +374,11 @@ def rule(out: dict, foreseen: dict) -> dict:
                      "above zero for the city alone": three["against the mixture"]["city alone"]["cut"][0] > 0},
     }
     out = {q: v | {"passes": all(v.values())} for q, v in marks.items()}
-    return out | {"4. foreseen": {name: abs(v["on the mean miss of the last three"]["statistic"]) >= BOUND for name, v in foreseen.items()}}
+    return out | {"4. foreseen": verdict(foreseen["Gridcast"]["on the mean miss of the last three"])}
+
+
+def verdict(s: dict) -> str:
+    return "can be foreseen" if abs(s["statistic"]) >= BOUND else "too little to matter" if s["interval"][1] < SMALL else "undecided"
 
 
 def judge() -> None:
@@ -367,6 +395,19 @@ def recent() -> None:
     a = today()
     keep("2024 to November 2026", ask(a) | {"4. foreseen": foresee(a)})
     show("2024 to November 2026")
+
+
+def after() -> None:
+    if "2003 to 2008" not in kept():
+        raise SystemExit("judge first")
+    early, a = first("2002-06-01"), first()
+    early = early.without((pd.Timestamp("2003-01-01"), pd.Timestamp(first_years.END)))
+    keep("June to December 2002", ask(early))
+    without = a.without(QUEENS)
+    keep("2003 to 2008 without the power cut in Queens", ask(without, first_years.ALONE) | {"4. foreseen": foresee(without)})
+    for part in ("June to December 2002", "2003 to 2008 without the power cut in Queens"):
+        print(f"\n===== {part}")
+        show(part)
 
 
 def show(part: str) -> None:
@@ -391,4 +432,4 @@ def show(part: str) -> None:
 
 
 if __name__ == "__main__":
-    {"download": download, "learn": learn, "judge": judge, "recent": recent}[sys.argv[1]]()
+    {"download": download, "learn": learn, "judge": judge, "recent": recent, "after": after}[sys.argv[1]]()

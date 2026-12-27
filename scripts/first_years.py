@@ -36,7 +36,8 @@ DAY = pd.Timedelta(days=1)
 START, END = "2001-06-21", "2008-12-31"  # NYISO's hourly loads begin on 21 June 2001
 FIRST = pd.Period("2002-06", "M")  # the first month forecast
 ALONE = pd.Timestamp("2005-01-31")  # from here on the city has a load of its own
-SHARE = 0.69  # the city's part of NYISO's forecast for the city and Long Island: 0.685 to 0.697 in every year from 2001 to 2008
+SHARE = 0.69  # near the city's part of NYISO's forecast for the city and Long Island, 0.70 to 0.71 in 2001 to 2008. Load and forecast get the same one,
+# so the step of 1 to 2% at ALONE is in both
 # 14 August 2003, 16:10: the blackout of the Northeast. Power was back on the 15th, usual load on the 18th
 BLACKOUT = (pd.Timestamp("2003-08-14"), pd.Timestamp("2003-08-17"))
 YEARS = range(2001, 2009)
@@ -197,22 +198,14 @@ NETWORK, SERIES = "neural network", "pretrained, time series"
 OTHERS = old.HOME / "first_years"
 
 
-def series_days(x: pd.DataFrame) -> pd.DatetimeIndex:
-    """Every day from June to September and every busy day, and every third of the others: each takes the pretrained model some seconds."""
-    from range_width import busyness
-
-    b = busyness(x)
-    days = b.index[(b.index >= FIRST.start_time) & (b.index <= pd.Timestamp(END))]
-    return days[days.month.isin([6, 7, 8, 9]) | (b.reindex(days) >= 1.25) | ((days - days[0]).days % 3 == 0)]
-
-
 def other_month(job: tuple[str, str]) -> None:
     """One of the two for one month, as in other_methods.py and with the same training days as Gridcast's parts here."""
     import other_methods as om
 
     name, month = job[0], pd.Period(job[1], "M")
     path = OTHERS / f"{name}-{month}.parquet"
-    if path.exists():
+    before = pd.read_parquet(path) if path.exists() else None
+    if name == NETWORK and before is not None:
         return
     x = inputs()
     x = x[x["local_day"] >= "2001-07-20"] if name == NETWORK else x
@@ -223,14 +216,14 @@ def other_month(job: tuple[str, str]) -> None:
         block = x.drop(columns="load")
         q = pd.DataFrame(om.neural_network(block[train].copy(), x.loc[train, "load"].copy(), block[now].copy()), x.index[now])
     else:
-        ok = set(x.loc[whole(x), "local_day"])
-        days = [d for d in series_days(x) if d.to_period("M") == month and d in ok]
+        now = x.loc[whole(x) & (day >= start) & (day <= month.end_time), "local_day"]
+        days = list(now[~now.index.isin(before.index)].unique() if before is not None else now.unique())
         if not days:
             return
         q = om.pretrained_series(x, days, om.SERIES[SERIES])
     if not np.isfinite(q.to_numpy()).all():
         raise ValueError(f"{name} {month}: a level is missing")
-    q.set_axis([str(level) for level in ls.LEVELS], axis=1).to_parquet(path)
+    pd.concat([before, q.set_axis([str(level) for level in ls.LEVELS], axis=1)]).sort_index().to_parquet(path)
 
 
 def others() -> None:

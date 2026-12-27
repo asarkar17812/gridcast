@@ -105,13 +105,18 @@ def test_a_question_passes_only_with_all_its_marks():
     share = {"rule": [0.9] * 5, "one factor": [0.95, 0.9, 0.9, 0.9, 0.84]}
     out = {"1. mixture": cases, "2. correction": cases | {"slope": {"statistic": 3.0}},
            "3. width": {"against the mixture": cases, "against one factor for all days": cases, "inside 90%, fifths of days from narrowed to widened": share}}
-    seen = {"Gridcast": {"on the mean miss of the last three": {"statistic": -1.0}}}
+    seen = {"Gridcast": {"on the mean miss of the last three": {"statistic": -1.0, "interval": [-0.5, 0.2]}}}
     r = e.rule(out, seen)
-    assert r["1. mixture"]["passes"] and r["2. correction"]["passes"] and r["3. width"]["passes"] and r["4. foreseen"] == {"Gridcast": False}
+    assert r["1. mixture"]["passes"] and r["2. correction"]["passes"] and r["3. width"]["passes"] and r["4. foreseen"] == "too little to matter"
     out["1. mixture"] = cases | {"B of 1.40 or more": good | {"cut": [-0.001, -0.02, 0.02]}}
     share["rule"] = [0.9, 0.9, 0.9, 0.9, 0.83]
     r = e.rule(out, seen)
     assert not r["1. mixture"]["passes"] and r["2. correction"]["passes"] and not r["3. width"]["passes"]
+
+
+def test_whether_a_miss_can_be_foreseen_may_stay_undecided():
+    assert e.verdict({"statistic": 2.6, "interval": [0.1, 0.6]}) == e.verdict({"statistic": -2.6, "interval": [-0.6, -0.1]}) == "can be foreseen"
+    assert e.verdict({"statistic": 0.5, "interval": [-0.3, 0.4]}) == "undecided"
 
 
 def test_the_years_to_judge_are_scored_once(tmp_path, monkeypatch):
