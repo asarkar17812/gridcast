@@ -1,6 +1,7 @@
 """python -m pytest app/api      needs pytest; boto3 is replaced by a stand-in, so nothing is sent anywhere."""
 import hashlib
 import json
+import re
 import sys
 import threading
 import types
@@ -49,7 +50,10 @@ def test_a_day_begins_at_midnight_in_new_york(day, utc):
 
 def test_the_example_days_are_ready_to_show():
     days = service.examples(local.read, local.example_names())["days"]
-    assert days == sorted(days, key=lambda day: day["date"]) and len(days) >= 3
+    assert [day["date"] for day in days] == list(service.DAYS)  # an ordinary day first, the clock changes last
+    assert [day["name"] for day in days if day["odd"]] == ["Clocks go forward", "Clocks go back"]
+    assert [day["name"] for day in days if day["caution"]] == ["Hot summer day", "Storm in summer"]
+    assert "14 days expected to be busiest" in days[1]["caution"] and "75% of the time" in days[1]["caution"]
     for day in days:
         names = [hour["name"] for hour in day["hours"]]
         assert len(set(names)) == len(names) in (23, 24, 25)  # no two hours of a day share a name
@@ -63,28 +67,30 @@ def test_a_day_that_is_not_marked_as_made_up_stops_everything():
     day = json.loads(local.read(local.example_names()[0]))
     for wrong in ({"simulated": False}, {"simulated": "true"}, {"source": "NYISO"}):
         with pytest.raises(ValueError, match="made up"):
-            service.examples(lambda name: json.dumps(day | wrong), ["examples/x.json"])
+            service.examples(lambda name: local.read(name) if name == service.HOTTEST else json.dumps(day | wrong), ["examples/x.json"])
 
 
 def test_the_scores_are_the_ones_in_the_readme():
     got = service.scores(local.read)
     assert [(g["name"], g["operator_mw"], g["gridcast_mw"], g["verdict"]) for g in got["groups"]] == [
-        ("All hours", 130, 119, "8% better"),
-        ("Outside summer", 104, 90, "14% better"),
-        ("Summer", 197, 196, "No clear difference"),
+        ("All hours", 130, 119, "8% smaller misses"),
+        ("Outside summer", 104, 90, "14% smaller misses"),
+        ("Summer (June to August)", 197, 196, "No clear difference"),
         ("Busiest 5% of hours", 317, 325, "No clear difference"),
     ]
-    assert got["simple_rule"] == {"verdict": "4% better", "interval": "3 to 6% better"}
+    assert got["summary"] == ("The grid operator's forecast missed by 130 megawatts on average, and Gridcast by 119. "
+                              "Overall, its misses were 8% smaller. In summer, there was no clear difference.")
+    assert got["simple_rule"] == {"verdict": "4% smaller misses", "interval": "3 to 6% smaller"}
     assert (got["inside_90"], got["hottest"]) == (89, {"days": 14, "inside_90": 75})
 
 
 @pytest.mark.parametrize("gain, verdict, interval", [
-    ([0.08, 0.04, 0.13], "8% better", "4 to 13% better"),
-    ([-0.08, -0.13, -0.04], "8% worse", "4 to 13% worse"),
-    ([0.08, -0.01, 0.13], "No clear difference", "1% worse to 13% better"),
-    ([0.02, -0.001, 0.04], "No clear difference", "the same to 4% better"),
+    ([0.08, 0.04, 0.13], "8% smaller misses", "4 to 13% smaller"),
+    ([-0.08, -0.13, -0.04], "8% larger misses", "4 to 13% larger"),
+    ([0.08, -0.01, 0.13], "No clear difference", "1% larger to 13% smaller"),
+    ([0.02, -0.001, 0.04], "No clear difference", "the same to 4% smaller"),
 ])
-def test_better_is_said_only_if_the_whole_interval_says_so(gain, verdict, interval):
+def test_smaller_is_said_only_if_the_whole_interval_says_so(gain, verdict, interval):
     assert service._change(gain) == {"verdict": verdict, "interval": interval}
 
 
@@ -93,6 +99,7 @@ def test_the_record_says_whether_tomorrow_is_in():
     assert before["tomorrow"] == {"title": "Sunday, December 27, 2026", "made": None}
     after = service.record(lambda name: ledger("2026-12-25", "2026-12-26", "2026-12-27"), NOON)
     assert after["tomorrow"]["made"] == "Dec 26, 9:30 AM"
+    assert after["last"] == "The newest real forecast is for Sunday, December 27. It was saved on Saturday, December 26 at 9:30 AM, New York time."
     assert (after["days"], after["missed"], after["broken"], after["newest"][0]["day"]) == (3, 0, None, "2026-12-27")
 
 
@@ -100,7 +107,8 @@ def test_the_record_counts_gaps_and_late_days_and_leaves_out_a_line_still_being_
     saved = ledger("2027-01-01", "2027-01-03", "2027-01-04", late=["2027-01-03"]) + b'{"day": "2027-01-05", "set": "ma'
     got = service.record(lambda name: saved, NOON)
     assert (got["days"], got["entries"], got["missed"]) == (3, 3, 2)  # the 2nd is missing and the 3rd came a minute late
-    assert service.record(lambda name: b"", NOON)["days"] == 0
+    empty = service.record(lambda name: b"", NOON)
+    assert (empty["days"], empty["last"]) == (0, None)
 
 
 def test_a_changed_line_shows():
@@ -116,6 +124,15 @@ def test_the_public_ledger_fits_together():
 
 def test_the_app_carries_the_newest_answers():
     assert json.loads(local.SAVED.read_text(encoding="utf-8")) == json.loads(json.dumps(local.saved())), "Run: python app/api/local.py --save"
+
+
+def test_the_words_are_plain():
+    """Stock words of adverts and of writing by AI, and dashes for drama. The app says what is so, without praise."""
+    stock = re.compile("delve|leverag|harness|unlock|unleash|empower|elevat|streamlin|seamless|effortless|crucial|pivotal|landscape|journey|"
+                       "ecosystem|tapestry|testament|showcas|underscor|cutting-edge|state-of-the-art|game-chang|honest|robust|\u2014", re.I)
+    texts = [Path(service.__file__), *(local.SAVED.parent.rglob("*.ts*")), *local.EXAMPLES.values()]
+    assert len(texts) > 10
+    assert {file.name: found for file in texts if (found := stock.findall(file.read_text(encoding="utf-8")))} == {}
 
 
 # On this computer ------------------------------------------------------------------------------------------------------
@@ -197,7 +214,7 @@ def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "index.html", "record.html", "scores.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "index.html", "record.html", "scores.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")
@@ -236,4 +253,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/scores"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 5
+    assert len(publish.outdated(built, address)) == 6

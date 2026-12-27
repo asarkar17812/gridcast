@@ -14,9 +14,17 @@ OPERATOR, SIMPLE, GRIDCAST = "ISO as published", "ISO, stronger simple rule", "F
 GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
     ("other months", "Outside summer"),
-    ("June-August", "Summer"),
+    ("June-August", "Summer (June to August)"),
     ("5% of hours forecast highest", "Busiest 5% of hours"),
 ]
+DAYS = {  # the example days in the order the app shows them: button, heading, what happens on such a day
+    "2026-01-14": ("Winter day", "An ordinary winter day", "Use is highest around 6 PM, when it is dark and people come home."),
+    "2026-07-15": ("Hot summer day", "A hot summer day", "Air conditioners push use up until 5 PM."),
+    "2026-08-12": ("Storm in summer", "A storm on a hot day", "The forecast expects a hot evening."),
+    "2026-03-08": ("Clocks go forward", "The day the clocks go forward", "There is no 2 AM, so the day has 23 hours."),
+    "2026-11-01": ("Clocks go back", "The day the clocks go back", "1 AM comes twice, so the day has 25 hours."),
+}
+BUSY = 9000  # MW. On days expected to reach this much, the ranges held less often than they should: see HOTTEST
 
 
 # New York time. Written out, because Python on Windows has no time zone tables of its own ------------------------------
@@ -56,6 +64,11 @@ def long_date(day):
     return f"{day:%A, %B} {day.day}, {day.year}"
 
 
+def _named(day):
+    """'Wednesday, July 15'."""
+    return f"{day:%A, %B} {day.day}"
+
+
 def short_date(day):
     """'Wed, Jul 15'."""
     day = date.fromisoformat(day)
@@ -64,7 +77,12 @@ def short_date(day):
 
 # The example days --------------------------------------------------------------------------------------------------------
 
-def _example(day):
+def about(value):
+    """To the nearest 10 MW: '9,150'. The ranges are too wide for the last digit to mean anything."""
+    return f"{(value + 5) // 10 * 10:,}"
+
+
+def _example(day, hottest):
     # Real forecasts hold values that may not be shown, so a file that does not call itself made up stops everything.
     if day.get("simulated") is not True or day.get("source") != "Gridcast synthetic demo":
         raise ValueError(f"{day.get('date')} is not marked as made up")
@@ -82,49 +100,69 @@ def _example(day):
     peak, low = middle.index(max(middle)), middle.index(min(middle))
     miss, worst = max((abs(row["outcome"] - row["q50"]), -i) for i, row in enumerate(hours))
     inside = sum(not row["outside"] for row in hours)
-    landed = f"All {inside}" if inside == len(hours) else f"{inside} of {len(hours)}"
+    landed = f"All {inside} hours landed in the blue band." if inside == len(hours) else \
+        f"{inside} of {len(hours)} hours landed in the blue band. The red dots did not."
+    name, title, note = DAYS[day["date"]]
     return {
-        "date": day["date"], "name": day["name"], "title": long_date(day["date"]), "note": day["note"], "peak": peak, "hours": hours,
-        "summary": f"Peak {middle[peak]:,} MW at {hours[peak]['name']}, low {middle[low]:,} MW at {hours[low]['name']}.",
-        "verdict": f"{landed} hours landed in the 90% range. Largest miss: {miss:,} MW at {hours[-worst]['name']}."
+        "date": day["date"], "name": name, "title": title, "note": note, "peak": peak, "hours": hours,
+        "odd": len(hours) != 24,  # shown only to those who ask for more days
+        "summary": f"Highest: about {about(middle[peak])} MW at {hours[peak]['name']}. Lowest: about {about(middle[low])} MW at {hours[low]['name']}.",
+        "caution": f"On days this busy the band is less reliable. In 2026, on the {hottest['days']} days expected to be busiest, "
+                   f"the real number landed in Gridcast's band {hottest['inside_90']}% of the time, not 90%." if middle[peak] >= BUSY else None,
+        "verdict": f"The line with dots is what happened. {landed} The forecast was furthest off at {hours[-worst]['name']}, by about {about(miss)} MW."
                    + (f" {day['outcome_note']}" if day.get("outcome_note") else ""),
     }
 
 
 def examples(read, names):
-    return {"days": [_example(json.loads(read(name))) for name in sorted(names)]}
+    hottest = _hottest(read)
+    days = [_example(json.loads(read(name)), hottest) for name in names]
+    return {"days": sorted(days, key=lambda day: list(DAYS).index(day["date"]))}
 
 
 # The scores of the 2026 test ---------------------------------------------------------------------------------------------
 
 def _side(percent):
     whole = round(abs(percent))
-    return f"{whole}% {'better' if percent > 0 else 'worse'}" if whole else "the same"
+    return f"{whole}% {'smaller' if percent > 0 else 'larger'}" if whole else "the same"
 
 
 def _change(gain):
-    """In words, how much smaller the misses are. Better or worse only if the whole 95% interval says so."""
+    """In words, how much smaller the misses are. Smaller or larger only if the whole 95% interval says so."""
     middle, low, high = (100 * x for x in gain)
     if low < 0 < high:
         return {"verdict": "No clear difference", "interval": f"{_side(low)} to {_side(high)}"}
     small, large = sorted(round(abs(x)) for x in (low, high))
-    return {"verdict": _side(middle), "interval": f"{small} to {large}% {'better' if middle > 0 else 'worse'}"}
+    return {"verdict": f"{_side(middle)} misses", "interval": f"{small} to {large}% {'smaller' if middle > 0 else 'larger'}"}
+
+
+def _said(change):
+    size = change["verdict"].removesuffix(" misses")
+    return "there was no clear difference" if size == change["verdict"] else f"its misses were {size}"
+
+
+def _hottest(read):
+    hottest = json.loads(read(HOTTEST))["9,000 MW or more"]
+    return {"days": hottest["days"], "inside_90": round(100 * hottest["model"]["cover_90"])}
 
 
 def scores(read):
     saved = json.loads(read(SCORES))
-    hottest = json.loads(read(HOTTEST))["9,000 MW or more"]
     operator, simple = saved["against ISO as published"], saved["against ISO, stronger simple rule"]["all hours"]
+    groups = [{
+        "name": name,
+        "operator_mw": round(operator[key][OPERATOR]["mae"]),
+        "gridcast_mw": round(operator[key][GRIDCAST]["mae"]),
+        **_change(operator[key][GRIDCAST]["mae_gain"]),
+    } for key, name in GROUPS]
+    year, _, summer, _ = groups
     return {
-        "groups": [{
-            "name": name,
-            "operator_mw": round(operator[key][OPERATOR]["mae"]),
-            "gridcast_mw": round(operator[key][GRIDCAST]["mae"]),
-            **_change(operator[key][GRIDCAST]["mae_gain"]),
-        } for key, name in GROUPS],
+        "summary": f"The grid operator's forecast missed by {year['operator_mw']} megawatts on average, and Gridcast by {year['gridcast_mw']}. "
+                   f"Overall, {_said(year)}. In summer, {_said(summer)}.",
+        "groups": groups,
         "simple_rule": _change(simple[GRIDCAST]["mae_gain"]),
         "inside_90": round(100 * operator["all hours"][GRIDCAST]["cover_90"]),
-        "hottest": {"days": hottest["days"], "inside_90": round(100 * hottest["model"]["cover_90"])},
+        "hottest": _hottest(read),
     }
 
 
@@ -154,6 +192,8 @@ def record(read, now, newest=7):
             days[line["day"]] = {
                 "day": line["day"], "title": short_date(line["day"]),
                 "made": f"{new_york(made):%b} {new_york(made).day}, {clock(new_york(made))}",
+                "sentence": f"The newest real forecast is for {_named(date.fromisoformat(line['day']))}. "
+                            f"It was saved on {_named(new_york(made))} at {clock(new_york(made))}, New York time.",
                 "in_time": made < midnight(line["day"]), "checksum": line["forecast_sha256"],
             }
     saved = [days[day] for day in sorted(days)]
@@ -162,9 +202,9 @@ def record(read, now, newest=7):
     return {
         "tomorrow": {"title": long_date(tomorrow), "made": days[tomorrow]["made"] if tomorrow in days else None},
         "days": len(saved),
-        "since": long_date(saved[0]["day"]) if saved else None,
+        "last": saved[-1]["sentence"] if saved else None,
         "missed": span - sum(day["in_time"] for day in saved),
         "entries": len(lines),
         "broken": broken(lines),
-        "newest": saved[::-1][:newest],
+        "newest": [{key: day[key] for key in day if key != "sentence"} for day in saved[::-1][:newest]],
     }

@@ -9,11 +9,15 @@ export type Hour = {
   name: string; clock: number; outside: boolean;
   q05: number; q25: number; q50: number; q75: number; q95: number; baseline: number; outcome: number;
 };
-export type Day = { date: string; name: string; title: string; note: string; summary: string; verdict: string; peak: number; hours: Hour[] };
+export type Day = {
+  date: string; name: string; title: string; note: string; summary: string; caution: string | null; verdict: string;
+  odd: boolean; peak: number; hours: Hour[];
+};
 export type Examples = { days: Day[] };
 
 type Change = { verdict: string; interval: string };
 export type Scores = {
+  summary: string;
   groups: (Change & { name: string; operator_mw: number; gridcast_mw: number })[];
   simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
 };
@@ -21,7 +25,7 @@ export type Scores = {
 export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string };
 export type Saved = {
   tomorrow: { title: string; made: string | null };
-  days: number; since: string | null; missed: number; entries: number; broken: number | null; newest: Entry[];
+  days: number; last: string | null; missed: number; entries: number; broken: number | null; newest: Entry[];
 };
 
 /** The website and its service share an address. While developing, the service runs on the same computer, at port 8000. */

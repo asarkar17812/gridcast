@@ -3,12 +3,12 @@ import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
 // Blue is Gridcast's, dark is what happened, grey is somebody else's. Stripes mean made up. The same as on the web page.
 const light = {
-  page: '#f4f6f9', panel: '#ffffff', ink: '#14213a', soft: '#55627a', line: '#d8dee8', grid: '#e8ecf2', press: '#eaf1fb', tag: '#fdf4d7',
-  ours: '#257de0', link: '#1a5cb8', range90: '#dbe9fb', range50: '#b4d2f6', other: '#8c959f', out: '#d03b2f', stripe: '#f2b90c', gap: '#14213a',
+  page: '#f4f6f9', panel: '#ffffff', ink: '#14213a', soft: '#55627a', line: '#d8dee8', grid: '#e8ecf2', press: '#eaf1fb', tag: '#fdf4d7', control: '#7f8ba0',
+  ours: '#257de0', link: '#1a5cb8', range90: '#dbe9fb', edge: '#4a86d4', range50: '#b4d2f6', other: '#8c959f', out: '#d03b2f', stripe: '#f2b90c', gap: '#14213a',
 };
 const dark: typeof light = {
-  page: '#0f1622', panel: '#172133', ink: '#e9eef7', soft: '#a3afc3', line: '#2e3b52', grid: '#25314a', press: '#22314c', tag: '#2b2a1d',
-  ours: '#4c9cf2', link: '#83b8f7', range90: '#1d3659', range50: '#27507f', other: '#8792a3', out: '#ff7c6b', stripe: '#d9a50a', gap: '#0f1622',
+  page: '#0f1622', panel: '#172133', ink: '#e9eef7', soft: '#a3afc3', line: '#2e3b52', grid: '#25314a', press: '#22314c', tag: '#2b2a1d', control: '#7c8aa3',
+  ours: '#4c9cf2', link: '#83b8f7', range90: '#1d3659', edge: '#5b93d6', range50: '#27507f', other: '#8792a3', out: '#ff7c6b', stripe: '#d9a50a', gap: '#0f1622',
 };
 
 /** In the website's pages the colours have names, so that the right ones show before any script has run: see app/+html.tsx. */

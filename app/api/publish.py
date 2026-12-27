@@ -78,8 +78,7 @@ def outdated(folder, address):
     """The parts of the public address that do not answer with this version."""
     expected = {
         "/": (folder / "website/index.html").read_bytes(),
-        "/scores": (folder / "website/scores.html").read_bytes(),
-        "/record": (folder / "website/record.html").read_bytes(),
+        **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("scores", "record", "about")},
         "/api/examples": json.dumps(local.ROUTES["/api/examples"]()).encode(),
         "/api/scores": json.dumps(local.ROUTES["/api/scores"]()).encode(),
     }
