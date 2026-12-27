@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { face } from '../fonts';
 import { PAINTS } from '../street/plan';
-import { COAL, PALE, PAPER, ROAD, size, useRoom, useWide, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, ROAD, useRoom, useWide, YELLOW } from '../theme';
 import { Inside, T } from './basics';
 
 const ARMS = 700; // from this width on, the signs hang on both sides of the post
@@ -50,7 +50,7 @@ export const Says = ({ children }: { children: ReactNode }) => <T kind={useWide(
 export function Post({ title, signs: [first, second, third] }: { title: string; signs: [ReactNode, ReactNode, ReactNode] }) {
   const wide = useWide();
   const arms = useRoom(ARMS);
-  const top = <Sign dark><T kind="heading" color={PAPER} style={wide && styles.big}>{title}</T></Sign>;
+  const top = <Sign dark><T kind={wide ? 'sign' : 'phoneSign'} role="heading" aria-level={3} color={PAPER}>{title}</T></Sign>;
   return (
     <>
       <Inside style={[styles.post, wide && styles.widePost]}>
@@ -72,7 +72,7 @@ export function Post({ title, signs: [first, second, third] }: { title: string; 
 
 const styles = StyleSheet.create({
   post: { paddingTop: 34, paddingBottom: 30, gap: 14 },
-  widePost: { paddingTop: 60, paddingBottom: 70, gap: 20 },
+  widePost: { paddingTop: 44, paddingBottom: 50, gap: 20 },
   pole: { position: 'absolute', top: 18, bottom: 0, left: '50%', marginLeft: -8, width: 16, backgroundColor: PAINTS.steel, borderWidth: 2, borderColor: COAL },
   sign: { backgroundColor: PAPER, borderWidth: 2, borderColor: COAL, padding: 5 },
   dark: { backgroundColor: COAL },
@@ -80,7 +80,6 @@ const styles = StyleSheet.create({
   wideFace: { paddingVertical: 18, paddingHorizontal: 22 },
   darkFace: { borderColor: PAPER, paddingTop: 17, paddingBottom: 27 },
   top: { alignSelf: 'center' },
-  big: { fontSize: size(50), lineHeight: size(54) },
   arms: { flexDirection: 'row' },
   arm: { width: '50%', gap: 34 },
   left: { paddingRight: 8 },

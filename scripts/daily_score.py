@@ -102,7 +102,7 @@ def load_of(day: pd.Timestamp, months: dict | None = None) -> tuple[pd.Series, s
     table = table[(table["zone"] == "N.Y.C.") & (local == day)]
     if table.empty:
         raise requests.RequestException(f"NYISO's file has no load for {day:%Y-%m-%d}")
-    return table.drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index(), row["sha256"]
+    return pd.to_numeric(table.drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index(), errors="coerce"), row["sha256"]  # a value that is no number is no load
 
 
 def misses(forecast: pd.DataFrame, load: pd.Series) -> tuple[int, dict[str, float] | None]:

@@ -29,6 +29,43 @@ const DRAWN: Record<string, ReactNode> = {
       <Path d={rect(31, 26, 5, 5)} fill={COAL}/>
     </>
   ),
+  tank: (
+    <>
+      <Path d="M18 9V2h-7M30 9V2h7" fill="none" {...EDGE}/>
+      <Path d={rect(15, 41, 4, 3) + rect(29, 41, 4, 3)} fill={COAL}/>
+      <Path d="M12 13Q12 8 24 8T36 13V41H12Z" fill={PAINTS.stone} {...EDGE}/>
+      <Path d="M12 17h24M12 35h24" fill="none" {...EDGE}/>
+      <Path d={rect(20, 22, 8, 8)} fill={PAINTS.amber} {...EDGE}/>
+    </>
+  ),
+  dryer: (
+    <>
+      <Path d={rect(6, 4, 36, 40)} fill={PAINTS.stone} {...EDGE}/>
+      <Path d="M6 13h36M11 8.5h8" fill="none" {...EDGE}/>
+      <Path d={rect(33, 7, 5, 3)} fill={COAL}/>
+      <Path d="M13 28a11 11 0 1 0 22 0a11 11 0 1 0 -22 0" fill={PAINTS.amber} {...EDGE}/>
+      <Path d="M19 33q-3 -3 0 -5t0 -5M24 33q-3 -3 0 -5t0 -5M29 33q-3 -3 0 -5t0 -5" fill="none" stroke={COAL} strokeWidth={1.8}/>
+    </>
+  ),
+  washer: (
+    <>
+      <Path d={rect(6, 4, 36, 40)} fill={PAINTS.trim} {...EDGE}/>
+      <Path d="M6 13h36M29 8.5h8" fill="none" {...EDGE}/>
+      <Path d={rect(10, 7, 8, 3)} fill={COAL}/>
+      <Path d="M13 28a11 11 0 1 0 22 0a11 11 0 1 0 -22 0" fill={PALE} {...EDGE}/>
+      <Path d="M13 28q3.7 -4 7.3 0t7.3 0t7.4 0a11 11 0 1 1 -22 0" fill={TEAL} {...EDGE}/>
+    </>
+  ),
+  desktop: (
+    <>
+      <Path d={rect(34, 10, 12, 34)} fill={PAINTS.steel} {...EDGE}/>
+      <Path d="M37.5 16h5M37.5 21h5" fill="none" stroke={PALE} strokeWidth={1.8}/>
+      <Path d="M9 43h14M16 35v8" fill="none" {...EDGE} strokeWidth={3}/>
+      <Path d={rect(1, 13, 30, 22)} fill={COAL}/>
+      <Path d={rect(4, 16, 24, 16)} fill={PALE}/>
+      <Path d="M4 28L10 23L17 26L28 20" fill="none" {...EDGE}/>
+    </>
+  ),
   fridge: (
     <>
       <Path d={rect(12, 2, 24, 42)} fill={PAINTS.trim} {...EDGE}/>
@@ -105,7 +142,8 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
 
 const Sources = () => (
   <T kind="small" style={styles.sources}>
-    Use: middle values of <Out href="https://data.energystar.gov/" inline>the U.S. government's lists of efficient models</Out>, December 2026. Older ones use more. The heater is a common 1,500-watt one. Price: what extra use added to{' '}
+    Use: middle values of <Out href="https://data.energystar.gov/" inline>the U.S. government's lists of efficient models</Out>, December 2026. Older ones use more. The space heater is a common 1,500-watt one, and the water heater is the ordinary one in{' '}
+    <Out href="https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters" inline>the U.S. Department of Energy's comparison</Out>. Water heaters and dryers that run on gas use far less electricity. The washer includes heating its water. The computers are on but idle, and games use more. Price: what extra use added to{' '}
     <Out href="https://www.coned.com/-/media/files/coned/documents/rates/electric/average-monthly-electric-bills.pdf" inline>Con Edison's average bills in 2025</Out>, without the fixed monthly charge. Summer prices:{' '}
     <Out href="https://www.eia.gov/energyexplained/electricity/prices-and-factors-affecting-prices.php" inline>U.S. Energy Information Administration</Out>.
   </T>

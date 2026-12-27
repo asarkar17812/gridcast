@@ -36,7 +36,7 @@ export const keyframes = Object.entries(WAYS).map(([name, [, stops]]) => `@keyfr
 let chosen: boolean | undefined;
 const watchers = new Set<() => void>();
 const watch = (tell: () => void) => { watchers.add(tell); return () => { watchers.delete(tell); }; };
-function useRuns() {
+export function useRuns() {
   const still = useStill();
   return useSyncExternalStore(watch, () => chosen, () => undefined) ?? !still;
 }
@@ -115,7 +115,7 @@ export function Fall({ at, moment, last, light }: { at: Frame; moment: Moment; l
   const share = useMoment(moment, (now) => { const part = now - Math.floor(now); return (of(now, 0).falls ? 1 - part : 0) + (of(now, 1).falls ? part : 0); });
   const bolts = useMoment(moment, (now) => !!of(now, now % 1 > 0.5 ? 1 : 0).bolts);
   if (!kind) return null;
-  const { narrow, top, street } = at, from = narrow ? top : top * 0.75;
+  const { narrow, top, street } = at, from = narrow ? top : top - 32; // from right below the words
   return (
     <View style={[StyleSheet.absoluteFill, { opacity: share }]}>
       {bolts && <Bolts at={at}/>}
@@ -148,7 +148,7 @@ export function Drift({ at, paint }: { at: Frame; paint: 'blossom' | 'amber' | '
 }
 
 /** By day, hot air above the roofs, and the water that cools the street. */
-export function Heat({ at: { width, height }, heat, water, moment, light }: { at: Frame; heat: string[]; water: string[]; moment: Moment; light: (hour: number) => Light }) {
+export function Heat({ at: { width, height }, heat, water, moment, light }: { at: Frame; heat: string[]; water?: string[]; moment: Moment; light: (hour: number) => Light }) {
   const sunny = useMoment(moment, (now) => { const { falls, moon } = light(Math.max(0, Math.round(now))); return !falls && !moon; });
   const line = (d: string, color: string, wide: number, edge?: number) => (
     <Svg width={width} height={height} style={styles.free}>
@@ -160,8 +160,8 @@ export function Heat({ at: { width, height }, heat, water, moment, light }: { at
     <Fade on={sunny}>
       <Loop way="heat">{line(heat[0], '#ffffff', 2.6)}</Loop>
       <Loop way="haze">{line(heat[1], '#ffffff', 2.6)}</Loop>
-      <Loop way="first">{line(water[0], PAINTS.water, 2.6, 4.6)}</Loop>
-      <Loop way="second">{line(water[1], PAINTS.water, 2.6, 4.6)}</Loop>
+      {water && <Loop way="first">{line(water[0], PAINTS.water, 2.6, 4.6)}</Loop>}
+      {water && <Loop way="second">{line(water[1], PAINTS.water, 2.6, 4.6)}</Loop>}
     </Fade>
   );
 }

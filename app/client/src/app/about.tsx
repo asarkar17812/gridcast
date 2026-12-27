@@ -37,7 +37,7 @@ export default function About() {
             <T>A bit, in a test on January to November 2026, but not clearly in summer or in the busiest hours. A public test runs all through 2027.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>
-              <Go href="/scores">How far off it is</Go>
+              <Go href="/#accuracy">How far off is Gridcast?</Go>
             </View>
           </View>
           <View style={styles.text}>

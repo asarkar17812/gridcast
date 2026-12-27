@@ -1,6 +1,6 @@
 # Gridcast's same-day forecast
 
-*Fixed on 27 December 2026, before its first day that counts, and [changed once](#changed-on-27-december-2026) later that day, also before it. Anything added later is marked with its date. The [forecast of 10:00](load_model.md), the [evening forecast](evening_forecast.md), their records and tests stay as they are.*
+*Fixed on 27 December 2026, before its first day that counts, and changed twice later that day, also before it: [the bulletins](#changed-on-27-december-2026) and [the weights](#changed-again-on-27-december-2026). Anything added later is marked with its date. The [forecast of 10:00](load_model.md), the [evening forecast](evening_forecast.md), their records and tests stay as they are.*
 
 **What it is.** A third forecast, made from 06:00 New York time for the hours of today from 06:00 on: last evening's forecast, brought up to date with the night's load and a newer weather bulletin.
 
@@ -17,23 +17,23 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 
 | Term | Value | Weight |
 |---|---|---|
-| Today so far | mean miss of the evening forecast over the hours of today that start by 04:00, in quarters of the range | 0.319 |
-| The same for the next hours | today so far × the larger of 0 and (1 − hours after 06:00 ÷ 8) | 0.202 |
-| The same on warm days | today so far × warm | 0.114 |
-| Late yesterday | mean miss of yesterday's evening forecast over the hours that start from 20:00 to 23:00 | 0.033 |
-| Newer bulletin warmer, on warm days | warm × change of the day's mean temperature ÷ 0.75 °C | 0.181 |
-| Newer bulletin warmer, on cold days | cold × the same | -0.203 |
-| Newer bulletin more humid, on warm days | warm × change of the day's mean wet bulb ÷ 0.75 °C | 0.131 |
+| Today so far | mean miss of the evening forecast over the hours of today that start by 04:00, in quarters of the range | 0.286 |
+| The same for the next hours | today so far × the larger of 0 and (1 − hours after 06:00 ÷ 8) | 0.208 |
+| The same on warm days | today so far × warm | 0.122 |
+| Late yesterday | mean miss of yesterday's evening forecast over the hours that start from 20:00 to 23:00 | -0.026 |
+| Newer bulletin warmer, on warm days | warm × change of the day's mean temperature ÷ 0.75 °C | 0.166 |
+| Newer bulletin warmer, on cold days | cold × the same | -0.194 |
+| Newer bulletin more humid, on warm days | warm × change of the day's mean wet bulb ÷ 0.75 °C | 0.125 |
 | Newer bulletin cloudier, on warm days | warm × change of the hour's cloud ÷ 25 points | 0.013 |
 
 - **A miss** is NYISO's hourly load less the middle of the evening forecast, divided by a quarter of that hour's range and held within 3. Load for an hour counts as known two hours after the hour starts, so at 06:00 the hours up to 04:00.
 - **The newer bulletin** is the one that starts at 04:00 New York time (09 UTC in winter, 08 UTC in summer), if NOAA uploaded it by 06:00. If it came later or is not there, it is the newest six-hourly one that started at least six hours before 06:00, usually at 00 UTC. *Change* is its value less that of the
   newer bulletin of the evening forecast it starts from, over the hours of today that both cover. The bulletin of 04:00 has no value before 08:00 in summer or 10:00 in winter, so its day's mean is a mean over the later hours. If the evening forecast had no newer bulletin, the older one is the six-hourly bulletin that was six hours old at 21:00 the evening before. If no bulletin is newer than the older one, there is no weather news.
   Everything else about bulletins, *warm* and *cold* is as in the [evening forecast](evening_forecast.md#the-model).
-- **In words:** if the night's load ran above the evening forecast, about a third of that is added to every later hour, and more to the next few.
+- **In words:** if the night's load ran above the evening forecast, a bit under a third of that is added to every later hour, and more to the next few.
 - **What cannot be had changes nothing** and is named in the record. Before 07:00 a run that lacks a bulletin or some of the load saves nothing, and the next run tries again. From 07:00 it saves with what it has: if NOAA cannot be asked for the bulletin of 04:00 even then, the six-hourly one is used. A bulletin of 04:00 that came too late is not waited for. If it has nothing new at all, it saves nothing at any hour. Without last evening's forecast for
   today there is no same-day forecast. The night has four known hours when the clocks go forward and six when they go back.
-- The weights come from one ridge fit on January 2024 to November 2026, with the bulletins of 19:00 and 04:00 where they counted. If this text and the files with the checksums below differ, the files decide.
+- The weights come from one ridge fit on January 2024 to November 2026, on top of the evening forecast as it is now and with the bulletins of 19:00 and 04:00 where they counted. If this text and the files with the checksums below differ, the files decide.
 
 ## On years already seen
 
@@ -70,6 +70,7 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 - **A day counts** if its file matches its ledger line, was made in that time, and the two model files were the ones named below. A day recorded twice counts by its first line whose file matches.
 - **An hour counts only if it began after the forecast was saved.** A forecast saved at 06:10 therefore counts from 07:00.
 - **Its ledger is public from its first line.** With `--upload-ledger` each run pushes the new lines to the branch `today-record` of this repository, which holds nothing else, and saves GitHub's list of those pushes on this computer. It never touches the main branch or the evening forecast's branch.
+- **A second clock** (added on 27 December 2026, before the first forecast was saved): the checksum of the newest line is also [time-stamped](../forecasts/README.md#a-second-clock) by two public authorities. It decides nothing.
 - **The files stay private,** like those of the other two forecasts. A second copy of `data/today` is kept with `--copy-to`. Days in December 2026 are practice.
 
 ## How it will be judged
@@ -118,6 +119,11 @@ It may be repaired until it is used, with a note and the date here. What the tex
 
 *27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_today.py` names the two changed model files, and its SHA-256 is now `64f98344092eb3784aee3cf3eef694c493a54308d97915f9445040a9c6d1b9de`. Nothing else in it changed.
 
+*27 December 2026, with the [second change](#changed-again-on-27-december-2026):* `compare_today.py` names the two model files as they are now, and its SHA-256 was then `42997c9e41770b709395b2a8436a916091478445c5e4b7bc1c03d264226575e2`. Nothing else in it changed.
+
+*27 December 2026, later still, before any same-day forecast was saved:* `today_run.py` and `compare_today.py` now read a kept load file through one function of `evening_run.py`, in which a value that is no number is no load. Before, such a value cost the run the night's load and stopped the script. The SHA-256 of `compare_today.py`
+is now `6e2069a56ce08e45e76edfaef834a1cd7ebb468002bbde7e6bfdcfbe4ffdbca8`.
+
 *Noted on 27 December 2026:* this page was written in two steps that morning, and both were uploaded together, so no other text was ever public as the rule. The second step, commit `3905a70`, followed an independent check of the first, `f2b479b`. It changed the gain named at the top to the one on the hours from 07:00, said
 where the forecast was behind the simple rule, wrote out the hours that count and the cut on the hours after a line was public, widened two entries in the table of chances, added the tries at 08:10 and 09:10, and changed the checksum of `today.py` with its comment.
 
@@ -142,12 +148,23 @@ The model was changed once, on the day it was fixed and before any day counted.
 - **Before the change** `today.py` had the SHA-256 `47f0c29cdd107e79722d6376a599fb845d69b18d1406cd5f53969bb76e709654` and `evening.py` `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8`. No day that counts was made with them.
 - Two [candidates](fresher_bulletin_2027.md) that were to test the fresher bulletin on 2027 were withdrawn, since the forecast itself now uses it.
 
+## Changed again on 27 December 2026
+
+The weights were changed a second time on the day they were fixed, again before any day counted and before any same-day forecast had been saved, because the evening forecast it starts from [changed](evening_forecast.md#changed-again-on-27-december-2026).
+
+- **What changed:** the eight weights, fitted again on top of the new evening forecast: 0.319, 0.202, 0.114, 0.033, 0.181, -0.203, 0.131 and 0.013 became 0.286, 0.208, 0.122, -0.026, 0.166, -0.194, 0.125 and 0.013. The terms, the bulletins and the hours are as they were.
+- **Why:** the evening forecast now gives each known hour of load a gain of its own. It already uses yesterday's load up to 19:00 hour by hour, so less is left for this forecast to add. The weight on late yesterday fell to about nothing.
+- **What it does to this forecast:** about nothing, by a [rerun](evening_hourly.md) with its rule fixed first. On 2025 and January to November 2026 the same-day forecast on top of the new evening forecast was between 0.3% worse and 1.1% better than before, depending on the comparison, and none of these is established. In September to
+  November it was 1.5 to 2.2% worse, with intervals that end at about zero. With the fixed numbers, when both sides are fitted on the same years, the cut is 1.6% (0.5 to 2.7), and -1.4% (-3.6 to 0.6) in September to November.
+- **What did not change:** the rule the forecast is judged by, and its record. The table of past years and the chances above are of the first forecast.
+- **Before the change** `today.py` had the SHA-256 `a4df7e250020a4064155107be47f8fbb76c4001d523dfb8a41b4a48aaecace8e` and `evening.py` `97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a`. In `evening.py` only the opening text changed. No day that counts was made with them.
+
 ## Files
 
 | File | SHA-256, line endings normalised |
 |---|---|
-| [`src/gridcast/today.py`](../src/gridcast/today.py) | `a4df7e250020a4064155107be47f8fbb76c4001d523dfb8a41b4a48aaecace8e` |
-| [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a` |
+| [`src/gridcast/today.py`](../src/gridcast/today.py) | `af514af94a516ab37ec13f83f95cfba6c43b31746f1429af58531fef081f7091` |
+| [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `15093b45e77ab117ce9314e040a3f712aa412c0694e486017e770c4699affc32` |
 
 These two are the model and stay as they are from the first day that counts. The program around them may be repaired, with a note and the date here. From then on a changed model gets a new name and starts its own record.
 
@@ -156,7 +173,7 @@ On 27 December 2026 the forecast for that day was made once as a trial at 03:00,
 ```powershell
 .venv\Scripts\python scripts/today_forecast.py                    # today's, from 06:00
 .venv\Scripts\python scripts/today_forecast.py --try 2026-12-28   # makes one and shows it, saving no forecast
-.venv\Scripts\python scripts/fresher_bulletin.py fit              # where the weights come from; needs the bulletins of `fetch`
+.venv\Scripts\python scripts/evening_hourly.py fit                # where the weights come from; needs what that page lists
 .venv\Scripts\python scripts/compare_today.py --interim            # from 1 May 2027; --score from 1 March 2028
 .venv\Scripts\python -m pytest tests/test_today.py tests/test_compare_today.py -q
 ```

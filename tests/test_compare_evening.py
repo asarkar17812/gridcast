@@ -81,7 +81,11 @@ def test_the_kept_load_file_is_read_by_its_checksum(tmp_path, monkeypatch):
     monkeypatch.setattr(evening_run, "load_file", lambda today: Reply(load_csv(75.0)))
     _, sha = evening_run.todays_load(pd.Timestamp("2027-01-11"))
     load = ce.kept_load(sha)
-    assert len(load) == 22 and load.iloc[9] == 5075 and ce.kept_load("another") is None
+    assert len(load) == 22 and load.iloc[9] == 5084 and ce.kept_load("another") is None  # 75 MW above a forecast that rises by 1 MW an hour
+    monkeypatch.setattr(evening_run, "load_file", lambda today: Reply(load_csv(75.0).replace(b"61761,5080.0", b"61761,abc")))
+    _, other = evening_run.todays_load(pd.Timestamp("2027-01-11"))
+    again = ce.kept_load(other)
+    assert again.dtype == float and np.isnan(again.iloc[5]) and again.iloc[6] == 5081  # a value that is no number is no load, as in the run
     next((tmp_path / "data" / "evening" / "load").rglob("*.csv")).write_bytes(b"damaged")
     assert ce.kept_load(sha) is None
 

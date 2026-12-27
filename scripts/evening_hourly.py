@@ -3,6 +3,8 @@
     python scripts/evening_hourly.py            the two questions, by the rule on the page
     python scripts/evening_hourly.py after      what the page lists as shown and deciding nothing
     python scripts/evening_hourly.py checked    two comparisons an independent check asked for, after the results
+    python scripts/evening_hourly.py fit        the fixed numbers a live forecast would use, and how they do on the years they were fitted on
+    python scripts/evening_hourly.py live       whether src/gridcast/evening_gains.py moves every day as this script does with the same numbers
 
 It needs what scripts/structure.py recent needs (scripts/old_years.py, then scripts/structure.py fit 2011-01 2019-12) and the
 bulletins of scripts/fresher_bulletin.py fetch. Results go to data/audit/evening_hourly.json: cuts in percent and losses in MW,
@@ -15,6 +17,7 @@ import sys
 from contextlib import contextmanager
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
@@ -24,13 +27,16 @@ import four_ideas  # noqa: E402
 import fresher_bulletin  # noqa: E402
 import same_day  # noqa: E402
 import structure  # noqa: E402
-from gridcast import evening, today  # noqa: E402
+from gridcast import evening, evening_gains, today  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 
 AUDIT = four_ideas.ROOT / "data" / "audit" / "evening_hourly.json"
 EVENING, MORNING = evening.MADE_AT, today.MADE_AT
 LEAST = 0.02  # the smallest cut over all hours that passes
 FIRST = "2024-01"  # the gains forecast from here on; 2024 is only learnt from
+# The same-day forecast's published weights when this study was made. They were fitted again on top of the new evening forecast
+# afterwards, so today.WEIGHTS no longer holds them.
+SAME_DAY_BEFORE = {"today": 0.319, "today, next hours": 0.202, "today, warm": 0.114, "late yesterday": 0.033, "warm dry": 0.181, "cold dry": -0.203, "warm wet": 0.131, "warm cloud": 0.013}
 
 
 def known(miss: pd.DataFrame, made_at: int = EVENING) -> pd.DataFrame:
@@ -165,8 +171,8 @@ def checked() -> None:
     # while the new one is already moved by the gains. So the two same-day forecasts learnt from different starts.
     same_start = new.where(x["local_day"].dt.year >= four_ideas.SCORED[0], now)
     live_21 = structure.published(x, w["base"], w["news"].join(w["load"]), evening.WEIGHTS, 1.0) + w["corrections"]
-    terms = same_day.load_terms(x, live_21, MORNING).join(w["since"])[list(today.WEIGHTS)]
-    live_6 = structure.published(x, live_21, terms, today.WEIGHTS, today.CAP, MORNING)
+    terms = same_day.load_terms(x, live_21, MORNING).join(w["since"])[list(SAME_DAY_BEFORE)]
+    live_6 = structure.published(x, live_21, terms, SAME_DAY_BEFORE, today.CAP, MORNING)
     out = {"the same-day forecast on top of it, with the same start in 2024 on both sides": all_cases.table(w["morning"](same_start)[k], w["morning"](now)[k], x[k]),
            "the same-day forecast on top of it, against the same-day forecast with its published weights": all_cases.table(w["morning"](new)[k], live_6[k], x[k])}
     out = {name: t | {"does not suffer": does_not_suffer(t)} for name, t in out.items()}
@@ -176,5 +182,82 @@ def checked() -> None:
         print(f"     September to November {t['September to November']['cut'][0]:+.1%} ({t['September to November']['cut'][1]:+.1%} to {t['September to November']['cut'][2]:+.1%})   does not suffer: {t['does not suffer']}")
 
 
+def fixed_numbers(w: dict) -> dict:
+    """The numbers a live forecast would use, each fitted once on every usable day to November 2026 and rounded: the gains (with
+    2011 to 2019), the weather weights on top of the forecast moved by gains that had not seen the day, and the same-day
+    forecast's weights on top of that evening forecast."""
+    x, base, before, good = w["x"], w["base"], old_years(), ls.usable(w["x"])
+    quarter = (base.iloc[:, -1] - base.iloc[:, 0]) / 4
+    solve = lambda a, target, penalty: np.linalg.solve(a.T @ a + penalty * np.eye(a.shape[1]), a.T @ target)  # noqa: E731
+    miss, size = structure.by_day(x, same_day.misses(x, base)), structure.by_day(x, quarter)
+    z, gains = known(miss), {}
+    for h in range(24):
+        ok, more = miss[h].notna().to_numpy(), before[1][h].notna().to_numpy()
+        a, y, weight = np.vstack([before[0][more], z[ok].to_numpy()]), np.r_[before[1].loc[more, h], miss.loc[ok, h]], np.r_[before[2].loc[more, h], size.loc[ok, h]]
+        gains[h] = [round(float(g), 4) for g in structure.gains(a, y, weight, structure.PENALTY[EVENING])]
+    with repaired():
+        unseen = structure.hourly_gain(x, base, EVENING, FIRST, before)  # every day moved by gains fitted on earlier days only
+    news = w["news"].fillna(0).clip(-3, 3)
+    weather = {name: round(float(v), 3) for name, v in zip(news, solve(news[good].to_numpy(), four_ideas.shares(unseen, x)[1][good].to_numpy(), four_ideas.PENALTY))}
+    evening_unseen = w["corrections"] + unseen.add(np.clip(news.to_numpy() @ np.array(list(weather.values())), -1, 1) * quarter, axis=0)
+    terms = same_day.load_terms(x, evening_unseen, MORNING).join(w["since"]).fillna(0).clip(-3, 3)[list(today.WEIGHTS)]
+    k = (good & (x["local_hour"] >= MORNING)).to_numpy()
+    morning = {name: round(float(v), 3) for name, v in zip(terms, solve(terms[k].to_numpy(), same_day.misses(x, evening_unseen).to_numpy()[k], four_ideas.PENALTY))}
+    return {"known": list(z.columns), "gains": gains, "weather": weather, "same day": morning}
+
+
+def with_fixed_numbers(w: dict, numbers: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The evening and the same-day forecast as they would run with ``numbers``, for every day."""
+    x, base = w["x"], w["base"]
+    quarter = (base.iloc[:, -1] - base.iloc[:, 0]) / 4
+    z = known(structure.by_day(x, same_day.misses(x, base)))
+    table = np.array([numbers["gains"][h] for h in range(24)])
+    move = pd.DataFrame(np.clip(table[:, 0] + z[numbers["known"]].to_numpy() @ table[:, 1:].T, -structure.CAP, structure.CAP), index=z.index, columns=range(24))
+    place = pd.MultiIndex.from_arrays([x["local_day"], x["local_hour"]])
+    shift = pd.Series(move.stack(future_stack=True).reindex(place).to_numpy(), index=x.index).fillna(0.0)
+    news = np.clip(w["news"].fillna(0).clip(-3, 3)[list(numbers["weather"])].to_numpy() @ np.array(list(numbers["weather"].values())), -1, 1)
+    at_21 = w["corrections"] + base.add((shift + news) * quarter, axis=0)
+    terms = same_day.load_terms(x, at_21, MORNING).join(w["since"])[list(numbers["same day"])]
+    return at_21, structure.published(x, at_21, terms, numbers["same day"], today.CAP, MORNING)
+
+
+def fit() -> None:
+    w = world()
+    x, k = w["x"], w["x"]["local_hour"] >= MORNING
+    numbers = fixed_numbers(w)
+    new_21, new_6 = with_fixed_numbers(w, numbers)
+    live_21 = structure.published(x, w["base"], w["news"].join(w["load"]), evening.WEIGHTS, 1.0) + w["corrections"]
+    live_6 = structure.published(x, live_21, same_day.load_terms(x, live_21, MORNING).join(w["since"])[list(SAME_DAY_BEFORE)], SAME_DAY_BEFORE, today.CAP, MORNING)
+    out = {"numbers": {"weather": numbers["weather"], "same day": numbers["same day"], "largest gain": float(np.abs(np.array(list(numbers["gains"].values()))[:, 1:]).max())},
+           "evening, against the evening forecast with its published weights": all_cases.table(new_21, live_21, x),
+           "same day, against the same-day forecast with its published weights": all_cases.table(new_6[k], live_6[k], x[k])}
+    record("with the fixed numbers, both sides fitted on these years", out)
+    (AUDIT.parent / "evening_hourly_numbers.json").write_text(json.dumps(numbers, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(out["numbers"])
+    for name in list(out)[1:]:
+        line(name, out[name])
+        c = out[name]["September to November"]["cut"]
+        print(f"     September to November {c[0]:+.1%} ({c[1]:+.1%} to {c[2]:+.1%})")
+
+
+def live() -> None:
+    """The model file against this script, for every day from January 2024 to November 2026: the same known misses and the same
+    moves by load and by weather news? Only the rule for a frozen meter may differ: the file drops three equal values in a row."""
+    w = world()
+    x, base = w["x"], w["base"]
+    numbers = {"known": evening_gains.KNOWN, "gains": {h: list(evening_gains.GAINS[h]) for h in range(24)}, "weather": evening_gains.WEATHER, "same day": today.WEIGHTS}
+    here = with_fixed_numbers(w, numbers)[0] - w["corrections"] - base  # the move by load and news, in MW
+    load = x["load"].where(ls.usable(x))
+    miss = evening_gains.misses(load, base.iloc[:, ls.MIDDLE], base.iloc[:, 0], base.iloc[:, -1])
+    frozen = int((miss.isna() & load.notna()).sum())
+    seen = evening_gains.known(evening_gains.by_day(miss, x["local_day"], x["local_hour"]))
+    quarter, there = (base.iloc[:, -1] - base.iloc[:, 0]) / 4, pd.Series(np.nan, index=x.index)
+    for day, rows in x.groupby("local_day").groups.items():
+        there[rows] = evening_gains.move(x.loc[rows, "local_hour"].to_numpy(), seen.loc[day]) + np.clip(w["news"].loc[rows].fillna(0).clip(-3, 3)[list(evening_gains.WEATHER)].to_numpy() @ np.array(list(evening_gains.WEATHER.values())), -1, 1)
+    gap = (there * quarter - here.iloc[:, ls.MIDDLE]).abs()
+    days = int((gap.groupby(x["local_day"]).max() > 0.005).sum())
+    print(f"{x['local_day'].nunique()} days, largest difference {gap.max():.4f} MW, days that differ by more than 0.005 MW: {days}, hours dropped as a frozen meter that the script kept: {frozen}")
+
+
 if __name__ == "__main__":
-    {"": main, "after": after, "checked": checked}.get("".join(sys.argv[1:]), lambda: sys.exit(__doc__))()
+    {"": main, "after": after, "checked": checked, "fit": fit, "live": live}.get("".join(sys.argv[1:]), lambda: sys.exit(__doc__))()

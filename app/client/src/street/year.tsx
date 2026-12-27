@@ -62,12 +62,12 @@ export function usePast({ months, busiest, night, since, until }: Year, moment: 
   const day = days.find(({ date, typical }) => date === wish && typical) ?? days[0], typical = day.typical!, normal = typical.kind === 'normal';
   const hour = useMoment(moment, (at) => near(at, day.hours));
   const shown = useMemo(() => ({ outcome: false, operator: !normal }), [normal]);
-  const band = typical.all ? { name: 'From', long: `The yellow band runs from the lowest to the highest of these ${typical.days} days.` }
-    : { name: 'Mostly', long: '9 times out of 10, real use was in the yellow band.' };
+  const band = typical.all ? { name: 'From', long: `The band runs from the lowest to the highest of these ${typical.days} days.` }
+    : { name: 'Mostly', long: '9 times out of 10, real use was in the band.' };
   return {
     picture: {
-      lead: typical.lead, hours: day.hours, peak: typical.peak, skies: day, until: NEVER, shown, band, dashed: 'Normal day', onMove: () => {}, bare: !known,
-      when: (at) => `${called(day.hours[near(at, day.hours)])}, average of ${typical.days} days`,
+      lead: typical.lead, hours: day.hours, peak: typical.peak, skies: day, until: NEVER, shown, plain: true, band, dashed: 'Normal day', onMove: () => {}, bare: !known,
+      when: (at) => `${called(day.hours[near(at, day.hours)])}, whole city, average of ${typical.days} days`,
       spoken: (each) => `${each.name}: about ${about(each.q50)} megawatts on average, ${band.name.toLowerCase()} ${about(each.q05)} to ${about(each.q95)}${normal ? '' : `, normal day ${about(each.baseline!)}`}`,
       board: { title: 'Real averages', text: 'What the city used on past weekdays, from U.S. government data. The street is only a drawing.', brief: 'Past weekdays.', ask: 'Source?', asks: 'Source of the numbers?' },
     },

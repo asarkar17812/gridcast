@@ -1,7 +1,7 @@
 import { type Href, Link } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { type Face, face } from '../fonts';
 import { COAL, PAPER, RED, size, useColors, useWide } from '../theme';
@@ -27,9 +27,33 @@ export function Section({ children, ...rest }: TextProps) {
   return <T kind={useWide() ? 'large' : 'phoneLarge'} role="heading" aria-level={2} {...rest}>{children}</T>;
 }
 
-const screens = new Map<string, ScrollViewInstance | null>();
-/** Who follows a link wants to begin at the top, also on a screen that was scrolled before. */
-export const toTop = (path: string, animated = false, y = 0) => screens.get(path)?.scrollTo({ y, animated });
+/** The heading of something within a part. */
+export function Sub({ children, ...rest }: TextProps) {
+  return <T kind={useWide() ? 'sign' : 'phoneSign'} role="heading" aria-level={3} {...rest}>{children}</T>;
+}
+
+const screens = new Map<string, ScrollViewInstance | null>(), parts = new Map<string, () => number>(); // how far down a part begins, such as /#accuracy
+/** Who follows a link wants to begin at the top of a screen or of its part, also on a screen that was scrolled before. */
+export const toTop = (path: string, animated = false) => screens.get(path.split('#')[0])?.scrollTo({ y: parts.get(path)?.() ?? 0, animated });
+
+/** A part of a screen that has an address of its own. */
+export function Part({ path, name, children }: { path: string; name: string; children: ReactNode }) {
+  const address = `${path}#${name}`, own = useRef<ViewInstance>(null), y = useRef(0);
+  useEffect(() => {
+    const web = Platform.OS === 'web', node = own.current as unknown as HTMLElement, main = web ? node.closest('main')! : undefined;
+    parts.set(address, () => (main ? node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop : y.current));
+    const forget = () => { parts.delete(address); };
+    if (!main || window.location.hash !== `#${name}`) return forget;
+    // Who opens the website here keeps it in view while what is above it still grows, until they move the page.
+    const grows = new ResizeObserver(() => toTop(address)), hands = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const end = () => { grows.disconnect(); hands.forEach((hand) => window.removeEventListener(hand, end)); };
+    grows.observe(main.firstElementChild!);
+    hands.forEach((hand) => window.addEventListener(hand, end, { passive: true }));
+    const later = setTimeout(end, 8000);
+    return () => { clearTimeout(later); end(); forget(); };
+  }, [address, name]);
+  return <View ref={own} id={name} onLayout={({ nativeEvent }) => { y.current = nativeEvent.layout.y; }}>{children}</View>;
+}
 
 /** One screen, which scrolls. The tab is the browser's, on the website. */
 export function Screen({ path, tab, children }: { path: string; tab: string; children: ReactNode }) {

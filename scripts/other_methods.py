@@ -21,6 +21,7 @@ for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(name, "1")
 
 import json  # noqa: E402
+import re  # noqa: E402
 import sys  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor  # noqa: E402
 from functools import lru_cache, partial  # noqa: E402
@@ -570,7 +571,8 @@ def carries_over(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
 
 def keep(part: str, value: dict) -> None:
     tidy = lambda v: {str(k): tidy(u) for k, u in v.items()} if isinstance(v, dict) else [tidy(u) for u in v] if isinstance(v, (list, tuple)) else round(v, 5) if isinstance(v, float) else v  # noqa: E731
-    AUDIT.write_text(json.dumps(kept() | {part: tidy(value)}, indent=1) + "\n")
+    text = json.dumps(kept() | {part: tidy(value)}, indent=1)
+    AUDIT.write_text(re.sub(r"\[[^\[\]{}]*\]", lambda m: " ".join(m[0].split()), text) + "\n")  # a list on one line
 
 
 def show(name: str, s: dict) -> None:

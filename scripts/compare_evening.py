@@ -25,12 +25,12 @@ import compare_2027 as c  # noqa: E402
 import live_report  # noqa: E402
 from gridcast import evening, evening_run, evening_upload, live  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
-from gridcast.ingestion import bronze, nyiso  # noqa: E402
+from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # the model files that a forecast which counts was made with: the checksums on the page
-MODEL = {"evening.py": "97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a", "rain_snow_sun.py": "97d6e35b5e87990e5feaf0c010dd0cc8555390be8c62538419376c60021df2e8", "mild_day.py": "9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778"}
+MODEL = {"evening_gains.py": "dcd8f16ec541c71998783f5d0207a9880f386ff58cc6373be2880eea01047ac3", "evening_gains.json": "d888a406e7e8fd9ee846bcd1e0c74a5b66ee4a7b84c0eb7e51a58481ba1c71e5", "evening.py": "15093b45e77ab117ce9314e040a3f712aa412c0694e486017e770c4699affc32", "rain_snow_sun.py": "97d6e35b5e87990e5feaf0c010dd0cc8555390be8c62538419376c60021df2e8", "mild_day.py": "9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778"}
 TOGETHER, ENOUGH = 1.3, 300
 INTERIM = pd.Timestamp("2027-01-01"), pd.Timestamp("2027-04-30"), pd.Timestamp("2027-05-01")  # first day, last day, first day it may be quoted
 EVENING, AVERAGE, LATE, EARLY = "evening forecast", "forecast of 10:00", "simple rule of 21:00", "simple rule of 10:00"
@@ -85,8 +85,7 @@ def kept_load(sha: str) -> pd.Series | None:
     for _, row in bronze.read_jsonl(evening_run.home() / "manifest.jsonl"):
         path = bronze.ROOT / row["path"]
         if row["sha256"] == sha and row["key"].startswith("load/") and path.exists() and live.sha(path.read_bytes()) == sha:
-            table = nyiso.parse_month("load", row)
-            return table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
+            return evening_run.city_load(row)
     return None
 
 

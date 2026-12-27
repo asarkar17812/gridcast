@@ -1,4 +1,4 @@
-// Runs at CloudFront before each request for the website: /scores is the file scores.html, and / is index.html.
+// Runs at CloudFront before each request for the website: /record is the file record.html, and / is index.html.
 // Names with a dot are files and stay as they are.
 function handler(event) {
   var request = event.request;
