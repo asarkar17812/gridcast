@@ -82,7 +82,9 @@ Each of $m$, $r$ and $u$ is a sum of terms with fixed weights, held between -1 a
 - **A day counts** if its file matches its ledger line, was made in that time, and the three model files were the ones named below. A day recorded twice counts by its first line whose file matches. For the comparisons its forecast of 10:00 must count in the 2027 test as well.
 - **A second copy** of `data/evening` is kept with `--copy-to`, best on another disk: today's load as first published cannot be fetched again.
 - **The files stay private,** like those of 10:00, because they are derived from NYISO's forecast. Days in December 2026 are practice.
-- **Its ledger is not uploaded yet.** Until it is, the times in it are this computer's own and prove nothing to a reader. Days whose line was public before they began will be reported apart.
+- **Its ledger is public from its first line** (added on 27 December 2026, before the first forecast was saved). With `--upload-ledger` each run pushes the new lines to the branch [`evening-record`](https://github.com/asarkar17812/gridcast/tree/evening-record) of this repository, which holds
+  nothing else ([`evening_upload.py`](../src/gridcast/evening_upload.py)). GitHub's own time of each push shows when a line became public. Without it, the times in the ledger are this computer's own and prove nothing to a reader. Days whose line was public before they began
+  will be reported apart. The upload never touches the main branch, so it cannot get in the way of the daily ledger's.
 
 ## How it will be judged
 
@@ -144,7 +146,7 @@ On 27 December 2026 the forecast for that day was made once as a trial, after th
 To run it every evening, in PowerShell from the project folder, on a computer that keeps New York time:
 
 ```powershell
-$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\evening_forecast.py --copy-to "FOLDER"' -WorkingDirectory "$PWD"
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\evening_forecast.py --copy-to "FOLDER" --upload-ledger' -WorkingDirectory "$PWD"
 $times = '21:10', '22:10', '23:10' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
 $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'Gridcast evening load forecast' -Action $run -Trigger $times -Settings $rules

@@ -2,6 +2,7 @@
 
     python scripts/evening_forecast.py                    tomorrow's, once
     python scripts/evening_forecast.py --copy-to FOLDER   also keep a second copy of data/evening there
+    python scripts/evening_forecast.py --upload-ledger    also push new ledger lines to the branch evening-record of the git remote
     python scripts/evening_forecast.py --try DAY          make the one for DAY (YYYY-MM-DD) now and show it, saving no forecast
 
 It keeps its own files under data/evening and never writes to the record of the daily forecast. Messages go to
@@ -15,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from gridcast import evening_run, live  # noqa: E402
+from gridcast import evening_run, evening_upload, live  # noqa: E402
 
 
 def log(text: str) -> None:
@@ -31,6 +32,7 @@ def main(arguments: list[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--try", dest="day")
     a.add_argument("--copy-to", type=Path)
+    a.add_argument("--upload-ledger", action="store_true")
     options = a.parse_args(arguments)
     if options.day:
         with evening_run.only_one_run():  # it keeps downloads, and their list must not be written by two at once
@@ -59,6 +61,14 @@ def main(arguments: list[str] | None = None) -> int:
             problems = [repr(exc)]
         for problem in problems:
             log(f"SECOND COPY: {problem}")
+    if options.upload_ledger:  # also when nothing new was saved: an upload that failed earlier is made good here
+        try:
+            done = evening_upload.ledger()
+            if done:
+                log(done)
+        except Exception as exc:
+            problems.append(f"upload: {exc}")
+            log(f"UPLOAD: {str(exc) or repr(exc)}")
     return 0 if made and not problems else 1 if not made else 2
 
 

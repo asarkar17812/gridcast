@@ -91,6 +91,16 @@ $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (N
 Register-ScheduledTask -TaskName 'Gridcast first NYISO files' -Action $run -Trigger $times -Settings $rules
 ```
 
+## The evening forecast
+
+A second task, *Gridcast evening load forecast*, makes the [evening forecast](evening_forecast.md) at 21:10, with further tries at 22:10 and 23:10. It keeps its own files under `data/evening`, has its own lock, log and ledger, and only reads from the daily forecast. Nothing here depends on it.
+
+- **A try that lacks the newer weather bulletin or some of today's load saves nothing,** and the next one tries again. The 23:10 run saves with what it has and names what was missing in its ledger.
+- **No message box and no e-mail.** Trouble is in `data/evening/run.log`. A missed evening cannot be made good, and costs that day of the evening record only.
+- **Its ledger goes to the branch `evening-record`,** never to the main branch, so the two uploads cannot collide. A push that fails is tried again by the next run.
+- **Its second copy** is a folder of its own, given with `--copy-to`. Today's load as first published cannot be fetched again, so keep it on another disk.
+- **After losing the disk,** copy that folder back to `data/evening` before the next evening. The set-up command is on [its page](evening_forecast.md#files).
+
 ## Check an existing backup
 
 Between daily runs, use `python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an
