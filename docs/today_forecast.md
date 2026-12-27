@@ -118,6 +118,9 @@ It may be repaired until it is used, with a note and the date here. What the tex
 
 *27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_today.py` names the two changed model files, and its SHA-256 is now `64f98344092eb3784aee3cf3eef694c493a54308d97915f9445040a9c6d1b9de`. Nothing else in it changed.
 
+*Noted on 27 December 2026:* this page was written in two steps that morning, and both were uploaded together, so no other text was ever public as the rule. The second step, commit `3905a70`, followed an independent check of the first, `f2b479b`. It changed the gain named at the top to the one on the hours from 07:00, said
+where the forecast was behind the simple rule, wrote out the hours that count and the cut on the hours after a line was public, widened two entries in the table of chances, added the tries at 08:10 and 09:10, and changed the checksum of `today.py` with its comment.
+
 ## What this can and cannot show
 
 - **A is the easy question,** because a forecast made later knows more. B is the fair one, and on past years it was open in summer.

@@ -4,7 +4,7 @@ The daily forecast is made by a Windows task ([test rules](../forecasts/README.m
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
 The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00 and 21:00 and logs to `data/live/run.log`.
-To pause it, or one of the three tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
+To pause it, or one of the four tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
 `Enable-ScheduledTask` starts it again.
 
 ## Who notices what
@@ -115,6 +115,24 @@ The task *Gridcast same-day load forecast* makes the [same-day forecast](today_f
 - **No message box and no e-mail.** Trouble is in `data/today/run.log`.
 - **After losing the disk,** copy its second copy back to `data/today`. No try of this is recorded. The set-up command is on [its page](today_forecast.md#files).
 
+## The daily score
+
+From 1 January 2027 the task *Gridcast daily score* writes the [daily score](../forecasts/README.md#the-daily-score) of the forecast of 10:00 at 08:05, with further tries at 14:05 and 20:05: one line for each day that has ended, once its load is out. It keeps its own files under `data/score`, has its own lock, log and ledger,
+and only reads from the daily forecast. Before January it writes nothing.
+
+- **A day waits until every hour of its load is out,** for up to five days, and holds later days back, so that the lines stay in order. It also waits while GitHub cannot say whether the day's forecast was uploaded in time.
+- **After a pause it catches up day by day,** from NYISO's monthly file once the daily one is gone.
+- **No message box and no e-mail.** Trouble is in `data/score/run.log`. A line that was written is never changed. If the ledger is not whole, nothing is added until it has been copied back.
+- **Its ledger goes to the branch `score-record`,** never to the main branch. A push that fails is tried again by the next run.
+- **After losing the disk,** copy its second copy back to `data/score`, or take `ledger.jsonl` from the branch.
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\daily_score.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"
+$times = '8:05', '14:05', '20:05' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast daily score' -Action $run -Trigger $times -Settings $rules
+```
+
 ## Check an existing backup
 
 Between daily runs, use `.venv\Scripts\python scripts/audit_copy.py FOLDER --ledger forecasts/ledger.jsonl` with an
@@ -147,8 +165,8 @@ Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Tr
 
 The second line sets plain clock times. Without its last part Windows stores them with today's distance from UTC, and every run moves by an hour when the clocks change.
 
-The other three tasks are set up separately: the command for the first NYISO files is above, and those for the evening and
-same-day forecasts are on their pages.
+The other four tasks are set up separately: the commands for the first NYISO files and for the daily score are above, and those
+for the evening and same-day forecasts are on their pages.
 
 On another computer or system the rules for moving the daily run apply first.
 

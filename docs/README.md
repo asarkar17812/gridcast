@@ -27,7 +27,7 @@ These pages say how 2027 will be judged. Their rules are not reworded; anything 
 
 | Page | What it judges |
 |---|---|
-| [Daily load forecasts: the 2027 test](../forecasts/README.md) | Whether the frozen main forecast beats the stronger simple rule. Also what the public record proves and what it does not |
+| [Daily load forecasts: the 2027 test](../forecasts/README.md) | Whether the frozen main forecast beats the stronger simple rule. Also what the public record proves and what it does not, and the unfinished daily score shown from January 2027 |
 | [One model instead of three](v2_2027_rule.md) | Whether the weather-driven model alone may replace the average of three in the next version |
 | [A correction for mild days](mild_day_2027.md) | Whether a small weather correction, outside summer and on days without high load, improves the main forecast |
 | [Evening forecast](evening_forecast.md) | The forecast of tomorrow made from 21:00, against that of 10:00 and against a simple rule made at 21:00 |

@@ -1,0 +1,155 @@
+"""The daily score: what a line holds and what it must not hold, when it is written, and that it is written once."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from gridcast import evening_run, live
+from gridcast.ingestion import bronze
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import daily_score as ds  # noqa: E402
+import live_report  # noqa: E402
+from test_compare_2027 import world, years  # noqa: E402, F401
+from test_live import at  # noqa: E402
+
+DAY = pd.Timedelta(days=1)
+
+
+@pytest.fixture
+def scored(world, monkeypatch):  # noqa: F811
+    """The made-up year: the frozen model runs 60 MW high, the operator's forecast 110 and the stronger simple rule 90."""
+    for old in (ds.home(),):
+        if old.exists():
+            for path in sorted(old.rglob("*"), reverse=True):
+                path.unlink() if path.is_file() else path.rmdir()
+    load = live_report.actual_load(pd.Timestamp("2026-12-31"), pd.Timestamp("2028-12-31"))
+    asked = []
+
+    def load_of(day):
+        asked.append(day)
+        hours = pd.date_range(day.tz_localize("America/New_York"), (day + DAY).tz_localize("America/New_York"), freq="h", inclusive="left").tz_convert("UTC")
+        return load.reindex(hours).dropna(), f"file of {day:%Y-%m-%d}"
+
+    monkeypatch.setattr(ds, "load_of", load_of)
+    return load, asked
+
+
+def test_a_line_holds_the_days_three_means_and_the_means_so_far(scored):
+    new, waiting = ds.run(at("2027-01-04 08:05"))
+    assert [e["day"] for e in new] == ["2027-01-01", "2027-01-02", "2027-01-03"] and waiting is None
+    first, last = new[0], new[-1]
+    assert first["counts"] is True and first["hours"] == 24 and first["unfinished"] is True and first["previous_line_sha256"] is None
+    miss = first["mean_miss_mw"]
+    assert set(miss) == {"gridcast", "operator", "simple_rule"} and 40 < miss["gridcast"] < 80
+    assert miss["operator"] - miss["gridcast"] == pytest.approx(50, abs=0.02) and miss["simple_rule"] - miss["gridcast"] == pytest.approx(30, abs=0.02)
+    assert first["so_far"] == {"days": 1, "hours": 24, "mean_miss_mw": miss}
+    assert last["so_far"]["days"] == 3 and last["so_far"]["hours"] == 72
+    for name in ds.METHODS:  # the means so far follow from the lines themselves
+        assert last["so_far"]["mean_miss_mw"][name] == pytest.approx(np.mean([e["mean_miss_mw"][name] for e in new]), abs=0.011)
+    written = bronze.read_jsonl(ds.ledger_path())
+    assert [e for _, e in written] == new and written[1][1]["previous_line_sha256"] == live.sha(written[0][0])
+
+
+def test_a_line_holds_no_forecast_no_load_and_no_hourly_figure(scored):
+    ds.run(at("2027-01-03 08:05"))
+    for line in ds.lines():
+        assert set(line) == {"day", "counts", "hours", "mean_miss_mw", "forecast_sha256", "load_sha256", "so_far", "unfinished", "made_at", "score_code_sha256", "previous_line_sha256"}
+        numbers = [line["hours"], *line["mean_miss_mw"].values(), line["so_far"]["days"], line["so_far"]["hours"], *line["so_far"]["mean_miss_mw"].values()]
+        assert len(numbers) == 9 and all(v < 1000 for v in line["mean_miss_mw"].values())  # misses, not loads of some 5,000 MW
+    text = ds.ledger_path().read_text()
+    assert "q50" not in text and "iso_forecast" not in text and "load\"" not in text
+
+
+def test_it_is_written_once_and_only_for_days_of_the_test_that_have_ended(scored):
+    assert ds.run(at("2026-12-31 08:05")) == ([], None) and ds.run(at("2027-01-01 23:59")) == ([], None)  # practice days get no line, and today has not ended
+    new, _ = ds.run(at("2027-01-02 08:05"))
+    assert [e["day"] for e in new] == ["2027-01-01"]
+    before = ds.ledger_path().read_bytes()
+    assert ds.run(at("2027-01-02 14:05")) == ([], None) and ds.ledger_path().read_bytes() == before
+    new, _ = ds.run(at("2027-01-04 08:05"))
+    assert [e["day"] for e in new] == ["2027-01-02", "2027-01-03"] and ds.ledger_path().read_bytes().startswith(before)
+    late, _ = ds.run(at("2028-02-01 08:05"))
+    assert late[-1]["day"] == "2027-12-31" and len(ds.lines()) == 365 and late[-1]["so_far"]["days"] == 365  # nothing for 2028
+
+
+def test_a_day_whose_load_is_not_out_yet_waits_and_holds_the_later_ones_back(scored, monkeypatch):
+    load, _ = scored
+    whole = ds.load_of
+
+    def load_of(day):
+        series, sha = whole(day)
+        return (series.iloc[:-2], sha) if day == pd.Timestamp("2027-01-02") else (series, sha)  # NYISO is two hours behind for that day
+
+    monkeypatch.setattr(ds, "load_of", load_of)
+    new, waiting = ds.run(at("2027-01-03 08:05"))
+    assert [e["day"] for e in new] == ["2027-01-01"] and waiting == "2027-01-02: the day's last hour is not out yet"
+    assert ds.run(at("2027-01-03 11:59")) == ([], "2027-01-02: the day's last hour is not out yet")
+    new, waiting = ds.run(at("2027-01-04 14:05"))  # twelve hours after the day ended, the hours that never came are left out
+    assert [e["day"] for e in new] == ["2027-01-02", "2027-01-03"] and new[0]["hours"] == 22 and waiting is None
+
+
+def test_a_day_that_does_not_count_is_named_and_changes_no_mean(scored, monkeypatch):
+    table = live_report.check()
+    lost = table.assign(**{"does not count": table["does not count"].mask(table["day"] == "2027-01-02", "not on GitHub before the day began")})
+    lost.attrs = table.attrs
+    monkeypatch.setattr(live_report, "check", lambda: lost)
+    new, _ = ds.run(at("2027-01-04 08:05"))
+    assert set(new[1]) == {"day", "counts", "why", "so_far", "unfinished", "made_at", "score_code_sha256", "previous_line_sha256"}
+    assert new[1]["counts"] is False and new[1]["why"] == "not on GitHub before the day began" and new[1]["so_far"] == new[0]["so_far"]
+    assert new[2]["so_far"]["days"] == 2 and new[2]["so_far"]["hours"] == 48
+    without = table[table["day"] != "2027-01-03"]
+    without.attrs = table.attrs
+    monkeypatch.setattr(live_report, "check", lambda: without)
+    assert ds.make(pd.Timestamp("2027-01-03"), without, at("2027-01-04 08:05")()) == {"day": "2027-01-03", "counts": False, "why": "no forecast was saved"}
+
+
+def test_while_github_cannot_say_whether_a_day_counts_nothing_is_written(scored, monkeypatch):
+    table = live_report.check()
+    unknown = table.assign(**{"does not count": table["does not count"].mask(table["day"] == "2027-01-01", live_report.UNKNOWN)})
+    unknown.attrs = table.attrs
+    monkeypatch.setattr(live_report, "check", lambda: unknown)
+    assert ds.run(at("2027-01-03 08:05")) == ([], "2027-01-01: GitHub's list of uploads cannot be read, so it is not known whether the day counts")
+    unasked = table.copy()
+    unasked.attrs = dict(table.attrs, github="GitHub could not be asked")
+    monkeypatch.setattr(live_report, "check", lambda: unasked)
+    assert ds.run(at("2027-01-03 08:05"))[0] == [] and not ds.ledger_path().exists()
+
+
+def test_hours_without_a_value_or_with_a_stuck_meter_are_left_out_for_every_method(scored):
+    hours = pd.date_range("2027-01-05 05:00", periods=24, freq="h", tz="UTC")
+    forecast = pd.DataFrame({f"{m}_q50": 5000.0 + i for i, m in enumerate(ds.METHODS.values())}, index=hours)
+    load = pd.Series(4900.0 + np.arange(24.0), index=hours)
+    load.iloc[3] = np.nan  # no value
+    load.iloc[10:13] = 4950.0  # the same value three times: a stuck meter
+    before = pd.Series([4899.0, 4900.0], index=hours[:2] - 2 * pd.Timedelta(hours=1))  # yesterday's last hour equals today's first: two alike are no stuck meter
+    n, miss = ds.misses(forecast, pd.concat([before, load]))
+    keep = np.r_[0:3, 4:10, 13:24]
+    assert n == 20 and miss["gridcast"] == pytest.approx(np.abs(5000 - load.iloc[keep]).mean(), abs=0.006)
+    assert miss["operator"] - miss["gridcast"] == pytest.approx(1, abs=0.011) and miss["simple_rule"] - miss["gridcast"] == pytest.approx(2, abs=0.011)
+    assert ds.misses(forecast, load * np.nan) == (0, None)
+
+
+def test_a_trial_shows_the_line_without_its_figures(scored):
+    line = ds.make(pd.Timestamp("2027-01-01"), live_report.check(), at("2027-01-02 08:05")())
+    shown = ds.shape(line | {"so_far": ds.so_far([], line)})
+    assert shown["mean_miss_mw"] == dict.fromkeys(ds.METHODS, "a number") and shown["so_far"]["mean_miss_mw"] == dict.fromkeys(ds.METHODS, "a number")
+    assert shown["hours"] == 24 and shown["counts"] is True and not any(isinstance(v, float) for v in json.loads(json.dumps(shown)).values())
+    assert not ds.ledger_path().exists()
+
+
+def test_it_touches_nothing_of_the_forecasts_and_uploads_to_its_own_branch(scored, monkeypatch):
+    folder = bronze.ROOT
+    before = {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file() and "data/score" not in p.relative_to(folder).as_posix()}
+    sent = []
+    monkeypatch.setattr(ds.evening_upload, "ledger", lambda **how: sent.append(how) or "uploaded")
+    monkeypatch.setattr(ds.evening_upload, "keep", lambda **how: sent.append(how))
+    monkeypatch.setattr(live, "now", at("2027-01-03 08:05"))
+    assert ds.main(["--upload"]) == 0
+    after = {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file() and "data/score" not in p.relative_to(folder).as_posix()}
+    assert after == before and len(ds.lines()) == 2
+    assert sent[0]["branch"] == "score-record" and sent[0]["path"] == ds.ledger_path() and sent[1] == {"branch": "score-record", "place": ds.home()}
+    assert "wrote 2027-01-01, wrote 2027-01-02" in (ds.home() / "run.log").read_text()
