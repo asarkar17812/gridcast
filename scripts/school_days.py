@@ -1,6 +1,6 @@
 """Do school and religious days off need a mark in the load model? The plan is docs/school_days.md.
 
-    python scripts/school_days.py download    NYISO's load and load forecasts, February 2005 to 2019, into data/research (about 37 MB)
+    python scripts/school_days.py download    NYISO's load and load forecasts, February 2005 to 2019, into data/research (35 MB)
     python scripts/school_days.py             the three groups of days
 
 Results go to data/audit/school_days.json: effects in percent, none of NYISO's values.

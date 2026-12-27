@@ -1,6 +1,30 @@
 # Do New York's school and religious days off need a mark?
 
-*Plan written on 26 December 2026, before the data were downloaded. Separate from the frozen model, its [2027 test](../forecasts/README.md) and the comparisons fixed for 2027.*
+*Plan and results of 26 December 2026. The plan, from "The question" on, was committed before the data were downloaded and is unchanged. Separate from the frozen model, its [2027 test](../forecasts/README.md) and the comparisons fixed for 2027.*
+
+**In short:** religious days off lowered load by about 2% against NYISO's forecast in 2005 to 2019, which passes the mark. Since 2023 that effect is gone from the forecast, so a mark would not improve the model today. The other two groups do not pass.
+
+## Results
+
+Load against NYISO's forecast, compared with the same weekday in the weeks around it, in percent. Intervals at 98.3%.
+
+| | Days | 2005 to 2019 | 2005 to 2012 | 2013 to 2019 | Passes | NYISO's forecast, 2023 to Nov 2026 | Frozen model, 2024 to Nov 2026 |
+|---|---|---|---|---|---|---|---|
+| Religious days off | 50 | **-2.5 (-4.6 to -1.0)** | -1.9 | -3.1 | **Yes** | -0.3 (-1.4 to 0.8), 11 days | -0.2 (-0.6 to 1.3), 9 days |
+| Passover and Easter | 46 | -0.5 (-1.1 to 0.1) | -0.2 | -0.9 | No | -0.6 (-1.0 to 0.3), 15 days | -1.0 (-1.3 to -0.3), 11 days |
+| Presidents' week | 42 | -0.3 (-0.9 to 0.2) | 0.0 | -0.8 | No | 0.1 (-0.5 to 0.8), 12 days | -0.1 (-0.5 to 0.4), 9 days |
+
+- **Two days exaggerate the first result.** On 10 and 11 September 2018, Rosh Hashanah, a heat wave had just ended and load came in 16 and 23% below the forecast. This was looked at after the result. Without 2018 the effect is -1.8% (-3.1 to
+  -0.8) and still passes.
+- **It does not carry over to today.** In the nine days that the frozen model has forecast, its misses are -2.8 to +2.2% with a mean near zero. A mark of 1.8% would have made them slightly larger on average (2.2 instead of 1.9%). NYISO may have learned these days by now. The data cannot say why.
+- **Passover and Easter** stands out in the frozen model, but on 11 days in three years, after a failed test on 46. It is noted and not used.
+
+## What follows
+
+**No mark is added now,** although the first group earned one by the rule. This was decided after seeing the recent years, which the plan had set aside as deciding nothing. The next version may hold a term for religious days off only if its size is learned from
+recent data. With about three such weekdays a year the gain would be too small to notice.
+
+## The plan
 
 **The question.** The frozen calendar knows federal holidays, the day after and the days around New Year. On some other weekdays New York's public schools and many offices are closed. Does load then come in differently from what NYISO
 forecast, from which the model starts?
@@ -8,7 +32,7 @@ forecast, from which the model starts?
 **The data.** Load and NYISO's day-ahead forecast for February 2005 to December 2019. These years were used once, for [holidays on a weekend](next_load_model.md), and not for this question. That work left two lessons: NYISO's
 forecast already holds most of what a holiday does, and its misses before 2013 differ from later ones.
 
-## Three groups, fixed
+### Three groups, fixed
 
 Weekdays only, without the days that the frozen calendar already marks.
 
@@ -20,7 +44,7 @@ Weekdays only, without the days that the frozen calendar already marks.
 
 The dates of groups 1 and 2 follow from the calendar rules and are calculated. Spring breaks are left out because their dates change by decision, and so are Eid and Lunar New Year, which became days off only in 2015 and 2016.
 
-## Measure and rule
+### Measure and rule
 
 - **Miss of a day:** the logarithm of mean load over mean forecast, in percent. The forecast is the newest one posted by 10:00 the day before.
 - **Effect:** the miss less the median miss of the same weekday one, two and three weeks before and after, without marked days or days of the three groups.
@@ -29,3 +53,11 @@ The dates of groups 1 and 2 follow from the calendar rules and are calculated. S
 - **2023 to November 2026** is shown for NYISO's forecast and for the frozen model. It decides nothing, since it has been seen and holds only 11 to 15 days of each group.
 
 No other group or measure is tried on these data.
+
+## Reproduce
+
+```powershell
+.venv\Scripts\python scripts/school_days.py download   # 35 MB into data/research
+.venv\Scripts\python scripts/school_days.py            # needs build_load_inputs.py and load_check.py for 2024 to 2026
+.venv\Scripts\python -m pytest tests/test_school_days.py -q
+```

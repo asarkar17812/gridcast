@@ -23,6 +23,7 @@
 - **Weights that follow recent results** gave the weather-driven model 0.4, the simple rule 0.1 and gained nothing. The plain average stands.
 - **The smoother learner** helped outside summer (1.9%, 0.5 to 3.3) and hurt in summer. With the mild-day correction it adds nothing (-0.6%, -1.4 to 0.2), so it found much of the same effect. It always chose the weakest penalty
   allowed, so the range offered was too narrow. By the plan it gets no second version.
+- **School and religious holidays,** left out here, were [tested afterwards](school_days.md) on 2005 to 2019. No mark is added.
 
 *Correction to the plan:* it says that ECMWF's forecast was never compared with the load. An earlier check, not published here, had set it against the model's daily misses of 2024 and 2025. It had not been used in a forecast.
 
