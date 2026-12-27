@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-const ease = (part: number) => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
+export const ease = (part: number) => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
 
 export class Moment {
   at: number;
@@ -102,6 +102,9 @@ export function useStill() {
   }, []);
   return still;
 }
+
+/** Which hour is this moment closest to? */
+export const near = (at: number, hours: unknown[]) => Math.max(0, Math.min(Math.round(at), hours.length - 1));
 
 /** The number between two hours. */
 export function between(values: number[], at: number) {

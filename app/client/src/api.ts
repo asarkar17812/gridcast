@@ -13,14 +13,23 @@ export type Hour = {
   start?: number; degrees?: number; sky?: Weather; words?: string; // on the live page. The start is in seconds since 1970
 };
 export type Day = {
-  date: string; name: string; title: string; note: string; caution: string | null; busy: number | null; verdict: string;
+  date: string; month: number; hot: boolean; name: string; title: string; note: string; caution: string | null; busy: number | null; verdict: string;
   sunrise: number; sunset: number; storm: { clock: number; text: string } | null; // by the clock
   odd: boolean; peak: number; worst: number; hours: Hour[]; // peak and worst count from the first hour
 };
 export type Examples = { days: Day[] };
 
-export type LiveDay = { date: string; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[] };
+export type LiveDay = { date: string; month: number; hot: boolean; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[] };
 export type Live = { days: LiveDay[]; miss: number; inside: number; inside_summer: number; until: string };
+
+/** Past weekdays of one month with the same weather, averaged. Each list has a number for each hour from midnight on. */
+export type Typical = {
+  kind: 'normal' | 'hot' | 'stormy' | 'snowy'; name: string; title: string; lead: string; note: string; days: number; high: number; peak: number;
+  all: boolean; // of few days the band holds all, and has no narrower one in it
+  q05: number[]; q25?: number[]; q50: number[]; q75?: number[]; q95: number[];
+};
+export type Month = { month: number; name: string; sunrise: number; sunset: number; kinds: Typical[]; missing: string }; // the normal kind comes first. `missing` names the ones it hardly ever has
+export type Year = { months: Month[]; busiest: string; night: string; until: string };
 
 type Change = { verdict: string; interval: string };
 export type Scores = {
@@ -44,7 +53,7 @@ function address() {
 }
 
 /** The examples and the scores come with the app, so they show at once. The service then brings anything newer. */
-export function useApi<T>(name: 'examples' | 'live' | 'scores' | 'record') {
+export function useApi<T>(name: 'examples' | 'live' | 'year' | 'scores' | 'record') {
   const [data, setData] = useState((saved as Record<string, unknown>)[name] as T | undefined);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {

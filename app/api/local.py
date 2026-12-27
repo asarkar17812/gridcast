@@ -39,6 +39,8 @@ def read_city():
 def read(name):
     if name == service.CITY:
         return read_city()
+    if name == service.YEAR:
+        return Path(__file__).with_name(name).read_bytes()
     return (EXAMPLES.get(name) or ROOT / ("forecasts" if name == service.LEDGER else "data/audit") / name).read_bytes()
 
 
@@ -49,6 +51,7 @@ def example_names():
 ROUTES = {
     "/api/examples": lambda: service.examples(read, example_names()),
     "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
+    "/api/year": lambda: service.year(read),
     "/api/scores": lambda: service.scores(read),
     "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
 }
@@ -59,7 +62,7 @@ SAVED = Path(__file__).resolve().parents[1] / "client" / "src" / "saved.json"
 
 def saved():
     """What changes only with a new version of the app. The app shows it at once, also without a connection."""
-    return {name: ROUTES[f"/api/{name}"]() for name in ("examples", "scores")}
+    return {name: ROUTES[f"/api/{name}"]() for name in ("examples", "year", "scores")}
 
 
 class Handler(BaseHTTPRequestHandler):

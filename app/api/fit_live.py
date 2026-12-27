@@ -5,9 +5,7 @@
 It prints the numbers that service.py holds. The temperatures are those that were measured, not forecast, so the live page
 does a little worse than this.
 """
-import json
 import sys
-import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -15,15 +13,9 @@ import numpy
 
 import city
 import service
+from typical import kept
 
 YEARS = range(2023, 2027)
-
-
-def kept(file, make):
-    if not file.exists():
-        file.write_text(json.dumps(make()))
-        time.sleep(5)  # these services are shared
-    return json.loads(file.read_text())
 
 
 def history(folder):

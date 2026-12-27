@@ -1,7 +1,7 @@
 # The app
 
-Gridcast as an app: example forecasts with made-up numbers, a live estimate of what the city uses right now, the 2026
-scores, and the record of daily forecasts. One codebase makes the website, the iPhone app and the Android app. The website
+Gridcast as an app: example forecasts with made-up numbers, a live estimate of what the city uses right now, average
+days for each month and weather, the 2026 scores, and the record of daily forecasts. One codebase makes the website, the iPhone app and the Android app. The website
 is online, on Amazon: <https://gridcastnyc.org>. It also runs on your own computer, for free.
 
 | Folder | What it is | Made with |
@@ -37,8 +37,18 @@ That test used measured temperatures. The live page also relies on forecast ones
 The two misses are not measured alike: 211 is against the EIA's figures for 2026, as far as published when the rule was
 fitted in late December, and Gridcast's 119 is against NYISO's for January to November.
 
-NYISO's values may not be republished, so the app holds none. Apart from the live page's public data, it reads only files
-that are public in this repository.
+### The year page
+
+It shows an average weekday of each month: a normal, a hot, a stormy or a snowy one. The numbers come from the same public
+data, from 2022 on, and [`api/typical.py`](api/typical.py) works them out into `api/year.json`. It says there what counts as
+hot or stormy. Weekends and federal holidays are left out, and so is any kind of day that a month had fewer than four times.
+Nothing updates this file by itself. To do it, run `python app/api/typical.py some-folder`, then `local.py --save`.
+
+The street around the numbers is only a drawing. Its season and weather follow the page, but the lit windows, the people
+and the rat measure nothing.
+
+The app takes nothing from NYISO's own files, which may not be republished. The city's use on the live and the year page is
+what the U.S. government publishes. Everything else comes from files that are public in this repository.
 
 ## Run it here
 

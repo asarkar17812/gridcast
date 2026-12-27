@@ -1,26 +1,31 @@
 // The picture behind the forecast: the sky, the street with its lit windows, and the chart that floats above them.
-import { type ComponentType, memo, type ReactNode, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import { type ComponentType, memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Line, Path, Rect, Text } from 'react-native-svg';
 
 import type { Hour } from '../api';
+import { face } from '../fonts';
 import { COAL, PALE, PAPER, RED, ROAD, TEAL, YELLOW } from '../theme';
-import { type Light, lit, type Skies } from './light';
-import { between, type Moment, useMoment } from './moment';
-import { build, dice, NARROW, PAINTS, placeSign, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
+import { Fade } from './fade';
+import { type Light, lit, type Skies, turned } from './light';
+import { between, ease, type Moment, near, useMoment } from './moment';
+import { People } from './people';
+import { build, dice, NARROW, type Paint, PAINTS, placeSign, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
+import { Drift, Fall, Heat } from './weather';
 
 /** Where everything is on this screen. The street is zero on the scale, so twice as high is twice as much electricity. */
 export type Frame = {
   width: number; height: number; street: number; top: number; plan: Plan; narrow: boolean; sy: number; strip: number; cell: number;
+  reading: number; // up to here the numbers stand in the chart, on a wide screen
   sign: { x: number; y: number; w: number; h: number }; x: (hour: number) => number; y: (mw: number) => number; hourAt: (x: number) => number;
 };
 const EDGE = 24; // the first and the last hour stay this far from the edge, so that a thumb can reach them
 
-export function frame(width: number, height: number, top: number, hours: number, narrow: boolean, below: number): Frame {
+export function frame(width: number, height: number, top: number, hours: number, narrow: boolean, below: number, reading: number): Frame {
   const plan = width <= 620 ? NARROW : WIDE, street = height - below, perMegawatt = (street - top) / 10000, sy = (perMegawatt * 1000) / plan.rise;
   const margin = Math.max(0, (EDGE - width / hours / 2) / (1 - 1 / hours)), cell = (width - 2 * margin) / hours;
   return {
-    width, height, street, top, narrow, plan, sy, cell, strip: narrow ? 16 : 18, sign: placeSign(plan, width, street, sy),
+    width, height, street, top, narrow, plan, sy, reading, cell, strip: narrow ? 16 : 18, sign: placeSign(plan, width, street, sy),
     x: (hour) => margin + (hour + 0.5) * cell,
     y: (mw) => street - mw * perMegawatt,
     hourAt: (x) => Math.max(0, Math.min((x - margin) / cell - 0.5, hours - 1)),
@@ -32,10 +37,11 @@ function Sheet({ at: { width, height }, children }: { at: Frame; children: React
   return <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" style={StyleSheet.absoluteFill}>{children}</Svg>;
 }
 
-const Shapes = memo(({ shapes, light }: { shapes: Shape[]; light?: Light }) => (
+/** `leaf` is the colour that the season gives to leaves. */
+const Shapes = memo(({ shapes, light, leaf }: { shapes: Shape[]; light?: Light; leaf?: Paint }) => (
   <>
     {shapes.map(({ d, fill, edge, line, paint = 'line' }, i) => fill
-      ? <Path key={i} d={d} fill={light && fill !== 'lamp' ? lit(PAINTS[fill], light) : PAINTS[fill]} stroke={edge ? PAINTS.line : undefined} strokeWidth={1.3}/>
+      ? <Path key={i} d={d} fill={light && fill !== 'lamp' ? lit(PAINTS[leaf ?? fill], light) : PAINTS[fill]} stroke={edge ? PAINTS.line : undefined} strokeWidth={1.3}/>
       : <Path key={i} d={d} fill="none" stroke={light && paint !== 'line' ? lit(PAINTS[paint], light) : PAINTS[paint]} strokeWidth={line}/>)}
   </>
 ));
@@ -51,28 +57,73 @@ const Behind = memo(({ at, drawn, light }: Drawn) => {
       <Rect y={sign.y} width={width} height={street - sign.y} fill={light.low}/>
       {light.clouds && <Path d={clouds(width, top * 1.02, 5, narrow)} fill={light.clouds[0]}/>}
       {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
-      {[10000, 8000, 6000].map((mw) => <Line key={mw} x1={mw > 6000 && !narrow ? width * 0.36 : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={0.55}/>)}
+      {[10000, 8000, 6000].map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={0.55}/>)}
       <Path d={drawn.far} fill={light.far}/>
       <Shapes shapes={drawn.walls} light={light}/>
     </Sheet>
   );
 });
 
+/** What the trees look like in each month: the colour of their leaves, whether they are only the last ones, and whether they fall. */
+const TREES: Record<number, { leaf: Paint; few?: boolean; falls?: 'blossom' | 'amber' | 'rust' }> = {
+  4: { leaf: 'blossom', falls: 'blossom' }, 5: { leaf: 'fresh' }, 6: { leaf: 'leaf' }, 7: { leaf: 'leaf' }, 8: { leaf: 'leaf' }, 9: { leaf: 'leaf' },
+  10: { leaf: 'amber', falls: 'amber' }, 11: { leaf: 'rust', few: true, falls: 'rust' },
+};
+
 /** What hangs on the walls or stands before them. */
-const Before = memo(({ at, drawn, light, summer, green }: Drawn & { summer: boolean; green: boolean }) => (
+const Before = memo(({ at, drawn, light, month, hot }: Drawn & { month: number; hot: boolean }) => {
+  const trees = TREES[month];
+  return (
+    <Sheet at={at}>
+      {(hot || (month > 5 && month < 10)) && <Shapes shapes={drawn.coolers} light={light}/>}
+      {hot && <Shapes shapes={drawn.hydrant} light={light}/>}
+      {trees?.few && <Shapes shapes={drawn.litter} light={light} leaf={trees.leaf}/>}
+      <Shapes shapes={drawn.trunks} light={light}/>
+      {trees && <Shapes shapes={trees.few ? drawn.lastLeaves : drawn.leaves} light={light} leaf={trees.leaf}/>}
+    </Sheet>
+  );
+});
+
+/** The way down to the subway, and the words on the street. No snow covers them. */
+const Signs = memo(({ at, drawn, light }: Drawn) => (
   <Sheet at={at}>
-    {summer && <Shapes shapes={drawn.coolers} light={light}/>}
-    <Shapes shapes={drawn.trunks} light={light}/>
-    {green && <Shapes shapes={drawn.leaves} light={light}/>}
+    <Shapes shapes={drawn.stand} light={light}/>
+    {drawn.signs.map(({ text, face: kind, x, y, size }) => <Text key={text} x={x} y={y} fontSize={size} {...face(kind)} textAnchor="middle" fill={PAPER}>{text}</Text>)}
   </Sheet>
 ));
+
+/** Snow on the roofs. It lies there all day, or gathers in the hours in which it falls. */
+function White({ at, drawn, light, skies, moment }: { at: Frame; drawn: Street; light: (hour: number) => Light; skies: Skies; moment: Moment }) {
+  const last = skies.hours.length - 1;
+  const share = useMoment(moment, (now) => (skies.snow ? 1 : Math.min(1, skies.hours.slice(0, near(now, skies.hours) + 1).filter(({ sky }) => sky === 'snow').length / 3)));
+  if (!share) return null;
+  return <View style={[StyleSheet.absoluteFill, { opacity: share }]}><Glide moment={moment} last={last} light={light}>{(now) => <Sheet at={at}><Shapes shapes={drawn.white} light={now}/></Sheet>}</Glide></View>;
+}
+
+export const TURN = 340; // milliseconds
+/** Another month or another weather doesn't jump into place: the new picture shows through the old one. */
+function Turn({ mark, still, over, children }: { mark: string; still: boolean; over?: boolean; children: ReactNode }) {
+  const [sheets, setSheets] = useState<{ mark: string; children: ReactNode; way: Animated.Value }[]>(() => [{ mark, children, way: new Animated.Value(1) }]);
+  const now = sheets.at(-1)!;
+  if (now.mark !== mark) setSheets(still ? [{ mark, children, way: new Animated.Value(1) }] : [now, { mark, children, way: new Animated.Value(0) }]);
+  else if (now.children !== children) now.children = children;
+  useEffect(() => {
+    if (sheets.length < 2) return undefined;
+    const turning = Animated.timing(sheets[1].way, { toValue: 1, duration: TURN, easing: ease, useNativeDriver: Platform.OS !== 'web' });
+    turning.start(({ finished }) => { if (finished) setSheets((all) => (all === sheets ? all.slice(1) : all)); });
+    return () => turning.stop();
+  }, [sheets]);
+  return sheets.map((sheet, i) => (
+    <Animated.View key={sheet.mark} style={[StyleSheet.absoluteFill, { opacity: i || sheets.length < 2 ? sheet.way : over ? Animated.subtract(1, sheets[1].way) : 1 }]}>{sheet === now ? children : sheet.children}</Animated.View>
+  ));
+}
 
 /** The light glides from hour to hour: one copy of the sheet shows the even hours, the one above it the odd ones. */
 function Glide({ moment, last, light, children }: { moment: Moment; last: number; light: (hour: number) => Light; children: (light: Light) => ReactNode }) {
   const whole = (at: number) => Math.max(0, Math.min(Math.floor(at), last));
   const even = useMoment(moment, (at) => { const hour = whole(at); return hour % 2 ? Math.min(hour + 1, last) : hour; });
   const odd = useMoment(moment, (at) => { const hour = whole(at); return hour % 2 ? hour : Math.min(hour + 1, last); });
-  const share = useMoment(moment, (at) => { const hour = whole(at), part = Math.max(0, Math.min(1, at - hour)); return hour % 2 ? 1 - part : part; });
+  const share = useMoment(moment, (at) => { const hour = whole(at), part = turned(at - hour); return hour % 2 ? 1 - part : part; });
   return (
     <>
       {children(light(even))}
@@ -83,24 +134,35 @@ function Glide({ moment, last, light, children }: { moment: Moment; last: number
 
 const panes = (windows: Window[]) => windows.map(({ x, y, w, h }) => rect(x, y, w, h)).join('');
 
-/** Lit windows are electricity in use. Once the day has happened, the difference to the forecast shows too. */
-const Windows = memo(({ windows, forecast, used, glass }: { windows: Window[]; forecast: number; used: number; glass: string }) => {
-  const both = Math.min(forecast, used), most = Math.max(forecast, used);
-  return (
-    <>
-      <Path d={panes(windows.slice(most))} fill={glass} stroke={PAINTS.line} strokeWidth={1.2}/>
-      <Path d={panes(windows.slice(0, both))} fill={YELLOW} stroke={PAINTS.line} strokeWidth={1.2}/>
-      {used < forecast && <Path d={panes(windows.slice(used, forecast))} fill={glass} stroke={YELLOW} strokeWidth={2.6}/>}
-      {used > forecast && <Path d={panes(windows.slice(forecast, used))} fill={RED} stroke="#ffffff" strokeWidth={1.6}/>}
-    </>
-  );
+const HOME = [0.3, 0.18, 0.1, 0.07, 0.07, 0.14, 0.4, 0.6, 0.5, 0.35, 0.3, 0.3, 0.3, 0.3, 0.3, 0.35, 0.45, 0.6, 0.75, 0.85, 0.9, 0.85, 0.7, 0.48]; // from midnight on
+/** The share of windows that are lit in each hour: many when people are home, awake and in the dark. They follow the use a little,
+    but they are no measure of it. At 4 AM the city sleeps, and still uses about 70% of what it uses at its busiest. */
+const homes = ({ sunrise, sunset, hours: skies }: Skies, hours: Hour[], happened: boolean) => hours.map(({ clock, outcome, q50 }, i) => {
+  const { sky } = skies[i], dark = clock < sunrise || clock > sunset ? 1 : clock === sunrise || clock === sunset ? 0.7 : sky && sky !== 'clear' ? 0.4 : 0.22;
+  return HOME[clock] * dark * Math.max(0.6, Math.min(0.7 + (((happened && outcome) || q50) - 5000) / 13000, 1.08));
 });
 
-function LitWindows({ at, drawn, hours, moment, happened, light }: { at: Frame; drawn: Street; hours: Hour[]; moment: Moment; happened: boolean; light: (hour: number) => Light }) {
-  const count = (level: 'q50' | 'outcome') => (now: number) => Math.round(between(hours.map((hour) => hour[level] ?? 0), now) / at.plan.unit);
-  const forecast = useMoment(moment, count('q50')), used = useMoment(moment, count(happened ? 'outcome' : 'q50'));
+const Windows = memo(({ windows, count, glass }: { windows: Window[]; count: number; glass: string }) => (
+  <>
+    <Path d={panes(windows.slice(count))} fill={glass} stroke={PAINTS.line} strokeWidth={1.2}/>
+    <Path d={panes(windows.slice(0, count))} fill={YELLOW} stroke={PAINTS.line} strokeWidth={1.2}/>
+  </>
+));
+
+function LitWindows({ at, drawn, hours, skies, moment, happened, light }: { at: Frame; drawn: Street; hours: Hour[]; skies: Skies; moment: Moment; happened: boolean; light: (hour: number) => Light }) {
+  const shares = useMemo(() => homes(skies, hours, happened), [skies, hours, happened]);
+  const count = useMoment(moment, (now) => Math.round(between(shares, now) * drawn.windows.length));
   const glass = useMoment(moment, (now) => lit(PAINTS.glass, light(near(now, hours))));
-  return <Sheet at={at}><Windows windows={drawn.windows} forecast={forecast} used={used} glass={glass}/></Sheet>;
+  return <Sheet at={at}><Windows windows={drawn.windows} count={count} glass={glass}/></Sheet>;
+}
+
+/** The lamps at the subway shine while it is dark, the café until it closes at midnight. */
+function Lamps({ at, drawn, moment, light, skies }: { at: Frame; drawn: Street; moment: Moment; light: (hour: number) => Light; skies: Skies }) {
+  const dark = (hour: number) => { const { moon, bolts } = light(hour); return moon || bolts ? 1 : 0; };
+  const open = (hour: number) => skies.hours[Math.min(hour, skies.hours.length - 1)].clock > 5;
+  const share = useMoment(moment, (now) => { const hour = Math.max(0, Math.floor(now)), part = turned(now - hour); return dark(hour) * (1 - part) + dark(hour + 1) * part; });
+  const cafe = useMoment(moment, (now) => open(near(now, skies.hours)));
+  return share ? <View style={[StyleSheet.absoluteFill, { opacity: share }]}><Sheet at={at}>{cafe && <Shapes shapes={drawn.glow}/>}<Shapes shapes={drawn.lamps}/></Sheet></View> : null;
 }
 
 /** A row of clouds, flat below and heaped above, no two alike. */
@@ -124,56 +186,29 @@ function clouds(width: number, bottom: number, seed: number, narrow: boolean) {
   return d;
 }
 
-/** Rain or snow. It falls for a few seconds and then hangs still, so that nothing keeps moving beside the text. */
-const Falling = memo(({ at, kind, still }: { at: Frame; kind: 'rain' | 'snow'; still: boolean }) => {
-  const { width, street, narrow, top } = at, rain = kind === 'rain', drift = rain ? -72 : -24, high = narrow ? top : top * 0.75;
-  const fall = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return undefined;
-    const falling = Animated.loop(Animated.timing(fall, { toValue: 1, duration: rain ? 800 : 4200, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }), { iterations: rain ? 5 : 1 });
-    falling.start();
-    return () => falling.stop();
-  }, [fall, still, rain]);
-  const d = useMemo(() => {
-    const roll = dice(3), tile = 240;
-    let drops = '';
-    for (let i = 0; i < ((width + 300) * tile) / (narrow ? 3600 : 4600); i++) {
-      const x = roll() * (width + 300), y = roll() * tile, long = 0.5 + roll() * 0.6;
-      const drop = rain ? `l${(-9 * long).toFixed(1)} ${(30 * long).toFixed(1)}` : 'l.1 0';
-      for (let j = -1; j * tile < street; j++) drops += `M${(x + drift * j).toFixed(0)} ${(y + tile * j).toFixed(0)}${drop}`;
-    }
-    return drops;
-  }, [width, street, narrow, rain, drift]);
-  return (
-    <View style={[styles.falling, { top: high, height: street - high }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: fall.interpolate({ inputRange: [0, 1], outputRange: [0, drift] }) }, { translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, 240] }) }] }]}>
-        <Svg width={width} height={street} viewBox={`0 0 ${width} ${street}`} style={styles.free}><Path d={d} stroke={rain ? '#dfe9e4' : '#ffffff'} strokeWidth={rain ? 1.3 : narrow ? 4 : 5} strokeLinecap="round"/></Svg>
-      </Animated.View>
-    </View>
-  );
-});
-
-function Fall({ at, moment, last, light, still }: { at: Frame; moment: Moment; last: number; light: (hour: number) => Light; still: boolean }) {
-  const falls = (now: number, side: 0 | 1) => light(Math.max(0, Math.min(Math.floor(now) + side, last))).falls;
-  const kind = useMoment(moment, (now) => falls(now, 0) ?? (now % 1 ? falls(now, 1) : undefined) ?? '');
-  const share = useMoment(moment, (now) => { const part = now - Math.floor(now); return (falls(now, 0) ? 1 - part : 0) + (falls(now, 1) ? part : 0); });
-  return kind ? <View style={[StyleSheet.absoluteFill, { opacity: share }]}><Falling key={kind} at={at} kind={kind} still={still}/></View> : null;
-}
-
 type Level = 'q05' | 'q25' | 'q50' | 'q75' | 'q95' | 'baseline' | 'outcome';
 const points = (at: Frame, hours: Hour[], level: Level) => hours.map((hour, i) => `${at.x(i).toFixed(1)} ${at.y(hour[level] ?? 0).toFixed(1)}`);
 const line = (at: Frame, hours: Hour[], level: Level) => `M${points(at, hours, level).join('L')}`;
 const band = (at: Frame, hours: Hour[], low: Level, high: Level) => `M${[...points(at, hours, high), ...points(at, hours, low).reverse()].join('L')}Z`;
 
-const Forecast = memo(({ at, hours, operator }: { at: Frame; hours: Hour[]; operator: boolean }) => {
-  const { narrow } = at, dashes = narrow ? '7 6' : '11 9';
+const Forecast = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
+  const { narrow } = at;
   return (
     <>
       <Path d={band(at, hours, 'q05', 'q95')} fill={PALE} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round"/>
       <Path d={band(at, hours, 'q25', 'q75')} fill={YELLOW}/>
       <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={narrow ? 2.6 : 3.4} strokeLinejoin="round" strokeLinecap="round"/>
-      {operator && <Path d={line(at, hours, 'baseline')} fill="none" stroke="#ffffff" strokeWidth={narrow ? 5 : 7} strokeDasharray={dashes}/>}
-      {operator && <Path d={line(at, hours, 'baseline')} fill="none" stroke={TEAL} strokeWidth={narrow ? 3 : 4} strokeDasharray={dashes}/>}
+    </>
+  );
+});
+
+/** What the forecast is compared with. */
+const Dashed = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
+  const { narrow } = at, dashes = narrow ? '7 6' : '11 9', d = line(at, hours, 'baseline');
+  return (
+    <>
+      <Path d={d} fill="none" stroke="#ffffff" strokeWidth={narrow ? 5 : 7} strokeDasharray={dashes}/>
+      <Path d={d} fill="none" stroke={TEAL} strokeWidth={narrow ? 3 : 4} strokeDasharray={dashes}/>
     </>
   );
 });
@@ -194,9 +229,6 @@ function Outcome({ at, hours, until }: { at: Frame; hours: Hour[]; until: Moment
     </>
   );
 }
-
-/** Which hour is this moment closest to? */
-export const near = (at: number, hours: unknown[]) => Math.max(0, Math.min(Math.round(at), hours.length - 1));
 
 type Marked = { at: Frame; hours: Hour[]; moment: Moment; light: (hour: number) => Light };
 function useMark({ at, hours, moment, light }: Marked) {
@@ -235,27 +267,38 @@ export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, sti
 }) => {
   const { width, height, street, plan, sy, cell, strip } = at, last = hours.length - 1;
   const drawn: Street = useMemo(() => build(plan, width, street, sy), [plan, width, street, sy]);
-  const summer = skies.sunset > 18 && skies.sunrise < 7, green = skies.sunrise < 7 && skies.sunset > 16;
   const light = (hour: number) => lights[Math.min(hour, last)];
+  const { month, hot = false } = skies, falls = TREES[month]?.falls, mark = `${width} ${month} ${hot} ${skies.snow} ${skies.sunrise} ${skies.sunset} ${skies.hours.map(({ sky }) => sky?.[0]).join('')} ${shown.outcome && !!skies.storm}`;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
-      <Glide moment={moment} last={last} light={light}>{(now) => <Behind at={at} drawn={drawn} light={now}/>}</Glide>
-      <LitWindows at={at} drawn={drawn} hours={hours} moment={moment} happened={shown.outcome} light={light}/>
+      <Turn mark={mark} still={still}><Glide moment={moment} last={last} light={light}>{(now) => <Behind at={at} drawn={drawn} light={now}/>}</Glide></Turn>
+      <LitWindows at={at} drawn={drawn} hours={hours} skies={skies} moment={moment} happened={shown.outcome} light={light}/>
       <Iron at={at} drawn={drawn}/>
-      <Glide moment={moment} last={last} light={light}>{(now) => <Before at={at} drawn={drawn} light={now} summer={summer} green={green}/>}</Glide>
-      {here && <Fall at={at} moment={moment} last={last} light={light} still={still}/>}
+      <Turn mark={mark} still={still} over>
+        <Glide moment={moment} last={last} light={light}>{(now) => <Before at={at} drawn={drawn} light={now} month={month} hot={hot}/>}</Glide>
+        <White at={at} drawn={drawn} light={light} skies={skies} moment={moment}/>
+        <Glide moment={moment} last={last} light={light}>{(now) => <Signs at={at} drawn={drawn} light={now}/>}</Glide>
+        <Lamps at={at} drawn={drawn} moment={moment} light={light} skies={skies}/>
+      </Turn>
+      {here && <People at={at} skies={skies} moment={moment} light={light}/>}
+      <Turn mark={mark} still={still} over>
+        {here && hot && <Heat at={at} heat={drawn.heat} water={drawn.water} moment={moment} light={light}/>}
+        {here && falls && <Drift at={at} paint={falls}/>}
+        {here && <Fall at={at} moment={moment} last={last} light={light}/>}
+      </Turn>
       <Sheet at={at}><Plumb at={at} hours={hours} moment={moment} light={light}/></Sheet>
       <Sheet at={at}>
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, at.sign.h)} fill={PAINTS.board} stroke={COAL} strokeWidth={2}/>}
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>}
-        <Forecast at={at} hours={hours} operator={shown.operator}/>
+        <Forecast at={at} hours={hours}/>
         <Rect y={street} width={width} height={height - street} fill={ROAD}/>
         {hours.map((_, i) => {
           const from = i ? at.x(i) - cell / 2 : 0, to = i < last ? at.x(i) + cell / 2 : width;
           return <Rect key={i} x={from} y={street} width={to - from} height={strip} fill={light(i).sky} stroke={COAL} strokeWidth={1.4}/>;
         })}
       </Sheet>
-      {shown.outcome && <Sheet at={at}><Outcome at={at} hours={hours} until={until}/></Sheet>}
+      <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
+      <Fade on={shown.outcome}><Sheet at={at}><Outcome at={at} hours={hours} until={until}/></Sheet></Fade>
       <Sheet at={at}><Mark at={at} hours={hours} moment={moment} light={light}/></Sheet>
     </View>
   );
@@ -263,7 +306,3 @@ export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, sti
 
 const Iron: ComponentType<{ at: Frame; drawn: Street }> = memo(({ at, drawn }) => <Sheet at={at}><Shapes shapes={drawn.iron}/></Sheet>);
 
-const styles = StyleSheet.create({
-  falling: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
-  free: { overflow: 'visible' },
-});

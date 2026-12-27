@@ -70,6 +70,8 @@ def sky(words, chance):
     words = words.lower()
     if chance >= 50 and any(word in words for word in ("snow", "flurries", "sleet", "ice", "freezing", "wintry")):
         return "snow"
+    if chance >= 50 and "thunder" in words:
+        return "storm"
     if chance >= 50 and any(word in words for word in ("rain", "showers", "drizzle", "storm")):
         return "rain"
     return "clear" if any(word in words for word in ("clear", "sunny", "partly")) and "mostly cloudy" not in words else "clouds"

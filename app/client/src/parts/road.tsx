@@ -1,12 +1,12 @@
-// How far off both forecasts were, as a distance on the road: the red line is what happened, and each vehicle stands
-// as far from it as its forecast missed on average. The scale starts at the line.
+// How far off both forecasts were, as a distance on the road: the red line is what happened, and each rider stops as far
+// from it as that forecast missed on average. The scale starts at the line.
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import type { Scores } from '../api';
-import { Cab, Van } from '../street/cars';
+import { LOOKS, Rider } from '../street/people';
 import { PAINTS, rect } from '../street/plan';
-import { COAL, PAPER, RED, ROAD, useColors, useScreenKnown, useTextScale, useWide } from '../theme';
+import { PAPER, RED, ROAD, TEAL, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import { T, Unseen } from './basics';
 
 type Group = Scores['groups'][number];
@@ -19,22 +19,33 @@ const Crossing = ({ width, pitch }: { width: number; pitch: number }) => (
   </Svg>
 );
 
-function Lane({ mw, most, end, who, name }: { mw: number; most: number; end: number; who: 'Gridcast' | 'Grid operator'; name: boolean }) {
+type Who = 'Gridcast' | 'Grid operator';
+const LONG = { wide: 62, narrow: 42 }; // a bike, in points
+/** Somebody on a bike, whose front wheel is at the drawing's left edge. Gridcast wears yellow. */
+function Bike({ who, width }: { who: Who; width: number }) {
+  const color = who === 'Gridcast' ? YELLOW : TEAL, look = who === 'Gridcast' ? LOOKS.office : LOOKS.red;
+  return (
+    <Svg width={width} height={width * 1.12} viewBox="-18 -40.3 36 40.3" style={styles.left} aria-hidden>
+      <Rider look={{ ...look, top: color, legs: '#5d6d78', bag: undefined, long: false }} pose={0} tint={(paint) => paint} bike={color} wheel={PAPER}/>
+    </Svg>
+  );
+}
+
+function Lane({ mw, most, end, who, name }: { mw: number; most: number; end: number; who: Who; name: boolean }) {
   const wide = useWide();
   const scale = useTextScale();
-  const long = wide ? 104 : 66;
-  const Vehicle = who === 'Gridcast' ? Cab : Van;
+  const long = wide ? LONG.wide : LONG.narrow;
   const at = `${(100 * mw) / most}%` as const;
-  const behind = scale >= BIG && mw < most / 2; // large numbers don't fit between the line and the vehicle
+  const behind = scale >= BIG && mw < most / 2; // large numbers don't fit between the line and the rider
   const number = <T kind={wide ? 'sign' : 'phoneSign'} color={PAPER} aria-label={`${who} ${mw} megawatts`} style={styles.number}>{mw}</T>;
   return (
-    <View role="cell" style={[styles.lane, { height: Math.max(wide ? 60 : 44, 34 * scale), marginRight: end }]}>
+    <View role="cell" style={[styles.lane, { height: Math.max(wide ? 74 : 52, 34 * scale), marginRight: end }]}>
       <View style={[styles.gap, { width: at }]}>
         <Svg width="100%" height={2} aria-hidden style={styles.chalk}><Line x1={5} x2="100%" y1={1} y2={1} stroke={PAPER} strokeWidth={2} strokeDasharray="6 4"/></Svg>
         {!behind && number}
       </View>
-      <View style={[styles.vehicle, { left: at }]}>
-        <Vehicle width={long}/>
+      <View style={[styles.rider, { left: at }]}>
+        <Bike who={who} width={long}/>
         {name && <T aria-hidden kind={wide ? 'strong' : 'smallStrong'} color={PAPER} numberOfLines={1} style={styles.name}>{who}</T>}
         {behind && number}
       </View>
@@ -61,8 +72,8 @@ export function Road({ groups }: { groups: Group[] }) {
   const { width } = useWindowDimensions(), window = useScreenKnown() ? width : 0;
   const margin = Math.max(0, (window - 1280) / 2); // beside the text, on a very wide screen
   const crossing = wide ? 64 : 26, room = window - (wide ? 370 + margin : 0) - crossing - 12;
-  // The first vehicles carry their names, which need a place on the road too.
-  const named = room - (wide ? 104 + 134 * scale : 66 + 116 * scale), farthest = Math.max(groups[0].gridcast_mw, groups[0].operator_mw) / most;
+  // The first riders have their names beside them, which need a place on the road too.
+  const named = room - (wide ? LONG.wide + 134 * scale : LONG.narrow + 116 * scale), farthest = Math.max(groups[0].gridcast_mw, groups[0].operator_mw) / most;
   const end = Math.max(wide ? 128 + margin : 72, window && label ? room - named / farthest : 0);
   const ticks = Array.from({ length: Math.floor(most / 100) + 1 }, (_, i) => i * 100);
   const lines = (
@@ -77,8 +88,8 @@ export function Road({ groups }: { groups: Group[] }) {
       </View>
       {!label && (
         <View aria-hidden style={[styles.key, wide && { paddingLeft: 40 + margin }]}>
-          <View style={styles.pair}><Cab width={66}/><T kind="strong">Gridcast</T></View>
-          <View style={styles.pair}><Van width={66}/><T kind="strong">Grid operator</T></View>
+          <View style={styles.pair}><Bike who="Gridcast" width={36}/><T kind="strong">Gridcast</T></View>
+          <View style={styles.pair}><Bike who="Grid operator" width={36}/><T kind="strong">Grid operator</T></View>
         </View>
       )}
       {groups.map((group, i) => (
@@ -120,8 +131,9 @@ const styles = StyleSheet.create({
   chalk: { position: 'absolute', left: 0, right: 0, top: '50%', marginTop: -1 },
   key: { paddingHorizontal: 16, paddingBottom: 10, gap: 6 },
   pair: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  left: { transform: [{ scaleX: -1 }] },
   number: { backgroundColor: ROAD, paddingHorizontal: 7 },
-  vehicle: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
+  rider: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
   scale: { position: 'absolute', marginLeft: 6 },
   name: { marginLeft: 10, backgroundColor: ROAD, paddingHorizontal: 4 },
 });
