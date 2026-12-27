@@ -229,7 +229,7 @@ class Years:
         both = rows[self.known]
         self.z, self.average = table.loc[both], self.q[self.known]
         parts = [f.loc[both].to_numpy() for f in members.values()]
-        self.mixture, self.middles = np.mean(parts, axis=0), np.column_stack([p[:, ls.MIDDLE] for p in parts])
+        self.mixture, self.middles, self.parts = np.mean(parts, axis=0), np.column_stack([p[:, ls.MIDDLE] for p in parts]), dict(zip(members, parts))
         # what a rule knows of the past may lie before the first year judged
         self.terms, self.own_terms = (width_terms(self.z, m, q, chance) for m, q in ((self.middles, self.mixture), (own.loc[both].to_numpy(), self.average)))
         self._cut(pd.Timestamp(first))
@@ -239,6 +239,7 @@ class Years:
         x, z = (self.x["local_day"] >= first).to_numpy(), (self.z["local_day"] >= first).to_numpy()
         self.x, self.q, self.simple = self.x[x], self.q[x], self.simple[x]
         self.z, self.average, self.mixture, self.middles = self.z[z], self.average[z], self.mixture[z], self.middles[z]
+        self.parts = {k: v[z] for k, v in self.parts.items()}
         self.terms, self.own_terms = self.terms[self.terms.index >= first], self.own_terms[self.own_terms.index >= first]
 
     def without(self, days: tuple[pd.Timestamp, pd.Timestamp]) -> "Years":
@@ -405,10 +406,50 @@ def after() -> None:
     keep("June to December 2002", ask(early))
     without = a.without(QUEENS)
     keep("2003 to 2008 without the power cut in Queens", ask(without, first_years.ALONE) | {"4. foreseen": foresee(without)})
-    keep("busiest days", busiest({"2003 to 2008": a, "2010 to 2019": older(), "2024 to 2026": today()}))
+    simple = a.simple[a.x.index.isin(a.z.index)]
+    rows = groups(a.z, a.b)
+    keep("2003 to 2008, one by one", {k: {"Gridcast against the simple rule": score(a.z, a.average, simple, rows[k]), "mixture against the simple rule": score(a.z, a.mixture, simple, rows[k])}
+                                      | {f"{n} against Gridcast": score(a.z, q, a.average, rows[k]) for n, q in a.parts.items()} for k in ("all days", "B of 1.25 or more", "B of 1.40 or more")})
+    eras = {"2003 to 2008": a, "2010 to 2019": older(), "2024 to 2026": today()}
+    keep("busiest days", busiest(eras))
+    keep("rivals", {k: rivals(v) for k, v in eras.items()})
+    keep("ranges on hard days", {k: hard_days(v) for k, v in eras.items()})
     for part in ("June to December 2002", "2003 to 2008 without the power cut in Queens"):
         print(f"\n===== {part}")
         show(part)
+
+
+def rivals(a: Years) -> dict:
+    """The mixture against stronger rivals than Gridcast's average, and smaller mixtures, on busy days."""
+    weather_driven, _, series = a.parts.values()
+    half = lambda q: (a.average + q) / 2  # noqa: E731
+    v, day = a.z["local_day"].map(a.b), a.z["local_day"]
+    pairs = {"mixture against the weather-driven part": (a.mixture, weather_driven), "mixture against half Gridcast, half weather-driven": (a.mixture, half(weather_driven)),
+             "half Gridcast, half pretrained against Gridcast": (half(series), a.average), "mixture against half Gridcast, half pretrained": (a.mixture, half(series))}
+    out = {k: {"all days": score(a.z, new, base, np.ones(len(a.z), bool)), "B of 1.25 or more": score(a.z, new, base, (v >= BUSY).to_numpy())} for k, (new, base) in pairs.items()}
+    if day.min().year < 2005:
+        early = (day < first_years.ALONE) & (v >= BUSY)
+        out["mixture against Gridcast"] = {"B of 1.25 or more, before 31 January 2005": score(a.z, a.mixture, a.average, early.to_numpy()),
+                                           "B of 1.40 or more, without 2005": score(a.z, a.mixture, a.average, ((v >= BUSIEST) & (day.dt.year != 2005)).to_numpy())}
+    return out
+
+
+def hard_days(a: Years) -> dict:
+    """Shares of hours inside the 50, 80 and 90% ranges on several kinds of hard days, with the interval of the last one from whole weeks."""
+    v, day, hour = a.z["local_day"].map(a.b), a.z["local_day"], a.z["local_hour"]
+    kinds = {"all days": v > 0, "B of 1.25 or more": v >= BUSY, "B of 1.40 or more": v >= BUSIEST, "B of 1.25 or more, 18:00 to 24:00": (v >= BUSY) & (hour >= 18), "chance of a thunderstorm 17% or more": day.map(a.terms["storms"]) >= 1,
+             "members at least twice as far apart as usual": day.map(a.terms["disagreement"]) >= 1}
+    wide = scaled(a.mixture, factor(a.terms, kept()["numbers"]["width"]).reindex(day).to_numpy())
+    y, week, out = a.z["load"].to_numpy(), week_of(pd.DatetimeIndex(day)), {}
+    for kind, rows in kinds.items():
+        k = rows.to_numpy()
+        out[kind] = {"days": int(day[k].nunique())}
+        for name, q in {"Gridcast": a.average, "mixture": a.mixture, "mixture with the width rule": wide}.items():
+            inside = [(y[k] >= q[k][:, i]) & (y[k] <= q[k][:, -1 - i]) for i in (2, 1, 0)]
+            by = pd.DataFrame({"in": inside[2], "all": 1}).groupby(week[k]).sum().to_numpy()
+            draws = by[np.random.default_rng(0).integers(0, len(by), (4000, len(by)))].sum(axis=1)
+            out[kind][name] = {"inside 50, 80, 90%": [float(i.mean()) for i in inside], "interval of the last": np.quantile(draws[:, 0] / draws[:, 1], [0.025, 0.975]).tolist(), "below, above": [float((y[k] < q[k][:, 0]).mean()), float((y[k] > q[k][:, -1]).mean())]}
+    return out
 
 
 def busiest(eras: dict[str, Years]) -> dict:
