@@ -7,7 +7,6 @@
     python scripts/other_methods.py develop             every method and the weights of the mixtures, on 2011 to 2014
     python scripts/other_methods.py judge               once: 2015 to 2019, by the rule in docs/other_methods.md
     python scripts/other_methods.py recent              the same methods and weights on 2025 and January to November 2026
-    python scripts/other_methods.py after               looked at after the results: how alike the misses are
 
 ``old`` needs scripts/older_years.py up to its forecasts, ``recent`` needs build_load_inputs.py. The methods need packages that Gridcast does
 not use, so this runs in an environment of its own: see docs/other_methods.md. Results go to data/audit/other_methods.json: cuts as shares
@@ -377,7 +376,7 @@ OLD, RECENT = ("2011-01", "2019-12"), ("2025-01", "2026-11")
 CHOICE = (2011, 2012, 2013, 2014)  # settings and weights
 JUDGED = (2015, 2016, 2017, 2018, 2019)
 CLEAN = pd.Timestamp("2025-01-16")  # the pretrained time-series model learnt from public data up to the day before
-EVERY = 3  # of 2011 to 2014 it forecasts every third day
+EVERY, EPOCH = 3, pd.Timestamp("2011-01-01")  # of 2011 to 2014 it forecasts every third day
 
 
 @lru_cache
@@ -428,7 +427,7 @@ def series_month(job: tuple[str, str, str]) -> None:
         return
     x = table_of(years)
     every = EVERY if month.year in CHOICE else 1
-    days = [d for d in pd.DatetimeIndex(x.loc[scored(x, years), "local_day"].unique()) if d.to_period("M") == month and (d - pd.Timestamp("2011-01-01")).days % every == 0]
+    days = [d for d in pd.DatetimeIndex(x.loc[scored(x, years), "local_day"].unique()) if d.to_period("M") == month and (d - EPOCH).days % every == 0]
     if days:
         pretrained_series(x, days, SERIES[name]).set_axis([str(level) for level in LEVELS], axis=1).to_parquet(path)
 
@@ -441,7 +440,7 @@ def pretrained(years: str) -> None:
 
 
 def forecasts(years: str, which: tuple[int, ...]) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
-    """Usable hours that every method has forecast, and each method's levels there."""
+    """The usable hours of some years and each method's levels there. Of 2011 to 2014 only every third day, which the pretrained series has."""
     names, made = [*TRAINED, *SERIES] + ([] if years == "old" else [*PARTS, "simple rule"]), {}
     for n in names:
         made[n] = pd.concat([pd.read_parquet(p) for p in sorted((HOME / years).glob(f"{n}-*.parquet")) if int(p.stem[-7:-3]) in which])
@@ -449,19 +448,25 @@ def forecasts(years: str, which: tuple[int, ...]) -> tuple[pd.DataFrame, dict[st
         kept = older_years.forecasts()
         made |= {n: kept[[f"{n}|{level}" for level in LEVELS]] for n in (*PARTS, "simple rule")}
     x = table_of(years)
-    rows = x.index[x["local_day"].dt.year.isin(which) & ls.usable(x)]
-    for f in made.values():
-        rows = rows.intersection(f.index)
+    first, last = pd.Period(OLD[0] if years == "old" else RECENT[0], "M").start_time, pd.Period(OLD[1] if years == "old" else RECENT[1], "M").end_time
+    rows = x["local_day"].dt.year.isin(which) & x["local_day"].between(first, last) & ls.usable(x) & scored(x, years)
+    if set(which) <= set(CHOICE):
+        rows &= (x["local_day"] - EPOCH).dt.days % EVERY == 0
+    rows = x.index[rows]
+    for n, f in made.items():
+        if not rows.isin(f.index).all():
+            raise SystemExit(f"{n}: {(~rows.isin(f.index)).sum()} of {len(rows)} hours have no forecast yet")
     return x.loc[rows], {n: f.loc[rows].to_numpy() for n, f in made.items()}
 
 
 # --- mixtures --------------------------------------------------------------------------
 
 GRIDCAST, SAME, HALF = "Gridcast", "its three parts, new weights", "half Gridcast, half pretrained"  # the last has no fitted weight
+SIX, SEVEN = "with six methods", "with all seven"
 MIXTURES = {  # what goes in, all levels averaged one by one
     SAME: PARTS,
-    "with the methods fitted here": (*PARTS, *TRAINED),
-    "with the pretrained series too": (*PARTS, *TRAINED, *SERIES),
+    SIX: (*PARTS, *TRAINED),
+    SEVEN: (*PARTS, *TRAINED, *SERIES),
 }
 
 
@@ -525,7 +530,8 @@ def scores(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
     """Every method and mixture against Gridcast, and the mixtures against the three parts with new weights."""
     out = {"methods": {n: against(x, f, q[GRIDCAST]) | {"June to August": against(x, f, q[GRIDCAST], summer(x))} for n, f in q.items() if n != GRIDCAST}}
     more = [m for m in MIXTURES if m != SAME]
-    out["against new weights"] = {m: against(x, q[m], q[SAME]) for m in more}
+    out["against new weights"] = {n: against(x, f, q[SAME]) for n, f in q.items() if n not in (GRIDCAST, SAME)}
+    out["all seven against six"] = {SEVEN: against(x, q[SEVEN], q[SIX])}
     out["cases"] = {m: {c: against(x, q[m], q[GRIDCAST], k) for c, k in cases(x).items()} for m in (SAME, *more)}
     # the correction for mild days, which is tested in 2027, on both sides
     mild = {n: mild_day.forecast(x, q[n]) for n in (GRIDCAST, *more)}
@@ -533,20 +539,36 @@ def scores(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
     return out
 
 
-LEAST, BOUND = 0.01, 2.5
+LEAST, BOUND, BOUND_ALONE = 0.01, 2.5, 2.75
+RIVALS = {SIX: (GRIDCAST, SAME), SEVEN: (GRIDCAST, SAME, SIX)}  # what a mixture must beat
+(SERIES_NAME,) = SERIES
 
 
-def passes(x: pd.DataFrame, new: np.ndarray, base: np.ndarray, same: np.ndarray) -> dict:
-    """The rule of docs/other_methods.md: better than Gridcast by enough, better than its own parts with new weights, and not worse in summer."""
-    a, b, s = against(x, new, base), against(x, new, same), against(x, new, base, summer(x))
-    out = {"better than Gridcast": a["statistic"] >= BOUND and a["cut"][0] >= LEAST, "better than new weights alone": b["statistic"] >= BOUND, "summer not worse": s["cut"][0] >= 0}
-    return out | {"passes": all(out.values())}
+def beats(x: pd.DataFrame, new: np.ndarray, old: np.ndarray, least: float = LEAST) -> bool:
+    s = against(x, new, old)
+    return bool(s["statistic"] >= BOUND and s["cut"][0] >= least)
+
+
+def passes(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
+    """The rule of docs/other_methods.md on 2015 to 2019, and for the pretrained series once more on the days it cannot have seen."""
+    out = {m: {f"better than: {r}": beats(x, q[m], q[r]) for r in rivals} | {"summer not worse": bool(against(x, q[m], q[GRIDCAST], summer(x))["cut"][0] >= 0)} for m, rivals in RIVALS.items()}
+    return {m: v | {"passes": all(v.values())} for m, v in out.items()}
+
+
+def alone(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
+    """Is one method by itself better than Gridcast, and not only than its present weights?"""
+    return {n: bool(against(x, q[n], q[GRIDCAST])["statistic"] >= BOUND_ALONE and against(x, q[n], q[SAME])["cut"][0] > 0) for n in (*TRAINED, *SERIES)}
+
+
+def carries_over(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
+    """Above zero in both of today's years, against everything it had to beat."""
+    year = lambda n, r: {str(y): against(x, q[n], q[r], x["local_day"].dt.year == y)["cut"][0] for y in (2025, 2026)}  # noqa: E731
+    return {n: {r: year(n, r) for r in RIVALS.get(n, (GRIDCAST, SAME))} for n in (*TRAINED, *SERIES, *RIVALS)}
 
 
 def keep(part: str, value: dict) -> None:
-    kept = json.loads(AUDIT.read_text()) if AUDIT.exists() else {}
     tidy = lambda v: {str(k): tidy(u) for k, u in v.items()} if isinstance(v, dict) else [tidy(u) for u in v] if isinstance(v, (list, tuple)) else round(v, 5) if isinstance(v, float) else v  # noqa: E731
-    AUDIT.write_text(json.dumps(kept | {part: tidy(value)}, indent=1) + "\n")
+    AUDIT.write_text(json.dumps(kept() | {part: tidy(value)}, indent=1) + "\n")
 
 
 def show(name: str, s: dict) -> None:
@@ -557,14 +579,20 @@ def show(name: str, s: dict) -> None:
 def report(out: dict) -> None:
     for n, s in out["methods"].items():
         show(n, s)
-    for part in ("against new weights", "with the mild-day correction"):
+    for part in ("against new weights", "all seven against six", "with the mild-day correction"):
         print(part)
         for n, s in out[part].items():
             show(n, s)
 
 
+def kept() -> dict:
+    return json.loads(AUDIT.read_text()) if AUDIT.exists() else {}
+
+
 def develop() -> None:
     """Weights of the mixtures from 2011 to 2014. Their scores on the same years are flattered."""
+    if "2015 to 2019" in kept():
+        raise SystemExit("the weights are fixed once 2015 to 2019 has been judged")
     x, made = forecasts("old", CHOICE)
     y = x["load"].to_numpy()
     chosen = {m: rounded(names, weights(y, [made[n] for n in names])) for m, names in MIXTURES.items()}
@@ -575,29 +603,32 @@ def develop() -> None:
 
 
 def judge() -> None:
-    if "2015 to 2019" in json.loads(AUDIT.read_text()):
+    if "2015 to 2019" in kept():
         raise SystemExit("2015 to 2019 has been judged, and that is done once")
     x, made = forecasts("old", JUDGED)
-    q = with_mixtures(made, json.loads(AUDIT.read_text())["2011 to 2014"]["weights"])
-    out = scores(x, q)
-    out["rule"] = {m: passes(x, q[m], q[GRIDCAST], q[SAME]) for m in MIXTURES if m != SAME}
+    q = with_mixtures(made, kept()["2011 to 2014"]["weights"])
+    out = scores(x, q) | {"rule": passes(x, q), "better alone": alone(x, q)}
     keep("2015 to 2019", out)
     report(out)
-    print(json.dumps(out["rule"], indent=1))
+    print(json.dumps({k: out[k] for k in ("rule", "better alone")}, indent=1))
 
 
 def recent() -> None:
     x, made = forecasts("recent", (2025, 2026))
-    q = with_mixtures(made, json.loads(AUDIT.read_text())["2011 to 2014"]["weights"])
-    out = scores(x, q)
+    q = with_mixtures(made, kept()["2011 to 2014"]["weights"])
     late = (x["local_day"] >= CLEAN).to_numpy()
     z, r = x[late], {n: f[late] for n, f in q.items()}
-    out["from 16 January 2025"] = {m: {"Gridcast": against(z, r[m], r[GRIDCAST]), "new weights": against(z, r[m], r[SAME]), **{str(y): against(z, r[m], r[GRIDCAST], z["local_day"].dt.year == y) for y in (2025, 2026)}} for m in MIXTURES if m != SAME}
+    out = scores(x, q) | {"carries over": carries_over(x, q)}
+    clean = {n: {rival: against(z, r[n], r[rival]) for rival in rivals} for n, rivals in {SERIES_NAME: (GRIDCAST, SAME), **RIVALS}.items()}
+    alone_too = bool(clean[SERIES_NAME][GRIDCAST]["statistic"] >= BOUND and clean[SERIES_NAME][SAME]["cut"][0] > 0)
+    out["from 16 January 2025"] = clean | {"rule": passes(z, r), "carries over": carries_over(z, r), "better alone": {SERIES_NAME: alone_too}}
     keep("2025 and 2026", out)
     report(out)
-    for m, s in out["from 16 January 2025"].items():
-        for k, v in s.items():
-            show(f"{m[:18]} / {k}", v)
+    print("from 16 January 2025")
+    for n, rivals in clean.items():
+        for rival, v in rivals.items():
+            show(f"{n[:16]} / {rival[:12]}", v)
+    print(json.dumps({"all": out["carries over"], **{k: out["from 16 January 2025"][k] for k in ("rule", "carries over", "better alone")}}, indent=1))
 
 
 if __name__ == "__main__":

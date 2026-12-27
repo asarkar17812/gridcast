@@ -44,13 +44,13 @@ So for this model only the days **from 16 January 2025** are proof. The other pr
 
 ### The mixtures
 
-The seven levels are averaged one by one, with weights of zero or more that add up to one and give the least range loss on 2011 to 2014. They are then fixed for all later years.
+The seven levels are averaged one by one, with weights of zero or more that add up to one and give the least range loss on every third day of 2011 to 2014. They are then fixed for all later years.
 
 | Mixture | What may enter |
 |---|---|
-| **With the methods fitted here** | Gridcast's three parts, and the first six methods of the table |
-| **With the pretrained series too** | The same and the pretrained time-series model |
-| *Its three parts, new weights* | Gridcast's three parts alone. This is the yardstick: a gain that new weights would give by themselves is not credited to a new method |
+| **With six methods** | Gridcast's three parts, and all methods of the table except the pretrained time series |
+| **With all seven** | The same and the pretrained time series |
+| *Its three parts, new weights* | Gridcast's three parts alone. This is the yardstick: a gain that new weights would give by themselves is not credited to a new method. Nearly the same weights cut 1.6% on 2015 to 2019 and 0.6% on 2025 and 2026 in the [earlier study](structure.md) |
 | *Half Gridcast, half pretrained* | No fitted weights. A side line that shows how much the weights matter |
 
 ### What was tried on 2011 to 2014
@@ -65,20 +65,28 @@ About 35 variants, counting settings. All on the same years that chose them, so 
 
 ### The rule
 
-A mixture passes on 2015 to 2019 if all four hold:
+A mixture must beat everything it could have been without the new method. So the mixture with six methods is set against Gridcast and against the three parts with new weights. The mixture with all seven is set against those two and against the mixture with six.
 
-1. Against Gridcast the statistic is at least 2.5: the mean weekly saving over its standard error, made smaller by the project's factor of 1.3 for weeks that hang together. That leaves two questions together less than a 2.5% chance of a false pass.
-2. The cut in range loss is at least 1%.
-3. Against the three parts with new weights the statistic is at least 2.5 as well.
-4. June to August as a whole is not worse.
+It passes on 2015 to 2019 if both hold:
 
-Then today's years, from 16 January 2025 to November 2026:
+1. Against each of them the cut in range loss is at least 1% and the statistic at least 2.5. The statistic is the mean weekly saving over its standard error, made smaller by the project's factor of 1.3 for weeks that hang together.
+2. June to August as a whole is not worse than Gridcast.
 
-- The mixture **without** the pretrained series *carries over* if its cut against Gridcast is above zero in both years.
-- The mixture **with** it must do more, because 2015 to 2019 cannot prove it: the 95% interval of its cut must lie above zero against Gridcast and against the three parts with new weights, both years must be above zero, and June to August must not be worse.
+Then today's years. A mixture *carries over* if its cut is above zero in 2025 and in 2026, against each of them. The mixture with all seven must do more, because 2015 to 2019 cannot prove it: it has to pass both points once more on the days from 16 January 2025 to November 2026.
 
-**One method alone** is called better than Gridcast if its statistic on 2015 to 2019 is at least 2.75, the mark for seven questions, and its cut is above zero in both of today's years. For the pretrained series the interval from 16 January 2025 must lie above zero.
+**One method alone** is called better than Gridcast if its statistic on 2015 to 2019 is at least 2.75, and its cut is above zero against the three parts with new weights and, in both of today's years, against Gridcast. The pretrained time series also needs a statistic of 2.5 from 16 January 2025 on.
+
+With nine questions, the chance that at least one useless answer passes on 2015 to 2019 is about 3.5%. A method that fails is *not shown* to help. A gain of 2% would be missed quite often.
 
 Everything is reported, whatever comes out. Years, seasons, levels of load, the share of hours inside the 90% range and the mean error are shown and decide nothing. So is each mixture with the [correction for mild days](mild_day_2027.md) on both sides. No method gets a second version on these years.
 
 **Why a method does better or worse** is looked at after the results, and is marked as such: how alike its misses are to Gridcast's, how much it leans on NYISO's forecast, and how much of the past it needs.
+
+### Changed before any score
+
+An independent check read the plan and the code while only 2011 to 2014 had been forecast. It found no use of anything known too late: it replaced the load from 09:00 on for 13 days, among them clock changes, and no input moved. It found these faults, which were repaired before anything was made for later years:
+
+- New weights alone already reach a cut of 1% on 2015 to 2019. A mixture now needs that cut against them as well, and must stay above zero against them in today's years.
+- The mixture with the pretrained series was only set against Gridcast, so it could have passed on the gain of the other six methods. It is now also set against the mixture without the series.
+- On the days from 16 January 2025 the plan asked for a 95% interval above zero. With no gain at all, that happens in 7% of cases. It now asks for the same statistic as on the older years.
+- The program now stops if a forecast is missing, and the weights cannot be changed once 2015 to 2019 has been judged.

@@ -105,15 +105,33 @@ def test_rounded_weights_still_add_up_to_one():
     assert sum(w.values()) == pytest.approx(1, abs=1e-12) and set(w) == {"a", "b", "c"}
 
 
-def test_the_rule_asks_for_all_three(world):
+def test_a_mixture_must_beat_everything_it_could_have_been(world):
     x = world[world["local_day"] >= "2024-11-04"]
     x = x.assign(local_day=x["local_day"] - pd.Timedelta(days=147))  # from June on, so that there is a summer
     level = lambda size, seed: (x["load"].to_numpy() + size * np.random.default_rng(seed).normal(size=len(x)))[:, None] + np.linspace(-100, 100, 7)  # noqa: E731
-    good, plain, poor = level(50, 0), level(100, 1), level(150, 2)
-    assert o.passes(x, good, plain, plain)["passes"]
-    assert not o.passes(x, plain, plain, poor)["passes"]
-    assert not o.passes(x, good, plain, good)["passes"]  # new weights alone would have done it
-    assert not o.passes(x, plain, good, poor)["summer not worse"]
+    best, good, plain, poor = level(25, 3), level(50, 0), level(100, 1), level(150, 2)
+    rule = lambda gridcast, same, six, seven: o.passes(x, {o.GRIDCAST: gridcast, o.SAME: same, o.SIX: six, o.SEVEN: seven})  # noqa: E731
+    assert rule(poor, plain, good, best)[o.SIX]["passes"] and rule(poor, plain, good, best)[o.SEVEN]["passes"]
+    assert not rule(plain, good, good, good)[o.SIX]["passes"]  # new weights alone would have done it
+    assert rule(plain, plain, good, good)[o.SIX]["passes"] and not rule(plain, plain, good, good)[o.SEVEN]["passes"]  # the seventh method added nothing
+    assert not rule(good, plain, plain, plain)[o.SIX]["summer not worse"]
+
+
+def test_a_missing_forecast_stops_the_study(world, tmp_path, monkeypatch):
+    x = world.assign(iso=world["iso"].where(world["local_day"] != "2025-01-20"))
+    monkeypatch.setattr(o, "HOME", tmp_path)
+    monkeypatch.setattr(o, "RECENT", ("2025-01", "2025-01"))
+    monkeypatch.setattr(o, "table_of", lambda _: x)
+    (tmp_path / "recent").mkdir()
+    january = x[(x["local_day"].dt.year == 2025) & x["iso"].notna()]
+    table = pd.DataFrame(1.0, january.index, [str(level) for level in o.LEVELS])
+    for n in (*o.TRAINED, *o.SERIES, *o.PARTS, "simple rule"):
+        table.to_parquet(tmp_path / "recent" / f"{n}-2025-01.parquet")
+    rows, made = o.forecasts("recent", (2025,))
+    assert len(rows) == o.ls.usable(january).sum() and all(len(f) == len(rows) for f in made.values())
+    table.iloc[:-5].to_parquet(tmp_path / "recent" / "similar days-2025-01.parquet")
+    with pytest.raises(SystemExit, match="similar days"):
+        o.forecasts("recent", (2025,))
 
 
 def test_the_held_back_years_are_judged_once(tmp_path, monkeypatch):
@@ -123,3 +141,5 @@ def test_the_held_back_years_are_judged_once(tmp_path, monkeypatch):
     assert json.loads(o.AUDIT.read_text()) == {"2011 to 2014": {"weights": {}, "loss": 1.23457}, "2015 to 2019": {"a": 0.5}}
     with pytest.raises(SystemExit, match="once"):
         o.judge()
+    with pytest.raises(SystemExit, match="fixed"):
+        o.develop()
