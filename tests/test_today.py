@@ -160,9 +160,24 @@ def test_if_noaa_cannot_be_asked_for_the_bulletin_of_four_the_six_hourly_one_is_
         with pytest.raises(RuntimeError, match="the next run tries again: a newer bulletin: ConnectionError"):
             today_run.run(at(f"2027-01-12 {time}"))
     entry = today_run.run(at("2027-01-12 07:10"))
-    assert entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC" and entry["missing"] == []
+    assert entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC" and entry["missing"] == ["the bulletin of 04:00: ConnectionError"]  # what took its place is named too
     hour, move = moved(middle)
     np.testing.assert_allclose(move, expected(hour, -3 * W["cold dry"]), atol=0.006)
+
+
+def test_yesterdays_evening_forecast_held_by_another_program_does_not_cost_the_forecast_at_the_last_try(morning_of, monkeypatch):
+    whole = today_run.evening_forecast
+
+    def read(day):
+        if day == DAY:
+            return whole(day)  # today's evening forecast is what the same-day forecast is made of
+        raise PermissionError("another program holds the file")
+
+    monkeypatch.setattr(today_run, "evening_forecast", read)
+    with pytest.raises(PermissionError):
+        today_run.run(at("2027-01-12 06:10"))
+    entry = today_run.run(at("2027-01-12 07:10"))
+    assert entry["missing"] == ["yesterday's evening forecast"] and "yesterday_load_sha256" not in entry and entry["used"] == ["today's load", "a newer bulletin"]
 
 
 def test_a_file_that_cannot_be_written_does_not_cost_the_forecast_at_the_last_try(morning_of, monkeypatch):
@@ -178,7 +193,7 @@ def test_a_file_that_cannot_be_written_does_not_cost_the_forecast_at_the_last_tr
     with pytest.raises(PermissionError):
         today_run.run(at("2027-01-12 06:10"))
     entry = today_run.run(at("2027-01-12 07:10"))
-    assert entry["missing"] == ["a newer bulletin: PermissionError"] and entry["used"] == ["today's load", "late yesterday"] and "newer_bulletin_sha256" not in entry
+    assert entry["missing"] == ["a newer bulletin: PermissionError"] and entry["used"] == ["today's load", "late yesterday"] and "newer_bulletin_sha256" not in entry  # the six-hourly copy could not be written either
     hour, move = moved(middle)
     np.testing.assert_allclose(move, expected(hour), atol=0.006)
 

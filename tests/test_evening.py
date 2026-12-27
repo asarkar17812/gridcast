@@ -225,8 +225,41 @@ def test_if_noaa_cannot_be_asked_for_the_bulletin_of_seven_the_six_hourly_one_is
         with pytest.raises(RuntimeError, match="the next run tries again: a newer bulletin: ConnectionError"):
             evening_run.run(at(f"2027-01-11 {time}"))
     entry = evening_run.run(at("2027-01-11 23:10"))
-    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == []
+    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == ["the bulletin of 19:00: ConnectionError"]  # what took its place is named too
     np.testing.assert_allclose(moved(folder), 75 * (evening.WEIGHTS["today"] - 3 * evening.WEIGHTS["cold dry"]), atol=0.006)
+
+
+def test_if_only_the_copy_of_the_bulletin_of_seven_cannot_be_written_the_six_hourly_one_is_used(evening_of, monkeypatch):
+    folder, _ = evening_of
+    keep = evening_run._keep
+
+    def held(key, *rest):
+        if key == "bulletin/2027011200":
+            raise PermissionError("another program holds the file")
+        return keep(key, *rest)
+
+    monkeypatch.setattr(evening_run, "_keep", held)
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 01:10:00 GMT"))
+    with pytest.raises(PermissionError):
+        evening_run.run(at("2027-01-11 21:10"))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == ["the bulletin of 19:00: PermissionError"] and entry["load_hours"] == 11
+
+
+@pytest.mark.parametrize("held, named", [("first_bulletin", "the bulletin behind the forecast of 10:00"), ("saved_forecast", "today's forecast of 10:00")])
+def test_a_file_that_cannot_be_read_does_not_cost_the_forecast_at_the_last_try(evening_of, monkeypatch, held, named):
+    whole = getattr(evening_run, held)
+
+    def read(day, *rest):
+        if held == "saved_forecast" and day == DAY:
+            return whole(day, *rest)  # tomorrow's forecast of 10:00 is what the evening forecast is made of
+        raise PermissionError("another program holds the file")
+
+    monkeypatch.setattr(evening_run, held, read)
+    with pytest.raises(PermissionError):
+        evening_run.run(at("2027-01-11 21:10"))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert named in entry["missing"] and evening_run.file_of("2027-01-12").exists()
 
 
 def test_a_file_that_cannot_be_written_does_not_cost_the_forecast_at_the_last_try(evening_of, monkeypatch):

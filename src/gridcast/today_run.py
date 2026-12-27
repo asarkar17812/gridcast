@@ -105,11 +105,11 @@ def older_bulletin(day: pd.Timestamp, entry: dict) -> tuple[bytes, pd.Timestamp]
     return None
 
 
-def newer_bulletin(day: pd.Timestamp, last_try: bool = False) -> tuple[bytes, pd.Timestamp] | None:
+def newer_bulletin(day: pd.Timestamp, last_try: bool = False, trouble: list | None = None) -> tuple[bytes, pd.Timestamp] | None:
     """The bulletin of 04:00 on ``day``, if NOAA uploaded it by 06:00. Without it, the newest six-hourly bulletin that is six
     hours old at 06:00."""
     at = (day + pd.Timedelta(hours=today.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC")
-    fresh = evening_run.fresh_or_none(at, last_try, home())
+    fresh = evening_run.fresh_or_none(at, last_try, home(), trouble)
     if fresh is not None:
         return fresh
     run = known_at(day, today.MADE_AT)
@@ -168,7 +168,7 @@ def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]
     except wrong as exc:
         missing.append(f"today's load: {type(exc).__name__}")
 
-    late, before = float("nan"), evening_forecast(day - DAY)
+    late, before = float("nan"), evening_run.or_none(lambda: evening_forecast(day - DAY), last_try)
     if before is None:
         missing.append("yesterday's evening forecast")
     else:
@@ -188,9 +188,10 @@ def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]
         except wrong as exc:
             missing.append(f"yesterday's load: {type(exc).__name__}")
 
-    changed = None
+    changed, trouble = None, []
     try:
-        old, new = older_bulletin(day, entry), newer_bulletin(day, last_try)
+        old, new = older_bulletin(day, entry), newer_bulletin(day, last_try, trouble)
+        missing += [f"the bulletin of 04:00: {t}" for t in trouble]  # the six-hourly one was looked at in its place
         if old is None or new is None:
             missing.append("a newer bulletin")
         elif new[1] <= old[1]:  # the bulletin of 04:00 came too late, and the six-hourly one is the evening forecast's own

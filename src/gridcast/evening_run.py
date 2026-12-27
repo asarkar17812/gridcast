@@ -230,22 +230,35 @@ def fresh_bulletin(at: pd.Timestamp, place: Path | None = None) -> tuple[bytes, 
     return found[0], run
 
 
-def fresh_or_none(at: pd.Timestamp, last_try: bool, place: Path | None = None) -> tuple[bytes, pd.Timestamp] | None:
-    """``fresh_bulletin``. If NOAA cannot be asked, the error goes on, so that the next run asks again; at the last try it
-    counts as no fresh bulletin, and the six-hourly one has to do."""
+def or_none(read: Callable, last_try: bool):
+    """What ``read`` gives. At the last try a read that fails, whatever the reason, counts as nothing there, so that a file
+    another program holds cannot cost the forecast. Before it the error goes on, and the next run reads again."""
     try:
-        return fresh_bulletin(at, place)
-    except requests.RequestException:
+        return read()
+    except Exception:
         if not last_try:
             raise
         return None
 
 
-def newer_bulletin(day: pd.Timestamp, after: pd.Timestamp, last_try: bool = False) -> tuple[bytes, pd.Timestamp] | None:
+def fresh_or_none(at: pd.Timestamp, last_try: bool, place: Path | None = None, trouble: list | None = None) -> tuple[bytes, pd.Timestamp] | None:
+    """``fresh_bulletin``. If it fails, the error goes on, so that the next run asks again. At the last try it counts as no
+    fresh bulletin, the six-hourly one has to do, and what went wrong is put into ``trouble`` to be named in the record."""
+    try:
+        return fresh_bulletin(at, place)
+    except Exception as exc:
+        if not last_try:
+            raise
+        if trouble is not None:
+            trouble.append(type(exc).__name__)
+        return None
+
+
+def newer_bulletin(day: pd.Timestamp, after: pd.Timestamp, last_try: bool = False, trouble: list | None = None) -> tuple[bytes, pd.Timestamp] | None:
     """The bulletin of 19:00 on the day before ``day``, if NOAA uploaded it by 21:00. Without it, the newest six-hourly bulletin
     that is six hours old at 21:00. Either counts only if it started after ``after``."""
     at = (day - DAY + pd.Timedelta(hours=evening.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC")
-    fresh = fresh_or_none(at, last_try)
+    fresh = fresh_or_none(at, last_try, None, trouble)
     if fresh is not None and fresh[1] > after:
         return fresh
     run = (at - evening.OLD).floor("6h")
@@ -300,13 +313,15 @@ def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]
         raise NothingToBuildOn(f"the inputs of the forecast of 10:00 for {day:%Y-%m-%d} are not there")
     parts, missing = {"morning_forecast_sha256": entry["forecast_sha256"], "morning_inputs_sha256": entry["inputs_sha256"]}, []
 
-    sky, changed, first = pd.DataFrame(columns=list(rain_snow_sun.FIELDS.values()), index=x.index[:0], dtype=float), None, first_bulletin(day, x)
+    sky, changed, first = pd.DataFrame(columns=list(rain_snow_sun.FIELDS.values()), index=x.index[:0], dtype=float), None, or_none(lambda: first_bulletin(day, x), last_try)
     if first is None:
         missing.append("the bulletin behind the forecast of 10:00")
     else:
         parts["first_bulletin_sha256"], sky = live.sha(first[0]), rain_snow_sun.hourly(rain_snow_sun.read(first[0]), day)
+        trouble = []
         try:
-            newer = newer_bulletin(day, first[1], last_try)
+            newer = newer_bulletin(day, first[1], last_try, trouble)
+            missing += [f"the bulletin of 19:00: {t}" for t in trouble]  # the six-hourly one was used in its place
             if newer is None:
                 missing.append("a newer bulletin")
             else:
@@ -321,7 +336,7 @@ def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]
             missing.append(f"a newer bulletin: {type(exc).__name__}")
 
     today, so_far = day - DAY, float("nan")
-    before = saved_forecast(today)
+    before = or_none(lambda: saved_forecast(today), last_try)
     if before is None:
         missing.append("today's forecast of 10:00")
     else:
