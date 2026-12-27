@@ -23,6 +23,17 @@ def test_with_every_hour_there_it_is_what_the_other_study_knows():
     pd.testing.assert_frame_equal(mine[theirs.columns], theirs)
 
 
+def test_the_model_file_reads_what_is_known_as_this_script_does():
+    from gridcast import evening_gains
+
+    miss = misses(40, seed=3)
+    miss.iloc[5, [0, 7, 8, 19]] = np.nan
+    miss.iloc[9] = np.nan
+    miss.iloc[20, 12:] = np.nan
+    pd.testing.assert_frame_equal(evening_gains.known(miss), eh.known(miss)[evening_gains.KNOWN])
+    assert sorted(evening_gains.KNOWN) == sorted(eh.known(miss).columns)
+
+
 def test_a_missing_hour_takes_the_miss_of_the_hour_before():
     miss = misses()
     day = miss.index[5]

@@ -33,7 +33,7 @@ from gridcast.timeutil import EASTERN  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # the model files that a forecast which counts was made with: the checksums on the page
-MODEL = {"today.py": "a4df7e250020a4064155107be47f8fbb76c4001d523dfb8a41b4a48aaecace8e", "evening.py": "97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a"}
+MODEL = {"today.py": "af514af94a516ab37ec13f83f95cfba6c43b31746f1429af58531fef081f7091", "evening.py": "15093b45e77ab117ce9314e040a3f712aa412c0694e486017e770c4699affc32"}
 TOGETHER, ENOUGH = 1.3, 300
 TODAY, EVENING, RULE = "same-day forecast", "evening forecast", "simple rule of 06:00"
 NO_NIGHT, LOST = "days on which the simple rule of 06:00 knew no hour of the night", "days left out of question B because the load file the run kept cannot be read"

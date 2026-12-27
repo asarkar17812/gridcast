@@ -30,7 +30,7 @@ from gridcast.timeutil import EASTERN  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # the model files that a forecast which counts was made with: the checksums on the page
-MODEL = {"evening.py": "97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a", "rain_snow_sun.py": "97d6e35b5e87990e5feaf0c010dd0cc8555390be8c62538419376c60021df2e8", "mild_day.py": "9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778"}
+MODEL = {"evening_gains.py": "b620f8004aee3dd568d6a57ab2055a2b1e226f99d1f83fc057fbb5607e0a0507", "evening_gains.json": "d888a406e7e8fd9ee846bcd1e0c74a5b66ee4a7b84c0eb7e51a58481ba1c71e5", "evening.py": "15093b45e77ab117ce9314e040a3f712aa412c0694e486017e770c4699affc32", "rain_snow_sun.py": "97d6e35b5e87990e5feaf0c010dd0cc8555390be8c62538419376c60021df2e8", "mild_day.py": "9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778"}
 TOGETHER, ENOUGH = 1.3, 300
 INTERIM = pd.Timestamp("2027-01-01"), pd.Timestamp("2027-04-30"), pd.Timestamp("2027-05-01")  # first day, last day, first day it may be quoted
 EVENING, AVERAGE, LATE, EARLY = "evening forecast", "forecast of 10:00", "simple rule of 21:00", "simple rule of 10:00"

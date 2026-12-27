@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gridcast import evening, evening_run, today, today_run
+from gridcast import evening, evening_gains, evening_run, today, today_run
 from gridcast.load_score import LEVELS
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -43,8 +43,8 @@ def test_with_the_bulletins_of_seven_and_of_four_they_are_made_again_exactly_too
 
     monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 01:10:00 GMT"))
     evening_run.run(at("2027-01-11 21:10"))
-    middle = float(pd.read_csv(evening_run.file_of(TEXT))["evening_q50"].iloc[0])
-    files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= 4 else None), TODAY: csv_for(TODAY, lambda h: 5000)}
+    middle = pd.read_csv(evening_run.file_of(TEXT))["evening_q50"].to_numpy()
+    files = {DAY: csv_for(DAY, lambda h: middle[h] + 75 if h <= 4 else None), TODAY: csv_for(TODAY, lambda h: 5000 + h)}
     monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
     monkeypatch.setattr(evening_run, "from_noaa", lambda run: (EARLY, "https://example.org/e", "Tue, 12 Jan 2027 10:10:00 GMT") if f"{run:%Y%m%d%H}" == "2027011209" else None)
     entry = today_run.run(at("2027-01-12 06:10"))
@@ -66,9 +66,30 @@ def test_rain_snow_and_sun_are_made_again_as_well(evening_of, monkeypatch):  # n
 def test_a_forecast_made_with_another_model_is_named(morning_of, monkeypatch):  # noqa: F811
     today_run.run(at("2027-01-12 06:10"))
     monkeypatch.setattr(today, "WEIGHTS", dict(today.WEIGHTS, today=0.5))
-    monkeypatch.setattr(evening, "WEIGHTS", dict(evening.WEIGHTS, today=0.5))
+    monkeypatch.setattr(evening_gains, "GAINS", evening_gains.GAINS * 0.5)
     out = ma.check()
     assert out["evening forecast"]["days that differ by more than 0.01 MW"] == [TEXT] and out["same-day forecast"]["days that differ by more than 0.01 MW"] == [TEXT]
+
+
+def test_the_evenings_past_loads_are_read_again_from_the_files_the_line_names(evening_of):  # noqa: F811
+    evening_run.run(at("2027-01-11 21:10"))
+    entry = line_of(evening_run)
+    seen = ma.seen_again(DAY, entry)
+    assert list(seen.index) == evening_gains.KNOWN and (seen[[k for k in evening_gains.KNOWN if k.startswith("D-1")]] == 1.0).all() and seen["D-2, hour 5"] == 0.0
+    assert ma.seen_again(DAY, {k: v for k, v in entry.items() if k != "morning_forecasts_sha256"}) is None  # a run that had nothing from the load
+    with pytest.raises(ma.Lost, match="names no 2027-01-09"):
+        ma.seen_again(DAY, entry | {"earlier_load_sha256": {k: v for k, v in entry["earlier_load_sha256"].items() if k != "2027-01-09"}})
+    with pytest.raises(ma.Lost, match="is not the file with checksum"):
+        ma.seen_again(DAY, entry | {"morning_forecasts_sha256": entry["morning_forecasts_sha256"] | {"2027-01-08": "0" * 64}})
+
+
+def test_a_line_from_before_the_hourly_gains_is_made_again_the_earlier_way(evening_of):  # noqa: F811
+    evening_run.run(at("2027-01-11 21:10"))
+    entry = line_of(evening_run)
+    earlier = entry | {"model_code_sha256": {k: v for k, v in entry["model_code_sha256"].items() if not k.startswith("evening_gains")}}
+    made = ma.evening_again(DAY, earlier).to_numpy()[:, 3] - 5000 - np.arange(24)
+    np.testing.assert_allclose(made, 75 * np.clip(evening.WEIGHTS["today"] - 3 * evening.WEIGHTS["cold dry"], -1, 1))  # one weight on the mean of today's misses
+    assert np.abs(ma.evening_again(DAY, entry).to_numpy()[:, 3] - 5000 - np.arange(24) - made).max() > 1
 
 
 def test_a_lost_file_is_named_and_not_made_up(morning_of):  # noqa: F811

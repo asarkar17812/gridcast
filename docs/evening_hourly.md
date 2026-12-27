@@ -59,7 +59,11 @@ With the misses of a week earlier in place of the known ones, or with days paire
 
 ### What follows
 
-By the plan, the new evening forecast is proposed to the author, to run from 1 January 2027. Nothing has changed yet. Before it could run, its gains and weights would be fitted once from all days to November 2026, the same-day forecast's weights fitted again on top of it, and both pages given a dated section.
+By the plan, the new evening forecast was proposed to the author, to run from 1 January 2027.
+
+*Added on 28 December 2026:* the author said yes, and the evening forecast was [changed](evening_forecast.md#changed-on-28-december-2026) on that day, before any day counted. Its gains and weights were fitted once from all days to November 2026 (`scripts/evening_hourly.py fit`), and the same-day forecast's weights were
+[fitted again](today_forecast.md#changed-on-28-december-2026) on top of it. With these fixed numbers, when both sides are fitted on the same years, the evening forecast's cut is 6.0% (4.1 to 7.9) and the same-day forecast's 1.6% (0.5 to 2.7), with -1.4% (-3.6 to 0.6) in September to November. These
+flatter both sides and decide nothing. The model file moves every day from January 2024 to November 2026 as this page's script does, to 0.00 MW (`scripts/evening_hourly.py live`).
 
 ```
 .venv\Scripts\python scripts/old_years.py download        # 200 MB into data/research

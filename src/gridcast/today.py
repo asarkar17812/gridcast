@@ -24,9 +24,9 @@ from gridcast import evening
 MADE_AT, LAST_KNOWN = 6, 4  # New York time today; load for an hour counts as known two hours after it starts
 LATE = (20, 23)  # the hours of yesterday that were not known when the evening forecast was made
 NEAR, CAP = 8, 2.0  # hours over which "the next hours" fade; the largest move, in quarters of the range
-# Ridge fit on every usable hour from 06:00 on, January 2024 to November 2026, with the bulletins of 19:00 and 04:00 where they
-# counted, rounded (scripts/fresher_bulletin.py fit, "both together"). Not refitted.
-WEIGHTS = {"today": 0.319, "today, next hours": 0.202, "today, warm": 0.114, "late yesterday": 0.033, "warm dry": 0.181, "cold dry": -0.203, "warm wet": 0.131, "warm cloud": 0.013}
+# Ridge fit on every usable hour from 06:00 on, January 2024 to November 2026, on top of the evening forecast of
+# evening_gains.py and with the bulletins of 19:00 and 04:00 where they counted, rounded (scripts/evening_hourly.py fit). Not refitted.
+WEIGHTS = {"today": 0.286, "today, next hours": 0.208, "today, warm": 0.122, "late yesterday": -0.026, "warm dry": 0.166, "cold dry": -0.194, "warm wet": 0.125, "warm cloud": 0.013}
 
 
 def mean_miss(load: np.ndarray, q: np.ndarray, local_hour: np.ndarray, first: int, last: int) -> float:

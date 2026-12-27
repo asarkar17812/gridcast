@@ -16,7 +16,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
-from gridcast import evening, evening_run, live, today, today_run  # noqa: E402
+from gridcast import evening, evening_gains, evening_run, live, today, today_run  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast import rain_snow_sun as rss  # noqa: E402
 from gridcast.ingestion import bronze, bulletin, nyiso, weather  # noqa: E402
@@ -95,7 +95,9 @@ def evening_again(day: pd.Timestamp, entry: dict) -> pd.DataFrame:
         sky = rss.hourly(rss.read(first), day)
         if "newer_bulletin_sha256" in entry:
             changed = evening.change(station(kept(entry["newer_bulletin_sha256"], "evening")), station(first), day)
-    so_far = float("nan")
+    if "evening_gains.py" in entry.get("model_code_sha256", {}):  # each hour of the last days by itself
+        return pd.DataFrame(evening_gains.forecast(x, evening_run.levels(saved), sky, changed, seen_again(day, entry)), index=x.index, columns=ls.LEVELS)
+    so_far = float("nan")  # a line from before that: one weight on the mean of today's misses
     if "load_sha256" in entry:  # without it the run had no news from the load
         before = evening_run.saved_forecast(day - DAY)
         if before is None:
@@ -105,6 +107,22 @@ def evening_again(day: pd.Timestamp, entry: dict) -> pd.DataFrame:
         load = load[(local.normalize().tz_localize(None) == day - DAY) & (local.hour <= evening.LAST_HOUR)]
         so_far = evening.so_far(load.reindex(hours).to_numpy(), evening_run.levels(before[0]), hours.tz_convert(EASTERN).hour)
     return pd.DataFrame(evening.forecast(x, evening_run.levels(saved), sky, changed, so_far), index=x.index, columns=ls.LEVELS)
+
+
+def seen_again(day: pd.Timestamp, entry: dict) -> pd.Series | None:
+    """What the run knew of the load of the last seven days, from the files the line names, as ``evening_run.past_misses`` read it."""
+    if "morning_forecasts_sha256" not in entry:  # the run had nothing from the load
+        return None
+    frames = []
+    for text, sha in sorted(entry["morning_forecasts_sha256"].items()):
+        one = pd.Timestamp(text)
+        mine = one == day - DAY
+        file = named(entry, "load_sha256") if mine else named(named(entry, "earlier_load_sha256"), text)
+        load = city_load(kept_row(file, "evening"))
+        local = load.index.tz_convert(EASTERN)
+        load = load[(local.normalize().tz_localize(None) == one) & (local.hour <= (evening_gains.LAST_HOUR if mine else 23))]
+        frames.append(evening_run.frame_of(saved_table(live.file_of(text, "main"), sha), load))
+    return evening_run.known_from(frames, day)
 
 
 def today_again(day: pd.Timestamp, entry: dict) -> pd.DataFrame:

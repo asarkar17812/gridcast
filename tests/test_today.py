@@ -34,9 +34,9 @@ def morning_of(evening_of, monkeypatch):  # noqa: F811
     table = pd.DataFrame({"local_hour": saved["local_hour"]} | {f"evening_q{round(q * 100):02d}": saved[f"model_q{round(q * 100):02d}"] for q in LEVELS}, index=saved.index)
     evening_run.save(table.rename_axis("valid_time_utc"), {"missing": []}, TODAY, pd.Timestamp("2027-01-10 21:10", tz=EASTERN))
     evening_run.run(at("2027-01-11 21:10"))
-    middle = float(pd.read_csv(evening_run.file_of("2027-01-12"))["evening_q50"].iloc[0])
-    files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= 4 else 9999 if h == 5 else None),  # one quarter above all night; 05:00 is not known yet by the rule
-             TODAY: csv_for(TODAY, lambda h: 5150 if h >= 20 else 5000)}  # two quarters above late yesterday
+    middle = pd.read_csv(evening_run.file_of("2027-01-12"))["evening_q50"].to_numpy()  # by hour: the evening forecast differs from hour to hour
+    files = {DAY: csv_for(DAY, lambda h: middle[h] + 75 if h <= 4 else 9999 if h == 5 else None),  # one quarter above all night; 05:00 is not known yet by the rule
+             TODAY: csv_for(TODAY, lambda h: 5000 + h + (150 if h >= 20 else 0))}  # two quarters above late yesterday
     monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
     monkeypatch.setattr(evening_run, "from_noaa", lambda run: (MORNING, "https://example.org/b", None) if f"{run:%Y%m%d%H}" == "2027011200" else None)
     return folder, middle
@@ -53,7 +53,7 @@ def everything_else(folder):
 
 def moved(middle):
     made = pd.read_csv(today_run.file_of("2027-01-12"), index_col=0)
-    return made["local_hour"].to_numpy(), made["today_q50"].to_numpy() - middle
+    return made["local_hour"].to_numpy(), made["today_q50"].to_numpy() - middle[made["local_hour"].to_numpy()]
 
 
 # --- the formula --------------------------------------------------------------
@@ -237,7 +237,7 @@ def test_what_may_still_come_is_waited_for_until_seven(morning_of, monkeypatch, 
         monkeypatch.setattr(evening_run, "load_file", down)
     else:
         last = 2 if trouble == "the night is not out" else -1
-        files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= last else 9999 if h == 5 else None), TODAY: csv_for(TODAY, lambda h: 5150 if h >= 20 else 5000)}
+        files = {DAY: csv_for(DAY, lambda h: middle[h] + 75 if h <= last else 9999 if h == 5 else None), TODAY: csv_for(TODAY, lambda h: 5000 + h + (150 if h >= 20 else 0))}
         monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
     with pytest.raises(RuntimeError, match="the next run tries again"):
         today_run.run(at("2027-01-12 06:40"))
@@ -268,7 +268,7 @@ def test_a_run_that_ends_after_ten_saves_nothing(morning_of):
 
 def test_a_short_file_of_yesterday_is_named(morning_of, monkeypatch):
     _, middle = morning_of
-    files = {DAY: csv_for(DAY, lambda h: middle + 75 if h <= 4 else None), TODAY: csv_for(TODAY, lambda h: (5150 if h >= 20 else 5000) if h <= 20 else None)}
+    files = {DAY: csv_for(DAY, lambda h: middle[h] + 75 if h <= 4 else None), TODAY: csv_for(TODAY, lambda h: 5000 + h + (150 if h >= 20 else 0) if h <= 20 else None)}
     monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(files[day]))
     with pytest.raises(RuntimeError, match="the next run tries again: yesterday's load: 1 of 4 late hours"):
         today_run.run(at("2027-01-12 06:10"))

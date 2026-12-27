@@ -54,6 +54,9 @@ SHORT = 4  # years: about what the model of 2027 has to learn from
 PENALTY = {10: 100.0, 21: 100.0, 6: 30.0}  # of the gains, by the hour a forecast is made at
 CAP = 3.0  # largest move, in quarters of the 90% range
 RIDGE = 2400.0  # of the present corrections
+# The same-day forecast's published weights when this study was made (27 December 2026). They have been fitted again since,
+# on top of another evening forecast, so today.WEIGHTS no longer holds them. Added afterwards, so that the figures stay the same.
+SAME_DAY_WEIGHTS = {"today": 0.319, "today, next hours": 0.202, "today, warm": 0.114, "late yesterday": 0.033, "warm dry": 0.181, "cold dry": -0.203, "warm wet": 0.131, "warm cloud": 0.013}
 
 # The rule for the held-back years
 BOUNDARY = 2.5  # 2.5% shared by four questions
@@ -153,7 +156,7 @@ def present(x: pd.DataFrame, base: pd.DataFrame) -> dict[int, dict[str, pd.DataF
     for name, start in at_21.items():
         terms = same_day.load_terms(x, start, today.MADE_AT)
         at_6[f"refitted on {name}"] = corrected(x, start, terms, today.CAP, today.MADE_AT)
-        at_6[f"published on {name}"] = published(x, start, terms, today.WEIGHTS, today.CAP, today.MADE_AT)
+        at_6[f"published on {name}"] = published(x, start, terms, SAME_DAY_WEIGHTS, today.CAP, today.MADE_AT)
     return {21: at_21, 6: at_6}
 
 
@@ -382,7 +385,7 @@ def after() -> None:
     others["same day, hourly gains from 2024 on"] = score(x, recent_gains, w.now[6], w.rows[6])
     live_21 = published(x, w.base, w.news[21][0].join(all_cases.load_terms(x, w.base, evening.MADE_AT)), evening.WEIGHTS, 1.0) + w.corrections
     since = w.news[6][0].filter(like=", since the evening").rename(columns=lambda c: c.removesuffix(", since the evening"))
-    live_6 = published(x, live_21, since.join(same_day.load_terms(x, live_21, today.MADE_AT)), today.WEIGHTS, today.CAP, today.MADE_AT)
+    live_6 = published(x, live_21, since.join(same_day.load_terms(x, live_21, today.MADE_AT)), SAME_DAY_WEIGHTS, today.CAP, today.MADE_AT)
     others["evening against the weights in use"] = score(x, new[21], live_21, w.rows[21])
     others["same day against the weights in use"] = score(x, new[6], live_6, w.rows[6])
 
@@ -401,7 +404,7 @@ def after() -> None:
             if t == 21:
                 theirs = corrected(old, average, all_cases.load_terms(old, average, 21), 1.0, seen=all_cases.load_terms(short, average, 21))
             else:
-                theirs = published(old, now[21]["published"], same_day.load_terms(short, now[21]["published"], 6), today.WEIGHTS, today.CAP, today.MADE_AT)
+                theirs = published(old, now[21]["published"], same_day.load_terms(short, now[21]["published"], 6), SAME_DAY_WEIGHTS, today.CAP, today.MADE_AT)
             for how in ("as none", "carried", "own gains"):
                 r = score(old, hourly_gain(old, weighted, t, gap=(hours, how)), theirs, rows)
                 gaps[f"made at {t}:00, last {hours} missing, {how}"] = {"statistic": r["statistic"], **{k: r["cases"]["all hours"][k] for k in ("loss", "cut")}}

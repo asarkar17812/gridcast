@@ -1,4 +1,9 @@
-"""Gridcast's evening forecast: tomorrow's load forecast of 10:00, brought up to date at 21:00.
+"""Gridcast's evening forecast as it was at first, and the weather news that it still uses.
+
+The evening forecast is now made by evening_gains.py, which gives each known hour of load a gain of its own (the change is
+dated in docs/evening_forecast.md). From this file it takes how a newer bulletin is read and compared (``station_weather``,
+``change``, ``weather_terms``), and so does the same-day forecast. The rest is kept for the studies that compare with the
+first evening forecast:
 
     q_evening = q + (m + r + u) * w / 4      for all seven levels q of an hour, with w the width of its 90% range
 
