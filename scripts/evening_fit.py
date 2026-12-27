@@ -1,6 +1,7 @@
 """Where the fixed numbers of the evening forecast come from, and what its 10:00 part would have done on years already seen.
 
-    python scripts/evening_fit.py fit     the weights and the usual sun written in src/gridcast/rain_snow_sun.py and evening.py
+    python scripts/evening_fit.py fit     the weights and the usual sun written in src/gridcast/rain_snow_sun.py, and the evening
+                                          forecast's weights as they were before 27 December 2026 (now: scripts/fresher_bulletin.py fit)
     python scripts/evening_fit.py seen    the 10:00 forecast with both weather corrections, weights from earlier years only
 
 Needs what scripts/four_ideas.py needs. Exploratory: these years chose the corrections. The evening forecast itself on these

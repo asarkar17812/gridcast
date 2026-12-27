@@ -4,13 +4,10 @@ is docs/fresher_bulletin.md. Exploratory, on years already seen.
     python scripts/fresher_bulletin.py fetch   the bulletins that start two hours before 21:00 and before 06:00, from NOAA's public archive
     python scripts/fresher_bulletin.py         the screen
     python scripts/fresher_bulletin.py after   three things looked at after the result, on an independent reviewer's questions
-    python scripts/fresher_bulletin.py fit     the weights written in src/gridcast/fresher.py, from all months
-    python scripts/fresher_bulletin.py keep    the same two bulletins for every day from December 2026 to yesterday, with NOAA's upload times
+    python scripts/fresher_bulletin.py fit     the weights written in src/gridcast/evening.py and today.py, from all months
     python scripts/fresher_bulletin.py fetch-ten   the bulletins that start two hours before 10:00, for a later question: docs/fresher_bulletin_ten.md
     python scripts/fresher_bulletin.py ten     that question's screen
 
-``keep`` is for the candidates of docs/fresher_bulletin_2027.md. It makes and scores nothing: it only saves what NOAA's archive
-holds now, so that an upload time that changes later is still on record. A bulletin that is kept is not fetched again.
 
 ``fetch`` reads Central Park's few lines of each bulletin with small range requests and keeps them, with NOAA's upload time, in
 data/research/nbs_fresh.jsonl. It can be stopped and started again. The screen needs what scripts/same_day.py needs. Results go to
@@ -41,7 +38,6 @@ AGE = pd.Timedelta(hours=2)  # the fresher bulletin starts this long before the 
 EVENING, MORNING = evening.MADE_AT, today.MADE_AT  # 21:00 on the day before, 06:00 on the day itself
 TEN = 10  # the hour of the day-ahead forecast, on the day before
 STORE = four_ideas.ROOT / "data" / "research" / "nbs_fresh.jsonl"
-KEPT_FROM = pd.Timestamp("2026-12-01")  # the screen's days end in November 2026; ``keep`` goes on from here
 STATION = "KNYC"
 
 
@@ -84,11 +80,6 @@ def stored() -> dict[pd.Timestamp, dict]:
 def wanted_for(days: pd.DatetimeIndex) -> list[pd.Timestamp]:
     """The starts of the two fresher bulletins of each day: 19:00 New York time on the day before and 04:00 on the day itself."""
     return sorted({made(d - DAY, EVENING) - AGE for d in days} | {made(d, MORNING) - AGE for d in days})
-
-
-def keep() -> None:
-    yesterday = pd.Timestamp.now(tz=EASTERN).tz_localize(None).normalize() - DAY
-    fetch(pd.date_range(KEPT_FROM, yesterday))
 
 
 def fetch(days: pd.DatetimeIndex | None = None, ten: bool = False) -> None:
@@ -296,8 +287,8 @@ def ten() -> None:
 
 
 def fit() -> None:
-    """The weights of the two candidates from every usable hour, January 2024 to November 2026: fitted as the weights of the
-    evening and the same-day forecast were (scripts/evening_fit.py, scripts/same_day.py), with the fresher bulletin where it counted."""
+    """The weights of the evening and the same-day forecast from every usable hour, January 2024 to November 2026: fitted as
+    they were before (scripts/evening_fit.py, scripts/same_day.py), with the fresher bulletin where it counted."""
     from gridcast import mild_day
 
     base, x, _ = four_ideas.load()
@@ -307,14 +298,19 @@ def fit() -> None:
     solve = lambda a, target, penalty: np.linalg.solve(a.T @ a + penalty * np.eye(a.shape[1]), a.T @ target)  # noqa: E731
     terms = evening_terms(x, runs, used, fresh).join(all_cases.load_terms(x, base, EVENING)).fillna(0).clip(-3, 3)
     fitted = solve(terms.loc[good, list(evening.WEIGHTS)].to_numpy(), four_ideas.shares(base, x)[1][good].to_numpy(), mild_day.PENALTY)
-    print("fresher.EVENING =", {name: round(float(w), 3) for name, w in zip(evening.WEIGHTS, fitted)})
+    print("evening.WEIGHTS =", {name: round(float(w), 3) for name, w in zip(evening.WEIGHTS, fitted)})
     start = evening_fit.candidate() + all_cases.additions(base, x, runs, used)["C: 21:00, with today's load"]  # the evening forecast as screened
     terms = same_day.load_terms(x, start, MORNING).join(morning_terms(x, runs, fresh)).fillna(0).clip(-3, 3)
     k = (good & (x["local_hour"] >= MORNING)).to_numpy()
     fitted = solve(terms.loc[k, list(today.WEIGHTS)].to_numpy(), same_day.misses(x, start).to_numpy()[k], four_ideas.PENALTY)
-    print("fresher.SAME_DAY =", {name: round(float(w), 3) for name, w in zip(today.WEIGHTS, fitted)})
-    print("for comparison: evening.WEIGHTS =", evening.WEIGHTS, "\n                today.WEIGHTS =", today.WEIGHTS)
+    print("the same-day forecast alone, not used:", {name: round(float(w), 3) for name, w in zip(today.WEIGHTS, fitted)})
+    # both together, as the two forecasts run from 2027: the same-day forecast starts from the evening forecast with the bulletin
+    # of 19:00, and its own bulletin of 04:00 is compared with the one that evening forecast used
+    start = evening_fit.candidate() + four_ideas.moved(base, x, evening_terms(x, runs, used, fresh).join(all_cases.load_terms(x, base, EVENING))) - base
+    terms = same_day.load_terms(x, start, MORNING).join(morning_terms(x, runs, fresh, fresh)).fillna(0).clip(-3, 3)
+    fitted = solve(terms.loc[k, list(today.WEIGHTS)].to_numpy(), same_day.misses(x, start).to_numpy()[k], four_ideas.PENALTY)
+    print("today.WEIGHTS =", {name: round(float(w), 3) for name, w in zip(today.WEIGHTS, fitted)})
 
 
 if __name__ == "__main__":
-    {"fetch": fetch, "after": after, "fit": fit, "keep": keep, "fetch-ten": lambda: fetch(ten=True), "ten": ten}.get("".join(sys.argv[1:]), main)()
+    {"fetch": fetch, "after": after, "fit": fit, "fetch-ten": lambda: fetch(ten=True), "ten": ten}.get("".join(sys.argv[1:]), main)()

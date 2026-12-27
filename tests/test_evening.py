@@ -89,6 +89,7 @@ def evening_of(tmp_path, monkeypatch):
     asked = []
     monkeypatch.setattr(evening_run, "from_noaa", lambda run: asked.append(run) or ((NEWER, "https://example.org/b", None) if f"{run:%Y%m%d%H}" == "2027011118" else None))
     monkeypatch.setattr(evening_run, "load_file", lambda today: Reply(load_csv(75.0)))
+    monkeypatch.setattr(evening_run, "upload_time", lambda run: (found := evening_run.from_noaa(run)) and found[2])  # NOAA's time for the file it would send
     monkeypatch.setattr(rss, "WEIGHTS", dict.fromkeys(rss.WEIGHTS, 0.0))  # rain, snow and sun have their own tests
     return tmp_path, asked
 
@@ -158,7 +159,128 @@ def test_it_is_saved_once_from_nine_in_the_evening_and_never_changed(evening_of,
     assert live.sha(before) == entry["forecast_sha256"] and entry["model_code_sha256"] == evening_run.model_checksums() and len(entry["reading_code_sha256"]) == 5
     monkeypatch.setattr(evening_run, "load_file", lambda today: Reply(load_csv(300.0)))
     assert evening_run.run(at("2027-01-11 22:10")) is None and evening_run.file_of("2027-01-12").read_bytes() == before and len(evening_run.ledger()) == 1
-    assert [f"{run:%d %H}" for run in asked] == ["11 18"]  # nothing newer than six hours was asked for
+    assert [f"{run:%d %H}" for run in asked] == ["12 00", "11 18"]  # the bulletin of 19:00 was asked for first, and NOAA did not have it
+
+
+# --- the bulletin of 19:00 ----------------------------------------------------
+
+FRESH = text_of("2027-01-12 00:00", 38)  # it starts at 19:00 New York time, and is 1.67 degrees C colder than the first
+
+
+def with_fresh(written):
+    """NOAA's copy also has the bulletin of 19:00, with this upload time."""
+    return lambda run: {"2027011200": (FRESH, "https://example.org/f", written), "2027011118": (NEWER, "https://example.org/b", None)}.get(f"{run:%Y%m%d%H}")
+
+
+def test_the_bulletin_of_seven_in_the_evening_is_used_if_noaa_uploaded_it_by_nine(evening_of, monkeypatch):
+    folder, _ = evening_of
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 02:00:00 GMT"))  # 21:00 in New York, to the second
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-12 00:00 UTC" and entry["newer_bulletin_sha256"] == live.sha(FRESH) and entry["missing"] == []
+    np.testing.assert_allclose(moved(folder), 75 * (evening.WEIGHTS["today"] + (38 - 41) * 5 / 9 / 0.75 * evening.WEIGHTS["cold dry"]), atol=0.006)
+    kept = evening_run._kept("bulletin/2027011200")
+    assert len(kept) == 1 and kept[0]["last_modified"] == "Tue, 12 Jan 2027 02:00:00 GMT" and evening_run._kept("bulletin/2027011118") == []
+
+
+@pytest.mark.parametrize("written", ["Tue, 12 Jan 2027 02:00:01 GMT", None, "not a time"])
+def test_uploaded_after_nine_it_does_not_count_and_the_six_hourly_bulletin_is_used(evening_of, monkeypatch, written):
+    folder, _ = evening_of
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh(written))
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == [] and evening_run._kept("bulletin/2027011200") == []
+    np.testing.assert_allclose(moved(folder), 75 * (evening.WEIGHTS["today"] - 3 * evening.WEIGHTS["cold dry"]), atol=0.006)
+
+
+def test_a_kept_bulletin_counts_by_the_upload_time_kept_with_it(evening_of, monkeypatch):
+    nine = pd.Timestamp("2027-01-12 02:00", tz="UTC")
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 01:10:00 GMT"))
+    assert evening_run.fresh_bulletin(nine) == (FRESH, pd.Timestamp("2027-01-12 00:00", tz="UTC"))
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 05:00:00 GMT"))  # NOAA uploaded it again in the night
+    assert evening_run.fresh_bulletin(nine) == (FRESH, pd.Timestamp("2027-01-12 00:00", tz="UTC")) and len(evening_run._kept("bulletin/2027011200")) == 1
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: (NEWER, "https://example.org/b", "Sun, 11 Jul 2027 23:40:00 GMT"))
+    assert evening_run.fresh_bulletin(pd.Timestamp("2027-07-12 01:00", tz="UTC")) is None  # the text is another bulletin's
+    asked = []
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: asked.append(run))
+    evening_run.fresh_bulletin(pd.Timestamp("2027-07-13 01:00", tz="UTC"))
+    assert asked == [pd.Timestamp("2027-07-12 23:00", tz="UTC")]  # in summer 19:00 is 23 UTC
+
+
+def test_the_upload_time_is_asked_for_first_and_a_late_bulletin_is_not_fetched(evening_of, monkeypatch):
+    times, texts = [], []
+    monkeypatch.setattr(evening_run, "upload_time", lambda run: times.append(run) or "Tue, 12 Jan 2027 02:30:00 GMT")
+    monkeypatch.setattr(evening_run, "from_noaa", lambda run: texts.append(run) or with_fresh(None)(run))
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    midnight = pd.Timestamp("2027-01-12 00:00", tz="UTC")
+    assert times == [midnight] and midnight not in texts and entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC"
+
+
+def test_if_noaa_cannot_be_asked_for_the_bulletin_of_seven_the_six_hourly_one_is_used_at_the_last_try(evening_of, monkeypatch):
+    folder, _ = evening_of
+
+    def time_of(run):
+        raise requests.ConnectionError("no answer for this one")
+
+    monkeypatch.setattr(evening_run, "upload_time", time_of)
+    for time in ("21:10", "22:10"):  # the next run may get it, so nothing is saved yet
+        with pytest.raises(RuntimeError, match="the next run tries again: a newer bulletin: ConnectionError"):
+            evening_run.run(at(f"2027-01-11 {time}"))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == ["the bulletin of 19:00: ConnectionError"]  # what took its place is named too
+    np.testing.assert_allclose(moved(folder), 75 * (evening.WEIGHTS["today"] - 3 * evening.WEIGHTS["cold dry"]), atol=0.006)
+
+
+def test_if_only_the_copy_of_the_bulletin_of_seven_cannot_be_written_the_six_hourly_one_is_used(evening_of, monkeypatch):
+    folder, _ = evening_of
+    keep = evening_run._keep
+
+    def held(key, *rest):
+        if key == "bulletin/2027011200":
+            raise PermissionError("another program holds the file")
+        return keep(key, *rest)
+
+    monkeypatch.setattr(evening_run, "_keep", held)
+    monkeypatch.setattr(evening_run, "from_noaa", with_fresh("Tue, 12 Jan 2027 01:10:00 GMT"))
+    with pytest.raises(PermissionError):
+        evening_run.run(at("2027-01-11 21:10"))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["newer_bulletin_run"] == "2027-01-11 18:00 UTC" and entry["missing"] == ["the bulletin of 19:00: PermissionError"] and entry["load_hours"] == 11
+
+
+@pytest.mark.parametrize("held, named", [("first_bulletin", "the bulletin behind the forecast of 10:00"), ("saved_forecast", "today's forecast of 10:00")])
+def test_a_file_that_cannot_be_read_does_not_cost_the_forecast_at_the_last_try(evening_of, monkeypatch, held, named):
+    whole = getattr(evening_run, held)
+
+    def read(day, *rest):
+        if held == "saved_forecast" and day == DAY:
+            return whole(day, *rest)  # tomorrow's forecast of 10:00 is what the evening forecast is made of
+        raise PermissionError("another program holds the file")
+
+    monkeypatch.setattr(evening_run, held, read)
+    with pytest.raises(PermissionError):
+        evening_run.run(at("2027-01-11 21:10"))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert named in entry["missing"] and evening_run.file_of("2027-01-12").exists()
+
+
+def test_a_file_that_cannot_be_written_does_not_cost_the_forecast_at_the_last_try(evening_of, monkeypatch):
+    folder, _ = evening_of
+
+    def held(*_, **__):
+        raise PermissionError("another program holds the file")
+
+    monkeypatch.setattr(evening_run, "_keep", held)
+    with pytest.raises(PermissionError):
+        evening_run.run(at("2027-01-11 21:10"))
+    assert not evening_run.ledger_path().exists()
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["missing"] == ["a newer bulletin: PermissionError", "today's load: PermissionError"] and "load_sha256" not in entry and "newer_bulletin_sha256" not in entry
+    np.testing.assert_allclose(moved(folder), 0, atol=0.006)  # the forecast of 10:00 with its two corrections, without news
+
+
+def test_in_time_means_within_two_hours_of_the_start():
+    run = pd.Timestamp("2027-01-12 00:00", tz="UTC")
+    assert evening_run.in_time(run, "Tue, 12 Jan 2027 00:40:00 GMT") and evening_run.in_time(run, "2027-01-12T02:00:00+00:00")
+    assert not evening_run.in_time(run, "Tue, 12 Jan 2027 02:00:01 GMT") and not evening_run.in_time(run, None) and not evening_run.in_time(run, "soon")
 
 
 def test_keeping_it_touches_nothing_of_the_daily_forecast(evening_of):
@@ -294,6 +416,26 @@ def test_each_line_vouches_for_the_one_before_and_a_stopped_save_is_finished(eve
     with pytest.raises(OSError):  # a saved forecast is never replaced
         evening_run.save(table, parts, DAY, pd.Timestamp("2027-01-11 22:10", tz=EASTERN))
     assert json.loads(lines[0][0])["day"] == "2027-01-12"
+
+
+def test_an_earlier_days_draft_that_cannot_be_finished_does_not_cost_tonights_forecast(evening_of, monkeypatch):
+    table, parts = evening_run.make(DAY)
+    rename = live._name_once
+
+    def held(draft, final):
+        if "2027-01-09" in final.name:
+            raise PermissionError("another program holds the draft")
+        return rename(draft, final)
+
+    monkeypatch.setattr(live, "_name_once", held)
+    with pytest.raises(PermissionError):
+        evening_run.save(table, parts, pd.Timestamp("2027-01-09"), pd.Timestamp("2027-01-08 21:10", tz=EASTERN))  # a save that stopped, days ago
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    assert entry["day"] == "2027-01-12" and evening_run.file_of("2027-01-12").exists() and not evening_run.file_of("2027-01-09").exists()
+    with pytest.raises(PermissionError):  # asked by itself, it still says so
+        evening_run.finish_interrupted()
+    monkeypatch.setattr(live, "_name_once", rename)
+    assert evening_run.run(at("2027-01-11 22:10")) is None and evening_run.file_of("2027-01-09").exists()  # the next run finishes it
 
 
 def test_only_the_bulletin_behind_the_saved_inputs_is_the_first(evening_of):

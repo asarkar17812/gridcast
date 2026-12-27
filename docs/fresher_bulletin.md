@@ -35,6 +35,8 @@ Cut in range loss against the forecast as screened, 2025 and January to November
 
 *Added on 27 December 2026:* the two changed forecasts are now [candidates to be judged on 2027](fresher_bulletin_2027.md), with fixed weights. The forecasts that run every day are not changed.
 
+*Later on 27 December 2026:* the author decided that the [evening](evening_forecast.md#changed-on-27-december-2026) and the [same-day](today_forecast.md#changed-on-27-december-2026) forecast themselves use the fresher bulletin from their first day that counts. The candidates were withdrawn before any was made or scored.
+
 *Added on 27 December 2026:* the same was then asked of the [forecast of 10:00](fresher_bulletin_ten.md), with the bulletin of 08:00. It did not pass: 0.2% (-0.1 to 0.5) over the bulletin that is six hours old.
 
 ## Looked at after the result
