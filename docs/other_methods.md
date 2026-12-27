@@ -1,6 +1,6 @@
 # Other forecasting methods, alone and mixed into Gridcast
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any forecast by these methods for 2015 to 2019 or for 2025 and 2026 was made, and [amended](#changed-before-any-score) once before any was scored. The frozen model and its [2027 test](../forecasts/README.md) are not touched. A pass here changes no forecast by itself.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) reached GitHub at 09:35 New York time and the first scores at 12:06, as [its commits show](#when-the-plan-was-uploaded). The frozen model and its [2027 test](../forecasts/README.md) are not touched. A pass here changes no forecast by itself.*
 
 **In short:** none of seven other methods is better than Gridcast by itself. Mixed into it, they make the forecast of 10:00 better: by 11.4% (9.4 to 13.5) on 2015 to 2019, and by 5.8% (3.5 to 7.9) from 16 January 2025 to November 2026. The two that matter are a neural network, and a model trained beforehand on public time series that never sees
 NYISO's forecast. They help because they miss on other days than Gridcast does. The mixture still fails one mark of the plan: on recent days it is not shown that the pretrained model itself adds anything to the rest.
@@ -210,6 +210,17 @@ With nine questions, the chance that at least one useless answer passes on 2015 
 Everything is reported, whatever comes out. Years, seasons, levels of load, the share of hours inside the 90% range and the mean error are shown and decide nothing. So is each mixture with the [correction for mild days](mild_day_2027.md) on both sides. No method gets a second version on these years.
 
 **Why a method does better or worse** is looked at after the results, and is marked as such: how alike its misses are to Gridcast's, how much it leans on NYISO's forecast, and how much of the past it needs.
+
+### When the plan was uploaded
+
+The main branch holds the plan and the results in one commit. The single steps are in [pull request 25](https://github.com/asarkar17812/gridcast/pull/25/commits). GitHub received them on 27 December 2026, New York time:
+
+- **09:35:** [the plan](https://github.com/asarkar17812/gridcast/commit/b6e035422d817f8b6d8e4ea051e1cdbf532c2d09), with the script and its tests.
+- **09:55:** [its amendment](https://github.com/asarkar17812/gridcast/commit/8856fffc5b21ad270f073ed7f9faae7d6200cfed), described below.
+- **10:07:** [the weights of the mixtures](https://github.com/asarkar17812/gridcast/commit/6b0674d2e207fe773b9f5269a8d356bedb5e637e), chosen on 2011 to 2014.
+- **12:06:** [the first scores](https://github.com/asarkar17812/gridcast/commit/4b62bbbba758295b2b0bc0eb471ea37ba82f5bc7) of 2015 to 2019, and those of 2025 and 2026.
+
+GitHub shows this order, but not that these scores did not exist earlier. That is our own statement.
 
 ### Changed before any score
 
