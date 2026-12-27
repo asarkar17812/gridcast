@@ -55,7 +55,7 @@ evening forecast is 9.9% (7.4 to 12.1).
 
 *Added on 27 December 2026:* [narrower ranges](narrow_ranges.md) were then tried once, on the same years, and did not pass: 1.4% (0.7 to 2.2) over all hours, but worse on days of 9,000 MW or more.
 
-*Added on 27 December 2026:* a [fresher weather bulletin](fresher_bulletin.md) was tried after that, once more on the same years. It passed and will be [judged on 2027](fresher_bulletin_2027.md).
+*Added on 27 December 2026:* a [fresher weather bulletin](fresher_bulletin.md) was tried after that, once more on the same years. It passed, and the [same-day forecast](today_forecast.md#changed-on-27-december-2026) now uses it.
 
 The figures are in `data/audit/same_day.json`, except these, which were not saved there: the cuts with load or bulletin alone, summer by year, the mean errors, the evening forecast's 91.1% and the cut from 07:00.
 

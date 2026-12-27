@@ -27,9 +27,9 @@ Built in Python with pandas, SciPy and LightGBM. It runs every day.
 - **It says how sure it is.** Ranges meant to hold the real figure 90% of the time did so 89% of the time,
   but only 75% on the 14 days expected to be busiest.
 - **For a battery, better price forecasts barely paid.** They added 4.5% (2 to 8%) to its simulated 2025
-  earnings, against the same price bids made from day-ahead prices only and with no wear cost, and
-  their lead over a simple bidding rule could be chance. With fixed schedules the gain was 0.9%
-  (−2.4 to 4.8%). See the [feasibility report](docs/feasibility_report.md).
+  earnings compared with bids from day-ahead prices alone, and their lead over a simple bidding rule
+  could be chance. In a fixed schedule they added 0.9% (−2.4 to 4.8%). Wear is not counted. See the
+  [feasibility report](docs/feasibility_report.md).
 
 Percentages in brackets are 95% intervals: they show how uncertain each result is.
 
@@ -111,7 +111,7 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 | `scripts/filter_alternatives.py` | Compares the filter with the alternatives on 2023 to 2025 (about 16 minutes; needs the same) |
 | `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check. `audit_healthcare.py` does the same for the healthcare alternative |
 | `scripts/readme_chart.py` | Draws the chart above from the saved 2026 scores |
-| `scripts/remake_days.py` | Makes saved daily forecasts again and measures the difference. Needs the private daily files |
+| `scripts/remake_days.py` | Makes saved daily forecasts again and measures the difference. `made_again.py` does so for the evening and same-day forecasts. Both need the private daily files |
 | `-m pytest` | Offline tests |
 
 ## The daily forecast
@@ -126,13 +126,13 @@ Run in this order. Downloads are cached in `data/bronze`, so only the first run 
 
 To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and `build_load_inputs.py`, and start with an empty ledger: move `ledger.jsonl` out of `forecasts/` and keep `frozen.json`. Otherwise you would add to a copy of this record.
 
-The first four are meant to run as Windows tasks, on a computer that is on and signed in. [docs/daily_run.md](docs/daily_run.md) has their hours, and how to set them up, pause them and recover.
+The first four run as Windows tasks on the author's computer, which must be on and signed in. [docs/daily_run.md](docs/daily_run.md) has their hours, and how to set them up, pause them and recover.
 
 ## Rules the code enforces
 
 - Every time is UTC. NYISO files are New York wall-clock time, and hours are labelled by their start.
 - The main forecast may use only what was published by 10:00 New York time on the day before. The posting times of forecast files are checked. Load for an hour counts as published two hours after the hour starts.
-- The evening and same-day forecasts stop at 21:00 and 06:00 in the same way. Their newer weather bulletins count as known six hours after they start.
+- The evening and same-day forecasts stop at 21:00 and 06:00 in the same way. A weather bulletin counts only if NOAA had uploaded it by then, or if it started at least six hours before.
 - A short-range forecast may use only what was published 75 minutes before the hour, when real-time bids close. A test corrupts everything later and checks that nothing changes.
 - 2026 was the test year. The load model was frozen and then scored on it once. A changed load model needs new data for a clean test. Our short-range price forecasts were never scored on it.
 - Raw files are kept as downloaded, with a checksum and retrieval time.

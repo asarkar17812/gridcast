@@ -8,7 +8,6 @@ is docs/fresher_bulletin.md. Exploratory, on years already seen.
     python scripts/fresher_bulletin.py fetch-ten   the bulletins that start two hours before 10:00, for a later question: docs/fresher_bulletin_ten.md
     python scripts/fresher_bulletin.py ten     that question's screen
 
-
 ``fetch`` reads Central Park's few lines of each bulletin with small range requests and keeps them, with NOAA's upload time, in
 data/research/nbs_fresh.jsonl. It can be stopped and started again. The screen needs what scripts/same_day.py needs. Results go to
 data/audit/fresher_bulletin.json, and for ``ten`` to fresher_bulletin_ten.json: cuts as shares (0.05 is 5%) and

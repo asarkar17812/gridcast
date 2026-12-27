@@ -32,7 +32,7 @@ These pages say how 2027 will be judged. Their rules are not reworded; anything 
 | [A correction for mild days](mild_day_2027.md) | Whether a small weather correction, outside summer and on days without high load, improves the main forecast |
 | [Evening forecast](evening_forecast.md) | The forecast of tomorrow made from 21:00, against that of 10:00 and against a simple rule made at 21:00 |
 | [Same-day forecast](today_forecast.md) | The forecast made from 06:00 for the rest of the day, against the evening forecast and against a simple rule made at 06:00 |
-| [Two candidates with a fresher weather bulletin](fresher_bulletin_2027.md) | The evening and same-day forecasts with a bulletin two hours old instead of six. Judged on 2027, not run daily |
+| [Two candidates with a fresher weather bulletin](fresher_bulletin_2027.md) | Nothing: withdrawn on 27 December 2026, before any was made. The evening and same-day forecasts now use the fresher bulletin themselves |
 
 ## Studies on years already seen
 
@@ -48,7 +48,7 @@ In the order they were made. They are exploratory: most use 2025 and 2026, which
 | [Better in all cases?](all_cases.md) | At 10:00 and 17:00, no. At 21:00 yes, by 5.5% (3.7 to 7.4). Led to the evening forecast |
 | [A forecast made on the day itself](same_day.md) | At 06:00, 10.6% (8.1 to 12.8) better than the evening forecast, not established at the highest loads. Led to the same-day forecast |
 | [Narrower ranges](narrow_ranges.md) | **Failed.** 1.4% (0.7 to 2.2) better over all hours, but worse on days of 9,000 MW or more |
-| [Fresher bulletin, later forecasts](fresher_bulletin.md) | Passed, with small gains: evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2). Led to the two candidates above |
+| [Fresher bulletin, later forecasts](fresher_bulletin.md) | Passed, with small gains: evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2). Both forecasts use it from their first day that counts |
 | [Fresher bulletin at 10:00](fresher_bulletin_ten.md) | **Failed.** Freshness added 0.2% (-0.1 to 0.5), and the summer gain was not established |
 
 ## Feasibility and the battery
