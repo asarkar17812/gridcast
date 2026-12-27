@@ -79,9 +79,9 @@ The scores on the [notes on the model](load_model.md) and the other pages: among
 - **Causes.** A gain says that the numbers help to forecast, not why load moves.
 - **What to change.** A part that adds little here is no proposal to drop it. That needs its own question on days not used for it.
 
-### Added on 27 December 2026, after the result for 2025 and 2026 and before the one for 2015 to 2019
+### Added on 27 December 2026, after the result for 2025 and 2026
 
-An independent check of the program and the first result found nothing wrong with the numbers, and four things that the plan left open or stated wrongly. The plan above is unchanged.
+Of 2015 to 2019 only the mean error saved by each input group added last had been seen, in the report of the independent check. That check, of the program and the first result, found nothing wrong with the numbers, and four things that the plan left open or stated wrongly. The plan above is unchanged.
 
 - **Which loss decides the word "established".** The plan does not say. The mean error decides, because the plan names it first. The word for range loss is given beside it. This matters for the past misses, which on 2025 and 2026 fail on the mean error and pass on range loss.
 - **What stands in for hidden weather.** The plan uses the usual weather of the date if the calendar is known. The calendar then also brings knowledge of the seasons' weather. The figures are made again with one value for all dates.
