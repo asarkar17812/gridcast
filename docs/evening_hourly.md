@@ -61,9 +61,10 @@ With the misses of a week earlier in place of the known ones, or with days paire
 
 By the plan, the new evening forecast was proposed to the author, to run from 1 January 2027.
 
-*Added on 28 December 2026:* the author said yes, and the evening forecast was [changed](evening_forecast.md#changed-on-28-december-2026) on that day, before any day counted. Its gains and weights were fitted once from all days to November 2026 (`scripts/evening_hourly.py fit`), and the same-day forecast's weights were
-[fitted again](today_forecast.md#changed-on-28-december-2026) on top of it. With these fixed numbers, when both sides are fitted on the same years, the evening forecast's cut is 6.0% (4.1 to 7.9) and the same-day forecast's 1.6% (0.5 to 2.7), with -1.4% (-3.6 to 0.6) in September to November. These
-flatter both sides and decide nothing. The model file moves every day from January 2024 to November 2026 as this page's script does, to 0.00 MW (`scripts/evening_hourly.py live`).
+*Added on 27 December 2026, later:* the author said yes, and the evening forecast was [changed](evening_forecast.md#changed-again-on-27-december-2026) the same day, before any day counted. Its gains and weights were fitted once from all days to November 2026 (`scripts/evening_hourly.py fit`), and the same-day forecast's weights were
+[fitted again](today_forecast.md#changed-again-on-27-december-2026) on top of it. With these fixed numbers, when both sides are fitted on the same years, the evening forecast's cut is 6.0% (4.1 to 7.9) and the same-day forecast's 1.6% (0.5 to 2.7), with -1.4% (-3.6 to 0.6) in September to November. These
+flatter both sides and decide nothing. The model file moves every day from January 2024 to November 2026 as this page's script does, to 0.00 MW (`scripts/evening_hourly.py live`). The program that runs it differs in one rule, added after an independent check of it: with more than three of today's hours without a miss it uses no load, where this page carries the last miss on.
+In these years that is one day, 7 May 2025.
 
 ```
 .venv\Scripts\python scripts/old_years.py download        # 200 MB into data/research

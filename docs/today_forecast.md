@@ -1,6 +1,6 @@
 # Gridcast's same-day forecast
 
-*Fixed on 27 December 2026, before its first day that counts, and changed twice before it: [later that day](#changed-on-27-december-2026) and [on 28 December](#changed-on-28-december-2026). Anything added later is marked with its date. The [forecast of 10:00](load_model.md), the [evening forecast](evening_forecast.md), their records and tests stay as they are.*
+*Fixed on 27 December 2026, before its first day that counts, and changed twice later that day, also before it: [the bulletins](#changed-on-27-december-2026) and [the weights](#changed-again-on-27-december-2026). Anything added later is marked with its date. The [forecast of 10:00](load_model.md), the [evening forecast](evening_forecast.md), their records and tests stay as they are.*
 
 **What it is.** A third forecast, made from 06:00 New York time for the hours of today from 06:00 on: last evening's forecast, brought up to date with the night's load and a newer weather bulletin.
 
@@ -118,7 +118,7 @@ It may be repaired until it is used, with a note and the date here. What the tex
 
 *27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_today.py` names the two changed model files, and its SHA-256 is now `64f98344092eb3784aee3cf3eef694c493a54308d97915f9445040a9c6d1b9de`. Nothing else in it changed.
 
-*28 December 2026, with [the change](#changed-on-28-december-2026):* `compare_today.py` names the two model files as they are now, and its SHA-256 is now `42997c9e41770b709395b2a8436a916091478445c5e4b7bc1c03d264226575e2`. Nothing else in it changed.
+*27 December 2026, with the [second change](#changed-again-on-27-december-2026):* `compare_today.py` names the two model files as they are now, and its SHA-256 is now `42997c9e41770b709395b2a8436a916091478445c5e4b7bc1c03d264226575e2`. Nothing else in it changed.
 
 *Noted on 27 December 2026:* this page was written in two steps that morning, and both were uploaded together, so no other text was ever public as the rule. The second step, commit `3905a70`, followed an independent check of the first, `f2b479b`. It changed the gain named at the top to the one on the hours from 07:00, said
 where the forecast was behind the simple rule, wrote out the hours that count and the cut on the hours after a line was public, widened two entries in the table of chances, added the tries at 08:10 and 09:10, and changed the checksum of `today.py` with its comment.
@@ -144,9 +144,9 @@ The model was changed once, on the day it was fixed and before any day counted.
 - **Before the change** `today.py` had the SHA-256 `47f0c29cdd107e79722d6376a599fb845d69b18d1406cd5f53969bb76e709654` and `evening.py` `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8`. No day that counts was made with them.
 - Two [candidates](fresher_bulletin_2027.md) that were to test the fresher bulletin on 2027 were withdrawn, since the forecast itself now uses it.
 
-## Changed on 28 December 2026
+## Changed again on 27 December 2026
 
-The weights were changed a second time, again before any day counted, because the evening forecast it starts from [changed](evening_forecast.md#changed-on-28-december-2026).
+The weights were changed a second time on the day they were fixed, again before any day counted and before any same-day forecast had been saved, because the evening forecast it starts from [changed](evening_forecast.md#changed-again-on-27-december-2026).
 
 - **What changed:** the eight weights, fitted again on top of the new evening forecast: 0.319, 0.202, 0.114, 0.033, 0.181, -0.203, 0.131 and 0.013 became 0.286, 0.208, 0.122, -0.026, 0.166, -0.194, 0.125 and 0.013. The terms, the bulletins and the hours are as they were.
 - **Why:** the evening forecast now gives each known hour of load a gain of its own. It already uses yesterday's load up to 19:00 hour by hour, so less is left for this forecast to add. The weight on late yesterday fell to about nothing.

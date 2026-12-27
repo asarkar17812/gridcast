@@ -39,7 +39,7 @@ MODEL = ("evening_gains.py", "evening_gains.json", "evening.py", "rain_snow_sun.
 READING = ("load_inputs.py", "timeutil.py", "ingestion/bulletin.py", "ingestion/nyiso.py", "ingestion/weather.py")  # the wet bulb, the hours of a day, and how files are read
 CYCLE = pd.Timedelta(hours=6)
 LAST_TRY = 23  # from this hour a run no longer waits for what is missing
-NEEDED = evening_gains.LAST_HOUR + 1  # hours of today's load: from 00:00 to the hour that starts at 19:00
+SHORT = 30  # seconds for the one try to get the load of an earlier day
 
 
 class NothingToBuildOn(RuntimeError):
@@ -289,15 +289,26 @@ def load_file(today: pd.Timestamp) -> requests.Response:
     return live._csv(f"{nyiso.BASE}/{nyiso.REPORTS['load'][0]}/{today:%Y%m%d}{nyiso.REPORTS['load'][1]}.csv")
 
 
-def load_of(day: pd.Timestamp, last_hour: int = 23) -> tuple[pd.Series, str]:
+def load_file_once(day: pd.Timestamp) -> requests.Response:
+    """NYISO's file of a day's hourly load, asked for once and not for long. For the days whose load matters less, so that a
+    NYISO that does not answer cannot hold the run up until tomorrow has begun."""
+    url = f"{nyiso.BASE}/{nyiso.REPORTS['load'][0]}/{day:%Y%m%d}{nyiso.REPORTS['load'][1]}.csv"
+    reply = requests.get(url, timeout=SHORT, headers={"User-Agent": bronze.USER_AGENT})
+    reply.raise_for_status()
+    if not reply.content.startswith(b'"') or b"\n" not in reply.content:  # error pages can come with status 200
+        raise requests.RequestException(f"not a CSV: {url}")
+    return reply
+
+
+def load_of(day: pd.Timestamp, last_hour: int = 23, patient: bool = True) -> tuple[pd.Series, str]:
     """New York City's load for the hours of ``day`` that start by ``last_hour``, from NYISO's file for that day as it is now,
-    and the checksum of the file."""
-    reply = load_file(day)
+    and the checksum of the file. A value that is no number is no load. Not ``patient``: one short try."""
+    reply = load_file(day) if patient else load_file_once(day)
     row = _keep(f"load/{day:%Y%m%d}", ".csv", reply.content, reply.url, reply.headers.get("Last-Modified") or reply.headers.get("Date"))
     table = nyiso.parse_month("load", row)
     city = table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
     local = city.index.tz_convert(EASTERN)
-    return city[(local.normalize().tz_localize(None) == day) & (local.hour <= last_hour)], row["sha256"]
+    return pd.to_numeric(city[(local.normalize().tz_localize(None) == day) & (local.hour <= last_hour)], errors="coerce"), row["sha256"]
 
 
 def todays_load(today: pd.Timestamp) -> tuple[pd.Series, str]:
@@ -311,21 +322,30 @@ def frame_of(saved: pd.DataFrame, load: pd.Series) -> pd.DataFrame:
     return pd.DataFrame({"load": load.reindex(hours).to_numpy(), "middle": q[:, q.shape[1] // 2], "low": q[:, 0], "high": q[:, -1]}, index=hours)
 
 
-def known_from(frames: list[pd.DataFrame], day: pd.Timestamp) -> pd.Series:
-    """Tomorrow's row of ``evening_gains.known`` from the days' frames, oldest first."""
-    table = pd.concat(frames)
+def known_from(frames: list[pd.DataFrame], day: pd.Timestamp) -> pd.Series | None:
+    """Tomorrow's row of ``evening_gains.known`` from the days' frames. None if more than ``evening_gains.MOST_MISSING`` of
+    today's hours up to 19:00 have no miss, or today is not among the frames: then the load is not used."""
+    table = pd.concat(sorted(frames, key=lambda frame: frame.index[0]))
+    table = table.reindex(pd.date_range(table.index[0], table.index[-1], freq="h"))  # a day that is not there leaves empty hours, which end a run of equal values
     local = table.index.tz_convert(EASTERN)
+    days = local.normalize().tz_localize(None)
     miss = evening_gains.misses(table["load"], table["middle"], table["low"], table["high"])
-    by_day = evening_gains.by_day(miss, local.normalize().tz_localize(None), local.hour)
+    mine = (days == day - DAY) & (local.hour <= evening_gains.LAST_HOUR) & table["middle"].notna().to_numpy()  # 19 hours when the clocks go forward, 21 when they go back
+    if not mine.any() or int(miss[mine].isna().sum()) > evening_gains.MOST_MISSING:
+        return None
+    by_day = evening_gains.by_day(miss, days, local.hour)
     return evening_gains.known(by_day.reindex(pd.date_range(day - evening_gains.DAYS * DAY, day))).loc[day]
 
 
 def past_misses(day: pd.Timestamp, last_try: bool, parts: dict, missing: list) -> pd.Series | None:
     """Tomorrow's row of ``evening_gains.known``: how far the load was from the forecast of 10:00 on each of the seven days
     before ``day``, today up to 19:00. A day whose forecast or load cannot be had is named in ``missing`` and has no hours.
-    ``parts`` gets the checksums of what was used. Nothing at all gives None."""
+    ``parts`` gets the checksums of what was used. None if the load cannot be used: nothing at all, or too little of today.
+
+    Today comes first and is waited for as long as NYISO's server allows. Yesterday is waited for too, except at the last
+    try. The five days before get one short try each, so that the last try ends well before midnight."""
     today, frames, forecasts, earlier = day - DAY, [], {}, {}
-    for back in range(evening_gains.DAYS, 0, -1):
+    for back in range(1, evening_gains.DAYS + 1):
         one = day - back * DAY
         text, mine = f"{one:%Y-%m-%d}", one == today
         before = or_none(lambda: saved_forecast(one), last_try)
@@ -333,27 +353,29 @@ def past_misses(day: pd.Timestamp, last_try: bool, parts: dict, missing: list) -
             missing.append("today's forecast of 10:00" if mine else f"the forecast of 10:00 for {text}")
             continue
         try:
-            load, sha = load_of(one, evening_gains.LAST_HOUR if mine else 23)
+            load, sha = load_of(one, evening_gains.LAST_HOUR if mine else 23, patient=mine or (back == 2 and not last_try))
+            frame = frame_of(before[0], load)
         except Exception as exc:
             if not last_try and not isinstance(exc, (requests.RequestException, ValueError, KeyError)):
                 raise
             missing.append(f"today's load: {type(exc).__name__}" if mine else f"the load of {text}: {type(exc).__name__}")
             continue
-        frames.append(frame_of(before[0], load))
-        hours, forecasts[text] = before[0].index, before[1]["forecast_sha256"]
-        had = int(frames[-1]["load"].notna().sum())
+        frames.append(frame)
+        hours, forecasts[text] = frame.index, before[1]["forecast_sha256"]
+        had, needed = int(frame["load"].notna().sum()), int((hours.tz_convert(EASTERN).hour <= evening_gains.LAST_HOUR).sum()) if mine else len(hours)
         if mine:
             parts |= {"load_sha256": sha, "load_hours": had}  # named only once it has been used, so that the line says what the forecast holds
-            if had < NEEDED:
-                missing.append(f"today's load: {had} of {NEEDED} hours")
         else:
             earlier[text] = sha
-            if had < len(hours):
-                missing.append(f"the load of {text}: {had} of {len(hours)} hours")
+        if had < needed:
+            missing.append(f"today's load: {had} of {needed} hours" if mine else f"the load of {text}: {had} of {needed} hours")
     if not frames:
         return None
     parts |= {"earlier_load_sha256": earlier, "morning_forecasts_sha256": forecasts}
-    return known_from(frames, day)
+    seen = known_from(frames, day)
+    if seen is None and today in [frame.index[0].tz_convert(EASTERN).tz_localize(None).normalize() for frame in frames]:
+        missing.append("today's load: too few hours for it to be used")
+    return seen
 
 
 # --- forecast and record ------------------------------------------------------

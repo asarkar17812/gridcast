@@ -1,6 +1,6 @@
 # Gridcast's evening forecast
 
-*Fixed on 27 December 2026, before its first day that counts, and changed twice before it: [later that day](#changed-on-27-december-2026) and [on 28 December](#changed-on-28-december-2026). Anything added later is marked with its date. The [forecast of 10:00](load_model.md), its record and its [2027 test](../forecasts/README.md) stay as they are.*
+*Fixed on 27 December 2026, before its first day that counts, and changed twice later that day, also before it: [the bulletin](#changed-on-27-december-2026) and [how the load is used](#changed-again-on-27-december-2026). Anything added later is marked with its date. The [forecast of 10:00](load_model.md), its record and its [2027 test](../forecasts/README.md) stay as they are.*
 
 **What it is.** A second forecast of tomorrow's load, made from 21:00 New York time: the forecast of 10:00, brought up to date with what has become known since.
 
@@ -43,9 +43,10 @@ for each of the 24 hours, all in [`evening_gains.json`](../src/gridcast/evening_
 - **Bulletins** are the National Weather Service's station bulletins (NBS) for Central Park. The *newer* one is the bulletin that starts at 19:00 New York time, two hours before the forecast is made (00 UTC in winter, 23 UTC in summer), if NOAA uploaded it by 21:00. If it came later or is not there, the newer one is the newest six-hourly bulletin that started at least six hours
   before 21:00, usually at 18 UTC. *Change* is its value less that of the bulletin behind the forecast of 10:00, over the hours of tomorrow that both cover, with three-hourly values interpolated. Rain and snow count for the six hours that end at their time; an hour is named by its start. The *usual* sun is a table by month and hour in the code. The wet bulb follows from temperature and dew point by Stull's formula of 2011, as in [`load_inputs.py`](../src/gridcast/load_inputs.py). A missing value (a blank or -99) counts as usual weather, or as no change.
 - **A miss** is NYISO's hourly load less the middle of that day's forecast of 10:00, divided by a quarter of that hour's range and held within 3. Load for an hour counts as known two hours after the hour starts, so today's hours end with the one that starts at 19:00. Three or more equal values in a row are a frozen meter and count as no load.
-- **An hour without a miss takes the miss of the hour before,** in the order of the hours from 00:00 yesterday. With no earlier hour it counts as no miss. A day's mean is taken over the hours it has, and a day without a forecast of 10:00 or without load has none.
+- **An hour without a miss takes the miss of the hour before,** in the order of the hours from 00:00 yesterday. With no earlier hour it counts as no miss. A day's mean is taken over the hours it has, and a day without a forecast of 10:00 or without load has none. If more than three of today's hours up to 19:00 have no miss, the load is
+  not used at all, because a miss carried over many hours misleads.
 - **In words:** if load ran one quarter above the forecast in every known hour, tomorrow's first hours move up by about 0.45 quarters and its evening by about 0.2. The last hours known count most, and a miss that grew during the day is carried on. If the newer bulletin is warmer, load goes up on a warm day and down on a cold one.
-- **What cannot be had counts as no news** and is named in the record. Before 23:00 a run that lacks the newer bulletin, any of today's twenty hours or the load of one of the six days before saves nothing, and the next run tries again. From 23:00 it saves with what it has: if NOAA cannot be asked for the bulletin of 19:00 even then, the six-hourly one is used. Without the forecast of 10:00 for tomorrow there is
+- **What cannot be had counts as no news** and is named in the record. Before 23:00 a run that lacks the newer bulletin, any of today's hours up to 19:00 or the load of one of the six days before saves nothing, and the next run tries again. Today's load is asked for first and waited for as long as NYISO's server allows, and so is yesterday's except at 23:00. The five days before get one short try each. From 23:00 it saves with what it has: if NOAA cannot be asked for the bulletin of 19:00 even then, the six-hourly one is used. Without the forecast of 10:00 for tomorrow there is
   no evening forecast.
 - The weights come from one ridge fit each on January 2024 to November 2026, those of the weather news with the bulletin of 19:00 where it counted and on top of the forecast moved by gains that had not seen the day. The gains come from one fit on 2011 to 2019 and on January 2024 to November 2026 ([how](evening_hourly.md)). If this text and the files with the checksums below differ, the files decide.
 
@@ -69,7 +70,7 @@ for each of the 24 hours, all in [`evening_gains.json`](../src/gridcast/evening_
 | 5% of hours forecast highest | 840 | 85.12 → 80.56 | 5.3% (1.5 to 8.5) |
 
 - *Added on 27 December 2026:* **this table is of the forecast before its change,** with the bulletin that is six hours old. With the bulletin of 19:00 a [later screen](fresher_bulletin.md) found it a further 0.7% (0.3 to 1.1) better over all hours.
-- *Added on 28 December 2026:* with a gain for every known hour the forecast was a further [5.2% (3.3 to 7.0) better](evening_hourly.md) on these years, in all ten cases, and 11.0% (8.3 to 13.6) better than the forecast of 10:00.
+- *Added on 27 December 2026, with the [second change](#changed-again-on-27-december-2026):* with a gain for every known hour the forecast was a further [5.2% (3.3 to 7.0) better](evening_hourly.md) on these years, in all ten cases, and 11.0% (8.3 to 13.6) better than the forecast of 10:00.
 - **Summer is the weakest part.** June to August 2025 gained 3.7% (1.3 to 6.4), 2026 gained 2.1% (-2.3 to 5.7).
 - **Compared like with like:** a simple rule made at 21:00 is itself 3.0% better than the same rule at 10:00. The evening forecast beat that rule by 8.8% (6.3 to 11.3) over all hours. In June to August (3.1%, -0.2 to 6.1) and on days of 9,000 MW or more
   (2.1%, -2.4 to 5.7) its lead over the rule is not established. At 10:00 the frozen average led its rule by 3.9% (0.7 to 6.7) in June to August and by nothing on those days (-1.1%, -5.0 to 2.5).
@@ -138,14 +139,14 @@ these files. And question B gets an answer only if the rule can be made on at le
 
 *27 December 2026, with [the change](#changed-on-27-december-2026):* `compare_evening.py` names the changed model file, and its SHA-256 is now `f890b9580747c1755098b8f66451336827a8038641ffa5378c494fff9c69d829`. Nothing else in it changed.
 
-*28 December 2026, with [the change](#changed-on-28-december-2026):* `compare_evening.py` names the model files as they are now, and its SHA-256 is now `d6e307eb4844f9fe91bf03b67a4453cd23a0c92c72ba9d577c38a1ca4585dc35`. Nothing else in it changed.
+*27 December 2026, with the [second change](#changed-again-on-27-december-2026):* `compare_evening.py` names the model files as they are now, and its SHA-256 is now `f3b55f3b3dd9995abe18e6bc02fa62faa0d03b2ee6bc5cc683e44698d24b4688`. Nothing else in it changed.
 
 ## What this can and cannot show
 
 - **A is nearly a foregone conclusion,** because a later forecast knows more. B is the fair question, and on past years it was open in summer and at high load.
 - **It holds the mild-day correction,** whose [own test](mild_day_2027.md) says that corrected forecasts of 2027 are neither made nor scored before 1 March 2028. That still holds for the corrected forecast of 10:00. Here the correction is one of three parts of a sum that is made every evening,
   and an interim figure for that sum may be quoted from 1 May 2027. Nothing in the correction's test can be changed by it.
-- **Live, it sees first-published load.** The past years used NYISO's final values. The first values may differ, so it could do slightly worse than above. Since the change of 28 December this matters more, because the gains lean on the last known hours.
+- **Live, it sees first-published load.** The past years used NYISO's final values. The first values may differ, so it could do slightly worse than above. Since the second change this matters more, because the gains lean on the last known hours.
 - **The bulletin of 19:00 has to be there in time.** On past years NOAA had uploaded it by 21:00 on 99 evenings in 100. On the others the forecast uses the six-hourly bulletin, as it did before the change.
 - **It leans on the forecast of 10:00.** Where that one is wrong for reasons the news does not touch, so is this one.
 
@@ -161,27 +162,29 @@ The model was changed once, on the day it was fixed and before any day counted.
 - **Before the change** `evening.py` had the SHA-256 `f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8`. No day that counts was made with it.
 - Two [candidates](fresher_bulletin_2027.md) that were to test the fresher bulletin on 2027 were withdrawn, since the forecast itself now uses it.
 
-## Changed on 28 December 2026
+## Changed again on 27 December 2026
 
-The model was changed a second time, again before any day counted.
+The model was changed a second time on the day it was fixed, again before any day counted and before any evening forecast had been saved.
 
 - **What changed:** how today's load is used. It was one weight (0.217, and -0.001 more on warm days) on the mean of today's misses from 09:00 to 19:00, inside a move of at most 1 quarter for all the news. It is now a gain for every known hour of today and of yesterday and for the mean of each of the five days before, held within
   3 quarters, beside the weather news, which is held within 1 by itself. The four weights of the weather news were fitted again on top: 0.241, -0.229, 0.178 and -0.072 became 0.191, -0.192, 0.146 and -0.057.
-- **Why:** a [study](structure.md) with its plan fixed first found the forecast 3.5% (2.4 to 4.5) better this way on 2015 to 2019, years the model had never seen. A [rerun](evening_hourly.md) with the bulletin of 19:00, its rule also fixed first, found it 5.2% (3.3 to 7.0) better than the forecast before the change on 2025 and
+- **Why:** a [study](structure.md) with its plan fixed first judged the gains together with other weights at 10:00, on 2015 to 2019, years the model had never seen: 5.4% (4.4 to 6.5) better. Beside that it showed the gains alone on the forecast of 10:00 as it is, which is what is used here: 3.5% (2.4 to 4.5). A [rerun](evening_hourly.md) with the bulletin of 19:00, its rule also fixed first, found it 5.2% (3.3 to 7.0) better than the forecast before the change on 2025 and
   January to November 2026, in all ten cases. Independent checks of both found no use of later data. The author then decided to use it from the first day that counts.
 - **With the fixed numbers,** when both sides are fitted on the same years, the cut is 6.0% (4.1 to 7.9). This flatters both and is given only so that the forecast as it runs has a figure.
-- **What it costs:** the forecast leans on the last known hours, so a wrong or missing hour of load matters more than before. The whole move can reach 4 quarters of the range, where it was 1. The ranges keep their width and hold more hours than they claim. The [same-day forecast](today_forecast.md#changed-on-28-december-2026) on top of it
+- **What it costs:** the forecast leans on the last known hours, so a wrong or missing hour of load matters more than before. The whole move can reach 4 quarters of the range, where it was 1. The ranges keep their width and hold more hours than they claim. The [same-day forecast](today_forecast.md#changed-again-on-27-december-2026) on top of it
   is about as good as before, not better.
 - **What did not change:** the two weather corrections, which bulletin counts as newer, the record, and the rule the forecast is judged by. The chances in the table above were simulated with the first forecast.
-- **Before the change** the model files were `evening.py`, `rain_snow_sun.py` and `mild_day.py`, and `evening.py` had the SHA-256 `97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a`. Its code is as it was: only its opening text changed, and it now serves the weather news. No day that counts was made the
-  earlier way. Practice evenings made before the change stay as they are, and [`made_again.py`](../scripts/made_again.py) makes them again the earlier way.
+- **Before the change** the model files were `evening.py`, `rain_snow_sun.py` and `mild_day.py`, and `evening.py` had the SHA-256 `97a863d7f30f69678d10af0dbb124eeb347e5c6602428b64b4246deeb3f8957a`. Its code is as it was: only its opening text changed, and it now serves the weather news. No evening forecast was saved the
+  earlier way. [`made_again.py`](../scripts/made_again.py) can still make a line of that kind again, if it was made with `evening.py` as it was then.
 - **New in each ledger line:** the checksums of the load files of the six days before today and of the forecasts of 10:00 they were set against.
+- **After an independent check of the program,** and before it ran, four things were changed. Today's load is asked for first and the five days before yesterday get one short try, so that a NYISO that does not answer cannot hold the last try up until midnight. With more than three of today's hours missing the load is not used:
+  the check found that a miss carried over many hours made the forecast worse than no load at all. On the night the clocks go forward no hour is waited for that does not exist. A value that is no number counts as no load. The check had found no input that cost the forecast at the last try, and every saved forecast was made again.
 
 ## Files
 
 | File | SHA-256, line endings normalised |
 |---|---|
-| [`src/gridcast/evening_gains.py`](../src/gridcast/evening_gains.py) | `b620f8004aee3dd568d6a57ab2055a2b1e226f99d1f83fc057fbb5607e0a0507` |
+| [`src/gridcast/evening_gains.py`](../src/gridcast/evening_gains.py) | `dcd8f16ec541c71998783f5d0207a9880f386ff58cc6373be2880eea01047ac3` |
 | [`src/gridcast/evening_gains.json`](../src/gridcast/evening_gains.json) | `d888a406e7e8fd9ee846bcd1e0c74a5b66ee4a7b84c0eb7e51a58481ba1c71e5` |
 | [`src/gridcast/evening.py`](../src/gridcast/evening.py) | `15093b45e77ab117ce9314e040a3f712aa412c0694e486017e770c4699affc32` |
 | [`src/gridcast/rain_snow_sun.py`](../src/gridcast/rain_snow_sun.py) | `97d6e35b5e87990e5feaf0c010dd0cc8555390be8c62538419376c60021df2e8` |
@@ -189,7 +192,7 @@ The model was changed a second time, again before any day counted.
 
 These five are the model and stay as they are from the first day that counts. The program around them, and the files that read bulletins and load, may be repaired, with a note and the date here. From then on a changed model gets a new name and starts its own record.
 
-On 27 December 2026 the forecast for that day was made once as a trial, after the day had begun, with the real load file and bulletins: it moved the forecast of 10:00 by -38 to +8 MW. Nothing was saved or scored. *28 December 2026:* after the change it was tried again for the same day, in a copy outside the project's folder, with the real load files of 25 and 26 December: it moved the forecast of 10:00 by -54 to +6 MW. Nothing was saved or scored.
+On 27 December 2026 the forecast for that day was made once as a trial, after the day had begun, with the real load file and bulletins: it moved the forecast of 10:00 by -38 to +8 MW. Nothing was saved or scored. *27 December 2026, later:* after the second change it was tried again for the same day, in a copy outside the project's folder, with the real load files of 25 and 26 December: it moved the forecast of 10:00 by -54 to +6 MW. Nothing was saved or scored.
 
 ```powershell
 .venv\Scripts\python scripts/evening_forecast.py                    # tomorrow's, from 21:00

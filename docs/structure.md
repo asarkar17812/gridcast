@@ -81,7 +81,7 @@ Only the middle moves, so the ranges stay too wide in the later forecasts. Insid
 - **That the settings are the best ones.** They are the best of about 75 variants on 2011 to 2014, and nothing was tuned afterwards. The repair for a missing hour, the four-year memory and the comparisons with the weights in use were added after the results.
 - **A free choice of statistic.** Weekly savings hang together a little more than the factor of 1.3 allows for. A stricter calculation by the independent check gives statistics of 5.7, 6.0 and 2.8 for evening, same day and weights, so no answer changes.
 
-*Added on 28 December 2026:* the [evening forecast](evening_forecast.md#changed-on-28-december-2026) now uses the gains, after a [rerun](evening_hourly.md) with the bulletin of 19:00. The same-day forecast's weights in `today.py` changed with it, so `scripts/structure.py` now holds the weights of 27 December itself. The figures of this page are unchanged.
+*Added on 27 December 2026, later:* the [evening forecast](evening_forecast.md#changed-again-on-27-december-2026) now uses the gains, after a [rerun](evening_hourly.md) with the bulletin of 19:00. The same-day forecast's weights in `today.py` changed with it, so `scripts/structure.py` now holds the weights of 27 December itself. The figures of this page are unchanged.
 
 ## How it was checked
 

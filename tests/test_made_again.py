@@ -75,7 +75,8 @@ def test_the_evenings_past_loads_are_read_again_from_the_files_the_line_names(ev
     evening_run.run(at("2027-01-11 21:10"))
     entry = line_of(evening_run)
     seen = ma.seen_again(DAY, entry)
-    assert list(seen.index) == evening_gains.KNOWN and (seen[[k for k in evening_gains.KNOWN if k.startswith("D-1")]] == 1.0).all() and seen["D-2, hour 5"] == 0.0
+    assert list(seen.index) == evening_gains.KNOWN and (seen[[k for k in evening_gains.KNOWN if k.startswith("D-1")]] == 1.0).all()
+    assert seen["D-2, hour 5"] == pytest.approx(0.4) and [round(seen[f"D-{k}, mean"], 6) for k in range(3, 8)] == [-0.2, 0.1, 0.0, 0.3, -0.1]  # each day from its own file
     assert ma.seen_again(DAY, {k: v for k, v in entry.items() if k != "morning_forecasts_sha256"}) is None  # a run that had nothing from the load
     with pytest.raises(ma.Lost, match="names no 2027-01-09"):
         ma.seen_again(DAY, entry | {"earlier_load_sha256": {k: v for k, v in entry["earlier_load_sha256"].items() if k != "2027-01-09"}})

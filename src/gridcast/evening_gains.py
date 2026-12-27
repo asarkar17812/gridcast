@@ -12,7 +12,8 @@
   the five days before. Held between -3 and 3.
 
 A miss is measured in quarters of the forecast's 90% range and held within 3. An hour without a miss takes that of the hour
-before. Every number is fixed here and in evening_gains.json, and nothing is fitted when a forecast is made. Where the numbers
+before. If more than three of today's hours have none, the load moves nothing: a miss carried over many hours misleads.
+Every number is fixed here and in evening_gains.json, and nothing is fitted when a forecast is made. Where the numbers
 come from is in docs/evening_hourly.md, and what the forecast is tested by in docs/evening_forecast.md. The daily forecast of
 10:00 does not use this file.
 """
@@ -30,6 +31,7 @@ DAYS = 7  # days before tomorrow whose misses are used: today, yesterday, and fi
 LAST_HOUR = evening.LAST_HOUR  # of today: load for an hour counts as known two hours after it starts
 CAP, NEWS_CAP = 3.0, 1.0  # largest moves by the load and by the weather news, in quarters of the 90% range
 STUCK = 3  # this many equal values in a row are a frozen meter and no load
+MOST_MISSING = 3  # with more of today's known hours without a miss than this, the load is not used
 # Ridge fit on every usable hour from January 2024 to November 2026, on top of the forecast moved by gains that had not seen
 # the day, rounded (scripts/evening_hourly.py fit). Not refitted.
 WEATHER = {"warm dry": 0.191, "cold dry": -0.192, "warm wet": 0.146, "warm cloud": -0.057}

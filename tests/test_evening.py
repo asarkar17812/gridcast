@@ -62,19 +62,23 @@ def load_csv(above: float, day: pd.Timestamp = TODAY, whole: bool = False) -> by
     return ("\n".join(lines) + "\n").encode()
 
 
+EARLIER = {TODAY - pd.Timedelta(days=k): above for k, above in zip(range(1, 7), (30.0, -15.0, 7.5, 0.0, 22.5, -7.5))}  # MW above the forecast of 10:00, another on each day
+
+
 def loads(above: float = 75.0, today=None):
-    """NYISO's answer for each day: today's file, and for earlier days the load that the forecast of 10:00 had forecast."""
-    return lambda day: Reply((today or load_csv)(above) if day == TODAY else load_csv(0.0, day, whole=True))
+    """NYISO's answer for each day: today's file, and for each earlier day a load that missed its forecast of 10:00 by its own amount."""
+    return lambda day: Reply((today or load_csv)(above) if day == TODAY else load_csv(EARLIER[day], day, whole=True))
 
 
-def seen(today: float = 1.0) -> pd.Series:
-    """Tomorrow's row of what is known: today's misses in quarters, and none on the days before."""
-    return pd.Series({name: today if name.startswith("D-1") else 0.0 for name in evening_gains.KNOWN})
+def seen(today: float = 1.0, yesterday: float = 0.4, means: tuple = (-0.2, 0.1, 0.0, 0.3, -0.1)) -> pd.Series:
+    """Tomorrow's row of what is known, in quarters: today's misses, yesterday's, and the means of the five days before."""
+    row = {name: today if name.startswith("D-1") else yesterday for name in evening_gains.KNOWN[:44]}
+    return pd.Series(row | {f"D-{k}, mean": mean for k, mean in zip(range(3, 8), means)})[evening_gains.KNOWN]
 
 
-def by_load(today: float = 1.0) -> np.ndarray:
+def by_load(today: float = 1.0, **other) -> np.ndarray:
     """By how many quarters the load moves each hour of tomorrow."""
-    return evening_gains.move(np.arange(24), seen(today))
+    return evening_gains.move(np.arange(24), seen(today, **other))
 
 
 COLD = -3 * evening_gains.WEATHER["cold dry"]  # a bulletin five degrees colder on a cold day, in quarters
@@ -109,6 +113,7 @@ def evening_of(tmp_path, monkeypatch):
     asked = []
     monkeypatch.setattr(evening_run, "from_noaa", lambda run: asked.append(run) or ((NEWER, "https://example.org/b", None) if f"{run:%Y%m%d%H}" == "2027011118" else None))
     monkeypatch.setattr(evening_run, "load_file", loads(75.0))
+    monkeypatch.setattr(evening_run, "load_file_once", lambda day: evening_run.load_file(day))  # the short try asks the same stand-in, whatever a test puts there
     monkeypatch.setattr(evening_run, "upload_time", lambda run: (found := evening_run.from_noaa(run)) and found[2])  # NOAA's time for the file it would send
     monkeypatch.setattr(rss, "WEIGHTS", dict.fromkeys(rss.WEIGHTS, 0.0))  # rain, snow and sun have their own tests
     return tmp_path, asked
@@ -170,19 +175,20 @@ def test_each_known_hour_moves_tomorrow_by_its_own_gain():
     x, q = inputs_from(FIRST).drop(columns="load"), np.tile(5000.0 + OFFSETS, (24, 1))
     sky, gains = rss.hourly(rss.read(FIRST), DAY), evening_gains.GAINS
     plain = mild_day.forecast(x, q) + (rss.shift(x, sky) * 75)[:, None]
+    none = pd.Series(0.0, index=evening_gains.KNOWN)  # no miss on any day
     np.testing.assert_allclose(evening_gains.forecast(x, q, sky, None, None), plain)  # nothing known of the load, no news: no change
-    nothing = evening_gains.forecast(x, q, sky, None, seen(0.0))
+    nothing = evening_gains.forecast(x, q, sky, None, none.copy())
     np.testing.assert_allclose(nothing - plain, 75 * gains[:, [0]] * np.ones(7))  # no miss on any day: only the small constants
-    one = seen(0.0)
+    one = none.copy()
     one["D-1, hour 19"] = 1.0  # the last known hour was one quarter above
     k = 1 + evening_gains.KNOWN.index("D-1, hour 19")
     np.testing.assert_allclose(evening_gains.forecast(x, q, sky, None, one) - nothing, 75 * gains[:, [k]] * np.ones(7))
     assert gains[0, k] == np.abs(gains[:, 1:]).max() and gains[0, k] > gains[12, k] > 0  # it counts most for the first hour of tomorrow
-    far = seen(0.0)
+    far = none.copy()
     far[:] = 3.0  # every hour as far above as a miss can be
     np.testing.assert_allclose(evening_gains.forecast(x, q, sky, None, far) - plain, 75 * np.minimum(gains[:, [0]] + 3 * gains[:, 1:].sum(axis=1, keepdims=True), 3) * np.ones(7))
     colder = evening.change(evening.station_weather(bulletin.parse(NEWER)), evening.station_weather(bulletin.parse(FIRST)), DAY)
-    np.testing.assert_allclose(evening_gains.forecast(x, q, sky, colder, seen(0.0)) - nothing, 75 * COLD)  # the weather news adds to it, with its own weights
+    np.testing.assert_allclose(evening_gains.forecast(x, q, sky, colder, none.copy()) - nothing, 75 * COLD)  # the weather news adds to it, with its own weights
     assert evening_gains.WEATHER["warm dry"] > 0 > evening_gains.WEATHER["cold dry"] and set(evening_gains.WEATHER) < set(evening.WEIGHTS)
 
 
@@ -241,6 +247,67 @@ def test_three_equal_hours_at_the_end_of_today_are_not_used(evening_of, monkeypa
     np.testing.assert_allclose(moved(folder), 75 * (by_load() + COLD), atol=0.006)  # 17:00 to 19:00 take the miss of 16:00, one quarter
 
 
+def test_with_more_than_three_of_todays_hours_missing_the_load_is_not_used(evening_of, monkeypatch):
+    folder, _ = evening_of
+
+    def frozen(above):  # four equal hours at the end of today
+        lines = load_csv(above).decode().split("\n")
+        return "\n".join(line.rsplit(",", 1)[0] + ",5555.5" if "N.Y.C." in line and line[12:14] in ("16", "17", "18", "19") else line for line in lines).encode()
+
+    monkeypatch.setattr(evening_run, "load_file", loads(75.0, frozen))
+    with pytest.raises(RuntimeError, match="the next run tries again: today's load: too few hours"):
+        evening_run.run(at("2027-01-11 21:10"))
+    entry = evening_run.run(at("2027-01-11 23:10"))
+    assert entry["missing"] == ["today's load: too few hours for it to be used"] and entry["load_hours"] == 20
+    np.testing.assert_allclose(moved(folder), 75 * COLD, atol=0.006)  # a miss carried over four hours could mislead: the weather news alone
+    frames = [evening_run.frame_of(evening_run.saved_forecast(TODAY)[0], evening_run.load_of(TODAY, 19)[0])]
+    assert evening_run.known_from(frames, DAY) is None and evening_run.known_from(frames, DAY + pd.Timedelta(days=1)) is None  # nor without today
+
+
+def test_today_and_yesterday_are_waited_for_and_the_days_before_get_one_short_try(evening_of, monkeypatch):
+    patient, short = [], []
+    monkeypatch.setattr(evening_run, "load_file", lambda day: patient.append(f"{day:%d}") or loads()(day))
+    monkeypatch.setattr(evening_run, "load_file_once", lambda day: short.append(f"{day:%d}") or loads()(day))
+    evening_run.make(DAY)
+    assert patient == ["11", "10"] and short == ["09", "08", "07", "06", "05"]  # today first
+    patient.clear(), short.clear()
+    evening_run.make(DAY, last_try=True)  # at the last try only today is waited for, so that the run ends well before midnight
+    assert patient == ["11"] and short == ["10", "09", "08", "07", "06", "05"]
+
+
+def test_on_the_night_the_clocks_go_forward_no_hour_is_waited_for_that_does_not_exist(monkeypatch):
+    day = pd.Timestamp("2027-03-15")
+    today = day - pd.Timedelta(days=1)
+    hours = evening.local_day_hours(today)
+    local = hours.tz_convert(EASTERN).hour
+    assert len(hours) == 23 and 2 not in local
+    saved = pd.DataFrame({f"model_q{round(q * 100):02d}": 5000.0 + local + o for q, o in zip(LEVELS, OFFSETS)}, index=hours)
+    monkeypatch.setattr(evening_run, "saved_forecast", lambda d: (saved, {"forecast_sha256": "f"}) if d == today else None)
+    monkeypatch.setattr(evening_run, "load_of", lambda d, last, patient=True: (pd.Series(5075.0 + local, index=hours)[local <= last], "s"))
+    parts, missing = {}, []
+    known = evening_run.past_misses(day, False, parts, missing)
+    assert parts["load_hours"] == 19 and not [m for m in missing if m.startswith("today's load")]  # 19 hours are all there is
+    assert (known[[f"D-1, hour {h}" for h in range(20)]] == 1.0).all()  # 02:00 takes the miss of 01:00
+
+
+def test_the_hours_are_those_of_new_yorks_clock_in_summer_and_when_it_changes():
+    def frames(days, miss):
+        out = []
+        for d in days:
+            hours = evening.local_day_hours(pd.Timestamp(d))
+            local = hours.tz_convert(EASTERN).hour
+            saved = pd.DataFrame({f"model_q{round(q * 100):02d}": 5000.0 + local + o for q, o in zip(LEVELS, OFFSETS)}, index=hours)
+            out.append(evening_run.frame_of(saved, pd.Series(5000.0 + local + 75.0 * miss(pd.Timestamp(d), local), index=hours)))
+        return out
+
+    summer = evening_run.known_from(frames(["2027-07-11", "2027-07-12"], lambda d, h: (h == 19) * 1.0 if d.day == 12 else (h == 23) * 2.0), pd.Timestamp("2027-07-13"))
+    assert summer["D-1, hour 19"] == 1.0 and summer["D-1, hour 18"] == 0.0 and summer["D-2, hour 23"] == 2.0 and summer["D-2, hour 22"] == 0.0  # 19:00 is 23:00 UTC in summer
+    autumn = evening_run.known_from(frames(["2027-11-07", "2027-11-08"], lambda d, h: h / 10.0), pd.Timestamp("2027-11-09"))
+    assert autumn["D-2, hour 1"] == pytest.approx(0.1) and autumn["D-2, hour 2"] == pytest.approx(0.2) and autumn["D-1, hour 19"] == pytest.approx(1.9)  # 01:00 came twice
+    spring = evening_run.known_from(frames(["2027-03-14", "2027-03-15"], lambda d, h: h / 10.0), pd.Timestamp("2027-03-16"))
+    assert spring["D-2, hour 2"] == pytest.approx(0.1) and spring["D-2, hour 3"] == pytest.approx(0.3)  # 02:00 did not exist and takes the miss of 01:00
+
+
 # --- keeping it ---------------------------------------------------------------
 
 
@@ -254,7 +321,7 @@ def test_it_is_saved_once_from_nine_in_the_evening_and_never_changed(evening_of,
     # one quarter above all day, and a bulletin five degrees colder on a cold day
     np.testing.assert_allclose(moved(folder), 75 * (by_load() + COLD), atol=0.006)
     assert sorted(entry["earlier_load_sha256"]) == [f"2027-01-{d:02d}" for d in range(5, 11)] and sorted(entry["morning_forecasts_sha256"]) == [f"2027-01-{d:02d}" for d in range(5, 12)]
-    assert entry["load_sha256"] == live.sha(load_csv(75.0)) and entry["earlier_load_sha256"]["2027-01-10"] == live.sha(load_csv(0.0, pd.Timestamp("2027-01-10"), whole=True))
+    assert entry["load_sha256"] == live.sha(load_csv(75.0)) and entry["earlier_load_sha256"]["2027-01-10"] == live.sha(load_csv(30.0, pd.Timestamp("2027-01-10"), whole=True))
     before = evening_run.file_of("2027-01-12").read_bytes()
     assert live.sha(before) == entry["forecast_sha256"] and entry["model_code_sha256"] == evening_run.model_checksums() and len(entry["reading_code_sha256"]) == 5
     monkeypatch.setattr(evening_run, "load_file", loads(300.0))
@@ -373,8 +440,8 @@ def test_a_file_that_cannot_be_written_does_not_cost_the_forecast_at_the_last_tr
         evening_run.run(at("2027-01-11 21:10"))
     assert not evening_run.ledger_path().exists()
     entry = evening_run.run(at("2027-01-11 23:10"))
-    days = [f"the load of 2027-01-{d:02d}: PermissionError" for d in range(5, 11)]
-    assert entry["missing"] == ["a newer bulletin: PermissionError", *days, "today's load: PermissionError"] and "load_sha256" not in entry and "newer_bulletin_sha256" not in entry
+    days = [f"the load of 2027-01-{d:02d}: PermissionError" for d in range(10, 4, -1)]  # today is asked for first, then day by day back
+    assert entry["missing"] == ["a newer bulletin: PermissionError", "today's load: PermissionError", *days] and "load_sha256" not in entry and "newer_bulletin_sha256" not in entry
     assert "earlier_load_sha256" not in entry and "morning_forecasts_sha256" not in entry
     np.testing.assert_allclose(moved(folder), 0, atol=0.006)  # the forecast of 10:00 with its two corrections, without news
 
@@ -421,11 +488,13 @@ def make_trouble(folder, monkeypatch, trouble):
         monkeypatch.setattr(evening_run, "load_file", lambda day: down() if day == TODAY - pd.Timedelta(days=1) else loads()(day))
     elif trouble == "half of yesterday":
         yesterday = TODAY - pd.Timedelta(days=1)
-        monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(load_csv(0.0, day, whole=True).split(b'"01/10/2027 12')[0]) if day == yesterday else loads()(day))
+        monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(load_csv(30.0, day, whole=True).split(b'"01/10/2027 12')[0]) if day == yesterday else loads()(day))
     elif trouble == "no load since nine":
         monkeypatch.setattr(evening_run, "load_file", today_only(lambda: Reply(load_csv(75.0).split(b'"01/11/2027 09')[0])))
-    elif trouble == "load up to three":
-        monkeypatch.setattr(evening_run, "load_file", today_only(lambda: Reply(load_csv(75.0).split(b'"01/11/2027 16')[0])))
+    elif trouble == "load up to five":
+        monkeypatch.setattr(evening_run, "load_file", today_only(lambda: Reply(load_csv(75.0).split(b'"01/11/2027 18')[0])))
+    elif trouble == "a value that is no number":
+        monkeypatch.setattr(evening_run, "load_file", today_only(lambda: Reply(load_csv(75.0).replace(b"61761,5080.0", b"61761,n/a"))))
     elif trouble == "no forecast four days ago":
         live.file_of("2027-01-08", "main").unlink()
     elif trouble == "the first bulletin is lost":
@@ -437,12 +506,13 @@ def make_trouble(folder, monkeypatch, trouble):
 @pytest.mark.parametrize("trouble, missing, expected", [
     ("no newer bulletin", ["a newer bulletin"], "today"),
     ("NOAA is down", ["a newer bulletin: ConnectionError"], "today"),
-    ("NYISO is down", [*(f"the load of 2027-01-{d:02d}: ConnectionError" for d in range(5, 11)), "today's load: ConnectionError"], "nothing"),
-    ("NYISO lacks today", ["today's load: ConnectionError"], "cold"),
-    ("NYISO lacks yesterday", ["the load of 2027-01-10: ConnectionError"], "both"),
-    ("half of yesterday", ["the load of 2027-01-10: 12 of 24 hours"], "both"),
-    ("no load since nine", ["today's load: 9 of 20 hours"], "both"),  # the later hours take the miss of the hour before
-    ("load up to three", ["today's load: 16 of 20 hours"], "both"),
+    ("NYISO is down", ["today's load: ConnectionError", *(f"the load of 2027-01-{d:02d}: ConnectionError" for d in range(10, 4, -1))], "cold"),
+    ("NYISO lacks today", ["today's load: ConnectionError"], "cold"),  # without today the load of the days before is not used either
+    ("NYISO lacks yesterday", ["the load of 2027-01-10: ConnectionError"], "no yesterday"),
+    ("half of yesterday", ["the load of 2027-01-10: 12 of 24 hours"], "both"),  # its later hours take the miss of the hour before
+    ("no load since nine", ["today's load: 9 of 20 hours", "today's load: too few hours for it to be used"], "cold"),
+    ("load up to five", ["today's load: 18 of 20 hours"], "both"),  # two hours take the miss of the hour before
+    ("a value that is no number", ["today's load: 19 of 20 hours"], "both"),
 ])
 def test_what_may_still_come_is_waited_for_until_eleven(evening_of, monkeypatch, trouble, missing, expected):
     folder, _ = evening_of
@@ -453,7 +523,7 @@ def test_what_may_still_come_is_waited_for_until_eleven(evening_of, monkeypatch,
     assert not evening_run.ledger_path().exists() and not evening_run.file_of("2027-01-12").exists()
     entry = evening_run.run(at("2027-01-11 23:10"))
     assert entry["missing"] == missing
-    part = {"today": by_load(), "cold": by_load(0.0) + COLD, "both": by_load() + COLD, "nothing": COLD}[expected]  # with no miss known, the gains leave their small constants
+    part = {"today": by_load(), "cold": COLD, "both": by_load() + COLD, "no yesterday": by_load(yesterday=0.0) + COLD}[expected]
     np.testing.assert_allclose(moved(folder), 75 * part, atol=0.006)
 
 
@@ -469,14 +539,14 @@ def test_an_outage_that_passes_costs_nothing(evening_of, monkeypatch):
 @pytest.mark.parametrize("trouble, missing, expected", [
     ("the first bulletin is lost", ["the bulletin behind the forecast of 10:00"], "today"),
     ("today has no forecast", ["today's forecast of 10:00"], "cold"),
-    ("no forecast four days ago", ["the forecast of 10:00 for 2027-01-08"], "both"),
+    ("no forecast four days ago", ["the forecast of 10:00 for 2027-01-08"], "no mean"),
 ])
 def test_what_will_not_come_is_not_waited_for_and_is_named(evening_of, monkeypatch, trouble, missing, expected):
     folder, _ = evening_of
     make_trouble(folder, monkeypatch, trouble)
     entry = evening_run.run(at("2027-01-11 21:10"))
     assert entry["missing"] == missing
-    part = {"today": by_load(), "cold": by_load(0.0) + COLD, "both": by_load() + COLD}[expected]
+    part = {"today": by_load(), "cold": COLD, "no mean": by_load(means=(-0.2, 0.0, 0.0, 0.3, -0.1)) + COLD}[expected]
     np.testing.assert_allclose(moved(folder), 75 * part, atol=0.006)
 
 
