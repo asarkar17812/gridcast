@@ -1,6 +1,6 @@
 """What the app shows, worked out from files that are public in this repository and, for the live page, from city.py's data.
 
-Five functions, one for each screen: `examples`, `live`, `year`, `scores` and `record`. Each takes `read`, a function that returns a
+One function for each part of the app: `examples`, `year`, `live`, `scores`, `daily` and `record`. Each takes `read`, a function that returns a
 file by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
 
 Nothing here comes from NYISO's files: the example days are made up, the live page and the year use data of the US government
@@ -16,12 +16,13 @@ from statistics import mean
 SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"  # and examples/YYYY-MM-DD.json
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
 YEAR = "year.json"  # average past days of each month, made by typical.py
+DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
 OPERATOR, SIMPLE, GRIDCAST = "ISO as published", "ISO, stronger simple rule", "FINAL MODEL (average of three)"
 GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
     ("other months", "Outside summer"),
     ("June-August", "Summer, June to August"),
-    ("5% of hours forecast highest", "The 5% expected to be busiest"),
+    ("5% of hours forecast highest", "The 5% of hours expected to be busiest"),
 ]
 DAYS = {  # the example days in the order the app shows them: button, heading, what happens
     "2026-01-14": ("Winter day", "An ordinary winter day", "Busiest around 6 PM, when it's dark and people get home."),
@@ -261,10 +262,38 @@ def year(read):
     peaks = {name: max(kinds["normal"]["q50"]) for name, kinds in zip((month["name"] for month in months), saved["months"])}
     busiest, quietest = max(peaks, key=peaks.get), min(peaks, key=peaks.get)
     asleep = mean(min(kinds["normal"]["q50"]) / max(kinds["normal"]["q50"]) for kinds in saved["months"])
-    return {"months": months,
+    return {"months": months, "home": _home(months),
             "busiest": f"On a normal weekday, use peaks about {_tens(peaks[busiest] / peaks[quietest] - 1)}% higher in {busiest} than in {quietest}. That's largely air conditioning.",
-            "night": f"Few windows are lit at 4 AM, but the city still uses about {_tens(asleep)}% of what it uses at its busiest. Refrigerators, subways and hospitals keep running.",
+            "night": f"At 4 AM the city still uses about {_tens(asleep)}% of what it uses in that day's busiest hour. Refrigerators, subways and hospitals keep running.",
             "until": _named(date.fromisoformat(saved["until"])) + f", {saved['until'][:4]}"}
+
+
+# What it means at home -------------------------------------------------------------------------------------------------
+
+# From the U.S. government's lists of efficient products on 27 December 2026, and Con Edison's bills of 2025: see appliances.py
+CENTS = 33  # for one more kilowatt-hour in New York City, besides the fixed monthly charge
+COOLER = 533  # watts, of a window air conditioner of 8,000 BTU while it cools
+HOME = [("heater", "Space heater on high", 8, 1500), ("cooler", "Window air conditioner", 8, COOLER), ("fridge", "Refrigerator", 24, 41.4),
+        ("tv", "55-inch TV", 4, 99), ("laptop", "Laptop, screen on", 8, 4.9)]
+
+
+def _money(cents):
+    return f"${cents / 100:,.0f}" if cents >= 1000 else f"${cents / 100:.2f}" if cents >= 100 else f"{cents:.0f}¢"
+
+
+def _home(months):
+    """What common appliances use and cost, and how many air conditioners the city's megawatts would run."""
+    july = {kind["kind"]: kind for kind in months[6]["kinds"]}
+    extra = round(max(july["hot"]["q50"]) - max(july["normal"]["q50"]), -1)
+    each = round(1e6 / COOLER, -2)
+    return {
+        "rows": [{"key": key, "name": name, "use": "All day" if hours == 24 else f"{hours} hours", "share": round(watts * hours / max(w * h for *_, h, w in HOME), 4),
+                  "kwh": f"{watts * hours / 1000:.{0 if watts * hours > 9500 else 1 if watts * hours > 95 else 2}f}",
+                  "day": _money(watts * hours / 1000 * CENTS), "month": _money(30 * watts * hours / 1000 * CENTS)} for key, name, hours, watts in HOME],
+        "cents": CENTS, "coolers": f"{each:,.0f}",
+        "city": f"One megawatt runs about {each:,.0f} window air conditioners. On a hot July afternoon the city uses about {extra:,.0f} megawatts more "
+                f"than on a normal one. That's what {extra * 1e6 / COOLER / 1e6:.1f} million of them would use.",
+    }
 
 
 # The scores of the 2026 test ---------------------------------------------------------------------------------------------
@@ -312,6 +341,30 @@ def scores(read):
         "simple_rule": _change(simple[GRIDCAST]["mae_gain"]),
         "inside_90": round(100 * operator["all hours"][GRIDCAST]["cover_90"]),
         "hottest": _hottest(read),
+    }
+
+
+# The 2027 test, day by day ---------------------------------------------------------------------------------------------
+
+WHO = ("gridcast", "operator", "simple_rule")
+SUMMER = "2027-06-01"
+
+
+def daily(read):
+    """How far off each forecast was on each day of 2027, and on average so far. The forecasts themselves stay private."""
+    lines = [json.loads(line) for line in entries(read(DAILY))]
+    days = [{"day": line["day"], "title": short_date(line["day"]), "counts": line["counts"], "why": line.get("why"),
+             **{who: round(miss[who]) if (miss := line.get("mean_miss_mw")) else None for who in WHO}} for line in lines]
+    so_far = lines[-1]["so_far"] if lines else {}
+    means, scored = so_far.get("mean_miss_mw"), sum(day["gridcast"] is not None for day in days)
+    if not means:
+        return {"words": "The 2027 test covers every day from January 1 to December 31. Each day's score appears here once all of its electricity use is published, "
+                           "a day or more later: how far off Gridcast, the grid operator and a simple rule were.",
+                "so_far": None, "days": days}
+    return {
+        "words": f"This covers {'one day' if scored == 1 else f'{scored} days'} so far" + (", which says little about the year and nothing about summer" if days[-1]["day"] < SUMMER else "")
+                 + ". The score is unfinished and decides nothing. The test is judged once, after the year ends.",
+        "so_far": {**{who: round(means[who]) for who in WHO}, "days": scored}, "days": days,
     }
 
 

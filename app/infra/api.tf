@@ -37,7 +37,7 @@ data "archive_file" "code" {
 locals {
   functions = { # what each may do, besides reading the data and writing its log
     api     = []
-    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "city.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
+    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "score.jsonl", "city.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
   }
 }
 
