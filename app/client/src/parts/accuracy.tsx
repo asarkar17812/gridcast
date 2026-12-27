@@ -20,7 +20,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
         <Sub>The test on 2026</Sub>
         <View style={wide ? styles.leads : styles.lines}>
           <T kind={wide ? 'lead' : 'body'} style={wide && styles.half}>{summary} Both are about 2% of what the city uses.</T>
-          <T style={wide && styles.half}>The operator's forecast is fixed about two hours earlier, with less information. <T kind="strong">Against a simple rule that corrects it at the same time as Gridcast, Gridcast's misses were only {simple_rule.verdict}.</T></T>
+          <T style={wide && styles.half}>The operator's forecast is fixed about two and a half hours earlier, with less information. <T kind="strong">Against a simple rule that corrects it at the same time as Gridcast, Gridcast's misses were only {simple_rule.verdict}.</T></T>
         </View>
       </Inside>
       <Monthly months={months}/>
