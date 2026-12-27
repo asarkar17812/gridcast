@@ -128,7 +128,7 @@ The battery was run in two ways. A **fixed schedule** commits an amount for each
 
 - **Points 1 to 6 are followed.** For point 2, the 2027 test has since replaced the bias-corrected forecast by a [stronger simple rule](../forecasts/README.md).
 - **Point 7 is open.** No single wear cost has been chosen. Results are given at $0, $5 and, for the day-ahead policies, $10/MWh.
-- **Point 8** is met on this page and in the [README](../README.md#what-is-inside).
+- **Point 8** is met on this page and in the [README](../README.md#results).
 - **Point 9:** the public app is [on Amazon](../app/README.md#put-it-on-amazon), and that page gives its expected cost.
 
 ## Why not healthcare

@@ -43,7 +43,7 @@ def test_the_load_numbers_in_the_text_match_the_scores():
     assert f"within about {wape:.0%} of actual use" in TEXT
     cut, low, high = (100 * x for x in s["against ISO, stronger simple rule"]["all hours"][MODEL]["mae_gain"])
     assert f"a simple fix of the operator's forecast, its misses were {cut:.0f}% smaller ({low:.0f} to {high:.0f}%)" in TEXT
-    assert f"**It helps outside summer ({s['against ISO as published']['other months'][MODEL]['mae_gain'][0]:.0%} smaller), not in summer.**" in TEXT
+    assert f"**It helps outside summer ({s['against ISO as published']['other months'][MODEL]['mae_gain'][0]:.0%} smaller). In summer no gain could be shown.**" in TEXT
     low, high = s["against ISO as published"]["June-August"][MODEL]["mae_gain"][1:]
     assert low < 0 < high
     cut, low, high = s["against ISO as published"]["5% of hours forecast highest"][MODEL]["mae_gain"]
