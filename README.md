@@ -48,12 +48,13 @@ Percentages in brackets are 95% intervals: they show how uncertain each result i
 |---|---|---|
 | Data pipeline | Collects electricity use, prices and weather forecasts, with the time each file was published | [data/README.md](data/README.md) |
 | Load model | Forecasts electricity use ("load") by averaging three models: ridge regression, boosted trees and a weather-driven model | [docs/load_model.md](docs/load_model.md) |
+| Later forecasts | Two more forecasts a day, not in the results above: one at 21:00 the evening before and one at 06:00 on the day itself. Each has its own public record, which counts from 2027 | [docs/evening_forecast.md](docs/evening_forecast.md), [docs/today_forecast.md](docs/today_forecast.md) |
 | Bayesian filter | A second daily forecast, not in the results above: a Kalman filter with parameters sampled by MCMC, compared with an ELBO fit, ensemble Kalman and particle filters | [docs/data_assimilation.md](docs/data_assimilation.md) |
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
 | Daily run | Forecasts, backs up and uploads checksums on a schedule | [forecasts/README.md](forecasts/README.md) |
 | Web page | Example forecasts with made-up numbers, the 2026 scores, and the record of daily forecasts | [The page](#the-page), [demo/](demo) |
 | App | The same as an app for the web and phones, on Amazon: [open it](https://gridcastnyc.org) | [app/](app/README.md) |
-| Tests | More than 200, all offline. GitHub runs them on every code change | [tests/](tests) |
+| Tests | More than 600, all offline. GitHub runs them on every code change | [tests/](tests) |
 
 Battery earnings are *simulated energy-market cash flow*, not achievable profit. This project is not
 affiliated with or endorsed by NYISO.
