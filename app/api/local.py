@@ -2,6 +2,7 @@
 
     python app/api/local.py          http://127.0.0.1:8000, reachable from this computer only
     python app/api/local.py --lan    also from a phone on the same network, to try the app there
+    python app/api/local.py --save   only writes the answers that the app carries with it, after they have changed
 
 Once the app is built (see ../README.md), the first address shows it too.
 """
@@ -36,6 +37,14 @@ ROUTES = {
 }
 
 
+SAVED = Path(__file__).resolve().parents[1] / "client" / "src" / "saved.json"
+
+
+def saved():
+    """What changes only with a new version of the app. The app shows it at once, also without a connection."""
+    return {name: ROUTES[f"/api/{name}"]() for name in ("examples", "scores")}
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -60,7 +69,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-if __name__ == "__main__":
-    host = "0.0.0.0" if "--lan" in sys.argv[1:] else "127.0.0.1"
+def main(options):
+    if "--save" in options:
+        return SAVED.write_text(json.dumps(saved(), indent=1) + "\n", encoding="utf-8")
+    host = "0.0.0.0" if "--lan" in options else "127.0.0.1"
     print("Gridcast's service: http://127.0.0.1:8000" + (" (and for phones on this network)" if host == "0.0.0.0" else ""))
     ThreadingHTTPServer((host, 8000), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

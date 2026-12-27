@@ -114,6 +114,10 @@ def test_the_public_ledger_fits_together():
     assert service.broken(service.entries(local.read(service.LEDGER))) is None
 
 
+def test_the_app_carries_the_newest_answers():
+    assert json.loads(local.SAVED.read_text(encoding="utf-8")) == json.loads(json.dumps(local.saved())), "Run: python app/api/local.py --save"
+
+
 # On this computer ------------------------------------------------------------------------------------------------------
 
 @pytest.fixture

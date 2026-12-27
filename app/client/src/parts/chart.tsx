@@ -15,7 +15,8 @@ const spoken = (hour: Hour, shown: boolean) => `${hour.name}: forecast ${mw(hour
 
 export function Chart({ day, at, shown, height, onHour }: { day: Day; at: number; shown: boolean; height: number; onHour: (at: number) => void }) {
   const colors = useColors();
-  const [width, setWidth] = useState(0);
+  const [measured, setWidth] = useState(0);
+  const width = measured || 340; // until then the bands and lines are stretched to fit, and the rest is left out
   const { hours, peak } = day;
   const last = hours.length - 1;
   const scale = useTextScale();
@@ -35,7 +36,7 @@ export function Chart({ day, at, shown, height, onHour }: { day: Day; at: number
   const band = (low: Level, high: Level) => [...line(high), ...line(low).reverse()].join(' ');
 
   const go = (to: number) => onHour(Math.max(0, Math.min(to, last)));
-  const point = (offset: number) => { if (width) go(Math.round((offset / width) * last)); };
+  const point = (offset: number) => { if (measured) go(Math.round((offset / width) * last)); };
   const touch = (event: GestureResponderEvent) => point(event.nativeEvent.locationX);
   const web = Platform.OS !== 'web' ? {} : {
     tabIndex: 0 as const,
@@ -65,28 +66,26 @@ export function Chart({ day, at, shown, height, onHour }: { day: Day; at: number
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(event) => go(at + (event.nativeEvent.actionName === 'increment' ? 1 : -1))}
           {...web}>
-          {width > 0 && (
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Svg width={width} height={height} style={styles.drawing} aria-hidden>
-                {lines.map((value) => <Line key={value} x1={0} x2={width} y1={y(value)} y2={y(value)} stroke={colors.grid}/>)}
-                <Polygon points={band('q05', 'q95')} fill={colors.range90}/>
-                <Polygon points={band('q25', 'q75')} fill={colors.range50}/>
-                <Polyline points={line('baseline').join(' ')} fill="none" stroke={colors.other} strokeWidth={2} strokeDasharray="5 5"/>
-                <Polyline points={line('q50').join(' ')} fill="none" stroke={colors.ours} strokeWidth={3} strokeLinejoin="round"/>
-                <Line x1={x(at)} x2={x(at)} y1={top - 4} y2={height} stroke={colors.soft}/>
-                <Circle cx={x(at)} cy={y(hours[at].q50)} r={6} fill={colors.ours} stroke={colors.panel} strokeWidth={2.5}/>
-                {shown && <Polyline points={line('outcome').join(' ')} fill="none" stroke={colors.ink} strokeWidth={2} strokeLinejoin="round"/>}
-                {shown && hours.map((hour, i) => (
-                  <Circle key={i} cx={x(i)} cy={y(hour.outcome)} r={hour.outside ? 5 : 3.5} fill={hour.outside ? colors.out : colors.ink} stroke={colors.panel} strokeWidth={1.5}/>
-                ))}
-              </Svg>
-              <T kind="smallStrong" numberOfLines={1} style={[styles.peak, { width: 120 * scale, left: Math.min(x(peak) - 60 * scale, width - 112 * scale) }]}>Peak {mw(hours[peak].q50)}</T>
-            </View>
-          )}
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" style={styles.drawing} aria-hidden>
+              {lines.map((value) => <Line key={value} x1={0} x2={width} y1={y(value)} y2={y(value)} stroke={colors.grid}/>)}
+              <Polygon points={band('q05', 'q95')} fill={colors.range90}/>
+              <Polygon points={band('q25', 'q75')} fill={colors.range50}/>
+              <Polyline points={line('baseline').join(' ')} fill="none" stroke={colors.other} strokeWidth={2} strokeDasharray="5 5"/>
+              <Polyline points={line('q50').join(' ')} fill="none" stroke={colors.ours} strokeWidth={3} strokeLinejoin="round"/>
+              {measured > 0 && <Line x1={x(at)} x2={x(at)} y1={top - 4} y2={height} stroke={colors.soft}/>}
+              {measured > 0 && <Circle cx={x(at)} cy={y(hours[at].q50)} r={6} fill={colors.ours} stroke={colors.panel} strokeWidth={2.5}/>}
+              {shown && <Polyline points={line('outcome').join(' ')} fill="none" stroke={colors.ink} strokeWidth={2} strokeLinejoin="round"/>}
+              {shown && hours.map((hour, i) => (
+                <Circle key={i} cx={x(i)} cy={y(hour.outcome)} r={hour.outside ? 5 : 3.5} fill={hour.outside ? colors.out : colors.ink} stroke={colors.panel} strokeWidth={1.5}/>
+              ))}
+            </Svg>
+            {measured > 0 && <T kind="smallStrong" numberOfLines={1} style={[styles.peak, { width: 120 * scale, left: Math.min(x(peak) - 60 * scale, width - 112 * scale) }]}>Peak {mw(hours[peak].q50)}</T>}
+          </View>
         </View>
         <View style={{ height: 28 * scale }} aria-hidden>
-          {width > 0 && hours.map((hour, i) => hour.clock % every === 0 && (
-            <T key={i} kind="small" soft numberOfLines={1} style={[styles.hour, { width: 80 * scale, left: x(i) - 40 * scale }]}>{hour.name}</T>
+          {hours.map((hour, i) => hour.clock % every === 0 && (
+            <T key={i} kind="small" soft numberOfLines={1} style={[styles.hour, { width: 80 * scale, left: `${(100 * i) / last}%`, marginLeft: -40 * scale }]}>{hour.name}</T>
           ))}
         </View>
       </View>

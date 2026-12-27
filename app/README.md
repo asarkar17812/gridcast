@@ -11,6 +11,7 @@ codebase makes the website, the iPhone app and the Android app. The website is o
 | [infra](infra) | The list of what to create on Amazon | [Terraform](https://developer.hashicorp.com/terraform) |
 
 All numbers and sentences about results are worked out in [`api/service.py`](api/service.py). The client only shows them.
+It carries the examples and the scores with it, so they show at once on a slow connection, and also without one.
 
 NYISO's values may not be republished, so the app holds none. It reads only files that are public in this repository.
 
@@ -34,7 +35,8 @@ browser. Every saved change shows at once.
 **On a phone:** install [Expo Go](https://expo.dev/go), start the service with `python app/api/local.py --lan`, run
 `npm start`, and scan the code it shows. The phone and the computer must be on the same Wi-Fi.
 
-**Tests:** `python -m pytest app/api`, and in `app/client` also `npm test` and `npm run types`.
+**Tests:** `python -m pytest app/api`, and in `app/client` also `npm test` and `npm run types`. After a change of the
+examples or the scores, run `python app/api/local.py --save`: it updates what the app carries. A test reminds you.
 
 ## Put it on Amazon
 

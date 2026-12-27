@@ -52,11 +52,14 @@ test('the record shows the newest entries', async () => {
   expect(screen.getByText(/entries fit together/)).toBeOnTheScreen();
 });
 
-test('without a connection it says so, and tries again', async () => {
+test('without a connection the scores show, and the record says so and tries again', async () => {
   online = false;
-  await render(<Scores/>);
+  const { unmount } = await render(<Scores/>);
+  expect(screen.getByText('8% better than the grid operator')).toBeOnTheScreen();
+  await unmount();
+  await render(<Record/>);
   await screen.findByText(/This did not load/);
   online = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-  await waitFor(() => expect(screen.getByText('8% better than the grid operator')).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByText(/days on record/)).toBeOnTheScreen());
 });
