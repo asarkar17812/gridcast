@@ -1,0 +1,60 @@
+# The pages in this folder
+
+Find a question below, read its answer in the line, and open the page for the evidence and the limits. A new page gets a line here.
+
+"Better by 5%" means a range loss 5% lower, and brackets are 95% intervals, unless a line says otherwise. [Range loss and the other terms](all_cases.md#words-used-here) are explained once for all pages.
+
+## How the forecasts work
+
+| Page | In short |
+|---|---|
+| [Load model notes](load_model.md) | The main forecast, made at 10:00 for the next day. Mean error January to November 2026: 119 MW, NYISO's 130. No measurable gain in summer |
+| [The load forecast as data assimilation](data_assimilation.md) | The *filter*, another forecast of 10:00: a Kalman filter with sampled parameters. Weaker than the main one in 2024 and 2025, established only for 2025 |
+| [Data](../data/README.md) | The folders, the sources with their terms, and the traps in the data |
+
+## How they run
+
+| Page | In short |
+|---|---|
+| [Alerts, copies and recovery](daily_run.md) | The scheduled tasks and their hours, who notices a failure, what is kept twice, and what to do after losing the disk |
+| [Linux container](container.md) | Made the first two saved days again, byte for byte. On 26 December 2026 the rule for moving the daily run was not met |
+| [Daily run in shadow on Linux](shadow_run.md) | Gave the same forecasts as Windows on one live day. Inputs were equal only up to rounding, so the official run stays on Windows |
+| [The app](../app/README.md) | What it shows, how to run it and put it on Amazon, and what is not done |
+
+## Rules fixed before 2027
+
+These pages say how 2027 will be judged. Their rules are not reworded; anything added carries its date. No final score comes before 1 March 2028.
+
+| Page | What it judges |
+|---|---|
+| [Daily load forecasts: the 2027 test](../forecasts/README.md) | Whether the frozen main forecast beats the stronger simple rule. Also what the public record proves and what it does not |
+| [One model instead of three](v2_2027_rule.md) | Whether the weather-driven model alone may replace the average of three in the next version |
+| [A correction for mild days](mild_day_2027.md) | Whether a small weather correction, outside summer and on days without high load, improves the main forecast |
+| [Evening forecast](evening_forecast.md) | The forecast of tomorrow made from 21:00, against that of 10:00 and against a simple rule made at 21:00 |
+| [Same-day forecast](today_forecast.md) | The forecast made from 06:00 for the rest of the day, against the evening forecast and against a simple rule made at 06:00 |
+| [Two candidates with a fresher weather bulletin](fresher_bulletin_2027.md) | The evening and same-day forecasts with a bulletin two hours old instead of six. Judged on 2027, not run daily |
+
+## Studies on years already seen
+
+In the order they were made. They are exploratory: most use 2025 and 2026, which had been looked at before, so a gain there confirms nothing.
+
+| Page | Outcome |
+|---|---|
+| [Weather corrections](load_experiments.md) | The one kept, chosen after seeing both years, cut the mean error by 1.8% in 2025 and 1.9% in 2026. It leaves summer alone |
+| [Timing of a two-hour discharge](peak_timing.md) | **Stopped.** Choosing a battery's hours by Gridcast instead of NYISO's forecast did not lower the city's peak: -0.1 MW (-0.24 to 0.04) |
+| [Do weekend holidays need a mark?](next_load_model.md) | **No.** In 2005 to 2019 they lowered load by 1.0% (-0.4 to 2.5), weekday holidays by 9.5% |
+| [Four further ideas](four_ideas.md) | **None clearly better.** Rain, snow and sun passed narrowly, by 0.5% (0.2 to 0.9). A second weather model, moving weights and a smoother learner failed |
+| [School and religious days off](school_days.md) | **No mark added.** Religious days off passed the rule, with load about 2% below NYISO's forecast in 2005 to 2019, but not since 2023 |
+| [Better in all cases?](all_cases.md) | At 10:00 and 17:00, no. At 21:00 yes, by 5.5% (3.7 to 7.4). Led to the evening forecast |
+| [A forecast made on the day itself](same_day.md) | At 06:00, 10.6% (8.1 to 12.8) better than the evening forecast, not established at the highest loads. Led to the same-day forecast |
+| [Narrower ranges](narrow_ranges.md) | **Failed.** 1.4% (0.7 to 2.2) better over all hours, but worse on days of 9,000 MW or more |
+| [Fresher bulletin, later forecasts](fresher_bulletin.md) | Passed, with small gains: evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2). Led to the two candidates above |
+| [Fresher bulletin at 10:00](fresher_bulletin_ten.md) | **Failed.** Freshness added 0.2% (-0.1 to 0.5), and the summer gain was not established |
+
+## Feasibility and the battery
+
+| Page | In short |
+|---|---|
+| [Phase 0 feasibility report](feasibility_report.md) | Why this project, and the battery tests. Price forecasts added 4.5% (1.7 to 8.2) to simulated 2025 earnings, not provably more than a simple rule |
+
+The battery also appears in the [timing study](peak_timing.md) above.

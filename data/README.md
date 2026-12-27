@@ -1,6 +1,6 @@
 # Data
 
-`bronze/`, `silver/`, `live/`, `evening/` and `today/` are not in version control, because they hold source data. Recreate the first two, except `bronze/nyiso_first/`, with the scripts in the main README. (The computer that keeps the daily record restores them [from its second copy](../docs/daily_run.md#after-losing-the-disk) instead, because rebuilt tables may differ slightly.) The daily files in [forecasts/](../forecasts/README.md) are not tracked either, because they contain NYISO's published Zone J load forecast: only the ledger with their checksums is. This project is not affiliated with NYISO.
+`bronze/`, `silver/`, `live/`, `evening/`, `today/` and `research/` are not in version control, because they hold source data. Recreate the first two, except `bronze/nyiso_first/`, with the scripts in the main README. (The computer that keeps the daily record restores them [from its second copy](../docs/daily_run.md#after-losing-the-disk) instead, because rebuilt tables may differ slightly.) The daily files in [forecasts/](../forecasts/README.md) are not tracked either, because they contain NYISO's published Zone J load forecast: only the ledger with their checksums is. This project is not affiliated with NYISO.
 
 | Folder | Content |
 |---|---|
@@ -10,6 +10,7 @@
 | `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
 | `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
 | `evening/`, `today/` | Downloads, forecasts, ledger and log of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts |
+| `research/` | Downloads of single studies: load, load forecasts and temperatures of 2005 to 2019 ([weekend holidays](../docs/next_load_model.md), [school days](../docs/school_days.md)), and the [fresher weather bulletins](../docs/fresher_bulletin.md) with their upload times |
 
 ## Sources and terms
 

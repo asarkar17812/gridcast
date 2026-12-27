@@ -98,7 +98,7 @@ Register-ScheduledTask -TaskName 'Gridcast first NYISO files' -Action $run -Trig
 
 ## The evening forecast
 
-A second task, *Gridcast evening load forecast*, makes the [evening forecast](evening_forecast.md) at 21:10, with further tries at 22:10 and 23:10. It keeps its own files under `data/evening`, has its own lock, log and ledger, and only reads from the daily forecast. Of the other forecasts, only the same-day one depends on it.
+The task *Gridcast evening load forecast* makes the [evening forecast](evening_forecast.md) at 21:10, with further tries at 22:10 and 23:10. It keeps its own files under `data/evening`, has its own lock, log and ledger, and only reads from the daily forecast. Of the other forecasts, only the same-day one depends on it.
 
 - **A try that lacks the newer weather bulletin or some of today's load saves nothing,** and the next one tries again. The 23:10 run saves with what it has and names what was missing in its ledger.
 - **No message box and no e-mail.** Trouble is in `data/evening/run.log`. A missed evening cannot be made good, and costs that day of the evening record only.
@@ -108,7 +108,7 @@ A second task, *Gridcast evening load forecast*, makes the [evening forecast](ev
 
 ## The same-day forecast
 
-A third task, *Gridcast same-day load forecast*, makes the [same-day forecast](today_forecast.md) at 06:10, with further tries at 06:40, 07:10, 08:10 and 09:10. It keeps its own files under `data/today` and only reads from the other two forecasts. It needs last evening's forecast and the inputs of the 10:00 forecast for that day: on a morning without them it makes none, and says so in
+The task *Gridcast same-day load forecast* makes the [same-day forecast](today_forecast.md) at 06:10, with further tries at 06:40, 07:10, 08:10 and 09:10. It keeps its own files under `data/today` and only reads from the other two forecasts. It needs last evening's forecast and the inputs of the 10:00 forecast for that day: on a morning without them it makes none, and says so in
 `data/today/run.log`. Its ledger goes to the branch `today-record`, and its second copy to a folder of its own.
 
 - **A try before 07:00 that lacks a bulletin or some of the load saves nothing.** From 07:00 it saves with what it has, unless it could get nothing new. From 10:00 none is made, and that day is lost to the same-day record.

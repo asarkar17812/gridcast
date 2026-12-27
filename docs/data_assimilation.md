@@ -2,7 +2,7 @@
 
 *24 December 2026. Notation, equation and page numbers follow Bach, Baptista, Sanz-Alonso and Stuart, "Machine Learning for Inverse Problems and Data Assimilation", arXiv:2410.10523v4 (10 December 2026).*
 
-Each day the grid operator (ISO) publishes a load forecast, and each day it misses by some amount. Part of that miss persists: the operator runs low for weeks, or a cold spell catches it out two days in a row. Estimating that hidden, drifting error from the misses seen so far, and carrying it into tomorrow, is a filtering problem. How fast it drifts and how noisy the misses are is a Bayesian inverse problem. This note describes the resulting second daily forecast, the *filter*. The main one remains the frozen model in [load_model.md](load_model.md).
+Each day the grid operator (ISO) publishes a load forecast, and each day it misses by some amount. Part of that miss persists: the operator runs low for weeks, or a cold spell catches it out two days in a row. Estimating that hidden, drifting error from the misses seen so far, and carrying it into tomorrow, is a filtering problem. How fast it drifts and how noisy the misses are is a Bayesian inverse problem. This note describes the resulting second forecast made with what is known at 10:00, the *filter*. The main one remains the frozen model in [load_model.md](load_model.md).
 
 ## Model
 
