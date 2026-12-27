@@ -115,3 +115,20 @@ def test_the_hardest_opponent_is_chosen_and_both_corrections_start_from_either_e
     for name, q in now[6].items():
         pd.testing.assert_frame_equal(q[early], now[21][name.split(" on ")[1]][early])  # before 06:00 nothing is moved
         assert np.abs((q - now[21][name.split(" on ")[1]])[january & ~early].to_numpy()).max() > 0
+
+
+@pytest.mark.parametrize("made_at, day, last", [(21, "D-1", 19), (6, "D", 4)])
+def test_a_missing_last_hour_counts_as_none_or_as_the_hour_before(world, made_at, day, last):  # noqa: F811
+    x, base, _, _ = world
+    z = s.known(s.by_day(x, s.same_day.misses(x, base)), made_at)
+    names = [f"{day}, hour {h}" for h in (last - 1, last)]
+    none, carried = s.with_gap(z, made_at, 2), s.with_gap(z, made_at, 2, True)
+    assert (none[names] == 0).all().all() and all(carried[n].equals(z[f"{day}, hour {last - 2}"]) for n in names)
+    rest = z.columns.difference(names)
+    pd.testing.assert_frame_equal(none[rest], z[rest])
+    # a gap is felt when the forecast is made, and with gains of its own the missing hour has no say at all
+    whole, short, own = (s.hourly_gain(x, base, made_at, "2025-01", gap=g) for g in (None, (1, "as none"), (1, "own gains")))
+    assert not whole.equals(short)
+    hidden = x.assign(load=x["load"].mask((x["local_day"] == DAY - pd.Timedelta(days=int(day == "D-1"))) & (x["local_hour"] == last)))
+    rows = x.index[(x["local_day"] == DAY) & (x["local_hour"] != last)]
+    pd.testing.assert_frame_equal(own.loc[rows], s.hourly_gain(hidden, base, made_at, "2025-01", gap=(1, "own gains")).loc[rows])

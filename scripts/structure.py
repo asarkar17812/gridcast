@@ -4,6 +4,7 @@
     python scripts/structure.py develop           the ideas on 2012 to 2014, where their settings were chosen (with 2011)
     python scripts/structure.py judge             once: the ideas on 2015 to 2019, by the rule in docs/structure.md
     python scripts/structure.py recent            whether the same ideas carry over to 2025 and 2026, years already seen
+    python scripts/structure.py after             looked at after the results: where the gains come from, best weeks, missing hours, 90% ranges
 
 ``fit`` needs scripts/old_years.py. ``recent`` needs that, ``fit`` up to 2019-12 and what scripts/same_day.py needs. Results go to data/audit/structure.json:
 cuts in percent and losses in MW, none of NYISO's values. The plan and the results are in docs/structure.md.
@@ -20,6 +21,7 @@ import sys  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor  # noqa: E402
 from functools import lru_cache, partial  # noqa: E402
 from pathlib import Path  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -124,13 +126,15 @@ def months(x: pd.DataFrame, first: str | None = None):
         yield (good & (x["local_day"] < m.start_time - 2 * DAY)).to_numpy(), (month == m).to_numpy()
 
 
-def corrected(x: pd.DataFrame, start: pd.DataFrame, terms: pd.DataFrame, cap: float, first_hour: int = 0) -> pd.DataFrame:
-    """``start`` moved by a ridge correction on ``terms``, as in the screens of the two later forecasts."""
+def corrected(x: pd.DataFrame, start: pd.DataFrame, terms: pd.DataFrame, cap: float, first_hour: int = 0, seen: pd.DataFrame | None = None) -> pd.DataFrame:
+    """``start`` moved by a ridge correction on ``terms``, as in the screens of the two later forecasts. ``seen``: the terms at hand
+    when the forecast is made, if they differ from those learnt from."""
     quarter, target = (start.iloc[:, -1] - start.iloc[:, 0]) / 4, same_day.misses(x, start).to_numpy()
     z, hours, size = terms.fillna(0).clip(-3, 3).to_numpy(), (x["local_hour"] >= first_hour).to_numpy(), np.zeros(len(x))
+    at_hand = z if seen is None else seen.fillna(0).clip(-3, 3).to_numpy()
     for past, now in months(x):
         a = z[past & hours]
-        size[now & hours] = np.clip(z[now & hours] @ np.linalg.solve(a.T @ a + RIDGE * np.eye(a.shape[1]), a.T @ target[past & hours]), -cap, cap)
+        size[now & hours] = np.clip(at_hand[now & hours] @ np.linalg.solve(a.T @ a + RIDGE * np.eye(a.shape[1]), a.T @ target[past & hours]), -cap, cap)
     return start.add(size * quarter, axis=0)
 
 
@@ -182,12 +186,21 @@ def gains(z: np.ndarray, target: np.ndarray, weight: np.ndarray, penalty: float)
     return np.linalg.solve(w.T @ a + pen, w.T @ target)
 
 
-def hourly_gain(x: pd.DataFrame, base: pd.DataFrame, made_at: int, first: str | None = None, before: tuple | None = None) -> pd.DataFrame:
+def with_gap(z: pd.DataFrame, made_at: int, hours: int, carried: bool = False) -> pd.DataFrame:
+    """The table of ``known`` when the last hours of load are missing: they count as no miss, or ``carried``, as the miss of the hour before."""
+    day, last = "D" if made_at == today.MADE_AT else "D-1", made_at - 2
+    return z.assign(**{f"{day}, hour {h}": z[f"{day}, hour {last - hours}"] if carried else 0.0 for h in range(last - hours + 1, last + 1)})
+
+
+def hourly_gain(x: pd.DataFrame, base: pd.DataFrame, made_at: int, first: str | None = None, before: tuple | None = None, gap: tuple | None = None) -> pd.DataFrame:
     """``base`` moved by all known misses, each with its own gain for each hour forecast. Refitted every month on earlier days.
-    Months without a year of earlier days stay as they are. ``before`` holds (known misses, misses, quarters) of other years to learn from as well."""
+    Months without a year of earlier days stay as they are. ``before`` holds (known misses, misses, quarters) of other years to learn from as well.
+    ``gap`` leaves out the last hours: how many, and "as none", "carried" or "own gains", which are learnt without these hours."""
     quarter = (base.iloc[:, -1] - base.iloc[:, 0]) / 4
     miss, size = by_day(x, same_day.misses(x, base)), by_day(x, quarter)
     z, move, start = known(miss, made_at), pd.DataFrame(np.nan, miss.index, range(24)), pd.Period(first or miss.index[0] + pd.DateOffset(years=1), "M")
+    seen = with_gap(z, made_at, gap[0], gap[1] == "carried") if gap else z
+    z = seen if gap and gap[1] == "own gains" else z
     for m in pd.period_range(start, miss.index[-1], freq="M"):
         past, now = miss.index < m.start_time - 2 * DAY, (miss.index >= m.start_time) & (miss.index <= m.end_time)
         for h in range(made_at if made_at == today.MADE_AT else 0, 24):
@@ -196,8 +209,10 @@ def hourly_gain(x: pd.DataFrame, base: pd.DataFrame, made_at: int, first: str | 
             if before is not None:
                 more = before[1][h].notna().to_numpy()
                 a, y, w = np.vstack([before[0][more], a]), np.r_[before[1].loc[more, h], y], np.r_[before[2].loc[more, h], w]
+            if not len(y):
+                continue  # nothing to learn from yet
             g = gains(a, y, w, PENALTY[made_at])
-            move.loc[now, h] = np.clip(g[0] + z[now].to_numpy() @ g[1:], -CAP, CAP)
+            move.loc[now, h] = np.clip(g[0] + seen[now].to_numpy() @ g[1:], -CAP, CAP)
     place = pd.MultiIndex.from_arrays([x["local_day"], x["local_hour"]])
     shift = pd.Series(move.stack(future_stack=True).reindex(place).to_numpy(), index=x.index).fillna(0.0)
     return base.add(shift * quarter, axis=0)
@@ -222,6 +237,15 @@ def score(x: pd.DataFrame, new: pd.DataFrame, old: pd.DataFrame, rows: pd.Series
     out = {k: {"hours": int(m.sum()), "loss": [float(b[m].mean()), float(a[m].mean())], "cut": ls.gain(a[m], b[m], x.index[m])} for k, m in ((k, m.to_numpy()) for k, m in cases(x).items())}
     middle = [np.abs(y - q.loc[x.index].iloc[:, ls.MIDDLE]).mean() for q in (old, new)]
     return {"statistic": statistic(np.bincount(week, a), np.bincount(week, b), together=TOGETHER_MILD), "mean error": [float(v) for v in middle], "cases": out}
+
+
+def without_best_weeks(x: pd.DataFrame, new: pd.DataFrame, old: pd.DataFrame, rows: pd.Series, best: int) -> dict:
+    """The cut and the statistic when the weeks with the largest savings are left out."""
+    x = x[rows & ls.usable(x)]
+    week = np.unique((x["local_day"] - pd.Timestamp("2001-01-01")).dt.days // 7, return_inverse=True)[1]
+    a, b = (np.bincount(week, ls.pinball(x["load"].to_numpy(), q.loc[x.index].to_numpy())) for q in (new, old))
+    keep = np.argsort(b - a)[: len(a) - best]
+    return {"weeks left out": best, "of": len(a), "cut": float(1 - a[keep].sum() / b[keep].sum()), "statistic": statistic(a[keep], b[keep], together=TOGETHER_MILD)}
 
 
 def passed(result: dict, least: float) -> bool:
@@ -278,35 +302,43 @@ def one_recent_month(name: str) -> pd.DataFrame:
     return pd.DataFrame(PARTS["weather-driven"](z[train].copy(), x.loc[train, "load"].copy(), z[now].copy()), index=x.index[now], columns=ls.LEVELS)
 
 
-def recent() -> None:
-    """The later forecasts here have their weather corrections and newer bulletins, as they were screened: bulletins count six hours after
-    their start, and all weights are refitted every month. 2024 is only learnt from."""
+def todays_years() -> SimpleNamespace:
+    """2024 to November 2026 with the present forecasts as they were screened: bulletins count six hours after their start, and all
+    weights are refitted every month. 2024 is only learnt from."""
     base, x, _ = four_ideas.load()
     stored = pd.read_parquet(four_ideas.SILVER / "load_parts.parquet")
     parts = {p: stored[[f"{p}|{level}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1).loc[x.index] for p in WEIGHTS}
-    with ProcessPoolExecutor(os.cpu_count()) as pool:
-        longer = pd.concat(pool.map(one_recent_month, [str(m) for m in pd.period_range("2024-01", "2026-11", freq="M")])).loc[x.index]
-    weighted = mix(parts, WEIGHTS)
-
     runs = all_cases.bulletins()
     used = pd.read_parquet(four_ideas.SILVER / "weather_forecast.parquet", filters=[("source", "==", "nbm")]).groupby("local_day")["run_time"].first()
     corrections = evening_fit.candidate() - base  # the two weather corrections of 10:00
     now_21 = base + corrections + all_cases.additions(base, x, runs, used)["C: 21:00, with today's load"]
     now_6 = same_day.forecasts(x, now_21, runs, today.MADE_AT)
     news_21, news_6 = all_cases.weather_terms(x, runs, used, evening.MADE_AT), same_day.weather_terms(x, runs, today.MADE_AT)
-    later = ((21, news_21, 1.0, 0), (6, news_21.join(news_6, rsuffix=", since the evening"), today.CAP, today.MADE_AT))
-
-    earlier, new = old_parts(DEVELOPED[0], HELD_BACK[1]), {}
-    old = old_inputs().loc[earlier["linear"].index]
-    for name, start, weights in (("average", base, PLAIN), ("weighted", weighted, WEIGHTS)):
-        old_start = mix(earlier, weights)
-        old_miss, old_size = by_day(old, same_day.misses(old, old_start)), by_day(old, (old_start.iloc[:, -1] - old_start.iloc[:, 0]) / 4)
-        for t, news, cap, first_hour in later:
-            moved = hourly_gain(x, start, t, "2024-01", (known(old_miss, t).to_numpy(), old_miss, old_size))
-            new[name, t] = corrected(x, moved, news, cap, first_hour) + corrections
-
+    news = {21: (news_21, 1.0, 0), 6: (news_21.join(news_6, rsuffix=", since the evening"), today.CAP, today.MADE_AT)}  # with their cap and first hour
     rows = x["local_day"].dt.year.isin(four_ideas.SCORED)
-    on_day = rows & (x["local_hour"] >= today.MADE_AT)
+    return SimpleNamespace(x=x, base=base, parts=parts, weighted=mix(parts, WEIGHTS), corrections=corrections, news=news, now={21: now_21, 6: now_6},
+                           rows={10: rows, 21: rows, 6: rows & (x["local_hour"] >= today.MADE_AT)})
+
+
+def old_misses(weights: dict[str, float], made_at: int) -> tuple:
+    """What ``hourly_gain`` needs to learn from 2011 to 2019 as well."""
+    earlier = old_parts(DEVELOPED[0], HELD_BACK[1])
+    old, start = old_inputs().loc[earlier["linear"].index], mix(earlier, weights)
+    miss, size = by_day(old, same_day.misses(old, start)), by_day(old, (start.iloc[:, -1] - start.iloc[:, 0]) / 4)
+    return known(miss, made_at).to_numpy(), miss, size
+
+
+def recent() -> None:
+    w = todays_years()
+    x, base, parts, weighted, now_21, now_6, rows, on_day = w.x, w.base, w.parts, w.weighted, w.now[21], w.now[6], w.rows[21], w.rows[6]
+    with ProcessPoolExecutor(os.cpu_count()) as pool:
+        longer = pd.concat(pool.map(one_recent_month, [str(m) for m in pd.period_range("2024-01", "2026-11", freq="M")])).loc[x.index]
+    new = {}
+    for name, start, weights in (("average", base, PLAIN), ("weighted", weighted, WEIGHTS)):
+        for t in (21, 6):
+            moved = hourly_gain(x, start, t, "2024-01", old_misses(weights, t))
+            new[name, t] = corrected(x, moved, *w.news[t]) + w.corrections
+
     questions = {
         "weights": score(x, weighted, base, rows),
         "evening": score(x, new["weighted", 21], now_21, rows),
@@ -325,6 +357,66 @@ def recent() -> None:
     out = {"questions": questions, "others": others}
     record("2025 and 2026, seen before", out)
     show(out)
+
+
+def after() -> None:
+    """Looked at after the results: where the gains of the evening come from, what the best weeks and a missing hour do, and the 90% ranges."""
+    w, earlier = todays_years(), old_parts(DEVELOPED[0], HELD_BACK[1])
+    x, old, average, weighted = w.x, old_inputs().loc[earlier["linear"].index], mix(earlier, PLAIN), mix(earlier, WEIGHTS)
+    held = old["local_day"] >= pd.Period(HELD_BACK[0], "M").start_time
+    on_day, others = held & (old["local_hour"] >= today.MADE_AT), {}
+
+    # 2025 and 2026: the structure or something else?
+    both, start = pd.concat([old, x]), pd.concat([average, w.base])
+    terms = pd.concat([all_cases.load_terms(old, average, evening.MADE_AT), all_cases.load_terms(x, w.base, evening.MADE_AT)])
+    moved = {
+        "present terms, from 2024 on": corrected(x, w.base, terms.loc[x.index], 1.0),
+        "present terms, from 2011 on": corrected(both, start, terms, 1.0).loc[x.index],
+        "hourly gains, from 2024 on": hourly_gain(x, w.base, 21, "2024-01"),
+        "hourly gains, from 2011 on": hourly_gain(x, w.base, 21, "2024-01", old_misses(PLAIN, 21)),
+    }
+    for name, q in moved.items():
+        others[f"evening on the average, {name}"] = score(x, corrected(x, q, *w.news[21]) + w.corrections, w.now[21], w.rows[21])
+    new = {t: corrected(x, hourly_gain(x, w.weighted, t, "2024-01", old_misses(WEIGHTS, t)), *w.news[t]) + w.corrections for t in (21, 6)}
+    recent_gains = corrected(x, hourly_gain(x, w.weighted, 6, "2024-01"), *w.news[6]) + w.corrections
+    others["same day, hourly gains from 2024 on"] = score(x, recent_gains, w.now[6], w.rows[6])
+    live_21 = published(x, w.base, w.news[21][0].join(all_cases.load_terms(x, w.base, evening.MADE_AT)), evening.WEIGHTS, 1.0) + w.corrections
+    since = w.news[6][0].filter(like=", since the evening").rename(columns=lambda c: c.removesuffix(", since the evening"))
+    live_6 = published(x, live_21, since.join(same_day.load_terms(x, live_21, today.MADE_AT)), today.WEIGHTS, today.CAP, today.MADE_AT)
+    others["evening against the weights in use"] = score(x, new[21], live_21, w.rows[21])
+    others["same day against the weights in use"] = score(x, new[6], live_6, w.rows[6])
+
+    # 2015 to 2019: few weeks, missing hours
+    now = present(old, average)
+    opponent = {21: now[21]["refitted"], 6: now[6]["published on published"]}  # the hardest there
+    best = {t: hourly_gain(old, weighted, t) for t in (21, 6)}
+    weeks = {name: [without_best_weeks(old, a, b, r, n) for n in (5, 13)] for name, a, b, r in (
+        ("weights", weighted, average, held), ("evening", best[21], opponent[21], held), ("same day", best[6], opponent[6], on_day))}
+    gaps, by_hour = {}, {}
+    for t, rows in ((21, held), (6, on_day)):
+        blocks = [(h, rows & old["local_hour"].between(h, h + 5)) for h in range(0 if t == 21 else 6, 24, 6)]
+        by_hour[f"made at {t}:00"] = {f"{h}:00 to {h + 5}:59": score(old, best[t], opponent[t], r)["cases"]["all hours"]["cut"] for h, r in blocks}
+        for hours in (1, 2):
+            short = old.assign(load=old["load"].mask(old["local_hour"].between(t - 1 - hours, t - 2)))
+            if t == 21:
+                theirs = corrected(old, average, all_cases.load_terms(old, average, 21), 1.0, seen=all_cases.load_terms(short, average, 21))
+            else:
+                theirs = published(old, now[21]["published"], same_day.load_terms(short, now[21]["published"], 6), today.WEIGHTS, today.CAP, today.MADE_AT)
+            for how in ("as none", "carried", "own gains"):
+                r = score(old, hourly_gain(old, weighted, t, gap=(hours, how)), theirs, rows)
+                gaps[f"made at {t}:00, last {hours} missing, {how}"] = {"statistic": r["statistic"], **{k: r["cases"]["all hours"][k] for k in ("loss", "cut")}}
+
+    share = lambda x, q, r: float(((x["load"] >= q.iloc[:, 0]) & (x["load"] <= q.iloc[:, -1]))[r & ls.usable(x)].mean())  # noqa: E731
+    inside = {
+        JUDGED: {"average": share(old, average, held), "new weights": share(old, weighted, held), "present evening": share(old, opponent[21], held),
+                 "new evening": share(old, best[21], held), "present same day": share(old, opponent[6], on_day), "new same day": share(old, best[6], on_day)},
+        "2025 and 2026": {"average": share(x, w.base, w.rows[10]), "new weights": share(x, w.weighted, w.rows[10]), "present evening": share(x, w.now[21], w.rows[21]),
+                          "new evening": share(x, new[21], w.rows[21]), "present same day": share(x, w.now[6], w.rows[6]), "new same day": share(x, new[6], w.rows[6])},
+    }
+    out = {"questions": {}, "others": others, "without the best weeks": weeks, "cut by hour of the day": by_hour, "missing hours": gaps, "share of hours inside the 90% range": inside}
+    record("after the results", out)
+    show(out)
+    print(json.dumps({k: out[k] for k in ("without the best weeks", "cut by hour of the day", "missing hours", "share of hours inside the 90% range")}, indent=1))
 
 
 def record(name: str, result: dict) -> None:
@@ -362,5 +454,7 @@ if __name__ == "__main__":
         on_old_years(JUDGED, *HELD_BACK)
     elif sys.argv[1:] == ["recent"]:
         recent()
+    elif sys.argv[1:] == ["after"]:
+        after()
     else:
         sys.exit(__doc__)
