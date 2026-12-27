@@ -381,21 +381,26 @@ def save(table: pd.DataFrame, parts: dict, day: pd.Timestamp, made_at: pd.Timest
     return entry
 
 
-def finish_interrupted() -> None:
-    """Complete a save that stopped between the ledger line and the final name."""
+def finish_interrupted(being_made: str | None = None) -> None:
+    """Complete a save that stopped between the ledger line and the final name. An earlier day's draft that cannot be read or
+    renamed now is left for the next run, so that it cannot cost the forecast of ``being_made``."""
     for entry in ledger():
         final = file_of(entry["day"])
         draft = final.with_suffix(".csv.part")
-        if not final.exists() and draft.exists() and live.sha(draft.read_bytes()) == entry["forecast_sha256"]:
-            live._name_once(draft, final)
+        try:
+            if not final.exists() and draft.exists() and live.sha(draft.read_bytes()) == entry["forecast_sha256"]:
+                live._name_once(draft, final)
+        except OSError:
+            if being_made is None or entry["day"] == being_made:
+                raise
 
 
 def run(clock: Callable[[], pd.Timestamp] = live.now) -> dict | None:
     """Make and save tomorrow's evening forecast if it is not there yet. Returns the new ledger line."""
     with only_one_run():
-        finish_interrupted()
         now = clock()
         day = now.tz_localize(None).normalize() + DAY
+        finish_interrupted(f"{day:%Y-%m-%d}")
         if file_of(f"{day:%Y-%m-%d}").exists():
             return None
         if now.hour < evening.MADE_AT:

@@ -418,6 +418,26 @@ def test_each_line_vouches_for_the_one_before_and_a_stopped_save_is_finished(eve
     assert json.loads(lines[0][0])["day"] == "2027-01-12"
 
 
+def test_an_earlier_days_draft_that_cannot_be_finished_does_not_cost_tonights_forecast(evening_of, monkeypatch):
+    table, parts = evening_run.make(DAY)
+    rename = live._name_once
+
+    def held(draft, final):
+        if "2027-01-09" in final.name:
+            raise PermissionError("another program holds the draft")
+        return rename(draft, final)
+
+    monkeypatch.setattr(live, "_name_once", held)
+    with pytest.raises(PermissionError):
+        evening_run.save(table, parts, pd.Timestamp("2027-01-09"), pd.Timestamp("2027-01-08 21:10", tz=EASTERN))  # a save that stopped, days ago
+    entry = evening_run.run(at("2027-01-11 21:10"))
+    assert entry["day"] == "2027-01-12" and evening_run.file_of("2027-01-12").exists() and not evening_run.file_of("2027-01-09").exists()
+    with pytest.raises(PermissionError):  # asked by itself, it still says so
+        evening_run.finish_interrupted()
+    monkeypatch.setattr(live, "_name_once", rename)
+    assert evening_run.run(at("2027-01-11 22:10")) is None and evening_run.file_of("2027-01-09").exists()  # the next run finishes it
+
+
 def test_only_the_bulletin_behind_the_saved_inputs_is_the_first(evening_of):
     x = inputs_from(FIRST)
     assert evening_run.first_bulletin(DAY, x)[1] == pd.Timestamp("2027-01-11 00:00", tz="UTC")
