@@ -19,7 +19,7 @@ SUMMER, HIGH = (6, 7, 8), 8000.0  # months, MW
 
 
 def terms(x: pd.DataFrame) -> pd.DataFrame:
-    """The five weather terms, each about 1 for a large change. A missing input counts as no change."""
+    """The five weather terms, each about 1 for a large change and never beyond 3. A missing input counts as no change."""
     mean = x["blend_tmean"]
     sign = ((18 - mean) / 6).clip(0, 1) - ((mean - 18) / 6).clip(0, 1)
     raw = {

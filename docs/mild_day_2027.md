@@ -3,26 +3,27 @@
 *Fixed on 26 December 2026, before the first day it covers. Anything added later is marked with its date. This page changes nothing in the [2027 test](../forecasts/README.md) of the frozen model: not its
 models, its rules, its record or its answer. The daily run does not use the correction.*
 
-**The question.** Does a small weather correction make the frozen forecast better in 2027? It acts only outside June to August and on days for which NYISO forecasts a peak below 8,000 MW. In 2025 and
+**The question.** Does a small weather correction make the frozen forecast better in 2027? It acts only outside June to August and on days for which NYISO forecasts a peak below 8,000 MW for New York City. In 2025 and
 2026 that was about 73% of all days.
 
-**Why a test, and why now.** The correction helped in 2025 and in January to November 2026, but it was [chosen after seeing both](load_experiments.md), as the best of 25 variants. Such a gain is usually partly luck. Only days that nobody
+**Why a test, and why now.** The correction helped in 2025 and in January to November 2026, but it was [chosen after seeing both](load_experiments.md), from 25 variants. Such a gain is usually partly luck. Only days that nobody
 has seen can tell, and it works mostly in cold weather, so a start after the winter would lose most of a year.
 
 ## The correction
 
-The code is [`mild_day.py`](../src/gridcast/mild_day.py). It moves all seven levels of the saved forecast for an hour by the same amount: a quarter of the width of the 90% range, times a sum of five terms, held
-between -1 and 1.
+It moves all seven levels of the saved forecast for an hour by the same amount: a quarter of the width of that hour's 90% range, times a sum of five terms. The sum is held between -1 and 1.
 
-| Term | Unit | Weight |
+| Term | Divided by | Weight |
 |---|---|---|
-| Change of the day's mean temperature in two days | 5 °C | -0.244 |
-| Wind | 2 m/s above 4 | 0.188 |
-| Cloud | 40 points above 50% | 0.063 |
-| Temperature difference between the three stations | 1 °C above 1 | -0.061 |
-| Change of the day's mean temperature in one day | 4 °C | 0.007 |
+| Mean temperature of the day less that of two days before | 5 °C | -0.244 |
+| Wind in the hour less 4 m/s | 2 m/s | 0.188 |
+| Cloud in the hour less 50 points | 40 points | 0.063 |
+| Largest temperature difference between the three stations in the hour, less 1 °C | 1 °C | -0.061 |
+| Mean temperature of the day less that of the day before | 4 °C | 0.007 |
 
-- The weights hold in full at 12 °C or less, fade to zero at 18 °C and have the opposite sign at 24 °C or more. The weather is the National Weather Service forecast known at 10:00 the day before.
+- Each term is first multiplied by a sign that depends on the day's mean temperature: 1 at 12 °C or less, falling evenly through 0 at 18 °C to -1 at 24 °C or more. It is then held between -3 and 3.
+- The weather is the National Weather Service forecast known at 10:00 the day before, averaged over Central Park, LaGuardia and JFK. The means of the two earlier days are the forecasts made for those days, not measurements.
+- If this text and [`mild_day.py`](../src/gridcast/mild_day.py) differ, the file with the checksum below decides.
 - In words: when it has turned warmer, the frozen model tends to expect too much load on a cold day. When it is windy, it expects too little.
 - The weights come from one ridge fit on January 2024 to November 2026 and are **not refitted** during the test. The experiments refitted them every month. Fitting once scored about the same and leaves less to go wrong.
 - A missing input counts as "no change". Without NYISO's forecast peak the frozen forecast stays as it is.
@@ -44,37 +45,41 @@ because the summer's excess is no longer offset by the rest of the year.
 
 1. **When:** once, after the final score of the 2027 test has been saved, so not before 1 March 2028. Until then the corrected forecasts of 2027 are neither made nor scored.
 2. **Which days:** the 51 whole weeks from Monday 4 January to Sunday 26 December 2027, all year, although June to August cannot differ. Only days whose `main` forecast counts in the 2027 test, with the same hours left out and the same load
-   files as its final score. The forecast and the inputs must match their checksums in the public [ledger](../forecasts/ledger.jsonl), which were uploaded before the day began.
-3. **Enough data:** at least 300 days, and at least 200 on which the correction applies. Otherwise the result is "incomplete" and the comparison ends.
-4. **Loss:** range loss, the mean pinball loss over the seven levels, summed by week. The opponent is the frozen average as saved.
+   files as its final score. The forecast and the inputs must match their checksums in the public [ledger](../forecasts/ledger.jsonl), which were uploaded before the day began. Days whose files are lost or do not match are left out and reported.
+3. **Enough data:** at least 300 days with a usable hour, and at least 200 of them outside June to August with a forecast peak below 8,000 MW. Otherwise the result is "incomplete" and the comparison ends.
+4. **Loss:** range loss, the mean pinball loss over the seven levels, summed by week, Monday to Sunday. A week without a usable hour is left out. The opponent is the frozen average as saved.
 5. **Claim:** the correction is better. With weekly losses $a_w$ (corrected) and $b_w$ (average) over $n$ weeks and $d_w=a_w-b_w$, it holds if
 
-$$\frac{-\sum d_w}{1.07\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
+$$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 
-This is the formula and the first boundary of the [comparison of one model with three](v2_2027_rule.md), for 51 weeks. With fewer weeks it is the matching value of Student's t.
+The boundary is for 51 weeks. With fewer it is the matching value of Student's t. Formula and boundary are those of the [comparison of one model with three](v2_2027_rule.md), except for the factor, which is 1.07 there. The gains of this
+correction hang together over several weeks, as the weather does (correlation 0.25 to the next week and 0.37 to the one after). With 1.3 a correction without any gain passes in at most 2.3% of simulated cases, even if whole quarters of a year are
+drawn together. With 1.07 it would be 6.7%.
 
 **What follows**
 
 - **It holds:** the correction may be used in the next version, on top of the average it was made for.
 - **The estimated gain is zero or less:** it is dropped.
-- **Anything else** is "not shown", and the comparison runs on to Sunday 31 December 2028 (104 weeks), if the daily run goes on unchanged. That second look is the last. It is read once, on or after 1 March 2029, with at least 300 days and
-  200 changed days in 2028 as well, and with the second boundary of the other comparison: 2.27, 2.21 or 2.16 if the first year holds 0.29, 0.5 or 0.64 of $\sum(d_w-\bar d)^2$, and [as worked out there](v2_2027_rule.md#added-before-the-first-day)
-  in between. If the claim fails there, the correction is dropped.
+- **Anything else** is "not shown", and the comparison runs on to Sunday 31 December 2028 (104 weeks). That second look is the last. If the claim fails there, the correction is dropped.
 
-**The result is reported whatever it is,** with its mean error, its coverage and its excess. None of these decides.
+**The second look** is made once, on or after 1 March 2029. Until then no corrected forecast of 2028 is made or scored. The days, load files and second boundary are those [laid down for the other comparison](v2_2027_rule.md#added-before-the-first-day),
+with the factor 1.3. The minimum of 300 and 200 days then applies to 2028. If the daily run ends before December 2028, or its frozen files change before the end of that year, there is no second look and the correction is dropped.
+
+**The result is reported whatever it is,** with the mean error, the coverage and the average excess of both forecasts. None of these decides.
 
 ## What this can and cannot show
 
-- **How likely is an answer?** In a simulation from the weeks of 2025 and 2026:
+- **How likely is an answer?** In a simulation from the weeks of 2025 and 2026, drawn in blocks of eight:
 
 | If the true gain is | it is shown at the first look | by the second |
 |---|---|---|
-| nothing | 1% | 3% |
-| 0.9%, half of what was seen | 12% | 28% |
-| 1.3% | 26% | 56% |
-| 1.7%, about all that was seen | 48% | 84% |
+| nothing | 1% | 2% |
+| 0.9%, half of what was seen | 6% | 16% |
+| 1.3% | 13% | 37% |
+| 1.7%, about all that was seen | 28% | 68% |
 
-  "Nothing" passes in up to 5% if weeks hang together for two months instead of one.
+So "not shown" is the likely answer, and it does not mean "no gain".
+
 - **It is weaker than a saved forecast,** because no file of the corrected forecast exists before each day. It is stronger than a model fitted again: five published numbers and files with public checksums leave nothing to choose.
 - **It says nothing about the weather-driven model alone.** If that model replaces the average, the correction would need a new test on it.
 - **It is a second extra question to the same year.** The two comparisons are answered one by one, without a correction for asking twice. Neither can change the answer of the 2027 test.
@@ -87,8 +92,8 @@ rule in the final score. On 25 to 27 December 2026, all practice days, it made t
 
 | File | SHA-256, line endings normalised |
 |---|---|
-| `src/gridcast/mild_day.py` | `c2bf1e97a1ca5d3a902d00d684ea32c3ef3165b1584436a96fd55cf2f5465a0f` |
-| `scripts/compare_2027.py` | `2b7e65c1e7b0c64644f291e9587adaeb9109a7a23b6246d006bc538e18396c5d` |
+| `src/gridcast/mild_day.py` | `9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778` |
+| `scripts/compare_2027.py` | `43231343eac34fb2555c100141c2cc8bcaa424a1099ffd4e1e9bd307e31bbde6` |
 
 The script may be repaired until it is used, with a note and the date here. The correction, the days, the loss, the formula and the boundaries stay as they are.
 

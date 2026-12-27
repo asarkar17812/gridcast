@@ -34,10 +34,10 @@ DAY = pd.Timedelta(days=1)
 START = pd.Timestamp("2027-01-04")  # a Monday
 # look: last day (a Sunday), first day on which it may be made, whole weeks
 LOOKS = {1: (pd.Timestamp("2027-12-26"), pd.Timestamp("2028-03-01"), 51), 2: (pd.Timestamp("2028-12-31"), pd.Timestamp("2029-03-01"), 104)}
-MILD_DAY = "c2bf1e97a1ca5d3a902d00d684ea32c3ef3165b1584436a96fd55cf2f5465a0f"  # checksum of src/gridcast/mild_day.py, line endings normalised
+MILD_DAY = "9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778"  # checksum of src/gridcast/mild_day.py, line endings normalised
 ENOUGH, ENOUGH_SUMMER, ENOUGH_CHANGED = 300, 75, 200  # days in each year
 LIMIT = 1.0  # MW, for a day and level made again
-TOGETHER = 1.07  # weeks are not quite independent
+TOGETHER, TOGETHER_MILD = 1.07, 1.3  # weeks are not independent; the gains of the correction hang together more, as the weather does
 FIRST, SPENT, TOTAL = 2.178, stats.norm.sf(2.178), 0.025  # boundary of the first look, the error it uses up, the error of both
 SHARE = (0.29, 0.64)  # of the first year in the summed variance
 AVERAGE, SINGLE, CORRECTED, RULE = "average of three", "weather-driven", "mild-day correction", "stronger simple rule"
@@ -46,11 +46,12 @@ AVERAGE, SINGLE, CORRECTED, RULE = "average of three", "weather-driven", "mild-d
 # --- the test -----------------------------------------------------------------
 
 
-def statistic(new: np.ndarray, old: np.ndarray, limit: float = 0.0) -> float:
-    """How many standard errors the weekly losses ``new`` lie below ``old``, allowing for a loss of ``-limit``."""
+def statistic(new: np.ndarray, old: np.ndarray, limit: float = 0.0, together: float = TOGETHER) -> float:
+    """How many standard errors the weekly losses ``new`` lie below ``old``, allowing for a loss of ``-limit``. ``together`` widens the
+    standard error because weeks are not independent."""
     d, n = new - (1 - limit) * old, len(new)
     spread = math.sqrt(n / (n - 1) * ((d - d.mean()) ** 2).sum()) if n > 1 else 0.0
-    return float(-d.sum() / (TOGETHER * spread)) if spread else 0.0
+    return float(-d.sum() / (together * spread)) if spread else 0.0
 
 
 def first_boundary(weeks: int) -> float:
@@ -80,26 +81,27 @@ def cut(new: np.ndarray, old: np.ndarray) -> float:
     return float(1 - new.sum() / old.sum())
 
 
-def passes(losses: pd.DataFrame, day: pd.Series, new: str, old: str, limit: float, look: int) -> dict:
+def passes(losses: pd.DataFrame, day: pd.Series, new: str, old: str, limit: float, look: int, together: float = TOGETHER) -> dict:
     w = weekly(losses, day)
     a, b, early = w[new].to_numpy(), w[old].to_numpy(), w.index.start_time <= LOOKS[1][0]
     share = first_share(a, b, limit, early)
     bound = first_boundary(len(w)) if look == 1 else second_boundary(len(w), share)
-    value = statistic(a, b, limit)
+    value = statistic(a, b, limit, together)
     return {"cut": cut(a, b), "limit": limit, "weeks": len(w), "statistic": value, "boundary": bound, "holds": value >= bound} | ({"first_years_share": share} if look == 2 else {})
 
 
 def judge_single(losses: pd.DataFrame, day: pd.Series, look: int) -> dict:
-    """docs/v2_2027_rule.md. The first claim is read at the first look only."""
+    """docs/v2_2027_rule.md. The first claim is read at the first look only, and the second only if the first holds."""
+    out = {}
+    if look == 1:
+        out["claim 1"] = passes(losses, day, SINGLE, RULE, 0.0, 1)
+        if not out["claim 1"]["holds"]:
+            return out | {"answer": "not better than the simple rule: the average stays, and the comparison ends", "open": False}
     summer = losses[day.dt.month.isin([6, 7, 8])].sum()
-    out = {"claim 1": passes(losses, day, SINGLE, RULE, 0.0, 1)} if look == 1 else {}
-    out["claim 2"] = passes(losses, day, SINGLE, AVERAGE, -0.02, look) | {"june to august against the simple rule": float(1 - summer[SINGLE] / summer[RULE])}
-    ahead = bool(summer[SINGLE] < summer[RULE])
-    if look == 1 and not out["claim 1"]["holds"]:
-        said = "not better than the simple rule: the average stays, and the comparison ends"
-    elif out["claim 2"]["holds"] and ahead:
+    claim = out["claim 2"] = passes(losses, day, SINGLE, AVERAGE, -0.02, look) | {"june to august against the simple rule": float(1 - summer[SINGLE] / summer[RULE])}
+    if claim["holds"] and summer[SINGLE] < summer[RULE]:
         said = "the single model may replace the average in the next version"
-    elif look == 1 and out["claim 2"]["cut"] < -0.02:
+    elif look == 1 and claim["cut"] < -0.02:
         said = "estimated more than 2% worse than the average: the average stays, and the comparison ends"
     else:
         said = "insufficient evidence: the average stays" + (", and the comparison runs on" if look == 1 else "")
@@ -108,7 +110,7 @@ def judge_single(losses: pd.DataFrame, day: pd.Series, look: int) -> dict:
 
 def judge_mild(losses: pd.DataFrame, day: pd.Series, look: int) -> dict:
     """docs/mild_day_2027.md"""
-    claim = passes(losses, day, CORRECTED, AVERAGE, 0.0, look)
+    claim = passes(losses, day, CORRECTED, AVERAGE, 0.0, look, TOGETHER_MILD)
     if claim["holds"]:
         said = "better than the average: the correction may be used in the next version"
     elif look == 1 and claim["cut"] <= 0:
@@ -118,19 +120,13 @@ def judge_mild(losses: pd.DataFrame, day: pd.Series, look: int) -> dict:
     return {"claim": claim, "answer": said, "open": said.endswith("runs on")}
 
 
-def enough(days: pd.DatetimeIndex, changed: pd.DatetimeIndex, look: int) -> dict[str, list[str]]:
-    """What each comparison lacks. The second look asks for as many days again in 2028."""
-    out = {"single": [], "mild_day": []}
-    for year in (2027, 2028)[:look]:
-        have, summer = days[days.year == year], days[(days.year == year) & days.month.isin([6, 7, 8])]
-        for name in out:
-            if len(have) < ENOUGH:
-                out[name].append(f"{len(have)} days in {year}, {ENOUGH} are needed")
-        if len(summer) < ENOUGH_SUMMER:
-            out["single"].append(f"{len(summer)} days in June to August {year}, {ENOUGH_SUMMER} are needed")
-        if (n := int((changed.year == year).sum())) < ENOUGH_CHANGED:
-            out["mild_day"].append(f"{n} days on which the correction applies in {year}, {ENOUGH_CHANGED} are needed")
-    return out
+def enough(days: pd.DatetimeIndex, may_change: pd.DatetimeIndex, look: int) -> dict[str, list[str]]:
+    """What each comparison lacks. The first look asks for days of 2027, the second for as many of 2028."""
+    year = 2026 + look
+    have, summer, changed = (int(v.sum()) for v in (days.year == year, (days.year == year) & days.month.isin([6, 7, 8]), may_change.year == year))
+    few = lambda n, needed, what: [f"{n} days {what}{year}, {needed} are needed"] if n < needed else []  # noqa: E731
+    all_year = few(have, ENOUGH, "in ")
+    return {"single": all_year + few(summer, ENOUGH_SUMMER, "in June to August "), "mild_day": all_year + few(changed, ENOUGH_CHANGED, "that the correction may change in ")}
 
 
 # --- the forecasts, from saved files ------------------------------------------
@@ -165,7 +161,8 @@ def parts_again(x: pd.DataFrame, workers: int = 3) -> dict[str, pd.DataFrame]:
             made = list(pool.map(_part, jobs))
     else:
         made = [_part(job) for job in jobs]
-    return {name: pd.concat([pd.DataFrame(q, index=rows.index, columns=ls.LEVELS) for (n, _, rows), q in zip(jobs, made) if n == name]).reindex(x.index) for name in load_models.PARTS}
+    empty = pd.DataFrame(columns=ls.LEVELS, index=x.index[:0], dtype=float)
+    return {name: pd.concat([empty, *(pd.DataFrame(q, index=rows.index, columns=ls.LEVELS) for (n, _, rows), q in zip(jobs, made) if n == name)]).reindex(x.index) for name in load_models.PARTS}
 
 
 def differences(parts: dict[str, pd.DataFrame], average: pd.DataFrame, day: pd.Series) -> pd.Series:
@@ -188,27 +185,47 @@ def forecasts(entries: list[dict], without_table: frozenset = frozenset(), worke
 # --- the load that was used for the final score -------------------------------
 
 
-def load_as_scored(first: pd.Timestamp, last: pd.Timestamp, scored_on: pd.Timestamp) -> pd.Series:
-    """NYISO's monthly load files as they were on the day of the final score. Nothing is downloaded."""
-    until, rows = (scored_on + DAY).tz_localize(live.EASTERN), {}
-    for r in bronze.read_manifest(nyiso.SOURCE):
-        if pd.Timestamp(r["retrieved_at"]) < until:
-            rows[r["key"]] = r
+def load_as_scored(first: pd.Timestamp, last: pd.Timestamp, until: pd.Timestamp) -> pd.Series:
+    """NYISO's monthly load files as they were stored here at a moment. Nothing is downloaded."""
+    rows = {r["key"]: r for r in bronze.read_manifest(nyiso.SOURCE) if pd.Timestamp(r["retrieved_at"]) <= until}
     load = pd.concat([nyiso.parse_month("load", rows[f"load/{m.strftime('%Y%m')}"]) for m in pd.period_range(first, last, freq="M")])
     return load[load["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
 
 
-def unlike_final(days: list[str], load: pd.Series, final: dict) -> list[str]:
-    """The average and the simple rule on all counting days of 2027 must give the hours and the loss that the final score wrote down."""
+def moments(scored_on: pd.Timestamp) -> list[pd.Timestamp]:
+    """The end of the day of the final score, and every time on that day at which a load file was stored, latest first.
+    The final score keeps no checksum of its load files, so a file stored later that day has to be told apart by its result."""
+    start, end = scored_on.tz_localize(live.EASTERN), (scored_on + DAY).tz_localize(live.EASTERN) - pd.Timedelta(seconds=1)
+    stored = {pd.Timestamp(r["retrieved_at"]) for r in bronze.read_manifest(nyiso.SOURCE) if r["key"].startswith("load/")}
+    return [end, *sorted((t for t in stored if start <= t <= end), reverse=True)]
+
+
+def without_stuck(load: pd.Series) -> pd.Series:
+    load = load[~load.index.duplicated()]
+    return load.where(~live_report.stuck(load))
+
+
+def unlike_final(days: list[str], lost: list[str], load: pd.Series, final: dict) -> list[str]:
+    """The average and the simple rule on the counting days of 2027 must give the hours and the loss that the final score wrote
+    down. If forecast files were ``lost`` since, the loss cannot be compared, but the missing hours must fit those days."""
     saved = pd.concat([pd.read_csv(live.file_of(d, "main"), index_col=0, parse_dates=True) for d in days])
     y = load.reindex(saved.index)
     y = y[y.notna() & ~ls.frozen(y.index)]
     told, out = final["main"]["scores"][live_report.names_of()["strong_rule"]]["all hours"], []
     for method in ("model", "strong_rule"):
         s, here = told[live_report.names_of()[method]], ls.pinball(y.to_numpy(), quantiles(saved.loc[y.index], method).to_numpy())
-        if len(y) != s["hours"] or abs(here.mean() - s["pinball"]) > 1e-6:
+        same = len(y) == s["hours"] and abs(here.mean() - s["pinball"]) <= 1e-6
+        if not same and not 0 < s["hours"] - len(y) <= 25 * len(lost):
             out.append(f"{method}: {len(y)} hours with range loss {here.mean():.4f}, in the final score {s['hours']} hours with {s['pinball']:.4f}")
     return out
+
+
+def scored_load(days: list[str], lost: list[str], final: dict) -> pd.Series:
+    for until in moments(pd.Timestamp(final["scored_on"])):
+        load = without_stuck(load_as_scored(*live_report.TEST, until))
+        if not (other := unlike_final(days, lost, load, final)):
+            return load
+    raise SystemExit("These are not the days or the load of the final score. " + "; ".join(other))
 
 
 # --- commands -----------------------------------------------------------------
@@ -248,35 +265,42 @@ def result(look: int, today: pd.Timestamp, workers: int = 3) -> dict:
     table = live_report.check()
     if (table["does not count"].str.contains(live_report.UNKNOWN).any() or table.attrs["github"]) and today < begins + live_report.PATIENCE:
         raise SystemExit("GitHub's list of uploads cannot be read in full. Try again later. After 30 days the list saved here decides, as for the final score.")
-    good = sorted(table.loc[(table["does not count"] == "") & (table["set"] == "main") & table["day"].between(live_report.TEST[0], max(last, live_report.TEST[1])), "day"])
-    load = load_as_scored(*live_report.TEST, pd.Timestamp(final["scored_on"]))
+    main = table[(table["set"] == "main") & table["day"].between(live_report.TEST[0], max(last, live_report.TEST[1]))]
+    good = sorted(main.loc[main["does not count"] == "", "day"])
+    gone = sorted(set(main.loc[main["does not count"].isin(["file is missing", "file does not match"]), "day"]) - set(good))
+    names = lambda days: [f"{d:%Y-%m-%d}" for d in days]  # noqa: E731
+    in_2027 = lambda days: names(d for d in days if d <= live_report.TEST[1])  # noqa: E731
+    load = scored_load(in_2027(good), in_2027(gone), final)
     if look == 2:
-        load = pd.concat([load, live_report.actual_load(pd.Timestamp("2028-01-01"), last)])
-    load = load[~load.index.duplicated()]
-    load = load.where(~live_report.stuck(load))
-    if other := unlike_final([f"{d:%Y-%m-%d}" for d in good if d <= live_report.TEST[1]], load, final):
-        raise SystemExit("These are not the days or the load of the final score. " + "; ".join(other))
+        if not any(d > last - pd.Timedelta(days=31) for d in good):
+            raise SystemExit("The daily run ended before December 2028, so there is no second look.")
+        joined = without_stuck(live_report.actual_load(pd.Timestamp("2027-12-01"), last))  # with December, for a run of equal values across New Year
+        load = pd.concat([load, joined[joined.index > load.index.max()]])
 
     recorded = {pd.Timestamp(d): e for d, e in remake_days.recorded()["main"].items()}
-    damaged = {d: remake_days.damaged(recorded[d]) for d in good if d >= START and d <= last}
+    inside = lambda days: [d for d in days if START <= d <= last]  # noqa: E731
+    damaged = {d: remake_days.damaged(recorded[d]) for d in inside(good)}
     lost = [d for d, bad in damaged.items() if any(not b.startswith("train_") for b in bad)]
     without_table = frozenset(d for d, bad in damaged.items() if bad and d not in lost)
     x, f, gap = forecasts([recorded[d] for d in damaged if d not in lost], without_table, workers)
     y = load.reindex(x.index)
     hours = y.notna() & ~ls.frozen(x.index)
-    y, day, changed = y[hours], x.loc[hours, "local_day"], pd.DatetimeIndex(x.loc[hours & mild_day.applies(x), "local_day"].unique())
+    y, day, may_change = y[hours], x.loc[hours, "local_day"], pd.DatetimeIndex(x.loc[hours & mild_day.applies(x), "local_day"].unique())
     apart = gap.index[~(gap <= LIMIT)]  # days without a training table are among them
-    out = {"look": look, "made_on": f"{today:%Y-%m-%d}", "weeks_in_period": weeks, "days_with_lost_files": [f"{d:%Y-%m-%d}" for d in lost],
-           "days_not_made_again_within_1_MW": [f"{d:%Y-%m-%d}" for d in apart], "largest_difference_on_the_others_MW": float(gap.drop(apart).max())}
+    out = {"look": look, "made_on": f"{today:%Y-%m-%d}", "weeks_in_period": weeks, "days_with_lost_files": names(sorted(inside(gone) + lost)),
+           "days_not_made_again_within_1_MW": names(apart), "largest_difference_on_the_others_MW": float(gap.drop(apart).max()) if len(gap) > len(apart) else None}
     for name, judge, new, rivals, left_out in (("single", judge_single, SINGLE, (RULE, AVERAGE), apart), ("mild_day", judge_mild, CORRECTED, (AVERAGE,), [])):
         k = ~day.isin(left_out)
         yk, q = y[k], {m: f[m].loc[y.index[k]] for m in (new, *rivals)}
         losses = pd.DataFrame({m: ls.pinball(yk.to_numpy(), v.to_numpy()) for m, v in q.items()}, index=yk.index)
-        lacking = enough(pd.DatetimeIndex(day[k].unique()), changed, look)[name]
+        lacking = enough(pd.DatetimeIndex(day[k].unique()), may_change, look)[name]
         said = {"answer": "incomplete: " + "; ".join(lacking), "open": False} if lacking else judge(losses, day[k], look)
+        out[name] = said | {"days": int(day[k].nunique()), "hours": len(yk)}
+        if not len(yk):
+            continue
         miss = {m: np.abs(v.to_numpy()[:, ls.MIDDLE] - yk.to_numpy()) for m, v in q.items()}
         cuts = {m: {"range loss": ls.gain(losses[new].to_numpy(), losses[m].to_numpy(), yk.index), "mean error": ls.gain(miss[new], miss[m], yk.index)} for m in rivals}
-        out[name] = said | {"days": int(day[k].nunique()), "hours": len(yk), "deciding nothing": {"scores": {m: ls.summary(yk, v) for m, v in q.items()}, "cuts with 95% intervals from resampled weeks": cuts}}
+        out[name] |= {"deciding nothing": {"scores": {m: ls.summary(yk, v) for m, v in q.items()}, "cuts with 95% intervals from resampled weeks": cuts}}
     return out
 
 
