@@ -3,7 +3,7 @@
     python scripts/extreme_days.py learn     the numbers of the correction and of the width rule, from 2010 to 2019
     python scripts/extreme_days.py judge     once: the four questions on 2003 to 2008
     python scripts/extreme_days.py recent    the same on 2024 to November 2026, years seen many times
-    python scripts/extreme_days.py after     beside the judgement: June to December 2002, and 2006 without the power cut in Queens
+    python scripts/extreme_days.py after     beside the judgement: June to December 2002, 2006 without the power cut in Queens, the busiest days year by year
 
 Needs scripts/first_years.py and scripts/older_years.py up to their forecasts, the forecasts of scripts/other_methods.py, and for ``recent``
 load_check.py for 2024 to 2026. Results go to data/audit/extreme_days.json: shares, cuts and losses, none of NYISO's values.
@@ -405,9 +405,32 @@ def after() -> None:
     keep("June to December 2002", ask(early))
     without = a.without(QUEENS)
     keep("2003 to 2008 without the power cut in Queens", ask(without, first_years.ALONE) | {"4. foreseen": foresee(without)})
+    keep("busiest days", busiest({"2003 to 2008": a, "2010 to 2019": older(), "2024 to 2026": today()}))
     for part in ("June to December 2002", "2003 to 2008 without the power cut in Queens"):
         print(f"\n===== {part}")
         show(part)
+
+
+def busiest(eras: dict[str, Years]) -> dict:
+    """The days with B of 1.40 or more: each year's share inside, below and above the 90% range, and the mixture against Gridcast on all of them together."""
+    out = {"years": {}, "together": {}}
+    for a in eras.values():
+        for x, rules in ((a.x, {"Gridcast": a.q}), (a.z, {"mixture": a.mixture})):
+            top = (x["local_day"].map(a.b) >= BUSIEST).to_numpy()
+            for year in sorted(x["local_day"][top].dt.year.unique()):
+                rows = top & (x["local_day"].dt.year == year).to_numpy()
+                y, days = x["load"].to_numpy()[rows], x["local_day"][rows]
+                for name, q in rules.items():
+                    v = q[rows]
+                    out["years"].setdefault(str(year), {})[name] = {
+                        "days": int(days.nunique()), "inside": float(((y >= v[:, 0]) & (y <= v[:, -1])).mean()), "below": float((y < v[:, 0]).mean()), "above": float((y > v[:, -1]).mean()),
+                        "load against the middle, %": float(day_miss(x[rows], v[:, ls.MIDDLE]).mean())}
+    for label, floor in (("B of 1.25 or more", BUSY), ("B of 1.40 or more", BUSIEST)):
+        parts = [(a.z[["local_day", "load"]], a.mixture, a.average, (a.z["local_day"].map(a.b) >= floor).to_numpy()) for a in eras.values()]
+        x, new, base, rows = pd.concat([p[0] for p in parts]), *(np.concatenate([p[i] for p in parts]) for i in (1, 2, 3))
+        s = score(x, new, base, rows)
+        out["together"][label] = s | {"days for a statistic of 2.5": s["days"] * (BOUND / s["statistic"]) ** 2}
+    return out
 
 
 def show(part: str) -> None:

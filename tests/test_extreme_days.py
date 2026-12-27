@@ -144,3 +144,17 @@ def test_the_blackout_is_neither_learned_nor_judged():
     x = hours(days, iso=6000.0)
     left = set(x.loc[f.whole(x), "local_day"].dt.day)
     assert left == {10, 11, 12, 13, 18, 19, 20, 21}
+
+
+def test_the_busiest_days_of_all_eras_are_scored_together():
+    class Era:
+        def __init__(self, days, better):
+            self.x = self.z = hours(days, load=6000.0).set_index(pd.date_range(days[0], periods=24 * len(days), freq="h", tz="UTC"))
+            self.b = pd.Series(1.5, days)
+            self.q = self.average = ranges(np.full(len(self.x), 6050.0) + np.tile([0.0, 1.0], len(self.x) // 2))
+            self.mixture = self.average - better
+
+    out = e.busiest({"a": Era(pd.date_range("2005-06-01", periods=30), 25.0), "b": Era(pd.date_range("2025-06-01", periods=20), 25.0)})
+    assert out["together"]["B of 1.40 or more"]["days"] == 50 and out["together"]["B of 1.40 or more"]["cut"][0] > 0
+    assert out["years"]["2005"]["Gridcast"]["days"] == 30 and out["years"]["2025"]["mixture"]["inside"] == 1
+    assert out["years"]["2025"]["Gridcast"]["load against the middle, %"] < 0
