@@ -6,6 +6,7 @@
 !README.md
 !pyproject.toml
 !requirements-lock.txt
+!requirements-mix.txt
 !.github
 !docs
 !scripts
@@ -47,6 +48,8 @@
 !data/audit/what_each_part_adds.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
+!data/audit/compare_mix_2027.json
+!data/audit/compare_mix_2028.json
 !forecasts/README.md
 !forecasts/frozen.json
 !forecasts/ledger.jsonl

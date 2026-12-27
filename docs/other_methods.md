@@ -106,7 +106,7 @@ Five of the seven can be left out. These smaller mixtures were made *after the r
 
 - **Average the seven levels one by one,** with fixed weights. Weights hardly matter as long as all three count: a third each does as well as fitted ones. [Weights that follow recent results](four_ideas.md) gained nothing before.
 - **The cost is small.** The pretrained series takes about 5 seconds a day on one processor core and needs no fitting. The network is refitted once a month, in about 25 seconds. Both need the PyTorch package, which the daily run does not have. The pretrained model is free to use (Apache 2.0) and is kept at one fixed version.
-- **What follows:** the average of the three, a third each, is proposed as a candidate for the next version. It has to prove itself on days that nobody has seen, with a rule and a program fixed before the first of them. The frozen model stays as it is through 2027.
+- **What follows:** the average of the three, a third each, is proposed as a candidate for the next version. It has to prove itself on days that nobody has seen, with a rule and a program fixed before the first of them. The frozen model stays as it is through 2027. *Added on 27 December 2026:* [the rule and the program](mix_2027.md) for the days of 2027.
 
 ## What this does not show
 

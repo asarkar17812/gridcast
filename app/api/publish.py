@@ -29,7 +29,7 @@ def lay_out(folder):
     """Copy everything into `folder`, under the names it gets on Amazon."""
     shutil.copytree(local.WEBSITE, folder / "website")
     (folder / "website/+not-found.html").rename(folder / "website/not-found.html")  # a plus can be read as a space
-    for name in [*local.example_names(), service.YEAR, service.SCORES, service.HOTTEST]:
+    for name in [*local.example_names(), service.YEAR, service.SCORES, service.HOTTEST, *service.EARLIER.values()]:
         file = folder / "data" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(local.read(name))
@@ -80,7 +80,7 @@ def outdated(folder, address):
     expected = {
         "/": (folder / "website/index.html").read_bytes(),
         **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("how-it-works", "record", "about")},
-        **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/examples", "/api/year", "/api/scores")},
+        **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/examples", "/api/year", "/api/scores", "/api/method")},
     }
     return [path for path, answer in expected.items() if get(address + path) != answer]
 
