@@ -4,6 +4,7 @@
     python scripts/four_ideas.py          the four ideas against the frozen average
 
 Needs data/silver from build_load_inputs.py, load_check.py for 2024 to 2026 and backfill_weather.py. Exploratory.
+Results go to data/audit/four_ideas.json: cuts as shares (0.05 is 5%) and range losses in MW.
 """
 import json
 import os

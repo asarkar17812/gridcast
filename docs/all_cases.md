@@ -4,6 +4,18 @@
 
 **In short:** at 10:00 on the day before, no. A forecast made at 21:00 on the day before was better in all ten cases, by 5.5% over all hours and 2.9% in June to August. Most of that comes from knowing more, and it would be a second forecast a day.
 
+## Words used here
+
+The other studies of the same kind use the same words.
+
+- **The forecast of 10:00** is Gridcast's [main forecast](load_model.md) of New York City's electricity load (use, in MW) for each hour of the next day, made from what was public by 10:00 New York time the day before. It gives seven levels, from 5% to 95%. The span from the lowest to the highest is its 90% range.
+  It is the plain average of three models. It is called *frozen* because it does not change while it is [tested on 2027](../forecasts/README.md).
+- **Range loss** is the mean pinball loss over the seven levels, in MW. It punishes ranges that miss and ranges that are too wide ([more](../forecasts/README.md#how-the-main-question-is-tested)). Lower is better, and a *cut* of 5% means a loss 5% lower. The 95% intervals come from resampling whole weeks.
+- **The starting point** is the forecast of 10:00 with two weather corrections, one for [mild days](mild_day_2027.md) and one for [rain, snow and sun](four_ideas.md).
+- **The ten cases** are two years, four seasons and four levels of load, listed [below](#what-is-measured).
+- **A bulletin** is the National Weather Service's forecast for Central Park. A new one starts every hour.
+- **The stronger simple rule** is the forecast of the grid operator, NYISO, corrected by its own recent misses ([more](../forecasts/README.md)).
+
 ## Results
 
 Cut in range loss against the frozen average of 10:00, 2025 and January to November 2026, 16,765 hours.
@@ -36,7 +48,7 @@ The 21:00 forecast, case by case:
   *Added on 27 December 2026:* a [fresher bulletin](fresher_bulletin_ten.md), two hours old, was tried later that day and did not change this.
 - **17:00 is not enough.** The afternoon peak has not happened yet.
 - **At 21:00 both kinds of news help.** Looked at after the result, and computed by the same script: against the starting point, the newer bulletin alone gives 1.7% (0.8 to 2.5), today's load alone 2.4% (1.0 to 3.6), both 3.3% (1.8 to 4.7). On days of 9,000 MW or more, today's load gives 6.8%. A fifth of today's miss carries over to tomorrow.
-- **Summer is the weakest proof.** June to August 2025 gained 3.7% (1.3 to 6.4), 2026 gained 2.1% (-2.3 to 5.7).
+- **Summer and days of 7,000 to 9,000 MW are the weakest proof.** On those days the interval includes zero. June to August 2025 gained 3.7% (1.3 to 6.4), 2026 gained 2.1% (-2.3 to 5.7).
 - **Compared like with like,** also after the result: a simple rule made at 21:00 (the stronger simple rule with today's whole miss in place of the morning's) is 3.0% better than the same rule at 10:00. The 21:00 forecast beats that rule by 8.8% (6.3 to 11.3) over all hours.
   In June to August (3.1%, -0.2 to 6.1) and on days of 9,000 MW or more (2.1%, -2.4 to 5.7) its lead over the rule is not established. At 10:00 the frozen average led its rule by 3.9% (0.7 to 6.7) in June to August and by nothing on those days (-1.1%, -5.0 to 2.5).
 - **Side effects:** the mean error falls from 110.6 to 104.2 MW, and 91.2% of hours lie inside the 90% range instead of 89.4%. It runs 6.9 MW too high on average, the frozen average 2.8.
@@ -44,6 +56,11 @@ The 21:00 forecast, case by case:
 ## What follows
 
 The author decided on 27 December 2026 to add a forecast at 21:00 as a second forecast each day: the [evening forecast](evening_forecast.md), with its own record. The 10:00 forecast and its 2027 test stay as they are. By the plan, no other hours or terms are tried on these years.
+
+*Added on 27 December 2026:* four more questions were asked of the same years later that day: a [forecast made on the day itself](same_day.md), [narrower ranges](narrow_ranges.md) for it, and a fresher bulletin [for the later forecasts](fresher_bulletin.md) and [at 10:00](fresher_bulletin_ten.md). Each page gives its reason.
+The more often the same years are used, the more likely a gain by luck.
+
+The figures are in `data/audit/all_cases.json`, except the mean errors, the hours inside the 90% range and the average excess, which were not saved there.
 
 ## The plan
 

@@ -16,7 +16,10 @@ function SkyStrip({ skies }: { skies: Skies }) {
   );
 }
 
-export function Days<Day extends Skies & { date: string; name: string }>({ label, days, day, onDay }: { label: string; days: Day[]; day: Day; onDay: (day: Day) => void }) {
+export function Days<Day extends Skies & { date: string; name: string }>({ label, days, day, onDay, off = () => false }: {
+  label: string; days: Day[]; day: Day; onDay: (day: Day) => void;
+  off?: (day: Day) => boolean; // can't be chosen now
+}) {
   const wide = useWide();
   const each = useRef<(ViewInstance | null)[]>([]);
   // A browser expects one stop for the Tab key, arrows from day to day, and that Space chooses instead of scrolling.
@@ -26,7 +29,8 @@ export function Days<Day extends Skies & { date: string; name: string }>({ label
       const { key } = event.nativeEvent, step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, ' ': 0 }[key];
       if (step === undefined) return;
       event.preventDefault();
-      const next = (i + step + days.length) % days.length;
+      let next = (i + step + days.length) % days.length;
+      while (off(days[next])) next = (next + (step || 1) + days.length) % days.length;
       if (days[next] !== day) onDay(days[next]);
       each.current[next]?.focus();
     },
@@ -34,7 +38,7 @@ export function Days<Day extends Skies & { date: string; name: string }>({ label
   return (
     <View role="radiogroup" aria-label={label} style={[styles.days, wide && styles.daysWide]}>
       {days.map((one, i) => (
-        <Pressable key={one.date} ref={(view) => { each.current[i] = view; }} role="radio" aria-checked={one === day} onPress={() => onDay(one)} {...keys(i)} style={[styles.day, wide && styles.dayWide, { borderColor: one === day ? PAPER : 'transparent' }]}>
+        <Pressable key={one.date} ref={(view) => { each.current[i] = view; }} role="radio" aria-checked={one === day} disabled={off(one)} onPress={() => onDay(one)} {...keys(i)} style={[styles.day, days.length === 4 && styles.four, wide && styles.dayWide, off(one) && styles.off, { borderColor: one === day ? PAPER : 'transparent' }]}>
           <SkyStrip skies={one}/>
           <T kind={one === day ? 'strong' : 'body'} color={PAPER}>{one.name}</T>
         </Pressable>
@@ -44,14 +48,17 @@ export function Days<Day extends Skies & { date: string; name: string }>({ label
 }
 
 /** The dark strip under the street, with what the reader can do there. */
-export function Curb({ children }: { children: ReactNode }) {
-  return <View style={[styles.road, { paddingHorizontal: useGutter() }]}>{children}</View>;
+export function Curb({ full, children }: { full?: ReactNode; children: ReactNode }) {
+  return <View style={styles.road}>{full}<View style={[styles.inside, { paddingHorizontal: useGutter() }]}>{children}</View></View>;
 }
 
 const styles = StyleSheet.create({
   road: { backgroundColor: ROAD, paddingTop: 8, paddingBottom: 18, gap: 10 },
+  inside: { gap: 10 },
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   daysWide: { gap: 16 },
   day: { flexBasis: '28%', flexGrow: 1, minHeight: 50, gap: 4, paddingBottom: 4, borderBottomWidth: 5, userSelect: 'none' },
+  four: { flexBasis: '20%' },
+  off: { opacity: 0.45 },
   dayWide: { flexBasis: 'auto', flexGrow: 0, width: 150 },
 });

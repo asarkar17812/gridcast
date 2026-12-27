@@ -21,7 +21,7 @@ COPY requirements-lock.txt .
 RUN uv pip install --python /opt/venv --no-deps --only-binary :all: -r requirements-lock.txt
 
 COPY . .
-# the only places a run may write to, each on a volume of its own
+# where the data folders are mounted, and /shadow, where a shadow run writes
 RUN useradd --uid 1000 --create-home gridcast && mkdir -p data/bronze data/silver data/live /shadow && chown gridcast data data/* /shadow
 USER gridcast
 CMD ["python", "scripts/remake_days.py"]

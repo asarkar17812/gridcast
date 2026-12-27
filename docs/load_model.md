@@ -4,11 +4,15 @@
 
 ## What it does
 
-At 10:00 New York time it forecasts New York City (NYISO Zone J) electricity load for every hour of the next day, with ranges at seven levels (5% to 95%). It starts from the grid operator's own forecast (ISO), corrects it, and sizes the range to the conditions.
+Once a day it forecasts New York City's *load*, the electricity the city uses, for each hour of the next day, in megawatts (MW). It uses only what was public by 10:00 New York time. It starts from the forecast that the grid operator, NYISO, has already published ("ISO forecast" below) and corrects it with the operator's recent misses, the weather forecast and the calendar.
+
+Each number comes with a range that is wider when the day is harder to forecast. The 90% range is meant to hold the real load in nine hours out of ten. In full, the model gives seven levels from 5% to 95%; the middle one is the forecast.
+
+**In short:** from January to November 2026 it missed by 119 MW on average, the operator's own forecast by 130 MW. That gain came from outside summer. On the busiest days it was no better, and possibly worse.
 
 ## Results
 
-Mean error in MW. "Cut" compares with the ISO forecast after its recent bias is removed. Brackets are 95% intervals from resampling weeks; they cover variation within one year and run slightly narrow.
+Mean error in MW: how far the forecast was from the real load on average, in either direction. The model was built and chosen on 2024 and 2025, so only 2026 is a test. The *benchmark* is the ISO forecast with its mean miss of the last 28 days, by hour of the day, removed. The *stronger simple rule* lets old misses fade out gradually instead and adds a quarter of this morning's unusual miss. "Cut" compares with the benchmark unless the row says otherwise. Brackets are 95% intervals from resampling weeks; they cover variation within one year and run slightly narrow.
 
 | | 2024 (development) | 2025 (development) | **2026, Jan to Nov (test)** |
 |---|---|---|---|
@@ -18,11 +22,11 @@ Mean error in MW. "Cut" compares with the ISO forecast after its recent bias is 
 | **This model** | **92.5** | **102.6** | **119.4** |
 | Cut against the benchmark | 8.2% (5 to 12) | 7.6% (4 to 11) | **7.8% (4 to 12)** |
 | Cut against the stronger rule | 3.7% (2 to 6) | 4.7% (3 to 7) | **4.4% (3 to 6)** |
-| Cut against ISO as published | 17.3% | 15.4% | **8.1% (4 to 13)** |
-| Cut in June to August, against the benchmark | 3.6% | 3.7% | **0.8% (-5 to 8)** |
+| Cut against ISO as published | 17.3% (13 to 22) | 15.4% (9 to 22) | **8.1% (4 to 13)** |
+| Cut in June to August, against the benchmark | 3.6% (0 to 8) | 3.7% (-3 to 9) | **0.8% (-5 to 8)** |
 | Hours inside the 90% range | 94% | 90% | **89%** |
 
-The loss that scores the whole range fell 7.9% (4 to 12) in 2026.
+The range loss, which scores all seven levels together (their mean pinball loss), fell 7.9% (4 to 12) against the benchmark in 2026.
 
 ## When to trust it
 
@@ -51,11 +55,13 @@ It is a correction of the operator's forecast, not a replacement for it. In 2025
 
 The forecast is the plain average of three models, refitted every month on past data only:
 
-1. **Linear:** a regularised correction of the ISO forecast, plus a second model for how large the miss tends to be.
-2. **Boosted trees:** small trees doing the same two jobs.
-3. **Weather-driven:** load as a function of heat, humidity, hour and calendar, blended with the ISO forecast.
+1. **[Linear](../src/gridcast/load_models/linear.py):** a regularised correction of the ISO forecast, plus a second model for how large the miss tends to be.
+2. **[Boosted trees](../src/gridcast/load_models/trees.py):** small trees doing the same two jobs.
+3. **[Weather-driven](../src/gridcast/load_models/weather.py):** load as a function of the weather, the calendar and the latest published load, fitted for each hour of the day by itself and then blended with the ISO forecast.
 
-Inputs, each used only if it was posted by 10:00 the day before: the ISO load forecast and its recent errors, NYISO's own weather forecast, the National Weather Service blend at Central Park, LaGuardia and JFK, NYISO's rooftop-solar forecast, and the calendar.
+Each model sizes its range from its misses in periods left out of the fit, and each limits how far it may move the ISO forecast. The average is taken level by level.
+
+Inputs, each used only if it was posted by 10:00 the day before: the ISO load forecast, recent load and how far the two were apart, NYISO's own weather forecast, the National Weather Service blend at Central Park, LaGuardia and JFK, NYISO's rooftop-solar forecast, and the calendar.
 
 ## Known limits
 
@@ -70,7 +76,7 @@ The frozen model forecasts the next day, every day, before it begins. The record
 
 ## Reproduce
 
-First run `backfill_nyiso.py`, `backfill_weather.py` and `run_baselines.py`, as listed in the [README](../README.md). The development years use `--year 2024` and `--year 2025`.
+First run `backfill_nyiso.py`, `backfill_weather.py` and `run_baselines.py`, as listed in [Reproduce the results](reproduce.md#the-commands-in-order). The development years use `--year 2024` and `--year 2025`.
 
 ```powershell
 .venv\Scripts\python scripts/build_load_inputs.py

@@ -50,6 +50,7 @@ resource "aws_iam_role" "github" {
 }
 
 # It may replace the app's files and code, and no more: it can create nothing, change no rights and read no file.
+# The new code, though, runs with the rights of the two functions (api.tf).
 resource "aws_iam_role_policy" "github" {
   count = var.github == null ? 0 : 1
   role  = aws_iam_role.github[0].id

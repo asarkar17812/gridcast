@@ -3,7 +3,8 @@
     python app/api/publish.py
 
 GitHub does this after each change of the app on `main`, once every test has passed. By hand it needs the built app
-(`npm run build` in app/client) and an Amazon sign-in (`aws login`). The places it fills are created by app/infra.
+(`npm run build` in app/client) and an Amazon sign-in (`aws login`). The places it fills are created by app/infra, and it
+asks Terraform's state there for their names, unless the variable AMAZON gives them.
 """
 import json
 import os
@@ -28,7 +29,7 @@ def lay_out(folder):
     """Copy everything into `folder`, under the names it gets on Amazon."""
     shutil.copytree(local.WEBSITE, folder / "website")
     (folder / "website/+not-found.html").rename(folder / "website/not-found.html")  # a plus can be read as a space
-    for name in [*local.example_names(), service.SCORES, service.HOTTEST]:
+    for name in [*local.example_names(), service.YEAR, service.SCORES, service.HOTTEST]:
         file = folder / "data" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(local.read(name))
@@ -78,9 +79,8 @@ def outdated(folder, address):
     """The parts of the public address that do not answer with this version."""
     expected = {
         "/": (folder / "website/index.html").read_bytes(),
-        **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("live", "scores", "record", "about")},
-        "/api/examples": json.dumps(local.ROUTES["/api/examples"]()).encode(),
-        "/api/scores": json.dumps(local.ROUTES["/api/scores"]()).encode(),
+        **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("live", "year", "scores", "record", "about")},
+        **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/examples", "/api/year", "/api/scores")},
     }
     return [path for path, answer in expected.items() if get(address + path) != answer]
 

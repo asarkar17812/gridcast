@@ -1,7 +1,11 @@
 """Idealised price-taking battery: schedule by linear programme, settle at realised price.
 
-Cash flow is SIMULATED energy arbitrage only. No bids, fees, reserves, network
-limits or degradation beyond the throughput cost.
+Cash flow is SIMULATED energy arbitrage only. Price-taking: its trades do not move
+the price. No bids (see dispatch.py), fees, reserves, outages, network limits or
+degradation beyond the throughput cost.
+
+A row is one hour, so MW and MWh are the same number. For five-minute rows
+shortrange.py passes a twelfth of the power.
 """
 from __future__ import annotations
 
@@ -16,9 +20,9 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 class Battery:
     energy_mwh: float = 20.0
     power_mw: float = 10.0
-    eta_charge: float = 0.95
-    eta_discharge: float = 0.95
-    start_fraction: float = 0.5
+    eta_charge: float = 0.95  # stored per MWh bought
+    eta_discharge: float = 0.95  # sold per MWh taken out of storage
+    start_fraction: float = 0.5  # level at which every day starts and ends
     throughput_cost: float = 0.0  # USD per MWh charged or discharged
 
     @property

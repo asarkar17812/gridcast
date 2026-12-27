@@ -2,8 +2,9 @@
 
     python scripts/load_days.py --year 2026
 
-Needs load_check.py for the same year. It reads the forecasts saved there and
-refits nothing, so it is a closer look at a finished test and not a new one.
+Needs load_check.py for the same year. It reads the model's forecasts
+saved there and makes only the benchmark again, so it is a closer look at a
+finished test and not a new one.
 """
 import argparse
 import json

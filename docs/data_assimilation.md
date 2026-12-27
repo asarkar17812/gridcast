@@ -2,11 +2,11 @@
 
 *24 December 2026. Notation, equation and page numbers follow Bach, Baptista, Sanz-Alonso and Stuart, "Machine Learning for Inverse Problems and Data Assimilation", arXiv:2410.10523v4 (10 December 2026).*
 
-Each day the grid operator (ISO) publishes a load forecast, and each day it misses by some amount. Part of that miss persists: the operator runs low for weeks, or a cold spell catches it out two days in a row. Estimating that hidden, drifting error from the misses seen so far, and carrying it into tomorrow, is a filtering problem. How fast it drifts and how noisy the misses are is a Bayesian inverse problem. This note describes the resulting second daily forecast, the *filter*. The main one remains the frozen model in [load_model.md](load_model.md).
+Each day the grid operator (ISO) publishes a load forecast, and each day it misses by some amount. Part of that miss persists: the operator runs low for weeks, or a cold spell catches it out two days in a row. Estimating that hidden, drifting error from the misses seen so far, and carrying it into tomorrow, is a filtering problem. How fast it drifts and how noisy the misses are is a Bayesian inverse problem. This note describes the resulting second forecast made with what is known at 10:00, the *filter*. The main one remains the frozen model in [load_model.md](load_model.md).
 
 ## Model
 
-Day $j$ gives the data $y_j \in \mathbb{R}^{24}$, the hourly misses (load minus ISO forecast). The state $v_j \in \mathbb{R}^{26}$ is hidden. Both equations are linear, a special case of (6.1) and (6.2), p. 101:
+Day $j$ gives the data $y_j \in \mathbb{R}^{24}$, the hourly misses (load minus ISO forecast). The state $v_j \in \mathbb{R}^{26}$ is hidden. Misses are counted in units of 100 MW. Both equations are linear, a special case of (6.1) and (6.2), p. 101:
 
 $$v_{j+1} = A v_j + \xi_j, \quad \xi_j \sim \mathcal N(0,\Sigma), \qquad y_j = H_j v_j + \eta_j, \quad \eta_j \sim \mathcal N(0,\Gamma_j(\theta)).$$
 
@@ -14,16 +14,18 @@ $$v_{j+1} = A v_j + \xi_j, \quad \xi_j \sim \mathcal N(0,\Sigma), \qquad y_j = H
 |---|---|---|
 | Drift: level and daytime shape of the bias | 2 | 39 (19 to 79) |
 | Short memory: a profile over the day | 5 | 1.4 (1.3 to 1.6) |
-| Fixed coefficients on heat, cold, weather changes, holidays, weekends and ISO revisions | 19 | constant, as in the augmented state (6.80), p. 129 |
+| Fixed coefficients on heat, cold, weather changes, gaps between two weather forecasts, holidays, weekends and ISO revisions | 19 | constant, as in the augmented state (6.80), p. 129 |
 
-The noise has two parts: one that fades within the day (hour-to-hour correlation 0.91), and one that moves the whole day together, as a wrong temperature forecast does. Both grow with heat.
+$A$ and $\Sigma$ are diagonal. A part with a memory of $\tau$ days keeps the share $e^{-1/\tau}$ of its value from one day to the next, and $\Sigma$ adds what keeps its long-run spread the same. For the fixed coefficients the share is 1 and the added noise 0.
+
+The noise $\eta_j$ has two parts: one that fades within the day (hour-to-hour correlation 0.91, but for 3% of its variance that is independent in every hour), and one that moves the whole day together in four smooth shapes, as a wrong temperature forecast does. Both grow with heat. The first also varies over the day, and the second also grows with a change of temperature and after large misses.
 
 ## The daily cycle
 
 The two steps of (6.4), p. 104, run once a day, with the Kalman formulas (6.15) and (6.16), p. 108.
 
 1. **Analysis** of the last complete day, with all 24 misses.
-2. **Prediction** to today, then a second analysis with only the hours published by 10:00 (midnight to 08:00). This uses the matching rows of $H_j$.
+2. **Prediction** to today, then a second analysis with only the hours published by 10:00 (the nine that start from midnight to 08:00). This uses the matching rows of $H_j$.
 3. **Prediction** to tomorrow, which gives the forecast and its spread.
 
 The simple rules used as benchmarks fit the same picture. Fading out old misses with a 20-day half-life is roughly a filter with $A = 1$ and a fixed gain of 0.034, the steady-state form of (6.22), p. 109. The filter instead works out its gain from $\theta$, hour by hour.
@@ -34,7 +36,9 @@ The twelve unknowns $\theta$ enter nonlinearly. With the state integrated out, t
 
 $$\log \mathbb P(Y\mid\theta) = \text{const} - \tfrac12 \sum_j \lvert y_j - H_j \hat m_j(\theta)\rvert^2_{S_j(\theta)} - \tfrac12 \sum_j \log\det S_j(\theta).$$
 
-With Gaussian priors, the posterior is sampled by random-walk Metropolis-Hastings (Algorithm 15.2, p. 341). As in the author's project on the [killed Ornstein-Uhlenbeck process](https://github.com/asarkar17812/BI_for_KOU_with_snapshots_and_lifetimes_public), the proposal covariance is fixed before the main run, and convergence means $\hat R < 1.01$ with bulk and tail effective sample sizes above 400. Three searches for the peak must also end within half a standard deviation of each other, as measured by the curvature at the highest one. The forecast averages over 200 posterior draws.
+Here $\hat m_j$ is the state's mean predicted for day $j$ from the days before, $S_j = H_j \hat C_j H_j^\top + \Gamma_j$ is the covariance of $y_j$ in the same prediction, with $\hat C_j$ that of the state, and $\lvert x\rvert^2_S = x^\top S^{-1} x$.
+
+With Gaussian priors (`PRIOR_MEAN` and `PRIOR_SD` in the code), the posterior is sampled by random-walk Metropolis-Hastings (Algorithm 15.2, p. 341). As in the author's project on the [killed Ornstein-Uhlenbeck process](https://github.com/asarkar17812/BI_for_KOU_with_snapshots_and_lifetimes_public), the proposal covariance is fixed before the main run, and convergence means $\hat R < 1.01$ with bulk and tail effective sample sizes above 400. Three searches for the peak must also end within half a standard deviation of each other, as measured by the curvature at the highest one. The forecast averages over 200 posterior draws.
 
 | Data | Worst $\hat R$ | Smallest effective sample size | Converged |
 |---|---|---|---|
@@ -52,7 +56,7 @@ The first row has since been repaired with the help of an ELBO fit; see [below](
 
 ## Model error and inflation
 
-Left alone, the filter is overconfident. With parameters from earlier years only, its squared misses on hot days were 2.0 times what its spread implied in 2024 and 2.6 times in 2025; on other days, 0.9 and 1.3 times. The forecast spread is therefore rescaled by past standardised misses, separately for hot and other days, using days up to D-2 only. The idea comes from the spread-error ratio (Theorem 6.24, p. 122), but it is applied to the forecast and never fed back into the filter.
+Left alone, the filter is overconfident, above all on *hot* days, those with a forecast wet-bulb high above 18 °C. With parameters from earlier years only, its squared misses on hot days were 2.0 times what its spread implied in 2024 and 2.6 times in 2025; on other days, 0.9 and 1.3 times. The forecast spread is therefore rescaled: each level is the filter's mean plus its spread times a quantile of past misses in units of their spread, less the median of those. This is done separately for hot and other days, for a forecast of day D with misses up to day D-2 only, and leaves the middle of the forecast where it was. The idea comes from the spread-error ratio (Theorem 6.24, p. 122), but it is applied to the forecast and never fed back into the filter.
 
 ## How well it does
 
@@ -84,7 +88,7 @@ The hidden state needs no approximation, because the Kalman filter gives its dis
 
 - **The 2023 fit now converges.** The random walk had failed because its short pilot run gave a poor proposal covariance†. Its answer was nearly right: no mean moves by more than 0.15 posterior standard deviations.
 - **The ELBO helps, but is not the only cure.** Without the pilot draws, its Gaussian still gives a smallest effective sample size of 2,192, while the usual approximation from the curvature at the peak gives 15 and fails. With the pilot draws the curvature passes too, though barely (408).
-- **The Gaussian alone is not enough.** It puts the 95% point for the length of the drift near 40 days, against 49.
+- **The Gaussian alone is not enough.** It puts the 95% point for the length of the drift at 43 days, against 49.
 - **Convergence is not information.** From 2023 the drift lasts 10 days, with a 90% interval of 4 to 49. A wider prior (standard deviation 1.0 instead of 0.7) would give 7 days, 3 to 66†.
 - **The forecast hardly changes.** Range loss in 2024 is 27.54 MW, against 27.51 with the unconverged draws.
 

@@ -4,6 +4,8 @@
 
 **In short:** narrower ranges did not pass. Over all hours they lowered the range loss by 1.4% (0.7 to 2.2), but not in every case. On days of 9,000 MW or more the cut was -0.5% (-1.8 to 1.4), and there the ranges were too narrow before. Nothing is built, and the same-day forecast stays as it is.
 
+The [same-day forecast](today_forecast.md) is made at 06:00 for New York City's hourly electricity load from 06:00 on. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+
 ## Results
 
 Cut in range loss against the forecast of 06:00 on the hours from 06:00 to 23:00, 2025 and January to November 2026, with 95% intervals. The last two columns give the percentage of hours inside the 50%, 80% and 90% ranges.
@@ -32,6 +34,8 @@ Cut in range loss against the forecast of 06:00 on the hours from 06:00 to 23:00
   In June to August that lead is 1.0% (-3.3 to 5.6), and on days of 7,000 to 8,000 MW -0.3% (-7.2 to 5.6): still not established.
 
 No other version was tried. A factor that depends on the load level is a different question, and these years have now been used often enough that a new look at them would show little.
+
+*Added on 27 December 2026:* the same years were used again later that day, for a [fresher weather bulletin](fresher_bulletin.md).
 
 ## The plan
 

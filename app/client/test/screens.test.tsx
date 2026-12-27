@@ -11,6 +11,7 @@ import Forecast from '../src/app/index';
 import Live from '../src/app/live';
 import Record from '../src/app/record';
 import Scores from '../src/app/scores';
+import Year from '../src/app/year';
 
 const ANSWERS = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
   ['-c', 'import json, local; print(json.dumps({path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}))'],
@@ -21,7 +22,7 @@ const LIVE = (() => {
   const first = new Date();
   first.setHours(0, 0, 0, 0);
   const day = (n: number) => ({
-    date: `day ${n}`, title: `Day ${n}`, weekday: 'Monday', sunrise: 7, sunset: 17, peak: 23,
+    date: `day ${n}`, title: `Day ${n}`, weekday: 'Monday', month: 1, hot: false, sunrise: 7, sunset: 17, peak: 23,
     hours: Array.from({ length: 24 }, (_, clock) => ({
       name: `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`, clock, start: first.getTime() / 1000 + (24 * n + clock) * 3600,
       q05: 4600 + 10 * clock, q25: 4900 + 10 * clock, q50: 5000 + 10 * clock, q75: 5100 + 10 * clock, q95: 5400 + 10 * clock, degrees: 40, sky: 'clouds', words: 'Cloudy',
@@ -66,10 +67,10 @@ test('a day can be chosen, read hour by hour, and compared with what happened', 
   await step();
   expect(slider()).toHaveAccessibilityValue({ text: '7 PM: forecast about 6,440 megawatts, likely 6,190 to 6,710' });
 
-  await fireEvent.press(screen.getByRole('radio', { name: 'Storm' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Surprise storm' }));
   expect(screen.queryByText(/made-up hours/)).toBeNull();
   expect(screen.getByText(/75% of the time, not 90%/)).toBeOnTheScreen();
-  expect(screen.getByText('In 2026, the band held only 75% on days this busy.', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText('The band held only 75% on days like this', { includeHiddenElements: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Show what happened' }));
   expect(await screen.findByText(/6 of 24 made-up hours fell outside the band/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Compare with the grid operator' }));
@@ -99,6 +100,36 @@ test('the live page follows the clock, and says that it is not the forecast', as
   expect(screen.getByText('New York City tomorrow')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to now' }));
   expect(screen.getByText('New York City right now')).toBeOnTheScreen();
+});
+
+test('the year page has a day for each month and weather, and keeps the wish while the months change', async () => {
+  const today = jest.spyOn(Date.prototype, 'getMonth').mockReturnValue(6); // it opens on the reader's month
+  await render(<Year/>);
+  await screen.findByText('A normal July day');
+  today.mockRestore();
+  await measure();
+  const [hours, months] = screen.getAllByRole('slider');
+  expect(months).toHaveAccessibleName('Month');
+  const { kinds: [normal, hot] } = ANSWERS['/api/year'].months[6];
+  await fireEvent.press(screen.getByRole('radio', { name: 'Hot' }));
+  expect(screen.getByText('A hot July day')).toBeOnTheScreen();
+  expect(screen.getByText(hot.note)).toBeOnTheScreen();
+  expect(hours).toHaveAccessibilityValue({ text: new RegExp(`normal day ${(Math.round(normal.q50[hot.peak] / 10) * 10).toLocaleString('en-US')}$`) });
+  expect(screen.getByRole('radio', { name: 'Snowy' })).toBeDisabled();
+  const change = (actionName: string) => fireEvent(months, 'accessibilityAction', { nativeEvent: { actionName } });
+  for (let n = 0; n < 5; n += 1) await change('increment');
+  expect(screen.getByText('A normal December day')).toBeOnTheScreen(); // no December day is hot
+  expect(screen.getByRole('radio', { name: 'Hot' })).toBeDisabled();
+  for (let n = 0; n < 4; n += 1) await change('decrement');
+  expect(screen.getByText('A hot August day')).toBeOnTheScreen();
+});
+
+test('nothing moves until asked to where the device asks for less movement', async () => {
+  await render(<Forecast/>);
+  await screen.findByText('Average miss in 2026, in megawatts');
+  await measure();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Let the street move' }));
+  expect(screen.getByRole('button', { name: 'Pause the street' })).toBeOnTheScreen();
 });
 
 test("the app's own example day has the outcomes that the web page's rule draws, not chosen ones", () => {

@@ -2,7 +2,9 @@
 
 *Plan and results of 26 December 2026. The plan, from "The question" on, was committed before the data were downloaded and is unchanged. Separate from the frozen model, its [2027 test](../forecasts/README.md) and the comparisons fixed for 2027.*
 
-**In short:** religious days off lowered load by about 2% against NYISO's forecast in 2005 to 2019, which passes the mark. Since 2023 that effect is gone from the forecast, so a mark would not improve the model today. The other two groups do not pass.
+**In short:** religious days off lowered load by about 2% against NYISO's forecast in 2005 to 2019, which passes the rule fixed below. Since 2023 no such effect is seen (-0.3%, -1.4 to 0.8, on 11 days), so a mark would not improve the model today. The other two groups do not pass.
+
+A *mark* is an input that tells the [load model](load_model.md) that a day is special, as it has for federal holidays. The model starts from the load forecast of NYISO, the grid operator, for New York City. An effect of -2% means that load came in 2% lower against that forecast than on ordinary days.
 
 ## Results
 
@@ -18,6 +20,8 @@ Load against NYISO's forecast, compared with the same weekday in the weeks aroun
   -0.8) and still passes.
 - **It does not carry over to today.** In the nine days that the frozen model has forecast, its misses are -2.8 to +2.2% with a mean near zero. A mark of 1.8% would have made them slightly larger on average (2.2 instead of 1.9%). NYISO may have learned these days by now. The data cannot say why.
 - **Passover and Easter** stands out in the frozen model, but on 11 days in three years, after a failed test on 46. It is noted and not used.
+
+The figures are in `data/audit/school_days.json`, except those without 2018, for single days and with a mark, which were not saved there.
 
 ## What follows
 

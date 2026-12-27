@@ -25,6 +25,7 @@ def read(name):
 ROUTES = {
     "/api/examples": lambda: service.examples(read, [item.key for item in bucket.objects.filter(Prefix="examples/")]),
     "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
+    "/api/year": lambda: service.year(read),
     "/api/scores": lambda: service.scores(read),
     "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
 }

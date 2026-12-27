@@ -114,7 +114,8 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 | half of what was seen (2.7% for A, 4.4% for B) | 15 to 20% | 46 to 53% | 28 to 41% | 70 to 73% |
 | all that was seen (5.4% and 8.7%) | 86% | 100% | 95 to 98% | 100% |
 
-*Simulated from the weeks of 2025 and 2026 in blocks of 4 to 13, by two separate programs.*
+*Simulated from the weeks of 2025 and 2026 in blocks of 4 to 13, by two separate programs.* *Added on 27 December 2026:* the 5.4% and 8.7% in the last row are the gains on the whole weeks from 6 January 2025, which the simulation draws from. Over all hours from 1 January 2025 they are 5.5% and 8.8%, as
+elsewhere on this page.
 
 *Added on 27 December 2026, before the first forecast was saved:* [`compare_evening.py`](../scripts/compare_evening.py) applies this rule, SHA-256 `975098f6893b6485e6128efea5319f306ef7481c04a9fa03d25281089ab02fbb` (line endings normalised). It reads the evening forecasts as they were saved and never makes one again.
 It may be repaired until it is used, with a note and the date here. Three points that the text above leaves to it: an evening forecast counts only if the ledger line after it still fits it; the load levels are taken from NYISO's forecast peak in the saved file of 10:00; and a case without a single

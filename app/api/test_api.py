@@ -20,6 +20,7 @@ import city
 import local
 import publish
 import service
+import typical
 
 NOON = datetime(2026, 12, 26, 17, tzinfo=timezone.utc)  # in New York
 
@@ -53,7 +54,7 @@ def test_the_example_days_are_ready_to_show():
     days = service.examples(local.read, local.example_names())["days"]
     assert [day["date"] for day in days] == list(service.DAYS)  # an ordinary day first, the clock changes last
     assert [day["name"] for day in days if day["odd"]] == ["Clocks go forward", "Clocks go back"]
-    assert [(day["name"], day["busy"]) for day in days if day["caution"] or day["busy"]] == [("Hot day", 75), ("Storm", 75)]
+    assert [(day["name"], day["busy"]) for day in days if day["caution"] or day["busy"]] == [("Hot day", 75), ("Surprise storm", 75)]
     assert "14 days were expected to be this busy" in days[1]["caution"] and "75% of the time, not 90%" in days[1]["caution"]
     assert [day["verdict"].split(".")[0] for day in days] == [
         "All 24 made-up hours landed in the band", "All 24 made-up hours landed in the band", "6 of 24 made-up hours fell outside the band",
@@ -125,6 +126,13 @@ def test_the_live_page_has_today_and_tomorrow_whole(day, lengths):
     assert [b - a for a, b in zip(starts, starts[1:])] == [3600] * (len(starts) - 1)
     assert {hour["q50"] for each in got["days"] for hour in each["hours"]} == {5000}  # the same weather, so the same use
     assert got["days"][1]["hours"][0]["words"] == "Rain"
+    assert [(each["month"], each["hot"]) for each in got["days"]] == [(int(each["date"][5:7]), False) for each in got["days"]]
+
+
+def test_the_street_is_drawn_hot_from_90_degrees():
+    now = service.midnight("2027-07-15") + timedelta(hours=12)
+    for degrees, hot in ((89, False), (90, True)):
+        assert [day["hot"] for day in service.live(lambda name: json.dumps(known_city(now, degrees)), now)["days"]] == [hot, hot]
 
 
 def test_the_live_estimate_moves_with_the_temperature():
@@ -165,7 +173,8 @@ def test_the_files_are_read_as_they_are_published():
 
 
 @pytest.mark.parametrize("words, chance, sky", [("Mostly Clear", 0, "clear"), ("Partly Sunny", 10, "clear"), ("Mostly Cloudy", 0, "clouds"),
-                                                ("Snow Showers Likely", 70, "snow"), ("Light Rain", 80, "rain"), ("Slight Chance Snow", 20, "clouds")])
+                                                ("Snow Showers Likely", 70, "snow"), ("Light Rain", 80, "rain"), ("Slight Chance Snow", 20, "clouds"),
+                                                ("Showers And Thunderstorms Likely", 60, "storm"), ("Chance Showers And Thunderstorms", 40, "clouds")])
 def test_the_sky_shows_rain_only_if_it_is_likely(words, chance, sky):
     assert city.sky(words, chance) == sky
 
@@ -193,6 +202,69 @@ def test_what_a_silent_service_had_said_before_stays():
 def test_around_new_year_both_half_years_are_asked_for():
     assert city.halves(datetime(2027, 1, 10, tzinfo=timezone.utc)) == ["2026_Jul_Dec", "2027_Jan_Jun"]
     assert city.halves(datetime(2027, 3, 1, tzinfo=timezone.utc)) == ["2027_Jan_Jun"]
+
+
+# The year ----------------------------------------------------------------------------------------------------------------
+
+def test_the_federal_holidays_are_the_official_ones():
+    assert sorted(day.isoformat() for day in typical.holidays(2026)) == [  # as the Office of Personnel Management lists them
+        "2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-25", "2027-01-01"]
+    assert "2021-12-31" in {day.isoformat() for day in typical.holidays(2021)}  # New Year's Day of 2022 was a Saturday
+
+
+def test_only_whole_working_days_count():
+    start = service.midnight("2026-07-01")  # a Wednesday. The 3rd is a holiday, and the 4th and 5th are a weekend
+    use = {city.key(start + timedelta(hours=hour)): 5000 + hour for hour in range(7 * 24 + 5)}
+    days = typical.by_day(use)
+    assert list(days) == ["2026-07-01", "2026-07-02", "2026-07-06", "2026-07-07"]  # and of the 8th there are only five hours
+    assert days["2026-07-01"] == list(range(5000, 5024))
+
+
+def test_the_daily_report_is_read_as_it_is_published():
+    row = {"valid": "2026-07-01", "high": 91, "precip": "T", "snow": 0.0}
+    assert typical.reported(json.dumps({"results": [row, row | {"valid": "2026-07-02", "precip": "M"}]})) == {"2026-07-01": {"high": 91, "precip": 0, "snow": 0}}
+
+
+def test_a_day_counts_as_what_the_weather_made_it():
+    start, weather = service.midnight("2026-07-01"), {}
+    use = {city.key(start + timedelta(hours=hour)): 5000 for hour in range(31 * 24)}
+    for n in range(31):
+        day = f"2026-07-{n + 1:02}"
+        weather[day] = {"high": 80, "precip": 0, "snow": 0}
+        if n + 1 in (6, 7, 8, 9):
+            weather[day]["high"] = 90
+        if n + 1 in (9, 10, 13, 14):  # the 9th was hot too, and counts as that
+            weather[day]["precip"] = 0.5
+        for hour in range(24):
+            use[city.key(service.midnight(day) + timedelta(hours=hour))] += 100 * (weather[day]["high"] == 90) + n
+    kinds = typical.typical(use, weather)["months"][6]
+    assert {name: kind["days"] for name, kind in kinds.items()} == {"normal": 15, "hot": 4}  # three stormy days are too few to show
+    assert kinds["hot"]["q50"] == [round(5100 + (5 + 6 + 7 + 8) / 4)] * 24
+    assert (kinds["hot"]["q05"][0], kinds["hot"]["q95"][0], kinds["hot"]["all"]) == (5105, 5108, True) and "q25" not in kinds["hot"]
+
+
+def test_of_many_days_the_band_holds_nine_in_ten():
+    days = {f"2026-07-{n:02}": [1000 + n] * 24 for n in range(1, 22)}
+    got = typical.average(days, {day: {"high": 80} for day in days})
+    assert not got["all"] and [got[name][0] for name in ("q05", "q25", "q50", "q75", "q95")] == [1002, 1006, 1011, 1016, 1020]
+
+
+def test_the_year_is_ready_to_show():
+    got = service.year(local.read)
+    assert [month["month"] for month in got["months"]] == list(range(1, 13))
+    for month in got["months"]:
+        kinds = {kind["kind"]: kind for kind in month["kinds"]}
+        assert next(iter(kinds)) == "normal" and all(kind["days"] >= typical.FEWEST for kind in month["kinds"])
+        for name, kind in kinds.items():
+            assert kind["title"].endswith(f"{month['name']} day") and f"on {kind['days']} weekdays" in kind["lead"]
+            assert len(kind["q50"]) == 24 and kind["q50"][kind["peak"]] == max(kind["q50"])
+            assert all(low <= middle <= high for low, middle, high in zip(kind["q05"], kind["q50"], kind["q95"]))
+            assert ("q25" in kind) != kind["all"] == (kind["days"] < typical.MANY)
+            assert name != "hot" or kind["high"] >= 90
+    july, december = got["months"][6], got["months"][11]
+    assert [kind["kind"] for kind in july["kinds"]] == ["normal", "hot", "stormy"] and [kind["kind"] for kind in december["kinds"]] == ["normal", "stormy"]
+    assert "more than on a normal July day" in july["kinds"][1]["note"]
+    assert (july["missing"], december["missing"]) == ("Too few snowy July weekdays to average.", "Too few hot or snowy December weekdays to average.")
 
 
 # The record --------------------------------------------------------------------------------------------------------------
@@ -334,7 +406,7 @@ def test_both_functions_get_all_the_code_they_need():
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "about.html", "index.html", "live.html", "record.html", "scores.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "index.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")
@@ -348,7 +420,7 @@ def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, mo
     monkeypatch.setattr(publish, "aws", lambda *arguments: calls.append([str(argument) for argument in arguments]))
     publish.publish(built, {"website": "site", "data": "data", "distribution": "D1"})
     assert {file.relative_to(built / "data").as_posix() for file in (built / "data").rglob("*.json")} == {
-        *local.example_names(), service.SCORES, service.HOTTEST}
+        *local.example_names(), service.SCORES, service.HOTTEST, service.YEAR}
     assert not any("ledger" in argument for call in calls for argument in call)
     copies = [(call[3], call[call.index("--include") + 1]) for call in calls if call[1] == "cp"]
     assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),
@@ -373,4 +445,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/scores"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 7
+    assert len(publish.outdated(built, address)) == 9

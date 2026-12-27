@@ -41,7 +41,7 @@ export default function Forecast() {
           <Inside style={styles.below}>
             <View style={styles.lines}>
               {day.caution && <T>{day.caution}</T>}
-              <T>The street is zero, so twice as high is twice as much electricity. One megawatt runs roughly 1,000 to 3,000 window air conditioners.</T>
+              <T>The street is zero, so twice as high is twice as much electricity. The windows and the people are only drawn. One megawatt runs roughly 1,000 to 3,000 window air conditioners.</T>
             </View>
             <View style={wide && styles.asks}>
               <Quiet label={shown.operator ? "Hide the grid operator's line" : 'Compare with the grid operator'} aria-expanded={shown.operator} onPress={() => { compare(); if (!shown.operator) toTop('/', !still); }}/>

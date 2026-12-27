@@ -1,10 +1,10 @@
-"""What the app shows, worked out from files that are public in this repository.
+"""What the app shows, worked out from files that are public in this repository and, for the live page, from city.py's data.
 
-Four functions, one for each screen: `examples`, `live`, `scores` and `record`. Each takes `read`, a function that returns a
+Five functions, one for each screen: `examples`, `live`, `year`, `scores` and `record`. Each takes `read`, a function that returns a
 file by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
 
-Nothing here comes from NYISO's files: the example days are made up, the live page uses data of the US government (city.py),
-and the scores and the record are already public.
+Nothing here comes from NYISO's files: the example days are made up, the live page and the year use data of the US government
+(city.py and typical.py), and the scores and the record are already public.
 """
 import hashlib
 import json
@@ -15,6 +15,7 @@ from statistics import mean
 
 SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"  # and examples/YYYY-MM-DD.json
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
+YEAR = "year.json"  # average past days of each month, made by typical.py
 OPERATOR, SIMPLE, GRIDCAST = "ISO as published", "ISO, stronger simple rule", "FINAL MODEL (average of three)"
 GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
@@ -25,10 +26,11 @@ GROUPS = [  # name in the scores, name in the app
 DAYS = {  # the example days in the order the app shows them: button, heading, what happens
     "2026-01-14": ("Winter day", "An ordinary winter day", "Busiest around 6 PM, when it's dark and people get home."),
     "2026-07-15": ("Hot day", "A hot summer day", "Air conditioners push use up until 5 PM."),
-    "2026-08-12": ("Storm", "A storm on a hot day", "The forecast expects a hot evening."),
+    "2026-08-12": ("Surprise storm", "A storm on a hot day", "The forecast expects a hot evening."),
     "2026-03-08": ("Clocks go forward", "The clocks go forward", "There's no 2 AM, so 23 hours."),
     "2026-11-01": ("Clocks go back", "The clocks go back", "1 AM comes twice, so 25 hours."),
 }
+HOT = ("2026-07-15", "2026-08-12")  # drawn as such
 STORM = {"date": "2026-08-12", "clock": 18, "text": "A storm cools the city", "verdict": ", after a storm cooled the city. Real storms trip Gridcast up too."}
 BUSY = 9000  # MW. On days expected to reach this much, the band held less often than they should: see HOTTEST
 
@@ -127,7 +129,7 @@ def _example(day, hottest):
     sunrise, sunset = sun(day["date"])
     storm = STORM if day["date"] == STORM["date"] else None
     return {
-        "date": day["date"], "name": name, "title": title, "note": note, "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": peak, "hours": hours,
+        "date": day["date"], "month": times[0].month, "hot": day["date"] in HOT, "name": name, "title": title, "note": note, "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": peak, "hours": hours,
         "odd": len(hours) != 24,  # shown only to those who ask for more days
         "worst": -worst, "storm": storm and {"clock": storm["clock"], "text": storm["text"]},
         "caution": f"In 2026, {hottest['days']} days were expected to be this busy. On those, the real number landed in the band "
@@ -201,7 +203,7 @@ def _live_day(day, use, degrees, sky):
     middle = [hour["q50"] for hour in hours]
     sunrise, sunset = sun(day)
     return {"date": day, "title": _named(date.fromisoformat(day)), "weekday": f"{date.fromisoformat(day):%A}",
-            "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": middle.index(max(middle)), "hours": hours}
+            "month": date.fromisoformat(day).month, "hot": max(hour["degrees"] for hour in hours) >= 90, "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": middle.index(max(middle)), "hours": hours}
 
 
 def live(read, now):
@@ -216,6 +218,53 @@ def live(read, now):
         **TESTED,
         "until": _named(new_york(published - timedelta(hours=1)).date()),  # the last day with published use
     }
+
+
+# A typical day of each month, from public data -------------------------------------------------------------------------------
+
+KINDS = {  # as the button says it, as the heading says it, and what such days have in common
+    "normal": ("Normal", "A normal", ""), "hot": ("Hot", "A hot", " that reached 90°F"),
+    "stormy": ("Stormy", "A stormy", " with at least half an inch of rain"), "snowy": ("Snowy", "A snowy", " with snow"),
+}
+
+
+def _typical(month, name, kind, normal, years):
+    at = lambda pick: kind["q50"].index(pick(kind["q50"]))
+    hour = lambda clock: _hour_names([datetime(2026, 1, 1, clock)])[0].replace("12 PM", "noon").replace("12 AM", "midnight")
+    top, low, usual = max(kind["q50"]), min(kind["q50"]), max(normal["q50"])
+    more = top - usual
+    than = f"about {about(abs(more))} MW {'more' if more > 0 else 'less'} than" if abs(more) >= 100 else "about the same as"
+    compared = "" if kind is normal else f" That's {than} on a normal {month} day."
+    button, heading, shared = KINDS[name]
+    return {
+        **kind, "kind": name, "name": button, "title": f"{heading} {month} day", "peak": at(max),
+        "lead": f"New York City's electricity use on {kind['days']} weekdays{shared}, {years}.",
+        "note": f"Use peaks around {hour(at(max))}, at about {about(top)} megawatts (MW)." + (compared or f" The low, around {hour(at(min))}, is about {about(low)}."),
+    }
+
+
+def _tens(share):
+    """In percent, to the nearest ten."""
+    return round(10 * share) * 10
+
+
+def year(read):
+    """What the city used on past weekdays, averaged by month and by weather."""
+    saved = json.loads(read(YEAR))
+    months = []
+    for number, kinds in enumerate(saved["months"], start=1):
+        middle = date(saved["to"], number, 15)
+        sunrise, sunset = sun(middle.isoformat())
+        months.append({"month": number, "name": f"{middle:%B}", "sunrise": sunrise.hour, "sunset": sunset.hour,
+                       "missing": f"Too few {' or '.join(KINDS[name][0].lower() for name in KINDS if name not in kinds)} {middle:%B} weekdays to average.",
+                       "kinds": [_typical(f"{middle:%B}", name, kinds[name], kinds["normal"], f"{saved['from']} to {saved['to']}") for name in KINDS if name in kinds]})
+    peaks = {name: max(kinds["normal"]["q50"]) for name, kinds in zip((month["name"] for month in months), saved["months"])}
+    busiest, quietest = max(peaks, key=peaks.get), min(peaks, key=peaks.get)
+    asleep = mean(min(kinds["normal"]["q50"]) / max(kinds["normal"]["q50"]) for kinds in saved["months"])
+    return {"months": months,
+            "busiest": f"On a normal weekday, use peaks about {_tens(peaks[busiest] / peaks[quietest] - 1)}% higher in {busiest} than in {quietest}. That's largely air conditioning.",
+            "night": f"Few windows are lit at 4 AM, but the city still uses about {_tens(asleep)}% of what it uses at its busiest. Refrigerators, subways and hospitals keep running.",
+            "until": _named(date.fromisoformat(saved["until"])) + f", {saved['until'][:4]}"}
 
 
 # The scores of the 2026 test ---------------------------------------------------------------------------------------------
