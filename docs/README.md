@@ -33,6 +33,7 @@ These pages say how 2027 will be judged. Their rules are not reworded; anything 
 | [Daily load forecasts: the 2027 test](../forecasts/README.md) | Whether the frozen main forecast beats the stronger simple rule. Also what the public record proves and what it does not, and the unfinished daily score shown from January 2027 |
 | [One model instead of three](v2_2027_rule.md) | Whether the weather-driven model alone may replace the average of three in the next version |
 | [A correction for mild days](mild_day_2027.md) | Whether a small weather correction, outside summer and on days without high load, improves the main forecast |
+| [A mix with two other methods](mix_2027.md) | Whether the weather-driven model, a neural network and a pretrained time-series model, a third each, beat the main forecast |
 | [Evening forecast](evening_forecast.md) | The forecast of tomorrow made from 21:00, against that of 10:00 and against a simple rule made at 21:00 |
 | [Same-day forecast](today_forecast.md) | The forecast made from 06:00 for the rest of the day, against the evening forecast and against a simple rule made at 06:00 |
 | [Two candidates with a fresher weather bulletin](fresher_bulletin_2027.md) | Nothing: withdrawn on 27 December 2026, before any was made. The evening and same-day forecasts now use the fresher bulletin themselves |

@@ -4,7 +4,7 @@ The daily forecast is made by a Windows task ([test rules](../forecasts/README.m
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
 The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00 and 21:00 and logs to `data/live/run.log`.
-To pause it, or one of the five tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
+To pause it, or one of the six tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
 `Enable-ScheduledTask` starts it again.
 
 ## Who notices what
@@ -56,6 +56,7 @@ ledger line that meets every rule:
 2. Preserve the affected CSV and its matching daily input snapshot together in a separate private folder before retrying.
    Keep the originals from each disk separately. Move only this attempt's CSV and daily input snapshot out of the active
    locations on both disks. Leave the ledger, the shared monthly training table and the other forecast set alone.
+   If the [mix](#the-mix-with-two-other-methods) for that day is saved already, move its CSV out of `data/mix/forecasts` as well, on both disks. Its next run makes it again.
 3. Run `.venv\Scripts\python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. It adds a second line and
    uploads it.
 
@@ -114,6 +115,17 @@ The task *Gridcast same-day load forecast* makes the [same-day forecast](today_f
 - **A try before 07:00 that lacks a bulletin or some of the load saves nothing.** From 07:00 it saves with what it has, unless it could get nothing new. From 10:00 none is made, and that day is lost to the same-day record.
 - **No message box and no e-mail.** Trouble is in `data/today/run.log`.
 - **After losing the disk,** copy its second copy back to `data/today`. No try of this is recorded. The set-up command is on [its page](today_forecast.md#files).
+
+## The mix with two other methods
+
+The task *Gridcast mix of three methods* records the [mix](mix_2027.md) for tomorrow at 10:15, with further tries at 11:15, 13:45, 17:45 and 21:45. It keeps its own files under `data/mix`, has its own lock, log and ledger, and only reads from the daily forecast. It runs in an environment of its own, `.venv-mix`, because it needs PyTorch.
+
+- **It waits up to 20 minutes for the forecast of 10:00,** because Windows can start both together when the computer comes on late. A try that does not find it by then saves nothing, and the next one tries again. After midnight none is made, and that day keeps Gridcast's average in the comparison.
+- **It refuses to run** with other package versions, another model or changed frozen code, and says so in its log.
+- **No message box and no e-mail.** Trouble is in `data/mix/run.log`. `.venv\Scripts\python scripts/compare_mix.py --days` lists the days without a mix that counts.
+- **Its ledger goes to the branch `mix-record`,** never to the main branch. A push that fails is tried again by the next run.
+- **If the log says that the ledger was changed or cut,** nothing more is uploaded until it is whole. Take `ledger.jsonl` from the branch, or from the second copy if that one is longer.
+- **After losing the disk,** copy its second copy back to `data/mix`, which also holds the pretrained model, and make the environment again. If the ledger on the branch is longer, take that one. The commands are on [its page](mix_2027.md#set-up).
 
 ## The daily score
 
@@ -184,8 +196,8 @@ Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Tr
 
 The second line sets plain clock times. Without its last part Windows stores them with today's distance from UTC, and every run moves by an hour when the clocks change.
 
-The other five tasks are set up separately: the commands for the first NYISO files, the daily score and the time-stamps are above, and those
-for the evening and same-day forecasts are on their pages.
+The other six tasks are set up separately: the commands for the first NYISO files, the daily score and the time-stamps are above, and those
+for the evening and same-day forecasts and the mix are on their pages.
 
 On another computer or system the rules for moving the daily run apply first.
 
