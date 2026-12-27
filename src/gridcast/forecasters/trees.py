@@ -12,7 +12,7 @@ import pandas as pd
 
 LEADS = 5
 HIGHEST_GAP = 4.0  # training prices above 5x day-ahead count as 5x; their average excess is added back
-BOUNDS = (0.3, 3.0)  # final forecast as a multiple of the day-ahead price
+BOUNDS = (0.3, 3.0)  # final forecast as a multiple of the size from scale(): the day-ahead price, or 30% of the day's mean if higher
 SEEDS, ROUNDS = (7, 8, 9), 100
 RISING = {"gap_last", "gap_15", "gap_30", "gap_60", "gap_180", "back3"}
 PARAMS = dict(objective="regression", learning_rate=0.03, num_leaves=8, min_data_in_leaf=250, lambda_l2=50.0,

@@ -1,5 +1,12 @@
 # Does Gridcast improve the timing of a two-hour discharge?
 
+*Tested on 26 December 2026. The rule, the script and the result entered the repository together, so that the rule came first
+rests on the author's word. No result file is saved: the figures are what the script printed.*
+
+A battery can lower the city's highest hourly load of the day, its peak, by discharging in the right two hours. This test
+asks whether Gridcast's forecast picks those hours better than the forecast of the grid operator (NYISO). The peak meant here
+is the measured load plus what the battery takes and less what it gives.
+
 **Stop.** Gridcast changed the start on 60 of 697 days (8.6%). Only 33 days
 (4.7%) had a different realized peak. The mean reduction was negative in both
 periods, and the pooled 95% interval included zero. The test found no clear
@@ -42,7 +49,8 @@ The known invalid readings span 5 and 6 May 2025 in New York, excluding
 both days. Each period includes one 23-hour day and one 25-hour day.
 This exploratory replay assumes the archived forecast timing and final
 NYC load. It measures an idealized change in zonal peak, with no inference
-about revenue, network constraints or actual grid impact.
+about revenue, network constraints or actual grid impact. What battery timing
+earns is in the [feasibility report](feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours).
 
 ## Reproduce
 

@@ -1,6 +1,6 @@
 """Fits the live estimate of service.py to 2023 to 2025 and tests it on 2026, on public data.
 
-    python app/api/fit_live.py folder      needs numpy; keeps what it downloads (about 20 MB) in that folder
+    python app/api/fit_live.py folder      needs numpy; keeps the city's use and temperatures in that folder (under 2 MB)
 
 It prints the numbers that service.py holds. The temperatures are those that were measured, not forecast, so the live page
 does a little worse than this.

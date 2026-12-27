@@ -57,6 +57,9 @@ data and forecast folders, [.dockerignore](../.dockerignore) lets in only the fi
 - **All of this ran on one computer,** with Linux inside Windows. A cloud computer has another processor, so
   the days must be made again there.
 
+*Note added on 27 December: later on 26 December the inputs were built and the whole run was made on Linux, and all tests
+ran there. The inputs came out equal only up to rounding. See [shadow_run.md](shadow_run.md).*
+
 ## Choices
 
 - **Debian 13 with Python from [uv](https://docs.astral.sh/uv/).** The official image of Python 3.10.11 sits on
