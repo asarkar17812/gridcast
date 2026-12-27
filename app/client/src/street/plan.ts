@@ -87,8 +87,8 @@ type Pencil = ReturnType<typeof pencil>;
 
 /** Where the billboard hangs that says the numbers are made up. */
 export function placeSign({ board, base }: Plan, width: number, street: number, sy: number) {
-  const h = Math.max(board.h * sy, 80); // its words need this much
-  return { x: (board.x * width) / base, y: street - board.bottom * sy - h, w: (board.w * width) / base, h };
+  const w = Math.max((board.w * width) / base, 154), h = Math.max(board.h * sy, 60); // its words need this much
+  return { x: (board.x * width) / base, y: street - board.bottom * sy - h, w, h };
 }
 
 /** The whole street, for a screen this wide, standing at this height. `sy` is the points for each unit upwards. */
@@ -207,7 +207,7 @@ export function build(plan: Plan, width: number, street: number, sy: number) {
     ground(b, x, w, y(b.shop));
   };
 
-  /** The elevated line, seen along its track. */
+  /** The raised line, seen along its track. */
   const train = ([at, wide]: [number, number]) => {
     const x = at * sx, w = wide * sx, tw = w * 0.52, tx = x + (w - tw) / 2, pane = tw * 0.24;
     walls.fill(`M${n(tx)} ${n(y(112))}V${n(y(182))}Q${n(tx)} ${n(y(194))} ${n(tx + 12)} ${n(y(194))}H${n(tx + tw - 12)}Q${n(tx + tw)} ${n(y(194))} ${n(tx + tw)} ${n(y(182))}V${n(y(112))}Z`, 'stone');

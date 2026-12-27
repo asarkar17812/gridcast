@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Day, Hour } from '../api';
 import { Button, Quiet, T } from '../parts/basics';
 import { Curb, Days } from '../parts/days';
-import { COAL, PAPER, useWide } from '../theme';
+import { PAPER, useWide } from '../theme';
 import { Moment, useMoment, useStill } from './moment';
 import { about, called, Picture } from './picture';
 import { near, type Shown } from './scene';
@@ -40,7 +40,6 @@ export function DayForecast({ days, title, lead, onDay, children }: {
   const [date, setDate] = useState(days[0].date);
   const [outcome, setOutcome] = useState<'hidden' | 'film' | 'shown'>('hidden');
   const [operator, setOperator] = useState(false);
-  const [why, setWhy] = useState(false);
   const [more, setMore] = useState(false);
   const [moment] = useState(() => new Moment(days[0].peak)); // until an hour is picked, the busiest one shows
   const [until] = useState(() => new Moment(0));
@@ -54,20 +53,18 @@ export function DayForecast({ days, title, lead, onDay, children }: {
   /** The reader took over: what is still running comes to its end. */
   const takeOver = () => {
     if (outcome !== 'film') return;
-    until.set(last);
+    until.glide(last, 250);
     setOutcome('shown');
   };
   const choose = (next: Day) => {
     until.stop();
     setDate(next.date);
     setOutcome('hidden');
-    setWhy(false);
     if (next.hours.length === day.hours.length) moment.glide(next.peak, 550);
     else moment.set(next.peak);
     onDay();
   };
   const reveal = () => {
-    setWhy(false);
     if (outcome !== 'hidden') {
       until.stop();
       moment.glide(day.peak, 400);
@@ -85,7 +82,7 @@ export function DayForecast({ days, title, lead, onDay, children }: {
     });
   };
 
-  const words = why ? WHY : outcome === 'shown' ? day.verdict : `${day.note} Each lit window is ${wide ? 50 : 100} megawatts (MW).`;
+  const words = outcome === 'shown' ? day.verdict : `${day.note} Each lit window is ${wide ? 50 : 100} megawatts (MW).`;
   const button = <Button onRoad label={shown.outcome ? 'Hide what happened' : 'Show what happened'} onPress={reveal}/>;
   const choice = (
     <>
@@ -95,14 +92,14 @@ export function DayForecast({ days, title, lead, onDay, children }: {
   );
   return (
     <>
-      <Picture path="/" title={title} lead={wide ? lead : undefined} hours={day.hours} skies={day} moment={moment} until={until} shown={shown} still={still}
+      <Picture path="/" title={title} lead={lead} hours={day.hours} skies={day} moment={moment} until={until} shown={shown} still={still}
         when={(at) => `${called(day.hours[near(at, day.hours)])}, made-up day`} spoken={(each) => spoken(each, shown)} onMove={takeOver}
-        board={{ title: 'Made-up numbers', text: WHY, short: <Quiet label="Why?" kind="small" color={COAL} aria-expanded={why} onPress={() => setWhy(!why)}/> }}
+        board={{ title: 'Made-up numbers', text: WHY, ask: 'Why?', asks: 'Why are the numbers made up?' }} busy={day.busy}
         note={outcome !== 'shown' ? undefined : day.storm ? { hour: 16.2, text: `6 PM: ${day.storm.text.toLowerCase()}` } : { hour: last - 3, text: 'Red: what happened' }}/>
       <Curb>
-        {wide ? <View style={styles.row}>{choice}<View style={styles.push}/>{button}</View> : button}
+        {wide && <View style={styles.row}>{choice}<View style={styles.push}/>{button}</View>}
         <T aria-live="polite" color={PAPER} style={[styles.words, wide && styles.wordsWide]}>{words}</T>
-        {!wide && choice}
+        {!wide && <>{button}{choice}</>}
       </Curb>
       {children(day, hour, shown, () => setOperator(!operator))}
     </>

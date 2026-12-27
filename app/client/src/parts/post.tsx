@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { face } from '../fonts';
 import { PAINTS } from '../street/plan';
-import { COAL, GLOW, PAPER, ROAD, size, useRoom, useWide, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, ROAD, size, useRoom, useWide, YELLOW } from '../theme';
 import { Inside, T } from './basics';
 
 const ARMS = 700; // from this width on, the signs hang on both sides of the post
@@ -31,7 +31,7 @@ export function Sign({ band, dark, children }: { band?: boolean; dark?: boolean;
       <View style={[styles.face, wide && styles.wideFace, dark && styles.darkFace]}>
         {band && (
           <Svg width="100%" height={56} viewBox="0 0 230 56" preserveAspectRatio="none" aria-hidden>
-            <Path d={strip(9)} fill={GLOW} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+            <Path d={strip(9)} fill={PALE} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
             <Path d={strip(4)} fill={YELLOW}/>
             <Path d={`M${CURVE.map((y, i) => `${10 * i} ${y}`).join('L')}`} fill="none" stroke={COAL} strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
           </Svg>

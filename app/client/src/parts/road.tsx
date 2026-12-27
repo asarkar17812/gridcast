@@ -7,7 +7,7 @@ import type { Scores } from '../api';
 import { Cab, Van } from '../street/cars';
 import { PAINTS, rect } from '../street/plan';
 import { COAL, PAPER, RED, ROAD, useColors, useScreenKnown, useTextScale, useWide } from '../theme';
-import { T } from './basics';
+import { T, Unseen } from './basics';
 
 type Group = Scores['groups'][number];
 const BIG = 1.3; // from this text size on, the road is too short for words
@@ -71,9 +71,9 @@ export function Road({ groups }: { groups: Group[] }) {
     </View>
   );
   return (
-    <View role="table" aria-label="Average miss in megawatts, January to November">
+    <View role="table" aria-label="Average miss in megawatts, January to November 2026">
       <View role="row" style={styles.hidden}>
-        {['Hours', 'Gridcast against the grid operator', 'Gridcast', 'Grid operator'].map((name) => <View key={name} role="columnheader" aria-label={name}/>)}
+        {['Hours', "Gridcast's misses next to the operator's", 'Gridcast', 'Grid operator'].map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}
       </View>
       {!label && (
         <View aria-hidden style={[styles.key, wide && { paddingLeft: 40 + margin }]}>

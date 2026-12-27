@@ -4,7 +4,7 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 import type { Hour } from '../api';
-import { COAL, GLOW, PAPER, RED, ROAD, TEAL, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, RED, ROAD, TEAL, YELLOW } from '../theme';
 import { type Light, lit, type Skies } from './light';
 import { between, type Moment, useMoment } from './moment';
 import { build, dice, NARROW, PAINTS, placeSign, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
@@ -49,8 +49,8 @@ const Behind = memo(({ at, drawn, light }: Drawn) => {
     <Sheet at={at}>
       <Rect width={width} height={height} fill={light.sky}/>
       <Rect y={sign.y} width={width} height={street - sign.y} fill={light.low}/>
-      {light.clouds && <Path d={clouds(width, top * 0.86, 5, narrow)} fill={light.clouds[0]}/>}
-      {light.clouds && <Path d={clouds(width, top * 0.5, 9, narrow)} fill={light.clouds[1]}/>}
+      {light.clouds && <Path d={clouds(width, top * 1.02, 5, narrow)} fill={light.clouds[0]}/>}
+      {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
       {[10000, 8000, 6000].map((mw) => <Line key={mw} x1={mw > 6000 && !narrow ? width * 0.36 : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={0.55}/>)}
       <Path d={drawn.far} fill={light.far}/>
       <Shapes shapes={drawn.walls} light={light}/>
@@ -103,15 +103,25 @@ function LitWindows({ at, drawn, hours, moment, happened, light }: { at: Frame; 
   return <Sheet at={at}><Windows windows={drawn.windows} forecast={forecast} used={used} glass={glass}/></Sheet>;
 }
 
+/** A row of clouds, flat below and heaped above, no two alike. */
 function clouds(width: number, bottom: number, seed: number, narrow: boolean) {
-  const roll = dice(seed);
-  let d = `M-20 -20V${bottom}`;
-  for (let x = -20; x < width + 20;) {
-    const step = narrow ? 46 + roll() * 50 : 90 + roll() * 120;
-    d += `q${step / 2} ${(narrow ? 14 : 24) + roll() * 14} ${step} ${(roll() - 0.5) * 10}`;
-    x += step;
+  const roll = dice(seed), size = narrow ? 0.55 : 1;
+  let d = '';
+  for (let x = -120 * size * roll(); x < width;) {
+    const heaps = 3 + Math.floor(roll() * 4), high = (26 + roll() * 30) * size, base = bottom - roll() * 34 * size;
+    d += `M${x.toFixed(0)} ${base.toFixed(0)}`;
+    let y = base;
+    for (let i = 1; i <= heaps; i++) {
+      const wide = (44 + roll() * 62) * size, up = i === heaps ? base : base - high * Math.sin((Math.PI * i) / heaps) * (0.55 + roll() * 0.45);
+      const round = (Math.hypot(wide, up - y) / 2) * (1.04 + roll() * 0.2);
+      x += wide;
+      d += `A${round.toFixed(0)} ${round.toFixed(0)} 0 0 1 ${x.toFixed(0)} ${up.toFixed(0)}`;
+      y = up;
+    }
+    d += 'Z';
+    x += (roll() * 150 - 40) * size;
   }
-  return `${d}V-20Z`;
+  return d;
 }
 
 /** Rain or snow. It falls for a few seconds and then hangs still, so that nothing keeps moving beside the text. */
@@ -159,7 +169,7 @@ const Forecast = memo(({ at, hours, operator }: { at: Frame; hours: Hour[]; oper
   const { narrow } = at, dashes = narrow ? '7 6' : '11 9';
   return (
     <>
-      <Path d={band(at, hours, 'q05', 'q95')} fill={GLOW} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round"/>
+      <Path d={band(at, hours, 'q05', 'q95')} fill={PALE} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round"/>
       <Path d={band(at, hours, 'q25', 'q75')} fill={YELLOW}/>
       <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={narrow ? 2.6 : 3.4} strokeLinejoin="round" strokeLinecap="round"/>
       {operator && <Path d={line(at, hours, 'baseline')} fill="none" stroke="#ffffff" strokeWidth={narrow ? 5 : 7} strokeDasharray={dashes}/>}

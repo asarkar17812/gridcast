@@ -8,8 +8,8 @@ import { Letters } from '../parts/letters';
 import { Mailbox } from '../street/mailbox';
 import { COAL, useRoom, useWide } from '../theme';
 
-const TAB = 'Record | Gridcast';
-export const generateMetadata = () => page('/record', TAB, 'Each forecast is saved before its day begins, so it can be checked later.');
+const TAB = 'Record of saved forecasts | Gridcast';
+export const generateMetadata = () => page('/record', TAB, 'Each Gridcast forecast is saved before its day begins. See when each was made, and check the record yourself.');
 const TITLE = 'Each forecast is saved before its day begins';
 
 const LEDGER = 'https://raw.githubusercontent.com/asarkar17812/gridcast/main/forecasts/ledger.jsonl';
@@ -23,7 +23,7 @@ async function check() {
     const code = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(line));
     before = Array.from(new Uint8Array(code), (byte) => byte.toString(16).padStart(2, '0')).join('');
   }
-  return `Your browser read ${lines.length} entries from GitHub. They all fit together.`;
+  return `Your browser read ${lines.length} entries from GitHub, usually two a day. They all fit together.`;
 }
 
 /** Only on the website: phones have no such code calculator built in. */
@@ -46,7 +46,7 @@ export default function Record() {
   const beside = useRoom(700); // the mailbox stands beside the letters
   const { data, failed, retry } = useApi<Saved>('record');
   const title = <T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T>;
-  if (!data) return <Screen tab={TAB}><Inside style={styles.top}>{title}<Waiting failed={failed} retry={retry}/></Inside></Screen>;
+  if (!data) return <Screen path="/record" tab={TAB}><Inside style={styles.top}>{title}<Waiting failed={failed} retry={retry}/></Inside></Screen>;
   const { tomorrow } = data;
   const mailbox = (
     <Mailbox full={tomorrow.made !== null}>
@@ -64,7 +64,7 @@ export default function Record() {
       <T>The forecasts stay private, because they contain the grid operator's data. If one is shown later, its public code tells whether a digit was changed. It can't tell whether the forecast was any good.</T>
       <T>{data.broken
         ? `Entry ${data.broken} doesn't fit the one before it. One of them was changed or damaged.`
-        : `Each entry holds the code of the one before, so an old one can't be changed alone.${Platform.OS === 'web' ? '' : ` All ${data.entries} fit together.`}`}</T>
+        : `Each entry holds the code of the one before, so changing an old one means changing all later ones.${Platform.OS === 'web' ? '' : ` All ${data.entries} fit together.`}`}</T>
       {Platform.OS === 'web' && <Check/>}
       <T>The times come from the author's computer.</T>
       <Out href="https://github.com/asarkar17812/gridcast/activity">See GitHub's own times</Out>
@@ -73,12 +73,12 @@ export default function Record() {
   const test = (
     <View style={[styles.text, !beside && styles.narrowText]}>
       <T kind="heading">The 2027 test</T>
-      <T>December 2026 is practice. The final score comes once, on or after March 1, 2028.</T>
+      <T>The test covers all of 2027. December 2026 is practice. The final score comes once, on or after March 1, 2028.</T>
       <Out href="https://github.com/asarkar17812/gridcast/blob/main/forecasts/README.md">Read the rules</Out>
     </View>
   );
   return (
-    <Screen tab={TAB}>
+    <Screen path="/record" tab={TAB}>
       <Inside style={styles.top}>
         {title}
         {beside ? (

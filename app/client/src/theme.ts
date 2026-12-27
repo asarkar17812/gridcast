@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
 // The colours of the drawing, the same by day and by night. Yellow is Gridcast's forecast, red is what happened.
-export const COAL = '#122022', PAPER = '#f7f4e6', ROAD = '#2a3234', YELLOW = '#ffcb2e', GLOW = '#ffeeb3', RED = '#d3261b', TEAL = '#0b5f6b';
+export const COAL = '#122022', PAPER = '#f7f4e6', ROAD = '#2a3234', YELLOW = '#ffcb2e', GLOW = '#ffeeb3', PALE = '#ffdf7d', RED = '#d3261b', TEAL = '#0b5f6b';
 
 // The colours around it: concrete by day, asphalt by night.
 const light = {

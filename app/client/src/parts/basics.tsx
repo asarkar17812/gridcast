@@ -1,7 +1,7 @@
 import { type Href, Link } from 'expo-router';
 import Head from 'expo-router/head';
-import type { ReactNode, Ref } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, type ScrollViewInstance, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
 
 import { type Face, face } from '../fonts';
 import { COAL, PAPER, RED, size, useColors, useWide } from '../theme';
@@ -16,15 +16,24 @@ export type Kind = keyof typeof KINDS;
 export function T({ kind = 'body', soft, color, style, ...rest }: TextProps & { kind?: Kind; soft?: boolean; color?: string }) {
   const colors = useColors();
   const [points, line, name] = KINDS[kind];
-  const heading = kind === 'title' || kind === 'phoneTitle' ? { role: 'heading', 'aria-level': 1 } as const : kind === 'heading' ? { role: 'heading', 'aria-level': 2 } as const : {};
+  const heading = rest.role ? {} : kind === 'title' || kind === 'phoneTitle' ? { role: 'heading', 'aria-level': 1 } as const : kind === 'heading' ? { role: 'heading', 'aria-level': 2 } as const : {};
   return <Text {...heading} {...rest} style={[{ color: color ?? (soft ? colors.soft : colors.ink), ...face(name), fontSize: size(points), lineHeight: size(line) }, style]}/>;
 }
 
+const screens = new Map<string, ScrollViewInstance | null>();
+/** Who follows a link wants to begin at the top, also on a screen that was scrolled before. */
+export const toTop = (path: string, animated = false) => screens.get(path)?.scrollTo({ y: 0, animated });
+
 /** One screen, which scrolls. The tab is the browser's, on the website. */
-export function Screen({ tab, children, ref }: { tab: string; children: ReactNode; ref?: Ref<ScrollViewInstance> }) {
+export function Screen({ path, tab, children }: { path: string; tab: string; children: ReactNode }) {
   const colors = useColors();
+  const own = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    screens.set(path, own.current);
+    return () => { screens.delete(path); };
+  }, [path]);
   return (
-    <ScrollView ref={ref} role="main" style={{ backgroundColor: colors.page }} contentContainerStyle={styles.screen}>
+    <ScrollView ref={own} role="main" style={{ backgroundColor: colors.page }} contentContainerStyle={styles.screen}>
       <Head><title>{tab}</title></Head>
       {children}
     </ScrollView>
@@ -48,14 +57,17 @@ export function Button({ label, onPress, onRoad, ...rest }: { label: string; onP
   );
 }
 
+/** Words for a screen reader alone. */
+export const Unseen = ({ children }: { children: string }) => <T style={styles.unseen}>{children}</T>;
+
 /** A button that looks like a link: for what shows or hides something smaller. */
-export function Quiet({ label, onPress, color, kind, ...rest }: { label: string; onPress: () => void; color?: string; kind?: Kind; 'aria-expanded'?: boolean }) {
+export function Quiet({ label, onPress, color, kind, ...rest }: { label: string; onPress: () => void; color?: string; kind?: Kind; 'aria-expanded'?: boolean; 'aria-label'?: string }) {
   return <Pressable role="button" onPress={onPress} style={styles.quiet} {...rest}><T kind={kind} color={color} style={styles.link}>{label}</T></Pressable>;
 }
 
 /** A link to another screen. */
-export function Go({ href, color, children }: { href: Href; color?: string; children: string }) {
-  return <Link href={href} style={styles.go}><T kind="strong" color={color} style={styles.link}>{children}</T></Link>;
+export function Go({ href, color, children }: { href: Href & string; color?: string; children: string }) {
+  return <Link href={href} onPress={() => toTop(href)} style={styles.go}><T kind="strong" color={color} style={styles.link}>{children}</T></Link>;
 }
 
 /** A link that leaves the app, on a line of its own or within a sentence. */
@@ -80,8 +92,9 @@ const styles = StyleSheet.create({
   inside: { width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 16 },
   wideInside: { paddingHorizontal: 40 },
   button: { minHeight: 50, paddingHorizontal: 24, paddingVertical: 11, borderBottomWidth: 5, borderColor: RED, alignItems: 'center', justifyContent: 'center' },
-  quiet: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  quiet: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', userSelect: 'none' },
   link: { textDecorationLine: 'underline' },
+  unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', ...(Platform.OS === 'web' ? { clipPath: 'inset(50%)' } as object : { opacity: 0 }) },
   go: { alignSelf: 'flex-start', paddingVertical: 10 },
   waiting: { marginVertical: 60 },
   failed: { gap: 14, alignItems: 'flex-start' },

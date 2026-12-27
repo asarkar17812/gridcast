@@ -17,7 +17,7 @@ export default function About() {
   const { data } = useApi<Scores>('scores');
   const apart = <T style={[styles.apart, { borderColor: colors.rule }]}>NYISO, the grid operator, has no part in Gridcast, hasn't endorsed it and doesn't use it.</T>;
   return (
-    <Screen tab={TAB}>
+    <Screen path="/about" tab={TAB}>
       <Wall>
         <Inside style={[styles.house, wide && styles.wideHouse]}>
           <Stone><T kind={wide ? 'title' : 'phoneTitle'} color={COAL}>About Gridcast</T></Stone>
@@ -36,12 +36,12 @@ export default function About() {
         <View style={[styles.answer, wide && styles.wideAnswer]}>
           <View style={styles.text}>
             <T kind="heading">Does it work?</T>
-            <T>A bit, going by January to November 2026. {data?.summary} A public test runs all through 2027.</T>
+            <T>A bit, in a test on January to November 2026. {data?.summary} A public test runs all through 2027.</T>
             <Go href="/scores">Scores and limits</Go>
           </View>
           <View style={styles.text}>
-            <T kind="heading">Three models, averaged</T>
-            <T>They build on the grid operator's forecast and its recent misses, weather and rooftop solar forecasts, and the calendar. The models are in Python, the app in React Native on Amazon's cloud.</T>
+            <T kind="heading">How it works</T>
+            <T>Three models are averaged. They build on the grid operator's forecast and its recent misses, weather and rooftop solar forecasts, and the calendar. The models are in Python, the app in React Native on Amazon's cloud.</T>
             <View style={styles.links}>
               <Out href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md">Model notes</Out>
               <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   mail: { paddingVertical: 10, textDecorationLine: 'underline' },
   rest: { paddingTop: 34, paddingBottom: 48, gap: 30 },
   wideRest: { paddingTop: 56, paddingBottom: 64, flexDirection: 'row', gap: 72 },
-  question: { flex: 1, justifyContent: 'space-between' },
+  question: { flex: 1, gap: 28 },
   answer: { gap: 30 },
   wideAnswer: { flex: 1.5 },
   text: { gap: 8, maxWidth: 680 },

@@ -6,7 +6,7 @@ import type { Entry } from '../api';
 import { lightAt } from '../street/light';
 import { PAINTS, rect } from '../street/plan';
 import { COAL, PAPER, useColors, useRoom, useTextScale, YELLOW } from '../theme';
-import { T } from './basics';
+import { T, Unseen } from './basics';
 
 /** A code as bars, like the ones the post prints on letters: every digit is two bars, each long or short upwards and downwards. */
 function Bars({ code, height }: { code: string; height: number }) {
@@ -87,7 +87,7 @@ export function Letters({ entries }: { entries: Entry[] }) {
       <View aria-hidden style={[styles.midnight, { backgroundColor: colors.ink, top: 26 * scale, bottom: 22 * scale }]}/>
       <View role="row" style={styles.halves}>
         <View style={[half, styles.names]}><T role="columnheader" kind="smallStrong">Saved, New York time</T></View>
-        <View role="columnheader" aria-label="Check code"/>
+        <View role="columnheader"><Unseen>Check code</Unseen></View>
         <View style={[half, styles.names]}><T role="columnheader" kind="smallStrong">Forecast for</T></View>
       </View>
       {entries.map((entry) => <Letter key={entry.day} entry={entry}/>)}

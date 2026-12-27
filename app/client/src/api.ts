@@ -13,7 +13,7 @@ export type Hour = {
   start?: number; degrees?: number; sky?: Weather; words?: string; // on the live page. The start is in seconds since 1970
 };
 export type Day = {
-  date: string; name: string; title: string; note: string; caution: string | null; verdict: string;
+  date: string; name: string; title: string; note: string; caution: string | null; busy: number | null; verdict: string;
   sunrise: number; sunset: number; storm: { clock: number; text: string } | null; // by the clock
   odd: boolean; peak: number; worst: number; hours: Hour[]; // peak and worst count from the first hour
 };

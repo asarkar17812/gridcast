@@ -9,6 +9,7 @@ and the scores and the record are already public.
 import hashlib
 import json
 import math
+from contextlib import suppress
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
 
@@ -19,7 +20,7 @@ GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
     ("other months", "Outside summer"),
     ("June-August", "Summer, June to August"),
-    ("5% of hours forecast highest", "Busiest 5% of hours, as forecast"),
+    ("5% of hours forecast highest", "The 5% expected to be busiest"),
 ]
 DAYS = {  # the example days in the order the app shows them: button, heading, what happens
     "2026-01-14": ("Winter day", "An ordinary winter day", "Busiest around 6 PM, when it's dark and people get home."),
@@ -28,7 +29,7 @@ DAYS = {  # the example days in the order the app shows them: button, heading, w
     "2026-03-08": ("Clocks go forward", "The clocks go forward", "There's no 2 AM, so 23 hours."),
     "2026-11-01": ("Clocks go back", "The clocks go back", "1 AM comes twice, so 25 hours."),
 }
-STORM = {"date": "2026-08-12", "clock": 18, "text": "A storm cools the city", "verdict": " A storm cooled the city at 6 PM. Real storms trip Gridcast up too."}
+STORM = {"date": "2026-08-12", "clock": 18, "text": "A storm cools the city", "verdict": ", after a storm cooled the city. Real storms trip Gridcast up too."}
 BUSY = 9000  # MW. On days expected to reach this much, the band held less often than they should: see HOTTEST
 
 
@@ -121,7 +122,7 @@ def _example(day, hottest):
     peak = middle.index(max(middle))
     miss, worst = max((abs(row["outcome"] - row["q50"]), -i) for i, row in enumerate(hours))
     outside = sum(row["outside"] for row in hours)
-    landed = f"{outside} of {len(hours)} hours fell outside the band." if outside else f"All {len(hours)} hours landed in the band."
+    landed = f"{outside} of {len(hours)} made-up hours fell outside the band." if outside else f"All {len(hours)} made-up hours landed in the band."
     name, title, note = DAYS[day["date"]]
     sunrise, sunset = sun(day["date"])
     storm = STORM if day["date"] == STORM["date"] else None
@@ -131,8 +132,9 @@ def _example(day, hottest):
         "worst": -worst, "storm": storm and {"clock": storm["clock"], "text": storm["text"]},
         "caution": f"In 2026, {hottest['days']} days were expected to be this busy. On those, the real number landed in the band "
                    f"{hottest['inside_90']}% of the time, not 90%." if middle[peak] >= BUSY else None,
-        "verdict": f"{landed} Biggest miss: about {about(miss)} MW, at {hours[-worst]['name']}."
-                   + (storm["verdict"] if storm else ""),
+        "busy": hottest["inside_90"] if middle[peak] >= BUSY else None,  # how often the band held on such days, in percent
+        "verdict": f"{landed} Biggest miss: about {about(miss)} MW at {'noon' if hours[-worst]['clock'] == 12 else hours[-worst]['name']}"
+                   + (storm["verdict"] if storm else "." if outside < 5 else ". Misses often come in runs."),
     }
 
 
@@ -151,13 +153,21 @@ BANDS = {"half": 0.026, "most": 0.075}  # the band is this much of the estimate 
 TESTED = {"miss": 211, "inside": 89, "inside_summer": 82}  # 2026: average miss in megawatts, and hours inside the band in percent
 
 
+def temperature(degrees, at):
+    """In that hour, or in the closest one if the thermometer fell silent for up to three."""
+    for hours in (0, -1, 1, -2, 2, -3, 3):
+        if (value := degrees.get(at + timedelta(hours=hours))) is not None:
+            return value
+    raise LookupError(f"No temperature for {at:%Y-%m-%d %H}:00 UTC")
+
+
 def felt(degrees, at):
     """The temperature that matters for heating and cooling. Buildings warm up slowly, so the two days before count too."""
     before = [degrees.get(at - timedelta(hours=h)) for h in range(48)]
     known = [value for value in before if value is not None]
-    if before[0] is None or len(known) < 40:
-        raise LookupError(f"No temperature for {at:%Y-%m-%d %H}:00 UTC")
-    return 0.4 * before[0] + 0.3 * mean(value for value in before[:24] if value is not None) + 0.3 * mean(known)
+    if len(known) < 40:
+        raise LookupError(f"Too few temperatures before {at:%Y-%m-%d %H}:00 UTC")
+    return 0.4 * temperature(degrees, at) + 0.3 * mean(value for value in before[:24] if value is not None) + 0.3 * mean(known)
 
 
 def warmth(degrees, at):
@@ -168,8 +178,11 @@ def warmth(degrees, at):
 
 def estimate(use, degrees, at):
     """The same hour in the last three weeks, moved to this hour's temperature."""
-    weeks = [at - timedelta(weeks=w) for w in range(1, WEEKS + 1)]
-    known = [use[then] - warmth(degrees, then) for then in weeks if then in use]
+    known = []
+    for then in (at - timedelta(weeks=w) for w in range(1, WEEKS + 1)):
+        if then in use:
+            with suppress(LookupError):  # a week without temperatures is left out
+                known.append(use[then] - warmth(degrees, then))
     if len(known) < 2:
         raise LookupError(f"No use for the weeks before {at:%Y-%m-%d %H}:00 UTC")
     return mean(known) + warmth(degrees, at)
@@ -184,7 +197,7 @@ def _live_day(day, use, degrees, sky):
         middle, weather = estimate(use, degrees, at), sky.get(at, {})
         levels = {"q05": -BANDS["most"], "q25": -BANDS["half"], "q50": 0, "q75": BANDS["half"], "q95": BANDS["most"]}
         hours.append({"name": name, "clock": here.hour, "start": int(at.timestamp()), **{level: round(middle * (1 + share)) for level, share in levels.items()},
-                      "degrees": round(degrees[at]), "sky": weather.get("sky", "clear"), "words": weather.get("words", "")})
+                      "degrees": round(temperature(degrees, at)), "sky": weather.get("sky", "clear"), "words": weather.get("words", "")})
     middle = [hour["q50"] for hour in hours]
     sunrise, sunset = sun(day)
     return {"date": day, "title": _named(date.fromisoformat(day)), "weekday": f"{date.fromisoformat(day):%A}",

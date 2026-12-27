@@ -1,6 +1,6 @@
 import { usePathname } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { type Hour, type Live, type LiveDay, type Saved, type Scores, useApi } from '../api';
 import { page } from '../page';
@@ -10,11 +10,11 @@ import { type Column, Table } from '../parts/table';
 import { Moment, useMoment, useStill } from '../street/moment';
 import { about, called, mw, Picture } from '../street/picture';
 import { near } from '../street/scene';
-import { COAL, PAPER, useWide } from '../theme';
+import { PAPER, useWide } from '../theme';
 
 const TITLE = 'New York City right now';
-const TAB = `${TITLE} | Gridcast`;
-export const generateMetadata = () => page('/live', TAB, 'About how much electricity New York City is using this hour, estimated from public data and the weather.');
+const TAB = "New York City's electricity use right now, estimated | Gridcast";
+export const generateMetadata = () => page('/live', TAB, "A rough estimate of New York City's electricity use this hour, from public data and the weather. It is not Gridcast's own forecast.");
 
 const NEVER = new Moment(0), SHOWN = { outcome: false, operator: false };
 /** The day and the place on its scale at this moment. A number belongs to the middle of its hour. */
@@ -45,7 +45,8 @@ function LiveCity({ days }: { days: LiveDay[] }) {
   const [moment] = useState(() => new Moment(now.at));
   const [chosen, setChosen] = useState<string>(); // another day than today
   const [moved, setMoved] = useState(false);
-  const [how, setHow] = useState(false), [table, setTable] = useState(false);
+  const [table, setTable] = useState(false);
+  const slider = useRef<ViewInstance>(null);
   useEffect(() => { moment.still = still; }, [moment, still]);
   useEffect(() => () => moment.stop(), [moment]);
   useEffect(() => {
@@ -62,23 +63,24 @@ function LiveCity({ days }: { days: LiveDay[] }) {
     setMoved(false);
     if (next.date !== now.day.date) moment.glide(next.peak, 550);
   };
-  const basis = `The average of the last three ${day.weekday}s, adjusted for the temperature.`;
   const peak = day.hours[day.peak];
   const time = clockOf(now.day.hours, seconds);
   return (
     <>
-      <Picture path="/live" title={TITLE} lead={`${now.day.title}, ${time}. ${weather(now.day.hours[near(now.at, now.day.hours)])} in Central Park.`}
+      <Picture path="/live" title={today ? TITLE : 'New York City tomorrow'} slider={slider}
+        lead={today ? `${day.title}, ${time}. ${weather(day.hours[near(now.at, day.hours)])} in Central Park.` : `${day.title}. ${weather(peak)} in Central Park around ${called(peak)}.`}
+       
         hours={day.hours} skies={day as never} moment={moment} until={NEVER} shown={SHOWN} still={still}
         when={(at) => (here && Math.abs(at - now.at) < 0.02 ? `${time}, estimated` : `${today ? '' : `${day.weekday}, `}${called(day.hours[near(at, day.hours)])}, estimated`)}
         spoken={spoken} onMove={() => setMoved(true)}
-        board={{ title: 'A live estimate', text: basis, short: <Quiet label="How?" kind="small" color={COAL} aria-expanded={how} onPress={() => setHow(!how)}/> }}/>
+        board={{ title: 'Rough estimate', text: `Not Gridcast's forecast: the last three ${day.weekday}s, averaged and adjusted for temperature.`, ask: 'How?', asks: 'How is it estimated?' }}/>
       <Curb>
         <View style={wide && styles.row}>
           <Days label="Day" days={named} day={day} onDay={choose}/>
-          {!here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); }}/>}
+          {!here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>}
         </View>
         <T aria-live="polite" color={PAPER} style={styles.words}>
-          {how && !wide ? basis : `${today ? 'Today' : 'Tomorrow'} should be busiest around ${called(peak)}, at about ${about(peak.q50)} megawatts (MW). Each lit window is ${wide ? 50 : 100} MW.`}
+          {`${today ? "Today's" : "Tomorrow's"} electricity use should be highest around ${called(peak)}, at about ${about(peak.q50)} megawatts (MW). Each lit window is ${wide ? 50 : 100} MW.`}
         </T>
       </Curb>
       <Inside style={styles.below}>
@@ -101,10 +103,10 @@ export default function LiveScreen() {
     return () => clearInterval(clock);
   }, [here, again]);
   const current = data && placeOf(data.days, Date.now() / 1000);
-  if (!current) return <Screen tab={TAB}><Inside style={styles.waiting}><T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T><Waiting failed={failed || !!data} retry={retry}/></Inside></Screen>;
+  if (!current) return <Screen path="/live" tab={TAB}><Inside style={styles.waiting}><T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T><Waiting failed={failed || !!data} retry={retry}/></Inside></Screen>;
   const all = scores.data?.groups[0];
   return (
-    <Screen tab={TAB}>
+    <Screen path="/live" tab={TAB}>
       <LiveCity days={data.days}/>
       <Inside style={[styles.rest, wide && styles.two]}>
         <View style={[styles.text, wide && styles.half]}>
@@ -113,8 +115,8 @@ export default function LiveScreen() {
           <Go href="/record">See the record</Go>
         </View>
         <View style={[styles.text, wide && styles.half]}>
-          <T kind="heading">Simpler, and rougher</T>
-          <T>Tested on 2026, this estimate missed by {data.miss} megawatts on average.{all && ` Gridcast missed by ${all.gridcast_mw}.`} Its band held {data.inside}% of the hours, but only {data.inside_summer}% in summer.</T>
+          <T kind="heading">How far off is it?</T>
+          <T>Tested on 2026 with measured temperatures, this estimate missed by {data.miss} megawatts on average{all && `, against Gridcast's ${all.gridcast_mw}`}. Its band held {data.inside}% of the hours, but only {data.inside_summer}% in summer. Here it also relies on forecast temperatures, so expect a little worse.</T>
           <T kind="small">Electricity: <Source href="https://www.eia.gov/electricity/gridmonitor/">U.S. Energy Information Administration</Source>, published up to {data.until}. Weather: <Source href="https://www.weather.gov/okx/">National Weather Service</Source>.</T>
         </View>
       </Inside>

@@ -10,6 +10,7 @@ export class Moment {
   still = false; // the reader asked for less movement
   private watchers = new Set<() => void>();
   private frame = 0;
+  private goal?: number; // the place that it closes in on
 
   constructor(at: number) { this.at = at; }
 
@@ -23,11 +24,40 @@ export class Moment {
     this.watchers.forEach((tell) => tell());
   }
 
-  stop() { cancelAnimationFrame(this.frame); }
+  stop() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.goal = undefined;
+  }
+
+  get moving() { return this.frame !== 0; }
+
+  /** Where it is going, or where it is. */
+  get bound() { return this.goal ?? this.at; }
 
   set(at: number) {
     this.stop();
     if (at !== this.at) this.show(at);
+  }
+
+  /** Close in on a place that may change on the way, as with a finger or a key that is held down. */
+  follow(goal: number) {
+    if (this.still) return this.set(goal);
+    const going = this.goal !== undefined;
+    if (!going) this.stop();
+    this.goal = goal;
+    if (going) return undefined;
+    let last: number | undefined;
+    const step = (now: number) => {
+      const left = this.goal! - this.at, part = 1 - Math.exp(-(last === undefined ? 16 : now - last) / 55);
+      last = now;
+      if (Math.abs(left) < 0.01) return this.set(this.goal!);
+      this.show(this.at + left * part);
+      this.frame = requestAnimationFrame(step);
+      return undefined;
+    };
+    this.frame = requestAnimationFrame(step);
+    return undefined;
   }
 
   /** Move there within some milliseconds. */
@@ -50,7 +80,7 @@ export class Moment {
       const passed = now - begun;
       this.show(passed < duration ? path(passed) : to);
       if (passed < duration) this.frame = requestAnimationFrame(step);
-      else done?.();
+      else { this.stop(); done?.(); }
     };
     this.frame = requestAnimationFrame(step);
   }

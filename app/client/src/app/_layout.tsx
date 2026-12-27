@@ -1,15 +1,15 @@
 import { type Href, router, usePathname } from 'expo-router';
 import { TabList, type TabListProps, Tabs, TabSlot, type TabsSlotRenderOptions, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
-import { type ComponentProps, createContext, type ReactNode, use, useEffect, useState } from 'react';
+import { type ComponentProps, createContext, type ReactNode, use, useEffect, useLayoutEffect, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen as Native } from 'react-native-screens';
 
 import { useAppFonts } from '../fonts';
-import { T } from '../parts/basics';
+import { T, toTop } from '../parts/basics';
 import { useAbove } from '../street/light';
 import { useStill } from '../street/moment';
-import { PAPER, RED, useColors, useGutter, useTextScale, useWide } from '../theme';
+import { PAPER, RED, useColors, useGutter, useScreenKnown, useTextScale, useWide } from '../theme';
 
 const STREET = ['/', '/live', '/scores', '/record', '/about']; // the screens, side by side in this order
 const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
@@ -32,6 +32,19 @@ function useWalk(): Walk {
   return walk;
 }
 
+/** Whoever followed a link with the keyboard goes on from the new screen, not from one that has gone. */
+function useFocus({ to, from }: Walk) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || from !== undefined) return;
+    const now = document.activeElement;
+    if (now && now !== document.body && getComputedStyle(now).visibility !== 'hidden') return;
+    const main = [...document.querySelectorAll('main')].find((each) => getComputedStyle(each).visibility !== 'hidden');
+    if (!main || !document.documentElement.dataset.ready) return;
+    main.tabIndex = -1;
+    main.focus({ preventScroll: true });
+  }, [to, from]);
+}
+
 /** Soon after the first screen, the others get ready out of sight, so that nobody walks to an empty one. */
 function useAll() {
   const [all, setAll] = useState(false);
@@ -39,7 +52,7 @@ function useAll() {
     const later = setTimeout(() => {
       setAll(true);
       STREET.forEach((path) => router.prefetch(path as Href));
-    }, 1200);
+    }, 400);
     return () => clearTimeout(later);
   }, []);
   return all;
@@ -68,15 +81,19 @@ function useInk() {
   return PICTURES.includes(usePathname()) ? ink : colors.ink;
 }
 
+/** While the walk is on, words change their colour together with what is behind them. */
+const useTurn = () => use(WalkContext).from !== undefined && Platform.OS === 'web' && ({ transition: `color ${WALK}ms` } as object);
+
 type TabProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'>;
 
-function Tab({ isFocused, children, ...link }: TabProps) {
+function Tab({ isFocused, children, path, onPress, ...link }: TabProps & { path: string }) {
   const colors = useColors();
   const wide = useWide();
   const ink = useInk(), color = wide ? ink : colors.ink;
+  const still = useStill(), turn = useTurn();
   return (
-    <Pressable {...link} aria-current={isFocused ? 'page' : undefined} style={[styles.tab, wide ? styles.tabWide : [styles.tabNarrow, { borderColor: isFocused ? RED : 'transparent' }]]}>
-      <T kind={wide ? (isFocused ? 'strong' : 'body') : isFocused ? 'smallStrong' : 'small'} color={color} style={!wide && styles.fit}>{children}</T>
+    <Pressable {...link} onPress={(event) => { toTop(path, isFocused && !still); onPress?.(event); }} aria-current={isFocused ? 'page' : undefined} style={[styles.tab, wide ? styles.tabWide : [styles.tabNarrow, { borderColor: isFocused ? RED : 'transparent' }]]}>
+      <T kind={wide ? (isFocused ? 'strong' : 'body') : isFocused ? 'smallStrong' : 'small'} color={color} style={wide ? turn : styles.fit}>{children}</T>
       {wide && <View style={[styles.under, { backgroundColor: isFocused ? color : 'transparent' }]}/>}
     </Pressable>
   );
@@ -93,13 +110,13 @@ function Behind() {
 function Bar({ children, ...list }: TabListProps) {
   const colors = useColors();
   const wide = useWide(), large = useTextScale() >= 1.3;
-  const gutter = useGutter(), ink = useInk();
+  const gutter = useGutter(), ink = useInk(), turn = useTurn();
   const { bottom } = useSafeAreaInsets();
   return (
     <View {...list} role="navigation" style={!wide && { backgroundColor: colors.bar, paddingBottom: Platform.OS === 'web' ? 0 : bottom }}>
       {wide && <Behind/>}
       <View style={wide ? [styles.barWide, { paddingHorizontal: gutter }] : styles.bar}>
-        {wide && <T kind="heading" role="none" color={ink}>Gridcast</T>}
+        {wide && <T kind="heading" role="none" color={ink} style={turn}>Gridcast</T>}
         <View style={wide ? styles.tabsWide : [styles.tabs, large && styles.rows]}>{children}</View>
       </View>
     </View>
@@ -111,17 +128,18 @@ function App() {
   const colors = useColors();
   const walk = useWalk(), all = useAll(), sky = useInk();
   const { top } = useSafeAreaInsets();
+  useFocus(walk);
   return (
     <WalkContext value={{ ...walk, all }}>
       <Tabs options={{ backBehavior: 'history' }} style={[styles.app, { backgroundColor: colors.page, paddingTop: Platform.OS === 'web' ? 0 : top, flexDirection: wide ? 'column' : 'column-reverse' }]}>
         {Platform.OS !== 'web' && <><StatusBar barStyle={sky === PAPER ? 'light-content' : 'dark-content'}/><View style={[styles.status, { height: top }]}><Behind/></View></>}
         <TabList asChild>
           <Bar>
-            <TabTrigger name="index" href="/" asChild><Tab>Forecast</Tab></TabTrigger>
-            <TabTrigger name="live" href="/live" asChild><Tab>Live</Tab></TabTrigger>
-            <TabTrigger name="scores" href="/scores" asChild><Tab>Accuracy</Tab></TabTrigger>
-            <TabTrigger name="record" href="/record" asChild><Tab>Record</Tab></TabTrigger>
-            <TabTrigger name="about" href="/about" asChild><Tab>About</Tab></TabTrigger>
+            <TabTrigger name="index" href="/" asChild><Tab path="/">Forecast</Tab></TabTrigger>
+            <TabTrigger name="live" href="/live" asChild><Tab path="/live">Live</Tab></TabTrigger>
+            <TabTrigger name="scores" href="/scores" asChild><Tab path="/scores">Accuracy</Tab></TabTrigger>
+            <TabTrigger name="record" href="/record" asChild><Tab path="/record">Record</Tab></TabTrigger>
+            <TabTrigger name="about" href="/about" asChild><Tab path="/about">About</Tab></TabTrigger>
           </Bar>
         </TabList>
         <TabSlot style={styles.slot} renderFn={stop}/>
@@ -132,6 +150,8 @@ function App() {
 
 export default function Layout() {
   useAppFonts();
+  const known = useScreenKnown();
+  useLayoutEffect(() => { if (Platform.OS === 'web' && known) document.documentElement.dataset.ready = 'yes'; }, [known]);
   return <SafeAreaProvider><App/></SafeAreaProvider>;
 }
 
