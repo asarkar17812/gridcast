@@ -8,9 +8,9 @@ something goes wrong with it. A lost day of the 2027 test cannot be made good la
 | Trouble | What happens | When you hear of it |
 |---|---|---|
 | A download or model fails | The next run tries again. If the main forecast is still missing after the 21:00 run, a message box | 21:00 |
-| Only the filter's forecast is missing | The next run tries again. No message box, only the evening check | 18:23, 20:23, 22:23 |
+| Only the filter's forecast is missing | The next run tries again. No message box, only the evening check | hourly, 18:23 to 22:23 |
 | The upload or the second copy fails | The next run tries again. At 21:00 a message box, the upload's first | 21:00 |
-| The computer is off, signed out or offline, or the task does not start | Evening check | 18:23, 20:23, 22:23 |
+| The computer is off, signed out or offline, or the task does not start | Evening check | hourly, 18:23 to 22:23 |
 | The ledger shows that a forecast would not count: changed code, other package versions, made too late, a line that does not fit | Evening check | the same |
 
 The [evening check](../.github/workflows/evening_check.yml) runs on GitHub's computers and reads only the public ledger
@@ -19,9 +19,11 @@ changed its schedule, if their settings ask for it: on GitHub under *Settings, N
 whether an e-mail arrives, start *Evening check* by hand on the repository's *Actions* page with *rehearsal* ticked. That one goes to
 whoever starts it, so it tests the settings and not the schedule.
 
-**No e-mail is no proof that all is well.** GitHub says that scheduled runs can start late or be dropped when it is busy, which is
-why there are three. The check does nothing in a repository of another name. It cannot see when a line arrived or whether a forecast
-file is damaged: `scripts/live_report.py`, on the computer with the files, checks both.
+**No e-mail is no proof that all is well.** GitHub says that scheduled runs can start late or be dropped when it is busy. On the
+first evening, 26 December 2026, none of the three planned then had started by 20:55, and the first began at 21:41. There are five since
+27 December, though the same delay can hit them all. A real loss can bring up to five e-mails. The check does nothing in a repository
+of another name. It cannot see when a line arrived or whether a forecast file is damaged: `scripts/live_report.py`, on the computer with
+the files, checks both.
 
 ## What is kept twice
 

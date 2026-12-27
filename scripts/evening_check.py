@@ -7,7 +7,7 @@ From 18:00 New York time tomorrow's forecast is due, before that today's. Ends w
 and nothing in the ledger speaks against them, otherwise with 1 and the reasons. The ledger does not show when a
 line reached GitHub, nor what is in the forecast files. scripts/live_report.py checks both.
 
-GitHub runs this three times every evening (.github/workflows/evening_check.yml) and can send an e-mail if it
+GitHub runs this five times every evening (.github/workflows/evening_check.yml) and can send an e-mail if it
 fails. A computer that is off, signed out or without a network cannot report that itself. It needs only Python.
 """
 import argparse
