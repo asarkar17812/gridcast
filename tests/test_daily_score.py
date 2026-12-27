@@ -29,7 +29,7 @@ def scored(world, monkeypatch):  # noqa: F811
     load = live_report.actual_load(pd.Timestamp("2026-12-31"), pd.Timestamp("2028-12-31"))
     asked = []
 
-    def load_of(day):
+    def load_of(day, months=None):
         asked.append(day)
         hours = pd.date_range(day.tz_localize("America/New_York"), (day + DAY).tz_localize("America/New_York"), freq="h", inclusive="left").tz_convert("UTC")
         return load.reindex(hours).dropna(), f"file of {day:%Y-%m-%d}"
@@ -76,20 +76,95 @@ def test_it_is_written_once_and_only_for_days_of_the_test_that_have_ended(scored
     assert late[-1]["day"] == "2027-12-31" and len(ds.lines()) == 365 and late[-1]["so_far"]["days"] == 365  # nothing for 2028
 
 
-def test_a_day_whose_load_is_not_out_yet_waits_and_holds_the_later_ones_back(scored, monkeypatch):
+def test_a_day_waits_until_every_hour_is_out_and_holds_the_later_ones_back(scored, monkeypatch):
     load, _ = scored
-    whole = ds.load_of
+    whole, gap = ds.load_of, slice(9, 15)
 
-    def load_of(day):
+    def load_of(day, months=None):
         series, sha = whole(day)
-        return (series.iloc[:-2], sha) if day == pd.Timestamp("2027-01-02") else (series, sha)  # NYISO is two hours behind for that day
+        return (series.drop(series.index[gap]), sha) if day == pd.Timestamp("2027-01-02") else (series, sha)  # NYISO lacks six hours in the middle of that day
 
     monkeypatch.setattr(ds, "load_of", load_of)
     new, waiting = ds.run(at("2027-01-03 08:05"))
-    assert [e["day"] for e in new] == ["2027-01-01"] and waiting == "2027-01-02: the day's last hour is not out yet"
-    assert ds.run(at("2027-01-03 11:59")) == ([], "2027-01-02: the day's last hour is not out yet")
-    new, waiting = ds.run(at("2027-01-04 14:05"))  # twelve hours after the day ended, the hours that never came are left out
-    assert [e["day"] for e in new] == ["2027-01-02", "2027-01-03"] and new[0]["hours"] == 22 and waiting is None
+    assert [e["day"] for e in new] == ["2027-01-01"] and waiting == "2027-01-02: not every hour of the day is out yet"
+    assert ds.run(at("2027-01-07 23:59")) == ([], "2027-01-02: not every hour of the day is out yet")  # also when the last hour is there
+    new, waiting = ds.run(at("2027-01-08 08:05"))  # five days after the day ended, the hours that never came are left out
+    assert [e["day"] for e in new][:2] == ["2027-01-02", "2027-01-03"] and new[0]["hours"] == 18 and waiting is None and len(new) == 6
+
+
+def test_a_day_with_few_usable_hours_gets_no_means(scored, monkeypatch):
+    whole = ds.load_of
+
+    def load_of(day, months=None):
+        series, sha = whole(day)
+        return (series.iloc[:11], sha) if day == pd.Timestamp("2027-01-02") else (series, sha)
+
+    monkeypatch.setattr(ds, "load_of", load_of)
+    new, _ = ds.run(at("2027-01-09 08:05"))
+    short = new[1]
+    assert short["hours"] == 11 and short["mean_miss_mw"] is None and short["why"] == "fewer than 12 usable hours" and short["counts"] is True
+    assert short["so_far"] == {"days": 2, "hours": 24, "mean_miss_mw": new[0]["mean_miss_mw"]}  # it counts as a day and adds no hours
+    assert new[2]["so_far"]["days"] == 3 and new[2]["so_far"]["hours"] == 48
+
+
+def test_when_nyiso_has_taken_the_days_file_away_the_months_file_is_read(tmp_path, monkeypatch):
+    import io
+    import zipfile
+
+    import requests
+    from test_evening import Reply
+    from test_today import csv_for
+
+    monkeypatch.setattr(bronze, "ROOT", tmp_path)
+    day = pd.Timestamp("2027-01-05")
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as z:
+        for d in pd.date_range("2027-01-04", "2027-01-06"):
+            z.writestr(f"{d:%Y%m%d}palIntegrated.csv", csv_for(d, lambda h: 5000 + h + d.day))
+    asked = []
+
+    def gone(d):
+        raise requests.HTTPError("404")
+
+    monkeypatch.setattr(evening_run, "load_file", gone)
+    monkeypatch.setattr(ds.bronze, "get", lambda url: asked.append(url) or Reply(packed.getvalue()))
+    months = {}
+    load, sha = ds.load_of(day, months)
+    assert asked == ["https://mis.nyiso.com/public/csv/palIntegrated/20270101palIntegrated_csv.zip"] and len(load) == 24  # only that day's hours
+    assert load[pd.Timestamp("2027-01-05 05:00", tz="UTC")] == 5005 and (ds.home() / "load" / "202701").exists() and len(sha) == 64
+    assert len(ds.load_of(day - ds.DAY, months)[0]) == 24 and len(asked) == 1  # the month's file is asked for once in a run
+    with pytest.raises(requests.RequestException, match="no load for 2027-01-08"):
+        ds.load_of(pd.Timestamp("2027-01-08"), months)
+    monkeypatch.setattr(ds.bronze, "get", lambda url: Reply(b"<html>not found</html>"))
+    with pytest.raises(requests.RequestException, match="not a zip"):
+        ds.load_of(day)
+
+
+def test_load_that_can_never_be_read_is_named_after_thirty_days(scored, monkeypatch):
+    import requests
+
+    def down(day):
+        raise requests.ConnectionError("NYISO does not answer")
+
+    table = live_report.check()
+    with pytest.raises(ds.NotYet, match="NYISO's load cannot be read"):
+        ds.make(pd.Timestamp("2027-01-02"), table, at("2027-02-01 23:59")(), down)
+    line = ds.make(pd.Timestamp("2027-01-02"), table, at("2027-02-02 00:00")(), down)
+    assert line["counts"] is True and line["hours"] == 0 and line["mean_miss_mw"] is None and line["why"] == "NYISO's load for the day could not be read" and "load_sha256" not in line
+
+
+def test_a_damaged_ledger_stops_everything(scored):
+    ds.run(at("2027-01-04 08:05"))
+    whole = ds.ledger_path().read_bytes()
+    first, second, third = whole.splitlines()
+    with ds.ledger_path().open("ab") as f:
+        f.write(b'{"day": "2027-01-0')  # a line cut off while it was written is no line
+    assert len(ds.lines()) == 3 and [e["day"] for e in ds.run(at("2027-01-05 08:05"))[0]] == ["2027-01-04"]
+    for damaged in (b"\n".join([first, third]) + b"\n", b"\n".join([first, second.replace(b'"hours": 24', b'"hours": 23'), third]) + b"\n", b"\n".join([second, third]) + b"\n"):
+        ds.ledger_path().write_bytes(damaged)
+        with pytest.raises(ds.Damaged):
+            ds.run(at("2027-01-06 08:05"))
+        assert ds.ledger_path().read_bytes() == damaged  # nothing is added to it
 
 
 def test_a_day_that_does_not_count_is_named_and_changes_no_mean(scored, monkeypatch):

@@ -13,12 +13,14 @@ It has its own folder, list, lock, log and ledger, all under ``data/score``, and
 it only reads, and nothing that makes a forecast imports it. Messages go to data/score/run.log.
 """
 import argparse
+import json
 import sys
 import traceback
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import requests
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src"), str(HERE)]
@@ -31,7 +33,9 @@ from gridcast.timeutil import EASTERN  # noqa: E402
 DAY = pd.Timedelta(days=1)
 FIRST, LAST = live_report.TEST  # 1 January to 31 December 2027: no line is written for another day
 METHODS = {"gridcast": "model", "operator": "iso", "simple_rule": "strong_rule"}  # the name in a line, and the columns in the daily file
-PATIENCE = pd.Timedelta(hours=12)  # after a day has ended: from then on hours NYISO has not published are left out
+PATIENCE = pd.Timedelta(days=5)  # after a day has ended: until then a line waits for every hour, then hours without a value are left out
+GIVE_UP = pd.Timedelta(days=30)  # after a day has ended: if NYISO's load still cannot be read at all, the line says so
+ENOUGH_HOURS = 12  # a mean over fewer hours would come close to an hourly figure, so none is given
 BRANCH = "score-record"
 NOTE = b"""# Gridcast: the daily score
 
@@ -48,6 +52,10 @@ class NotYet(Exception):
     """The line cannot be made now. A later run tries again."""
 
 
+class Damaged(Exception):
+    """The score's own ledger is not whole. Nothing is added until it has been repaired from its second copy or the public branch."""
+
+
 def home() -> Path:
     return bronze.ROOT / "data" / "score"
 
@@ -57,15 +65,41 @@ def ledger_path() -> Path:
 
 
 def lines() -> list[dict]:
-    return [entry for _, entry in bronze.read_jsonl(ledger_path())]
+    """The lines so far, if the ledger is whole: one for each day from 1 January 2027 without a gap, each holding the checksum
+    of the line before. A last line that was cut off while it was written is no line."""
+    out, before = [], None
+    for i, (raw, entry) in enumerate(bronze.read_jsonl(ledger_path())):
+        if entry.get("day") != f"{FIRST + i * DAY:%Y-%m-%d}" or entry.get("previous_line_sha256") != (live.sha(before) if before else None):
+            raise Damaged(f"line {i + 1} of the score's ledger does not follow the one before")
+        out.append(entry)
+        before = raw
+    return out
 
 
-def load_of(day: pd.Timestamp) -> tuple[pd.Series, str]:
-    """New York City's hourly load in NYISO's file for ``day`` as it is now, and the checksum of the copy kept here."""
-    reply = evening_run.load_file(day)
-    row = evening_run._keep(f"load/{day:%Y%m%d}", ".csv", reply.content, reply.url, reply.headers.get("Last-Modified") or reply.headers.get("Date"), home())
+def load_of(day: pd.Timestamp, months: dict | None = None) -> tuple[pd.Series, str]:
+    """New York City's hourly load on ``day`` from NYISO as it is now, and the checksum of the copy kept here: the file for the
+    day or, once NYISO has taken that away after about ten days, the file for its month. ``months`` holds the months' files
+    that this run has already fetched, so that each is asked for once."""
+    written = lambda reply: reply.headers.get("Last-Modified") or reply.headers.get("Date")  # noqa: E731
+    months, month = {} if months is None else months, f"{day:%Y%m}"
+    try:
+        if month in months:
+            raise requests.RequestException("the day's file was already gone in this run")
+        reply = evening_run.load_file(day)
+        row = evening_run._keep(f"load/{day:%Y%m%d}", ".csv", reply.content, reply.url, written(reply), home())
+    except requests.RequestException:
+        if month not in months:
+            reply = bronze.get(nyiso.month_url("load", month))
+            if not reply.content.startswith(b"PK"):  # error pages can come with status 200
+                raise requests.RequestException(f"not a zip: {reply.url}") from None
+            months[month] = evening_run._keep(f"load/{month}", ".zip", reply.content, reply.url, written(reply), home())
+        row = months[month]
     table = nyiso.parse_month("load", row)
-    return table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index(), row["sha256"]
+    local = table["valid_time"].dt.tz_convert(EASTERN).dt.tz_localize(None).dt.normalize()
+    table = table[(table["zone"] == "N.Y.C.") & (local == day)]
+    if table.empty:
+        raise requests.RequestException(f"NYISO's file has no load for {day:%Y-%m-%d}")
+    return table.drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index(), row["sha256"]
 
 
 def misses(forecast: pd.DataFrame, load: pd.Series) -> tuple[int, dict[str, float] | None]:
@@ -73,23 +107,23 @@ def misses(forecast: pd.DataFrame, load: pd.Series) -> tuple[int, dict[str, floa
     that a stuck meter across midnight is seen. Hours without a value or with a stuck one are left out for every method."""
     y = load.where(~live_report.stuck(load)).reindex(forecast.index)
     ok = ls.usable(pd.DataFrame({"load": y})).to_numpy()
-    if not ok.any():
-        return 0, None
+    if ok.sum() < ENOUGH_HOURS:
+        return int(ok.sum()), None
     return int(ok.sum()), {name: round(float(np.abs(forecast[f"{method}_q50"].to_numpy(dtype=float)[ok] - y.to_numpy()[ok]).mean()), 2) for name, method in METHODS.items()}
 
 
 def so_far(earlier: list[dict], line: dict) -> dict:
     """The means over all usable hours of the counting days up to this line. They follow from the lines themselves."""
     counting = [e for e in [*earlier, line] if e["counts"]]
-    scored = [e for e in counting if e["hours"]]
+    scored = [e for e in counting if e.get("mean_miss_mw")]
     hours = sum(e["hours"] for e in scored)
     return {"days": len(counting), "hours": hours,
             "mean_miss_mw": {name: round(sum(e["mean_miss_mw"][name] * e["hours"] for e in scored) / hours, 2) for name in METHODS} if hours else None}
 
 
-def make(day: pd.Timestamp, table: pd.DataFrame, now: pd.Timestamp) -> dict:
-    """The line for ``day``, without what ``save`` adds. ``table`` is ``live_report.check()``."""
-    text = f"{day:%Y-%m-%d}"
+def make(day: pd.Timestamp, table: pd.DataFrame, now: pd.Timestamp, fetch=None) -> dict:
+    """The line for ``day``, without what ``save`` adds. ``table`` is ``live_report.check()``; ``fetch`` reads a day's load."""
+    text, fetch, ended = f"{day:%Y-%m-%d}", fetch or load_of, (day + DAY).tz_localize(EASTERN)
     rows = table[(table["set"] == "main") & (table["day"] == day)]
     if table.attrs.get("github") or rows["does not count"].str.contains(live_report.UNKNOWN).any():
         raise NotYet("GitHub's list of uploads cannot be read, so it is not known whether the day counts")
@@ -97,19 +131,34 @@ def make(day: pd.Timestamp, table: pd.DataFrame, now: pd.Timestamp) -> dict:
         return {"day": text, "counts": False, "why": "; ".join(dict.fromkeys(rows["does not count"])) if len(rows) else "no forecast was saved"}
     path = live.file_of(text, "main")
     forecast = pd.read_csv(path, index_col=0, parse_dates=True)
-    files = [load_of(d) for d in (day - DAY, day, day + DAY)]
-    load = pd.concat([series for series, _ in files])
+    checksum = live.sha(path.read_bytes().replace(b"\r\n", b"\n"))
+    try:
+        own, sha = fetch(day)
+    except requests.RequestException as exc:
+        if now < ended + GIVE_UP:
+            raise NotYet(f"NYISO's load cannot be read ({type(exc).__name__})") from None
+        return {"day": text, "counts": True, "hours": 0, "mean_miss_mw": None, "why": "NYISO's load for the day could not be read", "forecast_sha256": checksum}
+    around = []
+    for other in (day - DAY, day + DAY):  # only to see a stuck meter across midnight; the day does not wait for them
+        try:
+            around.append(fetch(other)[0])
+        except requests.RequestException:
+            pass
+    load = pd.concat([own, *around])
     load = load[~load.index.duplicated()].sort_index()
-    if pd.isna(load.reindex(forecast.index).iloc[-1]) and now < (day + DAY).tz_localize(EASTERN) + PATIENCE:
-        raise NotYet("the day's last hour is not out yet")
+    if load.reindex(forecast.index).isna().any() and now < ended + PATIENCE:
+        raise NotYet("not every hour of the day is out yet")
     hours, miss = misses(forecast, load)
-    return {"day": text, "counts": True, "hours": hours, "mean_miss_mw": miss, "forecast_sha256": live.sha(path.read_bytes().replace(b"\r\n", b"\n")), "load_sha256": files[1][1]}
+    few = {} if miss or not hours else {"why": f"fewer than {ENOUGH_HOURS} usable hours"}
+    return {"day": text, "counts": True, "hours": hours, "mean_miss_mw": miss} | few | {"forecast_sha256": checksum, "load_sha256": sha}
 
 
 def save(line: dict, made_at: pd.Timestamp) -> dict:
     """Add the line to the ledger, with the means so far and the checksum of the line before. A line is never changed."""
     home().mkdir(parents=True, exist_ok=True)
     before = bronze.read_jsonl(ledger_path())
+    if line["day"] != f"{FIRST + len(lines()) * DAY:%Y-%m-%d}":
+        raise Damaged(f"{line['day']} is not the day after the last line")
     entry = line | {"so_far": so_far([e for _, e in before], line), "unfinished": True, "made_at": made_at.isoformat(timespec="seconds"),
                     "score_code_sha256": live.sha(Path(__file__).read_bytes().replace(b"\r\n", b"\n")), "previous_line_sha256": live.sha(before[-1][0]) if before else None}
     bronze.append_jsonl(ledger_path(), entry)
@@ -126,10 +175,16 @@ def run(clock=None) -> tuple[list[dict], str | None]:
         days = [d for d in pd.date_range(FIRST, min(LAST, now.tz_localize(None).normalize() - DAY)) if f"{d:%Y-%m-%d}" not in done]
         if not days:
             return [], None
-        table, new = live_report.check(), []
+        table, new, kept, months = live_report.check(), [], {}, {}
+
+        def fetch(day: pd.Timestamp) -> tuple[pd.Series, str]:  # each file is asked for once in a run
+            if day not in kept:
+                kept[day] = load_of(day, months)
+            return kept[day]
+
         for day in days:
             try:
-                new.append(save(make(day, table, now), clock()))
+                new.append(save(make(day, table, now, fetch), clock()))
             except NotYet as exc:
                 return new, f"{day:%Y-%m-%d}: {exc}"
         return new, None
