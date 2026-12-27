@@ -26,8 +26,9 @@ variable "monthly_limit" {
 }
 
 variable "region" {
-  type    = string
-  default = "us-east-1"
+  description = "Left out, it is the one that `aws login` chose. Newer accounts allow only that one"
+  type        = string
+  default     = null
 }
 
 provider "aws" {
@@ -45,6 +46,7 @@ resource "aws_budgets_budget" "month" {
   limit_amount = var.monthly_limit
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
+  cost_types { include_credit = false } # warn also while credits still pay
 
   dynamic "notification" {
     for_each = { ACTUAL = 50, FORECASTED = 100 } # half of it spent, or all of it expected by the end of the month
