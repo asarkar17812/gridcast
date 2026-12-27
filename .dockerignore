@@ -32,6 +32,8 @@
 !data/audit/same_day.json
 !data/audit/evening_2027.json
 !data/audit/evening_2028.json
+!data/audit/today_2027.json
+!data/audit/today_2028.json
 !data/audit/school_days.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json

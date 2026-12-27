@@ -97,7 +97,11 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 | half of what was seen (5.0% for A, 2.5% for B) | 24 to 36% | 66 to 88% | 13 to 20% | 31 to 37% |
 | all that was seen (9.9% and 5.0%, on the hours from 07:00) | 100% | 100% | 56 to 59% | 91 to 95% |
 
-*Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13, by two separate programs.* The script that applies this rule is added here with its checksum before any figure is quoted.
+*Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13, by two separate programs.*
+
+*Added on 27 December 2026, before the first forecast was saved:* [`compare_today.py`](../scripts/compare_today.py) applies this rule, SHA-256 `4fd108c5cd688de48ac7a485b9b9e0508595dd393027275ecddae0bf172d9722` (line endings normalised). It reads the three forecasts as they were saved and never makes one again.
+It may be repaired until it is used, with a note and the date here. Five points that the text above leaves to it: a same-day forecast counts only if the ledger line after it still fits it; an hour that began in the second in which the forecast was saved does not count; which evening forecasts count is decided as on
+[their page](evening_forecast.md#how-it-will-be-judged); the load levels are taken from NYISO's forecast peak in the saved file of 10:00; and a case without a single hour is not above zero, so "better in all cases" then fails.
 
 ## What this can and cannot show
 
@@ -121,7 +125,8 @@ On 27 December 2026 the forecast for that day was made once as a trial at 03:00,
 .venv\Scripts\python scripts/today_forecast.py                    # today's, from 06:00
 .venv\Scripts\python scripts/today_forecast.py --try 2026-12-28   # makes one and shows it, saving no forecast
 .venv\Scripts\python scripts/same_day.py fit                      # where the weights come from
-.venv\Scripts\python -m pytest tests/test_today.py -q
+.venv\Scripts\python scripts/compare_today.py --interim            # from 1 May 2027; --score from 1 March 2028
+.venv\Scripts\python -m pytest tests/test_today.py tests/test_compare_today.py -q
 ```
 
 To run it every morning, in PowerShell from the project folder, on a computer that keeps New York time:
