@@ -109,7 +109,7 @@ The guard is exploratory. The project had already studied 2026, and I used
 2024–25 residual correlations during development. The script reports paired
 intervals from 4,000 Monday–Sunday week resamples. They omit model selection
 uncertainty across 22 initial variants and three follow-ups. A fresh prospective
-comparison is needed.
+comparison is needed. Its [rule](mild_day_2027.md) was fixed before 2027 began.
 
 ## How the correction works
 
