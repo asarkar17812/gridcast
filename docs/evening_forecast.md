@@ -113,7 +113,11 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 | half of what was seen (2.7% for A, 4.4% for B) | 15 to 20% | 46 to 53% | 28 to 41% | 70 to 73% |
 | all that was seen (5.4% and 8.7%) | 86% | 100% | 95 to 98% | 100% |
 
-*Simulated from the weeks of 2025 and 2026 in blocks of 4 to 13, by two separate programs.* The script that applies this rule is added here with its checksum before any figure is quoted.
+*Simulated from the weeks of 2025 and 2026 in blocks of 4 to 13, by two separate programs.*
+
+*Added on 27 December 2026, before the first forecast was saved:* [`compare_evening.py`](../scripts/compare_evening.py) applies this rule, SHA-256 `975098f6893b6485e6128efea5319f306ef7481c04a9fa03d25281089ab02fbb` (line endings normalised). It reads the evening forecasts as they were saved and never makes one again.
+It may be repaired until it is used, with a note and the date here. Three points that the text above leaves to it: an evening forecast counts only if the ledger line after it still fits it; the load levels are taken from NYISO's forecast peak in the saved file of 10:00; and a case without a single
+hour is not above zero, so "better in all cases" then fails.
 
 ## What this can and cannot show
 
@@ -140,7 +144,8 @@ On 27 December 2026 the forecast for that day was made once as a trial, after th
 .venv\Scripts\python scripts/evening_forecast.py                    # tomorrow's, from 21:00
 .venv\Scripts\python scripts/evening_forecast.py --try 2026-12-27   # makes one and shows it, saving no forecast
 .venv\Scripts\python scripts/evening_fit.py fit                     # where the weights come from
-.venv\Scripts\python -m pytest tests/test_evening.py tests/test_rain_snow_sun.py -q
+.venv\Scripts\python scripts/compare_evening.py --interim           # from 1 May 2027; --score from 1 March 2028
+.venv\Scripts\python -m pytest tests/test_evening.py tests/test_rain_snow_sun.py tests/test_evening_upload.py tests/test_compare_evening.py -q
 ```
 
 To run it every evening, in PowerShell from the project folder, on a computer that keeps New York time:
