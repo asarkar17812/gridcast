@@ -1,6 +1,50 @@
 # Can the forecast be made better in all cases?
 
-*Plan written on 27 December 2026, before anything below was computed. Exploratory: 2025 and January to November 2026 have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md) and the comparisons fixed for 2027 are not touched.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md) and the comparisons fixed for 2027 are not touched.*
+
+**In short:** at 10:00 on the day before, no. A forecast made at 21:00 on the day before was better in all ten cases, by 5.5% over all hours and 2.9% in June to August. Most of that comes from knowing more, and it would be a second forecast a day.
+
+## Results
+
+Cut in range loss against the frozen average of 10:00, 2025 and January to November 2026, 16,765 hours.
+
+| Forecast | All hours (95% interval) | June to August | Days of 9,000 MW or more | Highest 5% of hours | Weakest of the ten cases | Better in all cases |
+|---|---|---|---|---|---|---|
+| Starting point, 10:00 | 2.2% (1.2 to 3.5) | 0.2% (−0.5 to 0.9) | −0.6% | −0.4% | −0.6%, days of 9,000 MW or more | No |
+| A. 10:00 with a newer bulletin | 2.5% (1.4 to 3.9) | 0.4% (−0.4 to 1.4) | −0.2% | −0.1% | −0.2%, days of 9,000 MW or more | No |
+| B. 17:00 | 3.5% (2.0 to 5.1) | 0.5% (−1.2 to 2.0) | 3.0% | 1.4% | −0.5%, days of 8,000 to 9,000 MW | No |
+| **C. 21:00** | 5.5% (3.7 to 7.4) | 2.9% (0.2 to 5.1) | 7.3% | 5.3% | 2.9%, June to August | **Yes** |
+
+The 21:00 forecast, case by case:
+
+| Case | Hours | Range loss, MW | Cut (95% interval) |
+|---|---|---|---|
+| all hours | 16,765 | 32.27 → 30.50 | 5.5% (3.7 to 7.4) |
+| 2025 | 8,749 | 29.91 → 28.43 | 4.9% (3.1 to 6.8) |
+| 2026 | 8,016 | 34.86 → 32.76 | 6.0% (2.8 to 9.1) |
+| December to February | 3,576 | 27.99 → 25.20 | 10.0% (5.1 to 14.9) |
+| March to May | 4,403 | 23.43 → 21.92 | 6.4% (2.7 to 10.3) |
+| June to August | 4,416 | 55.15 → 53.55 | 2.9% (0.2 to 5.1) |
+| September to November | 4,370 | 21.57 → 20.20 | 6.4% (2.2 to 10.0) |
+| peak below 7,000 MW | 12,349 | 24.01 → 22.61 | 5.8% (3.8 to 7.9) |
+| 7,000 to 8,000 MW | 2,448 | 45.91 → 43.61 | 5.0% (−0.9 to 10.8) |
+| 8,000 to 9,000 MW | 1,200 | 56.24 → 54.52 | 3.0% (−1.8 to 7.2) |
+| 9,000 MW or more | 768 | 84.13 → 78.01 | 7.3% (1.8 to 11.0) |
+| 5% of hours forecast highest | 840 | 85.12 → 80.56 | 5.3% (1.5 to 8.5) |
+
+- **At 10:00 nothing reaches every case.** The starting point is slightly worse than the frozen average on the 32 days of 9,000 MW or more. A newer bulletin (A) adds 0.3% (0.1 to 0.6) and is positive in all ten cases against the starting point, but its summer interval holds zero.
+- **17:00 is not enough.** The afternoon peak has not happened yet.
+- **At 21:00 both kinds of news help.** Looked at after the result, and computed by the same script: against the starting point, the newer bulletin alone gives 1.7% (0.8 to 2.5), today's load alone 2.4% (1.0 to 3.6), both 3.3% (1.8 to 4.7). On days of 9,000 MW or more, today's load gives 6.8%. A fifth of today's miss carries over to tomorrow.
+- **Summer is the weakest proof.** June to August 2025 gained 3.7% (1.3 to 6.4), 2026 gained 2.1% (-2.3 to 5.7).
+- **Compared like with like,** also after the result: a simple rule made at 21:00 (the stronger simple rule with today's whole miss in place of the morning's) is 3.0% better than the same rule at 10:00. The 21:00 forecast beats that rule by 8.8% (6.3 to 11.3) over all hours.
+  In June to August (3.1%, -0.2 to 6.1) and on days of 9,000 MW or more (2.1%, -2.4 to 5.7) its lead over the rule is not established. At 10:00 the frozen average led its rule by 3.9% (0.7 to 6.7) in June to August and by nothing on those days (-1.1%, -5.0 to 2.5).
+- **Side effects:** the mean error falls from 110.6 to 104.2 MW, and 91.2% of hours lie inside the 90% range instead of 89.4%. It runs 6.9 MW too high on average, the frozen average 2.8.
+
+## What follows
+
+The author decided on 27 December 2026 to add a forecast at 21:00 as a second forecast each day: the [evening forecast](evening_forecast.md), with its own record. The 10:00 forecast and its 2027 test stay as they are. By the plan, no other hours or terms are tried on these years.
+
+## The plan
 
 **Why this question.** The corrections found so far help on mild days and do nothing for June to August or for days of high load. The aim is a forecast that is better everywhere. Earlier work says why that is hard at 10:00 on the day before: most of
 the error is one shift of the whole day, about half of it goes with errors of the weather forecast, and nothing known at 10:00 predicted it. What changes later in the day is the information: more of today's load is known, and newer weather bulletins are out.
@@ -36,3 +80,10 @@ The same is reported for the starting point, and for each addition against the s
 second forecast a day, which is a change to what Gridcast publishes and not mine to decide.
 
 No other terms, hours or bulletins are tried on these years.
+
+## Reproduce
+
+```powershell
+.venv\Scripts\python scripts/all_cases.py      # needs what scripts/evening_fit.py needs
+.venv\Scripts\python -m pytest tests/test_all_cases.py -q
+```

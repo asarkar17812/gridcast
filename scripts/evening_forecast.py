@@ -1,0 +1,66 @@
+"""Make and save tomorrow's evening forecast. Safe to run as often as you like from 21:00.
+
+    python scripts/evening_forecast.py                    tomorrow's, once
+    python scripts/evening_forecast.py --copy-to FOLDER   also keep a second copy of data/evening there
+    python scripts/evening_forecast.py --try DAY          make the one for DAY (YYYY-MM-DD) now and show it, saving no forecast
+
+It keeps its own files under data/evening and never writes to the record of the daily forecast. Messages go to
+data/evening/run.log. ``--try`` keeps the downloads it needs and writes no forecast and no ledger line.
+"""
+import argparse
+import sys
+import traceback
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from gridcast import evening_run, live  # noqa: E402
+
+
+def log(text: str) -> None:
+    evening_run.home().mkdir(parents=True, exist_ok=True)
+    line = f"{live.now():%Y-%m-%d %H:%M:%S}  {text}"
+    with (evening_run.home() / "run.log").open("a", encoding="utf-8") as f:
+        f.write(line + "\n")
+    if sys.stdout is not None:  # None when started without a console
+        print(line)
+
+
+def main(arguments: list[str] | None = None) -> int:
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("--try", dest="day")
+    a.add_argument("--copy-to", type=Path)
+    options = a.parse_args(arguments)
+    if options.day:
+        with evening_run.only_one_run():  # it keeps downloads, and their list must not be written by two at once
+            table, parts = evening_run.make(pd.Timestamp(options.day))
+        saved = evening_run.saved_forecast(pd.Timestamp(options.day))[0]
+        moved = table["evening_q50"] - saved["model_q50"]
+        print(f"{options.day}: moved by {moved.min():+.1f} to {moved.max():+.1f} MW against the forecast of 10:00, mean {moved.mean():+.1f}")
+        print({k: (v[:12] if isinstance(v, str) and len(v) == 64 else v) for k, v in parts.items()})
+        return 0
+    try:
+        entry = evening_run.run()
+        log("already saved, nothing to do" if entry is None else f"saved {entry['day']}" + (f", without: {', '.join(entry['missing'])}" if entry["missing"] else ""))
+        made = True
+    except Exception as exc:
+        made = False
+        log(f"FAILED: {exc!r}")
+        if "the next run tries again" not in str(exc):
+            log(traceback.format_exc())
+    problems = []
+    if options.copy_to:
+        try:
+            copied, problems = evening_run.copy(options.copy_to)
+            if copied:
+                log(f"second copy in {options.copy_to}: {copied} file{'s' if copied > 1 else ''}")
+        except Exception as exc:  # trouble with the copy never touches the forecast
+            problems = [repr(exc)]
+        for problem in problems:
+            log(f"SECOND COPY: {problem}")
+    return 0 if made and not problems else 1 if not made else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

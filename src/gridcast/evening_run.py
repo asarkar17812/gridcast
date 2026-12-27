@@ -1,0 +1,355 @@
+"""Make and keep the evening forecast (evening.py): one a day for tomorrow, from 21:00, saved once and never changed.
+
+It has its own folder, list, lock, log and ledger, all under ``data/evening``, and writes nowhere else. From the daily
+forecast of 10:00 it only reads: tomorrow's and today's saved forecasts, tomorrow's saved inputs and the weather bulletin
+they were made with. Nothing that makes the daily forecast imports this module, so trouble here cannot reach it.
+
+- ``data/evening/forecasts/YYYY-MM-DD.csv``  the forecast, written once
+- ``data/evening/ledger.jsonl``              when it was made, from what, and its checksum; each line holds the checksum of the one before
+- ``data/evening/load``, ``bulletin``        today's load file and the newer bulletin as they were fetched, by checksum
+
+A run later in the evening gives the same forecast as one at 21:00 if NYISO has not changed today's hours up to 19:00,
+because later hours and newer bulletins are left out. A run before 21:00, or after tomorrow has begun, is refused. Before
+23:00 a run that lacks the newer bulletin or some of today's load saves nothing, so that the next one can try again; from
+23:00 it saves with what it has and names what was missing.
+"""
+from __future__ import annotations
+
+import os
+import platform
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from importlib.metadata import version
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+import requests
+
+from gridcast import evening, live, rain_snow_sun
+from gridcast import load_score as ls
+from gridcast.ingestion import bronze, bulletin, nyiso, weather
+from gridcast.timeutil import EASTERN
+
+DAY = pd.Timedelta(days=1)
+MODEL = ("evening.py", "rain_snow_sun.py", "mild_day.py")  # a forecast counts only if these are the files its page names
+READING = ("load_inputs.py", "timeutil.py", "ingestion/bulletin.py", "ingestion/nyiso.py", "ingestion/weather.py")  # the wet bulb, the hours of a day, and how files are read
+CYCLE = pd.Timedelta(hours=6)
+LAST_TRY = 23  # from this hour a run no longer waits for what is missing
+NEEDED = evening.LAST_HOUR - evening.FIRST_HOUR + 1  # hours of today's load
+
+
+class NothingToBuildOn(RuntimeError):
+    """The forecast of 10:00 or its inputs are not there, so there is nothing to bring up to date."""
+
+
+def home() -> Path:
+    return bronze.ROOT / "data" / "evening"
+
+
+def file_of(day: str) -> Path:
+    return home() / "forecasts" / f"{day}.csv"
+
+
+def ledger_path() -> Path:
+    return home() / "ledger.jsonl"
+
+
+def ledger() -> list[dict]:
+    return [entry for _, entry in bronze.read_jsonl(ledger_path())]
+
+
+def checksums(files: tuple[str, ...]) -> dict[str, str]:
+    here = Path(__file__).resolve().parent
+    return {f: live.sha((here / f).read_bytes().replace(b"\r\n", b"\n")) for f in files}
+
+
+def model_checksums() -> dict[str, str]:
+    return checksums(MODEL)
+
+
+@contextmanager
+def only_one_run():
+    """A lock of its own, so that this and the daily forecast never wait for each other."""
+    take, let_go = live._locks()
+    home().mkdir(parents=True, exist_ok=True)
+    with (home() / "run.lock").open("a+b") as f:
+        f.seek(0)
+        try:
+            take(f)
+        except OSError:
+            raise RuntimeError("another evening run is in progress") from None
+        try:
+            yield
+        finally:
+            f.seek(0)
+            let_go(f)
+
+
+# --- what is kept here --------------------------------------------------------
+
+
+def _kept(key: str) -> list[dict]:
+    """The downloads listed here under ``key``, oldest first."""
+    return [entry for _, entry in bronze.read_jsonl(home() / "manifest.jsonl") if entry["key"] == key]
+
+
+def _keep(key: str, suffix: str, body: bytes, url: str, written: str | None) -> dict:
+    """Write a download once under its checksum, then list it. The same content is not listed twice."""
+    sha = live.sha(body)
+    for row in _kept(key):
+        if row["sha256"] == sha and (bronze.ROOT / row["path"]).exists():
+            return row
+    path = home() / key / f"{sha[:12]}{suffix}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        draft = path.with_suffix(".part")
+        draft.unlink(missing_ok=True)
+        live._write(draft, body)
+        live._name_once(draft, path)
+    row = {"key": key, "url": url, "path": path.relative_to(bronze.ROOT).as_posix(), "sha256": sha, "bytes": len(body), "last_modified": written,
+           "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    bronze.append_jsonl(home() / "manifest.jsonl", row)
+    return row
+
+
+# --- read from the daily forecast, and only read ------------------------------
+
+
+def saved_forecast(day: pd.Timestamp) -> tuple[pd.DataFrame, dict] | None:
+    """The forecast of 10:00 for ``day`` and its ledger line, if the file is the one that line names."""
+    path = live.file_of(f"{day:%Y-%m-%d}", "main")
+    if not path.exists():
+        return None
+    sha = live.sha(path.read_bytes())
+    for entry in live.ledger():
+        if entry["day"] == f"{day:%Y-%m-%d}" and entry["set"] == "main" and entry["forecast_sha256"] == sha:
+            return pd.read_csv(path, index_col=0, parse_dates=True), entry
+    return None
+
+
+def levels(saved: pd.DataFrame) -> np.ndarray:
+    return saved[[f"model_q{round(level * 100):02d}" for level in ls.LEVELS]].to_numpy(dtype=float)
+
+
+def saved_inputs(day: pd.Timestamp, entry: dict) -> pd.DataFrame | None:
+    """The inputs of ``day`` that its ledger line names, without the load column."""
+    for path in (live.LIVE / "inputs" / f"{day:%Y-%m-%d}.main.parquet", live.LIVE / "inputs" / f"{day:%Y-%m-%d}.parquet"):
+        if path.exists() and live.sha(path.read_bytes()) == entry["inputs_sha256"]:
+            x = pd.read_parquet(path)
+            return x[x["local_day"] == day].drop(columns="load", errors="ignore")
+    return None
+
+
+def same_weather(text: bytes, x: pd.DataFrame) -> bool:
+    """Is this the bulletin behind the saved inputs? Its temperature and cloud, hour by hour, must be the saved ones."""
+    table = bulletin.parse(text).dropna(subset=["temperature_2m"])  # the daily run leaves out times without a temperature, too
+    for column, saved in (("temperature_2m", "temp"), ("cloud_cover", "cloud")):
+        by_station = table.pivot(index="valid_time", columns="station", values=column)
+        hours = by_station.reindex(by_station.index.union(x.index)).interpolate("time", limit_area="inside").reindex(x.index).mean(axis=1)
+        if not np.allclose(hours, x[saved], atol=1e-6, equal_nan=True):
+            return False
+    return True
+
+
+def first_bulletin(day: pd.Timestamp, x: pd.DataFrame) -> tuple[bytes, pd.Timestamp] | None:
+    """The bulletin that the forecast of 10:00 used, from the copies the daily run keeps. Their content must be the one noted."""
+    rows = bronze.read_manifest(weather.SOURCE)
+    for back in range(8):
+        run = (day - DAY).tz_localize("UTC") - back * CYCLE
+        for row in reversed([r for r in rows if r["key"] == f"nbm_text/{run:%Y%m%d%H}"]):
+            path = bronze.ROOT / row["path"]
+            try:
+                if path.exists() and live.sha(text := path.read_bytes()) == row["sha256"] and same_weather(text, x):
+                    return text, bulletin.parse(text)["run"].iloc[0]
+            except (ValueError, KeyError):  # not readable: an older one may be the one that was used
+                continue
+    return None
+
+
+# --- fetched in the evening ---------------------------------------------------
+
+
+def from_noaa(run: pd.Timestamp) -> tuple[bytes, str, str | None] | None:
+    """The three stations' text of one bulletin from NOAA's public copy, its address and when NOAA wrote it. None if there is none."""
+    with bulletin._session() as session:
+        address = bulletin.url(run)
+        head = session.head(address, headers={"User-Agent": bronze.USER_AGENT}, timeout=30)
+        if head.status_code in (403, 404):
+            return None
+        head.raise_for_status()
+        try:
+            text = b"".join(bulletin._find(session, address, int(head.headers["Content-Length"]), s) for s in bulletin.STATIONS)
+        except (ValueError, KeyError):  # a station is not in the file, or the reply does not say how long the file is
+            return None
+        return text, address, head.headers.get("Last-Modified")
+
+
+def newer_bulletin(day: pd.Timestamp, after: pd.Timestamp) -> tuple[bytes, pd.Timestamp] | None:
+    """The newest bulletin started after ``after`` that is six hours old at 21:00 on the day before ``day``."""
+    known = (day - DAY + pd.Timedelta(hours=evening.MADE_AT)).tz_localize(EASTERN).tz_convert("UTC") - evening.OLD
+    run = known.floor("6h")
+    while run > after:
+        key = f"bulletin/{run:%Y%m%d%H}"
+        have = [r for r in _kept(key) if (bronze.ROOT / r["path"]).exists() and live.sha((bronze.ROOT / r["path"]).read_bytes()) == r["sha256"]]
+        if have:
+            text = (bronze.ROOT / have[-1]["path"]).read_bytes()
+        elif (found := from_noaa(run)) is not None:
+            text = found[0]
+        else:
+            run -= CYCLE
+            continue
+        try:
+            if bulletin.parse(text)["run"].iloc[0] == run:
+                if not have:
+                    _keep(key, ".txt", *found)
+                return text, run
+        except (ValueError, KeyError):
+            pass
+        run -= CYCLE
+    return None
+
+
+def load_file(today: pd.Timestamp) -> requests.Response:
+    """NYISO's file of today's hourly load, which grows through the day."""
+    return live._csv(f"{nyiso.BASE}/{nyiso.REPORTS['load'][0]}/{today:%Y%m%d}{nyiso.REPORTS['load'][1]}.csv")
+
+
+def todays_load(today: pd.Timestamp) -> tuple[pd.Series, str]:
+    """New York City's load for the hours of today that start by 19:00, and the checksum of the file they come from."""
+    reply = load_file(today)
+    row = _keep(f"load/{today:%Y%m%d}", ".csv", reply.content, reply.url, reply.headers.get("Last-Modified") or reply.headers.get("Date"))
+    table = nyiso.parse_month("load", row)
+    city = table[table["zone"] == "N.Y.C."].drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
+    local = city.index.tz_convert(EASTERN)
+    return city[(local.normalize().tz_localize(None) == today) & (local.hour <= evening.LAST_HOUR)], row["sha256"]
+
+
+# --- forecast and record ------------------------------------------------------
+
+
+def make(day: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
+    """The evening forecast for ``day`` and what it was made from. What could not be had is named, and counts as no news."""
+    found = saved_forecast(day)
+    if found is None:
+        raise NothingToBuildOn(f"no saved forecast of 10:00 for {day:%Y-%m-%d}")
+    saved, entry = found
+    x = saved_inputs(day, entry)
+    if x is None or list(x.index) != list(saved.index):
+        raise NothingToBuildOn(f"the inputs of the forecast of 10:00 for {day:%Y-%m-%d} are not there")
+    parts, missing = {"morning_forecast_sha256": entry["forecast_sha256"], "morning_inputs_sha256": entry["inputs_sha256"]}, []
+
+    sky, changed, first = pd.DataFrame(columns=list(rain_snow_sun.FIELDS.values()), index=x.index[:0], dtype=float), None, first_bulletin(day, x)
+    if first is None:
+        missing.append("the bulletin behind the forecast of 10:00")
+    else:
+        parts["first_bulletin_sha256"], sky = live.sha(first[0]), rain_snow_sun.hourly(rain_snow_sun.read(first[0]), day)
+        try:
+            newer = newer_bulletin(day, first[1])
+        except requests.RequestException as exc:
+            missing.append(f"a newer bulletin: {type(exc).__name__}")
+        else:
+            if newer is None:
+                missing.append("a newer bulletin")
+            else:
+                parts |= {"newer_bulletin_sha256": live.sha(newer[0]), "newer_bulletin_run": f"{newer[1]:%Y-%m-%d %H:%M} UTC"}
+                changed = evening.change(evening.station_weather(bulletin.parse(newer[0])), evening.station_weather(bulletin.parse(first[0])), day)
+
+    today, so_far = day - DAY, float("nan")
+    before = saved_forecast(today)
+    if before is None:
+        missing.append("today's forecast of 10:00")
+    else:
+        try:
+            load, parts["load_sha256"] = todays_load(today)
+            hours = before[0].index
+            so_far = evening.so_far(load.reindex(hours).to_numpy(), levels(before[0]), hours.tz_convert(EASTERN).hour)
+            parts["load_hours"] = int(load.reindex(hours)[(hours.tz_convert(EASTERN).hour >= evening.FIRST_HOUR)].notna().sum())
+            if parts["load_hours"] < NEEDED:
+                missing.append(f"today's load: {parts['load_hours']} of {NEEDED} hours")
+        except (requests.RequestException, ValueError, KeyError) as exc:
+            missing.append(f"today's load: {type(exc).__name__}")
+
+    q = evening.forecast(x, levels(saved), sky, changed, so_far)
+    if not np.isfinite(q).all() or (np.diff(q, axis=1) < 0).any():
+        raise ValueError("forecast is missing or its levels cross")
+    table = pd.DataFrame({"local_hour": x["local_hour"].to_numpy()} | {f"evening_q{round(level * 100):02d}": column for level, column in zip(ls.LEVELS, q.T)}, index=x.index)
+    return table.rename_axis("valid_time_utc"), parts | {"missing": missing}
+
+
+def save(table: pd.DataFrame, parts: dict, day: pd.Timestamp, made_at: pd.Timestamp) -> dict:
+    """Write the forecast once. Draft first, then the ledger line, then the final name, each forced to disk."""
+    final = file_of(f"{day:%Y-%m-%d}")
+    final.parent.mkdir(parents=True, exist_ok=True)
+    text = table.round(2).to_csv(lineterminator="\n").encode()
+    lines = bronze.read_jsonl(ledger_path())
+    entry = {"day": f"{day:%Y-%m-%d}", "made_at": made_at.isoformat(timespec="seconds"), **parts, "forecast_sha256": live.sha(text),
+             "model_code_sha256": model_checksums(), "reading_code_sha256": checksums(READING), "run_code_sha256": live.sha(Path(__file__).read_bytes().replace(b"\r\n", b"\n")),
+             "versions": {p: version(p) for p in ("numpy", "pandas", "scipy")} | {"python": platform.python_version()},
+             "previous_line_sha256": live.sha(lines[-1][0]) if lines else None}
+    draft = final.with_suffix(".csv.part")
+    draft.unlink(missing_ok=True)
+    live._write(draft, text)
+    bronze.append_jsonl(ledger_path(), entry)
+    live._name_once(draft, final)
+    return entry
+
+
+def finish_interrupted() -> None:
+    """Complete a save that stopped between the ledger line and the final name."""
+    for entry in ledger():
+        final = file_of(entry["day"])
+        draft = final.with_suffix(".csv.part")
+        if not final.exists() and draft.exists() and live.sha(draft.read_bytes()) == entry["forecast_sha256"]:
+            live._name_once(draft, final)
+
+
+def run(clock: Callable[[], pd.Timestamp] = live.now) -> dict | None:
+    """Make and save tomorrow's evening forecast if it is not there yet. Returns the new ledger line."""
+    with only_one_run():
+        finish_interrupted()
+        now = clock()
+        day = now.tz_localize(None).normalize() + DAY
+        if file_of(f"{day:%Y-%m-%d}").exists():
+            return None
+        if now.hour < evening.MADE_AT:
+            raise RuntimeError(f"not before {evening.MADE_AT}:00: today's load up to 19:00 is not out yet")
+        table, parts = make(day)
+        late = [m for m in parts["missing"] if m.startswith(("a newer bulletin", "today's load:"))]
+        if late and now.hour < LAST_TRY:
+            raise RuntimeError(f"not complete yet, the next run tries again: {', '.join(late)}")
+        made_at = clock()
+        if made_at >= day.tz_localize(EASTERN):
+            raise RuntimeError(f"{day:%Y-%m-%d} has already begun: a forecast now would not count")
+        return save(table, parts, day, made_at)
+
+
+# --- second copy --------------------------------------------------------------
+
+
+def copy(folder: Path) -> tuple[int, list[str]]:
+    """Bring a second copy of ``data/evening`` up to date. Returns how many files were copied and the problems found.
+
+    Today's load as first published cannot be fetched again, so the copy belongs on another disk. Nothing in it is ever
+    replaced, except the lists and the log by longer ones that begin with the old."""
+    copied, problems = 0, []
+    for path in sorted(p for p in home().rglob("*") if p.is_file() and p.name != "run.lock" and p.suffix != ".part"):
+        target = folder / path.relative_to(home())
+        try:
+            data = path.read_bytes()
+            if target.exists():
+                old = target.read_bytes()
+                if old == data:
+                    continue
+                if not (path.suffix in (".jsonl", ".log") and data.startswith(old)):
+                    problems.append(f"{target.relative_to(folder).as_posix()} in the copy differs and was left alone")
+                    continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            draft = target.with_name(target.name + ".part")
+            live._write(draft, data)
+            os.replace(draft, target)
+            copied += 1
+        except OSError as exc:
+            problems.append(f"{path.relative_to(home()).as_posix()}: {exc!r}")
+    return copied, problems

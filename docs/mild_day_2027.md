@@ -93,9 +93,13 @@ rule in the final score. On 25 to 27 December 2026, all practice days, it made t
 | File | SHA-256, line endings normalised |
 |---|---|
 | `src/gridcast/mild_day.py` | `9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778` |
-| `scripts/compare_2027.py` | `43231343eac34fb2555c100141c2cc8bcaa424a1099ffd4e1e9bd307e31bbde6` |
+| `scripts/compare_2027.py` | `47cabe18e3e03f50134f929a7131745bbe32f54b8a2a9dd36bf28ee939998d9b` |
 
 The script may be repaired until it is used, with a note and the date here. The correction, the days, the loss, the formula and the boundaries stay as they are.
+
+- *27 December 2026, before the first day:* the script now refuses the second look if the frozen files changed before the end of 2028, as the rule says. It takes them as changed if the newest day recorded in 2028 does not count for that reason. Before, it only noticed a run that had ended. Its SHA-256 was `43231343eac34fb2555c100141c2cc8bcaa424a1099ffd4e1e9bd307e31bbde6`.
+- *27 December 2026, before the first day:* the correction is also one of three parts of Gridcast's [evening forecast](evening_forecast.md), which is made and saved every evening and may quote an interim figure from 1 May 2027. The corrected forecast of 10:00 by itself is still
+  neither made nor scored before 1 March 2028, and nothing on this page can be changed by what the evening forecast shows.
 
 ```powershell
 .venv\Scripts\python scripts/compare_2027.py --rehearse

@@ -10,7 +10,7 @@
 | Cut in range loss against the frozen average | 2025 | Jan to Nov 2026 | Both (95% interval) | June to August, both | Passes |
 |---|---|---|---|---|---|
 | 1. Second weather model | 0.3% | 1.5% | 0.9% (-0.2 to 2.0) | 0.9% (-1.0 to 2.8) | No |
-| 2. Rain, snow and sun | 0.4% | 0.6% | **0.5% (0.2 to 0.9)** | 0.2% (-0.4 to 0.9) | **Yes, all hours** |
+| 2. Rain, snow and sun | 0.5% | 0.6% | **0.5% (0.2 to 0.9)** | 0.2% (-0.4 to 0.9) | **Yes, all hours** |
 | 3. Weights that follow recent results | -0.2% | 0.2% | 0.0% (-0.4 to 0.5) | 0.0% (-0.8 to 0.8) | No |
 | 4. Smoother learner | 0.3% | 0.9% | 0.6% (-0.3 to 1.5) | **-1.1% (-1.9 to -0.3)** | No |
 
@@ -31,6 +31,10 @@
 
 **Rain, snow and sun earned a forward test and does not get one of its own now.** This was decided after seeing the result. If all of the gain is real (0.4% with weights fitted once a year), such a test would show it in 36 of 100 cases after one year and in 62 after two. If half of
 it is real, in 5 and 11. The terms are kept, as they are, for the next version of the model, which needs a forward record as a whole anyway. That record can start in June or July 2027.
+
+*Added on 27 December 2026:* in seven bulletins NOAA's code for a missing value, -99, had been read as a value. Read as missing, no figure for rain, snow and sun changes by more than 0.002 points. The 2025 figure is corrected from 0.4 to 0.5% (0.455%, wrongly rounded).
+
+*Added on 27 December 2026:* the terms are now part of Gridcast's [evening forecast](evening_forecast.md), which keeps its own record from 2027.
 
 ## The plan
 

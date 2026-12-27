@@ -205,6 +205,13 @@ def without_stuck(load: pd.Series) -> pd.Series:
     return load.where(~live_report.stuck(load))
 
 
+def files_changed(main: pd.DataFrame) -> bool:
+    """Did the frozen files change before the end of 2028? Then the newest day recorded after 2027 does not count, for that reason."""
+    later = main[main["day"] > live_report.TEST[1]]
+    newest = later.loc[later["day"] == later["day"].max(), "does not count"]
+    return bool(len(newest) and (newest != "").all() and newest.str.contains("made with changed code").any())
+
+
 def unlike_final(days: list[str], lost: list[str], load: pd.Series, final: dict) -> list[str]:
     """The average and the simple rule on the counting days of 2027 must give the hours and the loss that the final score wrote
     down. If forecast files were ``lost`` since, the loss cannot be compared, but the missing hours must fit those days."""
@@ -274,6 +281,8 @@ def result(look: int, today: pd.Timestamp, workers: int = 3) -> dict:
     if look == 2:
         if not any(d > last - pd.Timedelta(days=31) for d in good):
             raise SystemExit("The daily run ended before December 2028, so there is no second look.")
+        if files_changed(main):
+            raise SystemExit("The frozen files changed before the end of 2028, so there is no second look.")
         joined = without_stuck(live_report.actual_load(pd.Timestamp("2027-12-01"), last))  # with December, for a run of equal values across New Year
         load = pd.concat([load, joined[joined.index > load.index.max()]])
 

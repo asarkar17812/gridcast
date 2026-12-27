@@ -271,6 +271,23 @@ def test_the_second_look_reads_two_years_and_only_what_is_open(world, monkeypatc
     assert kept["mild_day"]["claim"]["weeks"] == 104 and kept["mild_day"]["days"] == 728 and 0.3 < kept["mild_day"]["claim"]["first_years_share"] < 0.7
 
 
+def test_there_is_no_second_look_if_the_frozen_files_changed(world, monkeypatch):
+    table = live_report.check()
+    for since, stops in (("2028-12-10", True), ("2028-12-31", True), ("2029-01-01", False)):
+        changed = table.assign(**{"does not count": table["does not count"].mask(table["day"] >= since, "made with changed code")})
+        changed.attrs = table.attrs
+        monkeypatch.setattr(live_report, "check", lambda changed=changed: changed)
+        if stops:
+            with pytest.raises(SystemExit, match="frozen files changed"):
+                c.result(2, pd.Timestamp("2029-03-02"), 1)
+        else:
+            assert c.result(2, pd.Timestamp("2029-03-02"), 1)["mild_day"]["days"] == 728
+    one_bad_day = table.assign(**{"does not count": table["does not count"].mask(table["day"] == "2028-06-10", "made with changed code")})
+    one_bad_day.attrs = table.attrs
+    monkeypatch.setattr(live_report, "check", lambda: one_bad_day)
+    assert c.result(2, pd.Timestamp("2029-03-02"), 1)["mild_day"]["days"] == 727
+
+
 def test_there_is_no_second_look_if_the_daily_run_ended(world, monkeypatch):
     table = live_report.check()
     short = table[table["day"] < "2028-11-20"]
