@@ -2,8 +2,8 @@
 
 *Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times. The three forecasts, their records and tests are not touched.*
 
-**In short:** both passed the rule fixed below. With the bulletin of 19:00 the evening forecast's range loss was 0.7% (0.3 to 1.1) lower. With the bulletin of 04:00 the same-day forecast's was 1.5% (0.9 to 2.2) lower. Each was ahead in all ten cases. The gains are small and these years have been used many times,
-so this is a reason to test the change on new days, not a result.
+**In short:** both passed the rule fixed below. With the bulletin of 19:00 the evening forecast's range loss was 0.7% (0.3 to 1.1) lower. With the bulletin of 04:00 the same-day forecast's was 1.5% (0.9 to 2.2) lower. Each was ahead in all ten cases, though case by case the interval includes zero in 6 of the ten for the evening forecast and in 3 for the same-day forecast. The gains are small and these years have been used many times,
+so this is a reason to test the change on new days, not a result. For the same-day forecast, part of the gain is not freshness alone: see below.
 
 ## Results
 
@@ -30,6 +30,16 @@ Cut in range loss against the forecast as screened, 2025 and January to November
 - **For the evening forecast the highest loads stay open:** 0.3% (-0.5 to 1.2) on days of 9,000 MW or more.
 - **Both together add nothing to S.** Starting the same-day forecast from evening forecast E gives 1.4% (0.8 to 1.9) on the hours from 06:00. The morning's bulletin replaces the evening's news.
 - **Against the simple rule made at 06:00,** S is ahead by 6.3% (4.1 to 8.5), up from 4.8% (2.6 to 7.2). On days of 7,000 to 8,000 MW it is 2.0% (-4.8 to 7.8) and in June to August 3.0% (-1.0 to 7.2): not established in either.
+
+## Looked at after the result
+
+An independent check found no use of anything from later, reproduced the figures, and saw the gain vanish when each day was given the bulletin of a week earlier. It raised three points, which `fresher_bulletin.py after` now computes.
+
+- **For S, the bulletin is not the only thing that changes.** The bulletin of 04:00 has no value before 08:00 in summer or 10:00 in winter. Its "mean of the day" is therefore a mean over the later hours, which are also the hours being forecast. The plan did not say so. If the earlier hours are taken from the bulletin used now, so
+  that the term is the day's mean again, the cut is 1.0% (0.6 to 1.4). If instead the bulletin used now is cut to the later hours, with nothing fresher, it is 0.1% (0.0 to 0.2). So about 1.0 of the
+  1.5 points come from freshness with the term as it was, and the rest from using the fresher bulletin only where it speaks. A daily version has to average in exactly this way.
+- **The gain is uneven over time.** For S it is 0.9% (0.3 to 1.5) up to 5 May 2026 and 2.7% (1.5 to 3.8) after it. For E it is 0.4% (0.1 to 0.7) and 1.2% (0.3 to 2.2). In that month the bulletins got a new version and new start hours. The later months are also mostly warm ones, so the cause is open.
+- **A correction to the plan's first paragraph:** of the one bulletin a day recorded since 2023, 99% were uploaded within 2.0 hours, not 1.9, and 1.0% came later than two hours.
 
 ## What this does not show
 

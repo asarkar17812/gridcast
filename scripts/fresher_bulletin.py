@@ -3,6 +3,7 @@ is docs/fresher_bulletin.md. Exploratory, on years already seen.
 
     python scripts/fresher_bulletin.py fetch   the bulletins that start two hours before 21:00 and before 06:00, from NOAA's public archive
     python scripts/fresher_bulletin.py         the screen
+    python scripts/fresher_bulletin.py after   three things looked at after the result, on an independent reviewer's questions
 
 ``fetch`` reads Central Park's few lines of each bulletin with small range requests and keeps them, with NOAA's upload time, in
 data/research/nbs_fresh.jsonl. It can be stopped and started again. The screen needs what scripts/same_day.py needs. Results go to
@@ -133,6 +134,25 @@ def morning_terms(x: pd.DataFrame, runs: dict, fresh: dict, evening_fresh: dict 
     return evening.weather_terms(x, pd.concat(parts) if parts else None)
 
 
+def morning_terms_otherwise(x: pd.DataFrame, runs: dict, fresh: dict, how: str) -> pd.DataFrame:
+    """``morning_terms`` with one thing changed, to tell freshness from the hours the bulletin covers. The bulletin of 04:00 has
+    no value before 08:00 or 10:00, so its day's mean is a mean over the later hours only.
+
+    ``whole day``: the hours it lacks are taken from the bulletin used now, so that the mean is again the day's.
+    ``same hours``: the bulletin used now, cut to the hours the bulletin of 04:00 covers. Nothing is fresher."""
+    starts, parts = pd.DatetimeIndex(sorted(runs)), []
+    for day in pd.DatetimeIndex(x["local_day"].unique()):
+        at, before = made(day, MORNING), made(day - DAY, EVENING)
+        new, old = starts.searchsorted(at - evening.OLD, side="right") - 1, starts.searchsorted(before - evening.OLD, side="right") - 1
+        if new < 0 or old < 0 or new <= old:
+            continue
+        now, newer = runs[starts[new]], fresh.get(at - AGE)
+        if newer is not None:
+            now = pd.concat([now[now.index < newer.index[0]], newer]) if how == "whole day" else now[now.index >= newer.index[0]]
+        parts.append(evening.change(now, runs[starts[old]], day))
+    return evening.weather_terms(x, pd.concat(parts) if parts else None)
+
+
 def newer_by(x: pd.DataFrame, runs: dict, fresh: dict, hour: int, back: pd.Timedelta) -> dict:
     """On the scored days: how often the fresher bulletin counted, and by how many hours it is newer than the one used now."""
     starts, hours, days = pd.DatetimeIndex(sorted(runs)), [], pd.DatetimeIndex(x.loc[x["local_day"].dt.year.isin(four_ideas.SCORED), "local_day"].unique())
@@ -183,5 +203,39 @@ def main() -> None:
     print(f"the same-day forecast as screened against the simple rule: {c[0]:+.1%} [{c[1]:+.1%}, {c[2]:+.1%}]")
 
 
+def after() -> None:
+    """Looked at after the result. Added to the results file under its own heading."""
+    base, x, _ = four_ideas.load()
+    runs = all_cases.bulletins()
+    used = pd.read_parquet(four_ideas.SILVER / "weather_forecast.parquet", filters=[("source", "==", "nbm")]).groupby("local_day")["run_time"].first()
+    fresh = counted(stored())
+    candidate, load = evening_fit.candidate(), all_cases.load_terms(x, base, EVENING)
+    step = lambda terms: four_ideas.moved(base, x, terms.join(load)) - base  # noqa: E731
+    start = candidate + step(all_cases.weather_terms(x, runs, used, EVENING))
+    start_e = candidate + step(evening_terms(x, runs, used, fresh))
+    same = same_day.forecasts(x, start, runs, MORNING)
+    with_terms = lambda terms: same_day.moved(start, x, same_day.load_terms(x, start, MORNING).join(terms), MORNING)  # noqa: E731
+    same_s = with_terms(morning_terms(x, runs, fresh))
+
+    k = x["local_hour"] >= MORNING
+    rows = lambda m: x.index[m & ls.usable(x) & x["local_day"].dt.year.isin(four_ideas.SCORED)]  # noqa: E731
+    cut = lambda new, old, r: ls.gain(ls.pinball(x.loc[r, "load"].to_numpy(), new.loc[r].to_numpy()), ls.pinball(x.loc[r, "load"].to_numpy(), old.loc[r].to_numpy()), r)  # noqa: E731
+    every, change = pd.Series(True, index=x.index), pd.Timestamp("2026-05-05")  # from then on the archive's six-hourly bulletins start at 00, 06, 12 and 18 UTC
+    early, late = x["local_day"] <= change, x["local_day"] > change
+    out = {"S with the hours before the bulletin of 04:00 begins taken from the bulletin used now": cut(with_terms(morning_terms_otherwise(x, runs, fresh, "whole day")), same, rows(k)),
+           "S with the bulletin used now, cut to the hours the bulletin of 04:00 covers": cut(with_terms(morning_terms_otherwise(x, runs, fresh, "same hours")), same, rows(k)),
+           "S, to 5 May 2026": cut(same_s, same, rows(k & early)), "S, from 6 May 2026": cut(same_s, same, rows(k & late)),
+           "E, to 5 May 2026": cut(start_e, start, rows(every & early)), "E, from 6 May 2026": cut(start_e, start, rows(every & late)),
+           "S, all hours, once more": cut(same_s, same, rows(k))}
+    path = four_ideas.ROOT / "data" / "audit" / "fresher_bulletin.json"
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps(kept | {"looked at after the result": out}, indent=1), encoding="utf-8", newline="\n")
+    for name, c in out.items():
+        print(f"{name}: {c[0]:+.1%} [{c[1]:+.1%}, {c[2]:+.1%}]")
+    times = pd.read_csv(four_ideas.ROOT / "data" / "bronze" / "weather" / "nbm_upload_times.csv", parse_dates=["run", "uploaded"])
+    lag = (times["uploaded"] - times["run"]) / pd.Timedelta(hours=1)
+    print(f"the one bulletin a day recorded since 2023: half within {lag.median():.2f} hours, 99% within {lag.quantile(0.99):.2f}, {(lag > 2).mean():.1%} later than two hours")
+
+
 if __name__ == "__main__":
-    fetch() if sys.argv[1:] == ["fetch"] else main()
+    {"fetch": fetch, "after": after}.get("".join(sys.argv[1:]), main)()

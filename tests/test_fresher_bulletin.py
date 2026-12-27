@@ -72,6 +72,28 @@ def test_a_fresher_bulletin_is_used_on_its_day_and_only_there(world):  # noqa: F
         pd.testing.assert_frame_equal(terms({at - fb.AGE - pd.Timedelta(hours=1): warmer}), screened)  # nor is another hour's
 
 
+def test_the_two_ways_to_tell_freshness_from_hours(world):  # noqa: F811
+    x, base, _, _ = world
+    runs, day = runs_for(x), x["local_day"] == DAY
+    starts = pd.DatetimeIndex(sorted(runs))
+    at = fb.made(DAY, 6)
+    now = runs[starts[starts.searchsorted(at - evening.OLD, side="right") - 1]]
+    late = now[now.index >= at + pd.Timedelta(hours=4)]  # a bulletin of 04:00 has no value before 10:00
+    fresh = {at - fb.AGE: late.assign(temp=late["temp"] + 4.0)}
+    cold, screened = evening.seasons(x)[1][day], s.weather_terms(x, runs, 6)
+    # the day's mean again: four degrees warmer in the hours the fresher bulletin has, as now in the others
+    whole = fb.morning_terms_otherwise(x, runs, fresh, "whole day")
+    share = (whole["cold dry"] - screened["cold dry"])[day] / (4 / 0.75 * cold)
+    assert 0.4 < share.iloc[0] < 0.9 and np.allclose(share, share.iloc[0])
+    # the bulletin used now, cut to those hours: nothing is fresher, only the hours differ
+    cut = fb.morning_terms_otherwise(x, runs, fresh, "same hours")
+    assert not np.allclose(cut.loc[day, "cold dry"], screened.loc[day, "cold dry"])
+    np.testing.assert_allclose(fb.morning_terms(x, runs, fresh).loc[day, "cold dry"] - cut.loc[day, "cold dry"], 4 / 0.75 * cold)
+    for how in ("whole day", "same hours"):
+        pd.testing.assert_frame_equal(fb.morning_terms_otherwise(x, runs, fresh, how)[~day], screened[~day])
+        pd.testing.assert_frame_equal(fb.morning_terms_otherwise(x, runs, {}, how), screened)
+
+
 def test_together_the_morning_is_compared_with_the_evenings_fresher_bulletin(world):  # noqa: F811
     x, base, _, _ = world
     runs, day = runs_for(x), x["local_day"] == DAY
