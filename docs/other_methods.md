@@ -51,11 +51,11 @@ Boosted trees, similar days, the random forest and quantile regression got no we
 - **With six, recent days:** does not carry over. It was 0.3% worse than Gridcast in 2025 and 7.1% better in 2026.
 - **No method by itself** is better than Gridcast.
 
-In MW, the mixture with all seven lowered the mean error from 123.0 to 108.5 on 2015 to 2019 and from 110.6 to 104.3 on 2025 and 2026.
+In MW, the mixture with all seven lowered the mean error from 122.9 to 108.5 on 2015 to 2019 and from 110.6 to 104.3 on 2025 and 2026.
 
 ### Case by case
 
-The mixture with all seven against Gridcast is above zero in all [ten cases](all_cases.md#words-used-here) of the recent years. That had not happened before at 10:00. Four of the ten intervals still hold zero or come close to it.
+The mixture with all seven against Gridcast is above zero in all [ten cases](all_cases.md#words-used-here) of the recent years. Nothing tried before at 10:00 had done that. Two of the ten intervals still hold zero, 2025 and September to November, and two more come close to it.
 
 | Case | 2015 to 2019 | 2025 and January to November 2026 |
 |---|---|---|
@@ -71,7 +71,7 @@ The mixture with all seven against Gridcast is above zero in all [ten cases](all
 | *5% of hours forecast highest* | 8.1% (2.8 to 12.6) | 10.1% (5.6 to 13.9) |
 
 With the [correction for mild days](mild_day_2027.md) on both sides the cut is 11.0% (9.0 to 13.1) and 5.0% (2.5 to 7.3).
-93.0 and 92.3% of hours lie inside its 90% range, so the ranges are a little too wide. Gridcast's hold 90.6 and 89.4%.
+93.0 and 92.3% of hours lie inside its 90% range, so the ranges are a little too wide. Gridcast's hold 91.4 and 89.4%.
 
 ## Why
 
@@ -92,11 +92,11 @@ With the [correction for mild days](mild_day_2027.md) on both sides the cut is 1
 - **Heat beyond its experience.** In the week of 23 to 29 June 2025 the network without NYISO was up to 1,650 MW too low. That one week made 69% of the lead of all seven over six in recent years. Without it the pretrained series adds 0.9% (-1.0 to 2.6) to the six. The mixture's lead over Gridcast hardly depends on it: 5.4% without that week, 5.8% with it.
 - **The pretrained series lost ground.** It was 3.4% worse than Gridcast on 2015 to 2019 and 11.4% worse on 2025 and 2026, most of all from September to November (-31%).
 
-**Had the pretrained model seen the old years?** It cannot be told. Its lead over the network without NYISO, which cannot have seen anything, was no larger from July 2015 to 2019 than such tests can resolve. A head start of a tenth would go unnoticed. That is why the recent days decide.
+**Had the pretrained model seen the old years?** It cannot be told. Its lead over the network without NYISO, which cannot have seen anything, did not clearly change in July 2015, when those public data begin. But a head start of a tenth would go unnoticed. That is why the recent days decide.
 
 ## How to mix them into Gridcast
 
-Four of the seven can be left out. These smaller mixtures were made *after the results*, so they show the way and prove nothing.
+Five of the seven can be left out. These smaller mixtures were made *after the results*, so they show the way and prove nothing.
 
 | Mixture | 2015 to 2019 | From 16 January 2025 | 2025 and 2026 apart | June to August, recent |
 |---|---|---|---|---|
@@ -113,6 +113,7 @@ Four of the seven can be left out. These smaller mixtures were made *after the r
 - **How it does live.** The load here is NYISO's final version. The pretrained series reads load directly, so later corrections could favour it. Their size could not be measured.
 - **That 2025 is settled.** By itself that year gives 3.4% (-0.3 to 6.5), and September to November 2025 was worse than Gridcast.
 - **That the gain is 11%.** On 2015 to 2019 the pretrained model may have had help, Gridcast stands in with [older weather bulletins](range_width.md) and three years of training, and its three parts gain 3.3% there from new weights alone. The recent 5.8% is the better guess.
+- **That the evening forecast gains as well.** It starts from the forecast of 10:00 and corrects it by the load of the day. A mixture under it was not tried.
 - **That larger pretrained models would do better.** Only the 46-million version was tried in full. The larger ones are too slow for a study on four processor cores.
 - **That these years can be used again.** 2015 to 2019 is now used for this question too.
 
