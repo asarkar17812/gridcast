@@ -33,6 +33,8 @@ Cut in range loss against the forecast as screened, 2025 and January to November
 
 *Added on 27 December 2026:* the two changed forecasts are now [candidates to be judged on 2027](fresher_bulletin_2027.md), with fixed weights. The forecasts that run every day are not changed.
 
+*Added on 27 December 2026:* the same was then asked of the [forecast of 10:00](fresher_bulletin_ten.md), with the bulletin of 08:00. It did not pass: 0.2% (-0.1 to 0.5) over the bulletin that is six hours old.
+
 ## Looked at after the result
 
 An independent check found no use of anything from later, reproduced the figures, and saw the gain vanish when each day was given the bulletin of a week earlier. It raised three points, which `fresher_bulletin.py after` now computes.

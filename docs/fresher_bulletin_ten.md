@@ -1,6 +1,36 @@
 # A fresher weather bulletin at 10:00
 
-*Plan written on 27 December 2026, before anything below was computed. Exploratory: 2025 and January to November 2026 have been looked at many times. The frozen forecast of 10:00, its [2027 test](../forecasts/README.md) and everything fixed for 2027 are not touched.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times. The frozen forecast of 10:00, its [2027 test](../forecasts/README.md) and everything fixed for 2027 are not touched.*
+
+**In short:** it did not pass. With the news of the bulletin of 08:00 the forecast of 10:00 was 2.7% (1.4 to 4.1) better than the frozen one and ahead in each of the ten cases. But in June to August the interval includes zero, 0.6% (-0.5 to 2.0), and the rule asks for more. Freshness itself added
+0.2% (-0.1 to 0.5) over the bulletin that is six hours old: not established. Nothing is built.
+
+## Results
+
+Cut in range loss on all hours of the next day, 2025 and January to November 2026, with 95% intervals. F and A are measured against the frozen forecast of 10:00, as the rule says. The last column is F against A: what the fresher bulletin adds.
+
+| Case | Hours | F: with the bulletin of 08:00 | A: with the bulletin six hours old | F against A |
+|---|---|---|---|---|
+| All hours | 16,765 | 2.7% (1.4 to 4.1) | 2.5% (1.4 to 3.9) | 0.2% (-0.1 to 0.5) |
+| 2025 | 8,749 | 2.2% (1.1 to 3.4) | 2.0% (1.0 to 3.2) | 0.2% (-0.1 to 0.5) |
+| 2026 | 8,016 | 3.2% (0.7 to 5.7) | 3.0% (0.9 to 5.3) | 0.2% (-0.4 to 0.7) |
+| December to February | 3,576 | 8.9% (5.0 to 12.9) | 8.8% (5.0 to 12.7) | 0.1% (-0.2 to 0.4) |
+| March to May | 4,403 | 2.2% (-1.3 to 5.2) | 1.8% (-1.1 to 4.6) | 0.4% (-0.3 to 1.2) |
+| June to August | 4,416 | 0.6% (-0.5 to 2.0) | 0.4% (-0.4 to 1.4) | 0.2% (-0.3 to 0.7) |
+| September to November | 4,370 | 2.1% (-0.6 to 4.4) | 2.2% (0.1 to 3.9) | -0.1% (-0.9 to 0.8) |
+| Peak below 7,000 MW | 12,349 | 2.8% (1.0 to 4.7) | 2.7% (1.0 to 4.5) | 0.1% (-0.2 to 0.4) |
+| 7,000 to 8,000 MW | 2,448 | 5.1% (1.4 to 8.6) | 4.7% (1.8 to 7.6) | 0.5% (-0.7 to 1.6) |
+| 8,000 to 9,000 MW | 1,200 | 0.3% (-0.5 to 1.1) | 0.8% (0.3 to 1.5) | -0.5% (-1.3 to 0.2) |
+| 9,000 MW or more | 768 | 0.4% (-0.9 to 1.6) | -0.2% (-0.9 to 0.6) | 0.6% (-0.5 to 1.9) |
+| 5% of hours forecast highest | 840 | 0.1% (-1.0 to 1.1) | -0.1% (-0.8 to 0.6) | 0.3% (-0.6 to 1.1) |
+
+- **Where it fails.** The rule asks for an interval above zero over all hours and in June to August. Over all hours it is, in June to August it is not. The starting point, without any news, is 2.2% (1.2 to 3.5) better than the frozen forecast, so most of F's lead is not the bulletin's.
+- **What the news adds.** F is 0.5% (0.0 to 1.0) better than the starting point. A was 0.3% better.
+- **How fresh.** The bulletin of 08:00 counted on 693 of 699 days and was 5.7 hours newer than A's. The bulletin behind the forecast of 10:00 is 13.7 hours old when that forecast is made.
+  Of the 1,065 bulletins fetched, half were uploaded within 1.1 hours and 99% within 1.8; 9 came later than two hours and were left out.
+- **Compared with the later forecasts.** A bulletin 7.6 hours newer gave the [same-day forecast](fresher_bulletin.md) 1.5%. That forecast looks a few hours ahead. This one looks 14 to 38 hours ahead, where a few hours of freshness matter less. That is a reading of the two results, not something measured.
+
+No other version was tried.
 
 ## The plan
 

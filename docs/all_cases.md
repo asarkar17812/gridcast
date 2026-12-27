@@ -33,6 +33,7 @@ The 21:00 forecast, case by case:
 | 5% of hours forecast highest | 840 | 85.12 → 80.56 | 5.3% (1.5 to 8.5) |
 
 - **At 10:00 nothing reaches every case.** The starting point is slightly worse than the frozen average on the 32 days of 9,000 MW or more. A newer bulletin (A) adds 0.3% (0.1 to 0.6) and is positive in all ten cases against the starting point, but its summer interval holds zero.
+  *Added on 27 December 2026:* a [fresher bulletin](fresher_bulletin_ten.md), two hours old, was tried later that day and did not change this.
 - **17:00 is not enough.** The afternoon peak has not happened yet.
 - **At 21:00 both kinds of news help.** Looked at after the result, and computed by the same script: against the starting point, the newer bulletin alone gives 1.7% (0.8 to 2.5), today's load alone 2.4% (1.0 to 3.6), both 3.3% (1.8 to 4.7). On days of 9,000 MW or more, today's load gives 6.8%. A fifth of today's miss carries over to tomorrow.
 - **Summer is the weakest proof.** June to August 2025 gained 3.7% (1.3 to 6.4), 2026 gained 2.1% (-2.3 to 5.7).
