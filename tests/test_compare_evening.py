@@ -28,6 +28,11 @@ def line_for(day, text, made_at, model=None, before=None):
     return json.dumps(entry).encode()
 
 
+def test_the_page_names_this_script_and_its_model_files():
+    page = (Path(__file__).resolve().parents[1] / "docs" / "evening_forecast.md").read_text(encoding="utf-8")
+    assert live.sha(Path(ce.__file__).read_bytes().replace(b"\r\n", b"\n")) in page and ce.MODEL == evening_run.model_checksums()
+
+
 # --- which evening forecasts count --------------------------------------------
 
 
@@ -97,6 +102,20 @@ def test_the_rule_moves_by_a_quarter_of_todays_miss_less_the_mornings(monkeypatc
     assert ce.rule_shift(day + DAY, {"load_sha256": "kept"}, {}) is None  # today has no forecast of 10:00
 
 
+def test_a_file_the_rule_needs_and_cannot_read_is_lost(monkeypatch):
+    day = pd.Timestamp("2027-01-12")
+    monkeypatch.setattr(ce, "kept_load", lambda sha: "a file" if sha == "kept" else None)
+    monkeypatch.setattr(evening_run, "saved_inputs", lambda d, entry: "inputs")
+    monkeypatch.setattr(evening_run, "saved_forecast", lambda d: "forecast")
+    assert not ce.lost_file(day, {"load_sha256": "kept", "missing": []}, {})
+    assert not ce.lost_file(day, {"missing": ["today's load: ConnectionError"]}, {})  # the run had no load: nothing is lost
+    assert ce.lost_file(day, {"load_sha256": "another", "missing": []}, {})
+    monkeypatch.setattr(evening_run, "saved_forecast", lambda d: None)
+    assert ce.lost_file(day, {"load_sha256": "kept", "missing": []}, {}) and not ce.lost_file(day, {"missing": ["today's forecast of 10:00"]}, {})
+    monkeypatch.setattr(evening_run, "saved_inputs", lambda d, entry: None)
+    assert ce.lost_file(day, {"missing": ["today's forecast of 10:00"]}, {})
+
+
 # --- the answers --------------------------------------------------------------
 
 
@@ -151,6 +170,7 @@ def test_a_whole_year_gives_the_known_answer_once(both, monkeypatch, capsys):
     kept = json.loads((both / "data" / "audit" / "evening_2027.json").read_text())
     assert "the evening forecast stays" in kept["answer"] and kept["A"]["weeks"] == 51 and kept["B"]["holds"] and kept["evening forecasts that do not count"] == {}
     assert kept["days without any evening forecast"] == [] and kept["days on which the simple rule of 21:00 could not be moved"] == 0 and kept["days of the daily forecast that do not count"] == 0
+    assert kept[ce.LOST] == []
     seen = kept["deciding nothing"]
     assert seen["days"] == 357 == kept["days whose line was public before they began"] and seen["hours"] == 357 * 24
     s = seen["scores"]
@@ -192,13 +212,29 @@ def test_no_result_is_written_while_github_cannot_be_asked(both, monkeypatch):
 
 def test_what_is_left_out_is_named(both, monkeypatch):
     lines = bronze.read_jsonl(evening_run.ledger_path())
-    days = {pd.Timestamp(e["day"]): (line, e) for line, e in lines if not "2027-03-01" <= e["day"] <= "2027-03-20"}
+    without = lambda e: {k: v for k, v in e.items() if k != "load_sha256"}  # noqa: E731  no run could fetch the day's load
+    days = {pd.Timestamp(e["day"]): (line, without(e)) for line, e in lines if not "2027-03-01" <= e["day"] <= "2027-03-20"}
     monkeypatch.setattr(ce, "evening_days", lambda: (days, {}))
     monkeypatch.setattr(evening_run, "ledger", lambda: [e for _, e in days.values()])
-    monkeypatch.setattr(ce, "kept_load", lambda sha: None)  # no load file was kept on any evening
+    monkeypatch.setattr(ce, "kept_load", lambda sha: None)
     made = ce.result(1, pd.Timestamp("2028-03-02"))
     assert made["deciding nothing"]["days"] == 337 and len(made["days without any evening forecast"]) == 20
-    assert made["days on which the simple rule of 21:00 could not be moved"] == 337
+    assert made["days on which the simple rule of 21:00 could not be moved"] == 337 and made[ce.LOST] == []
+
+
+def test_a_day_with_a_lost_file_is_left_out_of_question_b(both, monkeypatch):
+    good, bad = ce.evening_days()
+    week = pd.date_range("2027-07-05", "2027-07-11")
+    for d in week:
+        good[d] = (good[d][0], good[d][1] | {"load_sha256": "lost"})
+    load = live_report.actual_load(pd.Timestamp("2027-01-01"), pd.Timestamp("2028-12-31"))
+    monkeypatch.setattr(ce, "evening_days", lambda: (good, bad))
+    monkeypatch.setattr(ce, "kept_load", lambda sha: None if sha == "lost" else load)
+    made = ce.result(1, pd.Timestamp("2028-03-02"))
+    assert made[ce.LOST] == [f"{d:%Y-%m-%d}" for d in week] and made["days on which the simple rule of 21:00 could not be moved"] == 0
+    assert made["A"]["weeks"] == 51 and made["B"]["weeks"] == 50 and made["B"]["holds"]
+    s = made["deciding nothing"]["scores"]
+    assert s[ce.EVENING]["hours"] == 357 * 24 and s[ce.LATE]["hours"] == 350 * 24 and s[ce.EARLY]["mae"] - s[ce.LATE]["mae"] == pytest.approx(15, abs=1.5)
 
 
 def test_the_second_look_reads_two_years(both, monkeypatch):

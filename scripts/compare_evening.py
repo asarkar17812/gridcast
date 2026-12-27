@@ -34,6 +34,7 @@ MODEL = {"evening.py": "f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afa
 TOGETHER, ENOUGH = 1.3, 300
 INTERIM = pd.Timestamp("2027-01-01"), pd.Timestamp("2027-04-30"), pd.Timestamp("2027-05-01")  # first day, last day, first day it may be quoted
 EVENING, AVERAGE, LATE, EARLY = "evening forecast", "forecast of 10:00", "simple rule of 21:00", "simple rule of 10:00"
+LOST = "days left out of question B because a file the evening run read cannot be read"
 SEASONS = {12: "December to February", 1: "December to February", 2: "December to February", 3: "March to May", 4: "March to May", 5: "March to May",
            6: "June to August", 7: "June to August", 8: "June to August", 9: "September to November", 10: "September to November", 11: "September to November"}
 LEVELS = {"peak below 7,000 MW": (0, 7000), "7,000 to 8,000 MW": (7000, 8000), "8,000 to 9,000 MW": (8000, 9000), "9,000 MW or more": (9000, np.inf)}
@@ -94,25 +95,39 @@ def morning_miss(x: pd.DataFrame | None) -> float:
     return float(x["miss_morning"].iloc[0]) if x is not None and "miss_morning" in x and len(x) else float("nan")
 
 
-def rule_shift(day: pd.Timestamp, entry: dict, official: dict) -> float | None:
+def read_again(day: pd.Timestamp, entry: dict, official: dict) -> tuple:
+    """What the simple rule of 21:00 is made from, as it can be read now: today's saved forecast of 10:00, the load file the
+    evening run kept, and tomorrow's saved inputs. Each is None if it is not there."""
+    return evening_run.saved_forecast(day - DAY), kept_load(entry["load_sha256"]) if "load_sha256" in entry else None, evening_run.saved_inputs(day, official)
+
+
+def rule_shift(day: pd.Timestamp, entry: dict, official: dict, read: tuple | None = None) -> float | None:
     """By how many MW the simple rule moves at 21:00: a quarter of NYISO's mean miss today, over the hours that start from
     00:00 to 19:00, less the morning's miss it used at 10:00. None if either is missing: the rule then stays as it was."""
-    before, load = evening_run.saved_forecast(day - DAY), kept_load(entry.get("load_sha256", ""))
+    before, load, x = read or read_again(day, entry, official)
     if before is None or load is None:
         return None
     hours = before[0].index
     miss = (load.reindex(hours) - before[0]["iso_forecast"])[hours.tz_convert(EASTERN).hour <= evening.LAST_HOUR]
-    t, e = float(miss.mean()), morning_miss(evening_run.saved_inputs(day, official))
+    t, e = float(miss.mean()), morning_miss(x)
     return 0.25 * (t - e) if np.isfinite(t) and np.isfinite(e) else None
+
+
+def lost_file(day: pd.Timestamp, entry: dict, official: dict, read: tuple | None = None) -> bool:
+    """Can a file that the evening run read, and that the simple rule of 21:00 needs, not be read any more? That is its load
+    file, tomorrow's saved inputs, or today's forecast of 10:00. The rule could then not be made as it would have been."""
+    before, load, x = read or read_again(day, entry, official)
+    return bool(("load_sha256" in entry and load is None) or x is None or (before is None and "today's forecast of 10:00" not in entry.get("missing", [])))
 
 
 # --- forecasts and scores -----------------------------------------------------
 
 
-def forecasts(days: list[pd.Timestamp], lines: dict, official: dict) -> tuple[pd.DataFrame, dict[str, pd.DataFrame], list[str]]:
-    """For the hours of ``days``: the day and NYISO's forecast peak, the four forecasts, and the days on which the simple rule
-    could not be moved at 21:00."""
-    info, parts, unmoved = [], {EVENING: [], AVERAGE: [], LATE: [], EARLY: []}, []
+def forecasts(days: list[pd.Timestamp], lines: dict, official: dict) -> tuple[pd.DataFrame, dict[str, pd.DataFrame], list[str], list[str]]:
+    """For the hours of ``days``: the day and NYISO's forecast peak, the four forecasts, the days on which the simple rule
+    could not be moved at 21:00, and the days on which a file it needs cannot be read any more. On those the rule of 21:00 is
+    left empty: unmoved it would be too easy to beat."""
+    info, parts, unmoved, lost = [], {EVENING: [], AVERAGE: [], LATE: [], EARLY: []}, [], []
     for day in days:
         saved = pd.read_csv(live.file_of(f"{day:%Y-%m-%d}", "main"), index_col=0, parse_dates=True)
         made = pd.read_csv(evening_run.file_of(f"{day:%Y-%m-%d}"), index_col=0, parse_dates=True)
@@ -122,16 +137,21 @@ def forecasts(days: list[pd.Timestamp], lines: dict, official: dict) -> tuple[pd
         parts[EVENING].append(made[[f"evening_q{round(level * 100):02d}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1))
         parts[AVERAGE].append(c.quantiles(saved, "model"))
         parts[EARLY].append(early)
-        shift = rule_shift(day, lines[day][1], official[day])
-        if shift is None:
+        read = read_again(day, lines[day][1], official[day])
+        gone = lost_file(day, lines[day][1], official[day], read)
+        shift = None if gone else rule_shift(day, lines[day][1], official[day], read)
+        if gone:
+            lost.append(f"{day:%Y-%m-%d}")
+        elif shift is None:
             unmoved.append(f"{day:%Y-%m-%d}")
-        parts[LATE].append(early + (shift or 0.0))
+        parts[LATE].append(early * np.nan if gone else early + (shift or 0.0))
         info.append(pd.DataFrame({"local_day": day, "peak": saved["iso_forecast"].max()}, index=saved.index))
-    return pd.concat(info), {k: pd.concat(v) for k, v in parts.items()}, unmoved
+    return pd.concat(info), {k: pd.concat(v) for k, v in parts.items()}, unmoved, lost
 
 
 def measured(info: pd.DataFrame, f: dict[str, pd.DataFrame], load: pd.Series) -> tuple[dict, pd.DataFrame, pd.Series]:
-    """Scores and cuts that decide nothing, the hourly losses, and each hour's day."""
+    """Scores and cuts that decide nothing, the hourly losses, and each hour's day. The simple rule of 21:00 is scored on the
+    hours it has."""
     y = load.reindex(info.index)
     hours = (y.notna() & ~ls.frozen(info.index)).to_numpy()
     y, day, peak, index = y[hours], info.loc[hours, "local_day"], info.loc[hours, "peak"], info.index[hours]
@@ -139,17 +159,21 @@ def measured(info: pd.DataFrame, f: dict[str, pd.DataFrame], load: pd.Series) ->
     losses = pd.DataFrame({k: ls.pinball(y.to_numpy(), v.to_numpy()) for k, v in q.items()}, index=index)
     miss = {k: np.abs(v.to_numpy()[:, ls.MIDDLE] - y.to_numpy()) for k, v in q.items()}
     cut = lambda k, m: ls.gain(losses[EVENING].to_numpy()[m], losses[k].to_numpy()[m], index[m]) if m.any() else None  # noqa: E731
+    error = lambda k, m: ls.gain(miss[EVENING][m], miss[k][m], index[m]) if m.any() else None  # noqa: E731
     every = np.ones(len(y), dtype=bool)
+    has = {k: losses[k].notna().to_numpy() for k in q}  # all hours, but for the rule of 21:00 on days with a lost file
     cases = {name: cut(AVERAGE, (day.dt.month.map(SEASONS) == name).to_numpy()) for name in dict.fromkeys(SEASONS.values())}
     cases |= {name: cut(AVERAGE, (peak.ge(low) & peak.lt(high)).to_numpy()) for name, (low, high) in LEVELS.items()}
-    out = {"days": int(day.nunique()), "hours": len(y), "scores": {k: ls.summary(y, v) for k, v in q.items()},
-           "cuts with 95% intervals from resampled weeks": {f"against the {k}": {"range loss": cut(k, every), "mean error": ls.gain(miss[EVENING], miss[k], index)} for k in (AVERAGE, LATE, EARLY)},
+    out = {"days": int(day.nunique()), "hours": len(y), "scores": {k: ls.summary(y[has[k]], v[has[k]]) if has[k].any() else None for k, v in q.items()},
+           "cuts with 95% intervals from resampled weeks": {f"against the {k}": {"range loss": cut(k, has[k]), "mean error": error(k, has[k])} for k in (AVERAGE, LATE, EARLY)},
            "cut against the forecast of 10:00 by case": cases, "better in all cases": bool(all(v is not None and v[0] > 0 for v in cases.values()))}
     return out, losses, day
 
 
 def judge(losses: pd.DataFrame, day: pd.Series, look: int) -> dict:
-    a, b = (c.passes(losses, day, EVENING, old, 0.0, look, TOGETHER) for old in (AVERAGE, LATE))
+    has = losses[LATE].notna().to_numpy()  # without the days on which a file the rule needs cannot be read
+    a = c.passes(losses, day, EVENING, AVERAGE, 0.0, look, TOGETHER)
+    b = c.passes(losses[has], day[has], EVENING, LATE, 0.0, look, TOGETHER) if has.any() else {"holds": False, "weeks": 0}
     if a["holds"]:
         said = "better than the forecast of 10:00: the evening forecast stays"
     elif look == 2 or a["cut"] <= 0:
@@ -190,11 +214,11 @@ def interim(today: pd.Timestamp) -> None:
         raise SystemExit("GitHub's list of uploads cannot be read in full. Try again later.")
     if not days:
         raise SystemExit("No day counts for both forecasts.")
-    info, f, unmoved = forecasts(days, lines, official)
+    info, f, unmoved, lost = forecasts(days, lines, official)
     load = c.without_stuck(live_report.actual_load(first - DAY, last))
     out, _, _ = measured(info, f, load)
     print(f"INTERIM, {first:%d %B} to {last:%d %B %Y}: it decides nothing. {out['days']} days, {out['hours']} hours.")
-    print(json.dumps(left_out | {"days on which the simple rule of 21:00 could not be moved": len(unmoved)} | {k: v for k, v in out.items() if k not in ("days", "hours")}, indent=1))
+    print(json.dumps(left_out | {"days on which the simple rule of 21:00 could not be moved": len(unmoved), LOST: lost} | {k: v for k, v in out.items() if k not in ("days", "hours")}, indent=1))
 
 
 def result(look: int, today: pd.Timestamp) -> dict:
@@ -218,7 +242,7 @@ def result(look: int, today: pd.Timestamp) -> dict:
         later = c.without_stuck(live_report.actual_load(pd.Timestamp("2027-12-01"), last))
         load = pd.concat([load, later[later.index > load.index.max()]])
 
-    info, f, unmoved = forecasts(days, lines, official)
+    info, f, unmoved, lost = forecasts(days, lines, official)
     out, losses, day = measured(info, f, load)
     this_year = int((pd.DatetimeIndex(day.unique()).year == 2026 + look).sum())
     said = {"answer": f"incomplete: {this_year} days in {2026 + look}, {ENOUGH} are needed", "open": False} if this_year < ENOUGH else judge(losses, day, look)
@@ -229,7 +253,7 @@ def result(look: int, today: pd.Timestamp) -> dict:
         apart["cut against the forecast of 10:00 on those days"] = ls.gain(losses[EVENING].to_numpy()[k], losses[AVERAGE].to_numpy()[k], losses.index[k])
     versions = {p: live.version(p) for p in ("numpy", "pandas", "scipy")} | {"python": live.platform.python_version()}
     return ({"look": look, "made_on": f"{today:%Y-%m-%d}", "weeks_in_period": weeks} | said | apart | left_out
-            | {"days on which the simple rule of 21:00 could not be moved": len(unmoved), "deciding nothing": out, "versions": versions})
+            | {"days on which the simple rule of 21:00 could not be moved": len(unmoved), LOST: lost, "deciding nothing": out, "versions": versions})
 
 
 def score(look: int) -> None:

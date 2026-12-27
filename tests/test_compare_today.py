@@ -117,6 +117,69 @@ def test_the_answers(look, gain, answer, still_open):
     losses, day = weeks(ct.c.LOOKS[look][2], **{ct.TODAY: gain, ct.RULE: (0.0, 0.0)})
     said = ct.judge(losses.rename(columns={ct.c.AVERAGE: ct.EVENING}), day, look)
     assert answer in said["answer"] and said["open"] is still_open and said["B"]["answer"].startswith("better" if gain[0] > 0.02 else "not shown")
+    assert said["A"]["statistic"] == pytest.approx(ct.c.statistic(losses[ct.TODAY].to_numpy(), losses[ct.c.AVERAGE].to_numpy(), 0.0, 1.3))  # the factor of the page
+
+
+# --- one day by hand, with real files -----------------------------------------
+
+
+def test_one_day_by_hand(tmp_path, monkeypatch):
+    """Every hour and every method has its own values, so that a mix-up of files, hours or columns shows."""
+    monkeypatch.setattr(bronze, "ROOT", tmp_path)
+    monkeypatch.setattr(live, "OUT", tmp_path / "forecasts")
+    day, text = pd.Timestamp("2027-01-12"), "2027-01-12"
+    hours = ct.ce.evening.local_day_hours(day)
+    h = hours.tz_convert(EASTERN).hour.to_numpy()
+    iso_at = lambda k: 6000.0 if k == 3 else 5000.0 + 7 * k  # noqa: E731  the peak is at 03:00, before the same-day forecast begins
+    iso, steps = pd.Series([iso_at(k) for k in h], index=hours), np.arange(-3, 4)
+
+    def table(**methods):
+        data = {"local_hour": h}
+        for prefix, (above, step) in methods.items():
+            data |= {f"{prefix}_q{round(q * 100):02d}": iso + above + step * i for q, i in zip(LEVELS, steps)}
+        return pd.DataFrame(data, index=hours).rename_axis("valid_time_utc")
+
+    for folder in (live.OUT, evening_run.home() / "forecasts", today_run.home() / "forecasts"):
+        folder.mkdir(parents=True)
+    table(model=(1, 20.0), strong_rule=(40, 30.0)).assign(iso_forecast=iso).to_csv(live.file_of(text, "main"))
+    table(evening=(5, 25.0)).to_csv(evening_run.file_of(text))
+    table(today=(2, 15.0))[h >= 6].to_csv(today_run.file_of(text))
+    files = {day: csv_for(day, lambda k: iso_at(k) + 10 * (k + 1) if k <= 5 else None), day - DAY: csv_for(day - DAY, lambda k: 9000)}
+    monkeypatch.setattr(evening_run, "load_file", lambda d: Reply(files[d]))
+    today_run.load_of(day - DAY)  # yesterday's file is kept as well, and must not be the one read
+    _, sha = today_run.load_of(day)
+    entry = {"made_at": "2027-01-12T06:10:00-05:00", "load_sha256": sha, "load_hours": 5}
+
+    info, f, unmoved, lost = ct.forecasts([day], {day: (b"line", entry)})
+    later = iso[h >= 6].to_numpy()[:, None]
+    assert (unmoved, lost) == ([], []) and len(info) == 18 and (info["peak"] == 6000).all()
+    np.testing.assert_allclose(f[ct.RULE].to_numpy(), later + 30 + 30.0 * steps)  # the night ran 10 to 50 MW above NYISO's forecast: 30 on average
+    np.testing.assert_allclose(f[ct.EVENING].to_numpy(), later + 5 + 25.0 * steps)
+    np.testing.assert_allclose(f[ct.TODAY].to_numpy(), later + 2 + 15.0 * steps)
+
+    out, losses, _ = ct.measured(info, f, iso - 7)
+    assert out["hours"] == 17 and losses.index.min() == pd.Timestamp("2027-01-12 07:00", tz=EASTERN)
+    assert [out["scores"][k]["mae"] for k in (ct.TODAY, ct.EVENING, ct.RULE)] == pytest.approx([9, 12, 37])
+    assert [out["scores"][k]["width_90"] for k in (ct.TODAY, ct.EVENING, ct.RULE)] == pytest.approx([90, 150, 180])
+
+    _, f, unmoved, lost = ct.forecasts([day], {day: (b"line", {"made_at": entry["made_at"]})})  # the run had no load at all
+    assert (unmoved, lost) == ([text], []) and np.allclose(f[ct.RULE].to_numpy(), later + 30.0 * steps)
+    next((today_run.home() / "load" / "20270112").glob("*.csv")).unlink()  # the run had it, and it is gone
+    info, f, unmoved, lost = ct.forecasts([day], {day: (b"line", entry)})
+    assert (unmoved, lost) == ([], [text]) and f[ct.RULE].isna().all().all()
+    out, losses, d = ct.measured(info, f, iso - 7)
+    assert out["scores"][ct.RULE] is None and out["scores"][ct.TODAY]["mae"] == pytest.approx(9) and out["cuts with 95% intervals from resampled weeks"][f"against the {ct.RULE}"]["range loss"] is None
+
+
+def test_githubs_times_are_asked_for_the_branch_of_the_same_day_forecast(tmp_path, monkeypatch):
+    monkeypatch.setattr(bronze, "ROOT", tmp_path)
+    asked = {}
+    monkeypatch.setattr(ct.evening_upload, "first_seen", lambda **how: (asked.update(how) or {b"line": "2027-01-12T11:16:02Z"}, None))
+    seen, problem = ct.first_public()
+    assert asked == {"branch": "today-record", "place": today_run.home()} and problem is None
+    hours = pd.date_range("2027-01-12 06:00", periods=3, freq="h", tz=EASTERN).tz_convert("UTC")
+    assert list(ct.after(pd.Series([seen[b"line"], seen[b"line"], None], index=hours))) == [False, True, False]  # public at 06:16 New York time
+    assert list(ct.after(pd.Series(hours, index=hours))) == [False, False, False]  # an hour that began in the very second does not count
 
 
 # --- two whole years ----------------------------------------------------------
@@ -155,12 +218,24 @@ def test_a_whole_year_gives_the_known_answer_once(three, monkeypatch, capsys):
     with pytest.raises(SystemExit, match="Not before 01 March 2028"):
         ct.score(1)
     monkeypatch.setattr(live, "now", at("2028-03-02 12:00"))
-    assert capsys.readouterr().out == ""
+    with monkeypatch.context() as m:
+        m.setattr(live, "code_checksums", lambda which: {"load_score.py": "another"})
+        with pytest.raises(SystemExit, match="not the frozen one"):
+            ct.score(1)
+
+    def full(*_):
+        raise OSError("the disk is full")
+
+    with monkeypatch.context() as m:
+        m.setattr(ct.os, "replace", full)
+        with pytest.raises(OSError, match="full"):
+            ct.score(1)
+    assert capsys.readouterr().out == "" and not (three / "data" / "audit" / "today_2027.json").exists()  # nothing is shown that is not on disk
     ct.score(1)
     kept = json.loads((three / "data" / "audit" / "today_2027.json").read_text())
     assert "the same-day forecast stays" in kept["answer"] and kept["A"]["weeks"] == 51 and kept["same-day forecasts that do not count"] == {}
     assert not kept["B"]["holds"] and kept["B"]["answer"].startswith("not shown")  # a rule that knows the night is 10 MW off, the forecast 20
-    assert kept["days without any same-day forecast"] == [] and kept["days on which the simple rule of 06:00 knew no hour of the night"] == 0
+    assert kept["days without any same-day forecast"] == [] and kept[ct.NO_NIGHT] == 0 and kept[ct.LOST] == []
     assert kept["days on which the forecast of 10:00 or the evening forecast does not count"] == 0
     seen = kept["deciding nothing"]
     assert seen["days"] == 357 and seen["hours"] == 357 * PER_DAY  # nothing before 07:00
@@ -216,14 +291,29 @@ def test_no_result_is_written_while_github_cannot_be_asked(three, monkeypatch):
 
 def test_what_is_left_out_is_named(three, monkeypatch):
     lines = bronze.read_jsonl(today_run.ledger_path())
-    days = {pd.Timestamp(e["day"]): (line, e) for line, e in lines if not "2027-03-01" <= e["day"] <= "2027-03-20"}
+    without = lambda e: {k: v for k, v in e.items() if k != "load_sha256"}  # noqa: E731  no run could fetch the night's load
+    days = {pd.Timestamp(e["day"]): (line, without(e)) for line, e in lines if not "2027-03-01" <= e["day"] <= "2027-03-20"}
     monkeypatch.setattr(ct, "today_days", lambda: (days, {}))
     monkeypatch.setattr(today_run, "ledger", lambda: [e for _, e in days.values()])
-    monkeypatch.setattr(ct, "kept_load", lambda sha: None)  # no load file was kept on any morning
     made = ct.result(1, pd.Timestamp("2028-03-02"))
     assert made["deciding nothing"]["days"] == 337 and len(made["days without any same-day forecast"]) == 20
-    assert made["days on which the simple rule of 06:00 knew no hour of the night"] == 337
+    assert made[ct.NO_NIGHT] == 337 and made[ct.LOST] == []
     assert made["B"]["holds"] and made["deciding nothing"]["scores"][ct.RULE]["mae"] == pytest.approx(60, abs=1.5)  # the rule stays at NYISO's forecast, which runs 60 MW high
+
+
+def test_a_day_whose_load_file_is_lost_is_left_out_of_question_b(three, monkeypatch):
+    good, bad = ct.today_days()
+    week = pd.date_range("2027-07-05", "2027-07-11")
+    for d in week:
+        good[d] = (good[d][0], good[d][1] | {"load_sha256": "lost"})
+    load = live_report.actual_load(pd.Timestamp("2027-01-01"), pd.Timestamp("2028-12-31"))
+    monkeypatch.setattr(ct, "today_days", lambda: (good, bad))
+    monkeypatch.setattr(ct, "kept_load", lambda sha: None if sha == "lost" else load + 10)
+    made = ct.result(1, pd.Timestamp("2028-03-02"))
+    assert made[ct.LOST] == [f"{d:%Y-%m-%d}" for d in week] and made[ct.NO_NIGHT] == 0
+    assert made["A"]["weeks"] == 51 and made["B"]["weeks"] == 50 and not made["B"]["holds"]
+    s = made["deciding nothing"]["scores"]
+    assert s[ct.TODAY]["hours"] == 357 * PER_DAY and s[ct.RULE]["hours"] == 350 * PER_DAY and s[ct.RULE]["mae"] == pytest.approx(10, abs=0.1)  # not 60 on the lost days
 
 
 def test_too_few_days_give_no_answer(three, monkeypatch):
@@ -239,9 +329,12 @@ def test_too_few_days_give_no_answer(three, monkeypatch):
 def test_the_second_look_reads_two_years(three, monkeypatch):
     monkeypatch.setattr(live, "now", at("2029-03-02 12:00"))
     (three / "data" / "audit" / "today_2027.json").write_text(json.dumps({"open": True}))
+    whole = ct.c.scored_load
+    monkeypatch.setattr(ct.c, "scored_load", lambda *a: (s := whole(*a))[s.index < pd.Timestamp("2027-12-10", tz="UTC")])  # the final score's load ends early
     ct.score(2)
     kept = json.loads((three / "data" / "audit" / "today_2028.json").read_text())
     assert kept["A"]["weeks"] == 104 and kept["deciding nothing"]["days"] == 728 and "stays" in kept["answer"] and "first_years_share" in kept["A"]
+    assert kept["deciding nothing"]["hours"] == 728 * PER_DAY  # the rest of December 2027 comes from the load as published later
 
 
 def test_the_interim_look_decides_and_keeps_nothing(three, capsys):

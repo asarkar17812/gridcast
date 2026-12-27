@@ -99,9 +99,16 @@ $$\frac{-\sum d_w}{1.3\sqrt{\tfrac{n}{n-1}\sum (d_w-\bar d)^2}}\ge 2.242$$
 
 *Simulated from the weeks of 2025 and 2026 in blocks of 4 and 13, by two separate programs.*
 
-*Added on 27 December 2026, before the first forecast was saved:* [`compare_today.py`](../scripts/compare_today.py) applies this rule, SHA-256 `4fd108c5cd688de48ac7a485b9b9e0508595dd393027275ecddae0bf172d9722` (line endings normalised). It reads the three forecasts as they were saved and never makes one again.
-It may be repaired until it is used, with a note and the date here. Five points that the text above leaves to it: a same-day forecast counts only if the ledger line after it still fits it; an hour that began in the second in which the forecast was saved does not count; which evening forecasts count is decided as on
-[their page](evening_forecast.md#how-it-will-be-judged); the load levels are taken from NYISO's forecast peak in the saved file of 10:00; and a case without a single hour is not above zero, so "better in all cases" then fails.
+*Added on 27 December 2026, before the first forecast was saved:* [`compare_today.py`](../scripts/compare_today.py) applies this rule, SHA-256 `712932f5f7c97b04fadc7eb0b21c2beda660becd52c9ca9d353bbeb1149f1057` (line endings normalised). It reads the three forecasts as they were saved and never makes one again.
+It may be repaired until it is used, with a note and the date here. What the text above leaves to it:
+
+- **Saved** is the time in the ledger line, read just before the file is written. An hour that began in that second does not count.
+- **A same-day forecast counts** only if the ledger line after it still fits it. Which evening forecasts count is decided as on [their page](evening_forecast.md#how-it-will-be-judged).
+- **The 300 days** are days with at least one scored hour. "Incomplete" ends the comparison.
+- **A lost load file:** if the file a run kept can no longer be read, that day is left out of question B and named. Left in, the rule would stay at NYISO's forecast and be easier to beat.
+- **GitHub's lists:** while the lists of uploads cannot be read, no result is written. After 30 days the lists saved on this computer decide, as for the 2027 test.
+- **The second look** is not made if the daily run ended before December 2028 or its frozen files changed, as for the other comparisons.
+- **Cases:** the load levels are taken from NYISO's forecast peak in the saved file of 10:00. A case without a single hour is not above zero, so "better in all cases" then fails.
 
 ## What this can and cannot show
 

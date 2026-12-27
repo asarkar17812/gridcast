@@ -123,6 +123,9 @@ hour is not above zero, so "better in all cases" then fails.
 without any evening forecast and the days on which the simple rule of 21:00 could not be moved. A day's first line whose file matches decides, as the text above says. Each evening's run now also saves GitHub's list of the pushes to the branch on this computer (`data/evening/uploads.jsonl`), in case
 GitHub stops listing old ones.
 
+*27 December 2026, later still, before the first forecast was saved:* the script was repaired once more, and its SHA-256 is now `f2c3e2e9da7e9799a8d2d19a373b2b2d1ba02020820ab759ea4442320dce5054`. If a file that the evening run read and the simple rule of 21:00 needs can no longer be read (the load file it kept, tomorrow's saved inputs, or today's
+forecast of 10:00), that day is left out of question B and named. Before, the rule stayed unmoved on such a day, which made it easier to beat. Nothing else changed.
+
 *27 December 2026, later still:* `evening_run.py` and `evening_upload.py` were opened so that the [same-day forecast](today_forecast.md) can share their code. What they do for the evening forecast is unchanged, and its tests pass as before.
 
 ## What this can and cannot show
