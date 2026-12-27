@@ -161,6 +161,29 @@ def test_a_later_line_counts_if_the_file_is_the_one_it_names(world, mornings, mo
     assert [e["why not"] for e in m.recorded()[0].values()] == [""] * 5
 
 
+def test_a_day_recorded_twice_counts_by_the_first_line_that_meets_every_condition(world, mornings, monkeypatch):
+    """The forecast of 10:00 was made again with the same numbers: its inputs file has other bytes, and the mix came out the same."""
+    lines = []
+    for main in live.ledger()[:5]:
+        text = r.file_of(main["day"]).read_bytes()
+        for other in [{"inputs_sha256": "of the first try"}] * (main["day"] == "2027-01-03") + [{}]:
+            lines.append(line_for(main, text, lines[-1] if lines else None, **other))
+    put(lines, monkeypatch)
+    assert len(lines) == 6 and [e["why not"] for e in m.recorded()[0].values()] == [""] * 5
+    put(lines[:3], monkeypatch)
+    assert m.recorded()[0][pd.Timestamp("2027-01-03")]["why not"] == "made from other inputs than the forecast of 10:00"
+
+
+@pytest.mark.parametrize("damage, lacking", [(lambda lines: [], 731), (lambda lines: lines[:300], 431), (lambda lines: [*lines[:100], lines[100][:40], *lines[101:]], 1)])
+def test_a_ledger_that_lacks_a_public_line_stops_it(world, mornings, monkeypatch, damage, lacking):
+    put(mornings, monkeypatch)
+    r.ledger_path().write_bytes(b"".join(line + b"\n" for line in damage(mornings)))
+    for job in (m.days, lambda: m.score(1), lambda: m.score(1, with_gaps=True)):
+        with pytest.raises(SystemExit, match=f"lacks {lacking} lines? that (is|are) on GitHub.*Bring back"):
+            job()
+    assert not m.kept(1).exists()
+
+
 def test_it_waits_for_github_thirty_days(world, mornings, monkeypatch):
     put(mornings, monkeypatch, problem="GitHub's list could not be read")
     with pytest.raises(SystemExit, match="Try again later"):

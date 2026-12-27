@@ -44,23 +44,27 @@ def recorded() -> tuple[dict[pd.Timestamp, dict], str | None]:
     """For each day in the mix's ledger the line that decides, with ``why not`` empty if it counts; and what went wrong if GitHub
     could not be asked. The list of uploads that each run saved here is always read as well.
 
-    A day's first line whose file is the one it names decides. It counts if the mix was made from the two tables behind the
-    forecast of 10:00 that counts, with the model of the rule, and if the line was on GitHub before the day began."""
+    A day counts by its first line that meets every condition: its file is the one it names, the mix was made from the two tables
+    behind the forecast of 10:00 that counts, with the model of the rule, and the line was on GitHub before the day began. The
+    public ledger decides, so nothing is read from a ledger here that lacks one of its lines."""
     lines, official = bronze.read_jsonl(record.ledger_path()), remake_days.recorded()["main"]
     public, problem = evening_upload.first_seen(branch=record.BRANCH, place=record.home())
+    if lacking := public.keys() - {line for line, _ in lines}:
+        first = min(json.loads(line)["day"] for line in lacking)
+        raise SystemExit(f"The ledger here lacks {len(lacking)} line{'s that are' if len(lacking) > 1 else ' that is'} on GitHub, the first for {first}. Bring back data/mix/ledger.jsonl from the branch {record.BRANCH} or from the second copy.")
     broken = {i for i, ((line, _), (_, after)) in enumerate(zip(lines, lines[1:])) if after["previous_line_sha256"] != live.sha(line)}
     out: dict[pd.Timestamp, dict] = {}
     for i, (line, e) in enumerate(lines):
         day, path = pd.Timestamp(e["day"]), record.file_of(e["day"])
-        if day in out and out[day]["why not"] not in LOST:
-            continue
         begins, when, main = day.tz_localize(live.EASTERN), public.get(line), official.get(e["day"])
-        out[day] = e | {"why not": LOST[path.exists()] if not path.exists() or live.sha(path.read_bytes()) != e["forecast_sha256"] else
-                        "ledger line was changed, or lines after it were removed" if i in broken else
-                        "made with another model" if e["model_sha256"] != record.MODEL | record.WEIGHTS else
-                        "made from other inputs than the forecast of 10:00" if main is None or any(e[k] != main[k] for k in ("inputs_sha256", "training_sha256")) else
-                        "made after the day began" if pd.Timestamp(e["made_at"]) >= begins else
-                        "not on GitHub before the day began" if when is None or pd.Timestamp(when) >= begins else ""}
+        why = (LOST[path.exists()] if not path.exists() or live.sha(path.read_bytes()) != e["forecast_sha256"] else
+               "ledger line was changed, or lines after it were removed" if i in broken else
+               "made with another model" if e["model_sha256"] != record.MODEL | record.WEIGHTS else
+               "made from other inputs than the forecast of 10:00" if main is None or any(e[k] != main[k] for k in ("inputs_sha256", "training_sha256")) else
+               "made after the day began" if pd.Timestamp(e["made_at"]) >= begins else
+               "not on GitHub before the day began" if when is None or pd.Timestamp(when) >= begins else "")
+        if day not in out or (out[day]["why not"] and (not why or out[day]["why not"] in LOST)):
+            out[day] = e | {"why not": why}
     return out, problem
 
 

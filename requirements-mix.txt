@@ -1,4 +1,4 @@
-# Python 3.12, only for scripts/compare_mix.py --november, --rehearse and --make. Not for the daily run, whose packages are in requirements-lock.txt.
+# Python 3.12, only for scripts/mix_forecast.py, in an environment of its own. Not for the daily run, whose packages are in requirements-lock.txt.
 accelerate==1.16.0
 annotated-doc==0.0.7
 annotated-types==0.8.0

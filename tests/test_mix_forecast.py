@@ -1,5 +1,6 @@
 """The mix of three methods: what it reads, how it is put together, and that recording it never touches another forecast."""
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -111,6 +112,17 @@ def test_it_is_saved_once_and_touches_nothing_else(morning, tmp_path):
     assert everything_else(tmp_path) == before
 
 
+def test_a_run_started_together_with_the_daily_one_waits_for_it(morning, monkeypatch):
+    path, waited = live.OUT / "ledger.jsonl", []
+    kept = path.read_bytes()
+    path.write_bytes(b"")
+    monkeypatch.setattr(m.time, "sleep", lambda s: waited.append(s) or (len(waited) == 3 and path.write_bytes(kept)))
+    assert m.run(at("2027-02-04 10:15"), patience=5)["day"] == "2027-02-05" and waited == [60] * 3
+    with pytest.raises(RuntimeError, match="2027-02-06 is not saved yet"):
+        m.run(at("2027-02-05 10:15"), patience=5)
+    assert len(waited) == 8
+
+
 def test_it_waits_for_the_forecast_of_ten_and_never_comes_late(morning, monkeypatch):
     with pytest.raises(RuntimeError, match="2027-02-06 is not saved yet, the next run tries again"):
         m.run(at("2027-02-05 10:15"))
@@ -161,7 +173,40 @@ def test_it_runs_without_a_console_and_keeps_a_second_copy(morning, tmp_path, mo
     assert (tmp_path / "copy" / "forecasts" / "2027-02-05.csv").read_bytes() == m.file_of("2027-02-05").read_bytes()
     assert (tmp_path / "copy" / "ledger.jsonl").exists() and "saved 2027-02-05" in (m.home() / "run.log").read_text()
     monkeypatch.setattr(live, "now", at("2027-02-05 10:15"))
+    monkeypatch.setattr(m.time, "sleep", lambda s: None)
     assert m.main([]) == 1 and "Traceback" not in (m.home() / "run.log").read_text()  # waiting is no fault in the program
+
+
+def test_the_upload_comes_before_the_copy_and_needs_no_log(morning, tmp_path, monkeypatch, capsys):
+    done = []
+    monkeypatch.setattr(live, "now", at("2027-02-04 10:15"))
+    monkeypatch.setattr(evening_upload, "ledger", lambda **k: done.append("upload"))
+    monkeypatch.setattr(evening_upload, "keep", lambda **k: None)
+    monkeypatch.setattr(m.evening_run, "copy", lambda *a: done.append("copy") or (0, ["the disk is full"]))
+    (m.home() / "run.log").mkdir(parents=True)  # a log that cannot be opened
+    assert m.main(["--upload-ledger", "--copy-to", str(tmp_path / "copy")]) == 2 and done == ["upload", "copy"]
+    assert m.file_of("2027-02-05").exists() and "run.log could not be written" in capsys.readouterr().out
+
+
+def test_a_program_that_cannot_be_loaded_says_so_in_the_log(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "mix_forecast.py").write_bytes((m.HERE / "mix_forecast.py").read_bytes())  # without the files that it imports
+    assert subprocess.run([sys.executable, str(tmp_path / "scripts" / "mix_forecast.py")], capture_output=True).returncode == 1
+    text = (tmp_path / "data" / "mix" / "run.log").read_text()
+    assert "FAILED: the program could not be loaded" in text and "No module named 'mix_model'" in text
+
+
+def test_november_is_never_called_the_same_without_the_file_of_the_rule(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(bronze, "ROOT", tmp_path)
+    m.home().mkdir(parents=True)
+    hours = pd.date_range("2026-11-01", periods=24, freq="h", tz=EASTERN).tz_convert("UTC")
+    made = pd.DataFrame({"local_hour": range(24)} | {f"{name}_q50": 5000.0 for name in (m.model.MIX, *m.model.PARTS)}, index=hours)
+    path = m.home() / "mix_november_2026.parquet"
+    assert m.compared(made) == 1 and not path.exists() and "NOT COMPARED" in capsys.readouterr().out
+    made.to_parquet(path)
+    assert m.compared(made) == 1 and "not the file named in the rule" in capsys.readouterr().out
+    monkeypatch.setattr(m, "NOVEMBER", live.sha(path.read_bytes()))
+    assert m.compared(made) == 0 and m.compared(made.assign(mix_q50=5002.0)) == 1 and "NOT the same forecasts" in capsys.readouterr().out
 
 
 def test_changes_from_the_rule_are_named(tmp_path, monkeypatch):

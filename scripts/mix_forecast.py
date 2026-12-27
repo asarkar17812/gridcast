@@ -5,7 +5,7 @@
     python scripts/mix_forecast.py --upload-ledger    also push new ledger lines to the branch mix-record of the git remote
     python scripts/mix_forecast.py --try DAY          make the one for DAY (YYYY-MM-DD) now and show it, saving nothing
     python scripts/mix_forecast.py --get-model        at set-up: fetch the pretrained model, 93 MB, and check it
-    python scripts/mix_forecast.py --november         at set-up: ten days of November 2026, against the file named in the rule
+    python scripts/mix_forecast.py --november         at set-up: ten days of November 2026, against data/mix/mix_november_2026.parquet
 
 It needs the packages in requirements-mix.txt, in an environment of its own. It reads the saved forecast of 10:00, that forecast's
 inputs and the month's training table, each by the checksum in the daily ledger, and writes only to its own folder:
@@ -24,23 +24,33 @@ import os
 import platform
 import sys
 import tempfile
+import time
 import traceback
 from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Callable
 
-import numpy as np
-import pandas as pd
-
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src"), str(HERE)]
-import mix_model as model  # noqa: E402
-import remake_days  # noqa: E402
-from gridcast import evening_run, evening_upload, live  # noqa: E402
-from gridcast import load_score as ls  # noqa: E402
-from gridcast.ingestion import bronze  # noqa: E402
-from gridcast.timeutil import EASTERN  # noqa: E402
+try:
+    import numpy as np
+    import pandas as pd
+
+    import mix_model as model
+    import remake_days
+    from gridcast import evening_run, evening_upload, live
+    from gridcast import load_score as ls
+    from gridcast.ingestion import bronze
+    from gridcast.timeutil import EASTERN
+except Exception:  # started without a console, this would otherwise leave no trace at all
+    if __name__ == "__main__":
+        place = HERE.parent / "data" / "mix"
+        place.mkdir(parents=True, exist_ok=True)
+        with (place / "run.log").open("a", encoding="utf-8") as f:
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}  FAILED: the program could not be loaded\n{traceback.format_exc()}\n")
+    raise
 
 DAY = pd.Timedelta(days=1)
 # What a forecast that counts was made with: the two files of the model, line endings normalised, and the two of the pretrained model.
@@ -50,6 +60,7 @@ VERSIONS = {"torch": "2.16.0", "chronos-forecasting": "3.0.0", "transformers": "
 PYTHON = "3.12"
 NOVEMBER = "e6418c614e726dfd952943b95a9c21891e7a9fbb22ab346417a17b6a252de025"  # checksum of mix_november_2026.parquet, ten days made by this program before the test
 SAME = 1.0  # MW: on another computer the ten days may differ by this much on average over a day's hours, at every level
+PATIENCE = 20  # minutes that a run waits for the forecast of 10:00, in case both were started together
 BRANCH = "mix-record"
 NOTE = b"""# Gridcast: the record of a mix with two other methods
 
@@ -176,8 +187,9 @@ def finish_interrupted(being_made: str) -> None:
                 raise
 
 
-def run(clock: Callable[[], pd.Timestamp] | None = None) -> dict | None:
-    """Make and save tomorrow's mix if it is not there yet. Returns the new ledger line."""
+def run(clock: Callable[[], pd.Timestamp] | None = None, patience: int = 0) -> dict | None:
+    """Make and save tomorrow's mix if it is not there yet. Returns the new ledger line. It waits up to ``patience`` minutes for
+    the forecast of 10:00."""
     clock = clock or live.now
     with evening_run.only_one_run(home()):
         day = clock().tz_localize(None).normalize() + DAY
@@ -186,6 +198,10 @@ def run(clock: Callable[[], pd.Timestamp] | None = None) -> dict | None:
             return None
         if problems := not_as_fixed():
             raise RuntimeError("nothing is made: " + "; ".join(problems))
+        for _ in range(patience):
+            if evening_run.saved_forecast(day) is not None:
+                break
+            time.sleep(60)
         table, parts = make(day)
         made_at = clock()
         if made_at >= day.tz_localize(EASTERN):
@@ -214,8 +230,8 @@ def _november(job: tuple) -> pd.DataFrame:
 
 
 def november(workers: int = 4) -> int:
-    """Every third day of November 2026 from the fixed history, cut to what was known at 10:00. On 27 December 2026 this wrote the file
-    named in the rule. On another computer, or with other packages, it tells whether the same forecasts come out."""
+    """Every third day of November 2026 from the fixed history, cut to what was known at 10:00. The file named in the rule holds them as
+    they were made on 27 December 2026. On another computer, or with other packages, this tells whether they come out again."""
     for text in remake_days.other_history():
         print(f"NOTE: {text}")  # built again on another system it is the same only up to rounding
     x, first, jobs = remake_days.history(), pd.Timestamp("2026-11-01"), []
@@ -225,18 +241,17 @@ def november(workers: int = 4) -> int:
         late = (z["local_day"] == day) | ((z["local_day"] == day - DAY) & (z["local_hour"] > 8))
         jobs.append((z.assign(load=z["load"].mask(late)), train, day, home() / "model"))
     with ProcessPoolExecutor(workers) as pool:
-        made = pd.concat(pool.map(_november, jobs))
+        return compared(pd.concat(pool.map(_november, jobs)))
+
+
+def compared(made: pd.DataFrame) -> int:
+    """Show the ten days and compare them with the file named in the rule. 0 only if that file is here and they are the same."""
     of_day = made.index.tz_convert(EASTERN).strftime("%Y-%m-%d")
     middle = [f"{name}_q50" for name in (model.MIX, *model.PARTS)]
     print("Mean of the day at the middle level, MW:\n" + made[middle].groupby(of_day).mean().round(1).to_string())
-    path = bronze.ROOT / "data" / "research" / "mix" / "mix_november_2026.parquet"
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(made.to_parquet())
-        print(f"{path} written, SHA-256 {live.sha(path.read_bytes())}")
-        return 0
-    if live.sha(path.read_bytes()) != NOVEMBER:
-        print("The file here is not the one named in the rule, so the forecasts were not compared with it.")
+    path = home() / "mix_november_2026.parquet"
+    if not path.exists() or live.sha(path.read_bytes()) != NOVEMBER:
+        print(f"NOT COMPARED: {path} is {'not the file named in the rule' if path.exists() else 'not here'}")
         return 1
     apart = (made - pd.read_parquet(path)).drop(columns="local_hour").abs().groupby(of_day).mean()
     worst = float(np.max(apart.to_numpy()))
@@ -248,11 +263,15 @@ def november(workers: int = 4) -> int:
 
 
 def log(text: str) -> None:
-    home().mkdir(parents=True, exist_ok=True)
+    """A log that cannot be written must not keep a forecast from being uploaded."""
     line = f"{live.now():%Y-%m-%d %H:%M:%S}  {text}"
-    with (home() / "run.log").open("a", encoding="utf-8") as f:
-        f.write(line + "\n")
     print(line)
+    try:
+        home().mkdir(parents=True, exist_ok=True)
+        with (home() / "run.log").open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError as exc:
+        print(f"run.log could not be written: {exc!r}")
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -275,7 +294,7 @@ def main(arguments: list[str] | None = None) -> int:
     if options.day:
         return try_day(pd.Timestamp(options.day))
     try:
-        entry = run()
+        entry = run(patience=PATIENCE)
         log("already saved, nothing to do" if entry is None else f"saved {entry['day']}")
         made = True
     except Exception as exc:
@@ -284,16 +303,7 @@ def main(arguments: list[str] | None = None) -> int:
         if "the next run tries again" not in str(exc):
             log(traceback.format_exc())
     problems = []
-    if options.copy_to:
-        try:
-            copied, problems = evening_run.copy(options.copy_to, home())
-            if copied:
-                log(f"second copy in {options.copy_to}: {copied} file{'s' if copied > 1 else ''}")
-        except Exception as exc:  # trouble with the copy never touches the forecast
-            problems = [repr(exc)]
-        for problem in problems:
-            log(f"SECOND COPY: {problem}")
-    if options.upload_ledger:  # also when nothing new was saved: an upload that failed earlier is made good here
+    if options.upload_ledger:  # before the copy, whose disk may hang. Also when nothing new was saved: an upload that failed earlier is made good here
         try:
             done = evening_upload.ledger(branch=BRANCH, path=ledger_path(), note=NOTE)
             if done:
@@ -305,6 +315,16 @@ def main(arguments: list[str] | None = None) -> int:
             evening_upload.keep(branch=BRANCH, place=home())
         except Exception as exc:  # GitHub keeps the list as well, and the next run asks again
             log(f"GitHub's upload times not saved yet: {exc!r}")
+    if options.copy_to:
+        try:
+            copied, trouble = evening_run.copy(options.copy_to, home())
+            if copied:
+                log(f"second copy in {options.copy_to}: {copied} file{'s' if copied > 1 else ''}")
+        except Exception as exc:  # trouble with the copy never touches the forecast
+            trouble = [repr(exc)]
+        for problem in trouble:
+            log(f"SECOND COPY: {problem}")
+        problems += trouble
     return 0 if made and not problems else 1 if not made else 2
 
 
