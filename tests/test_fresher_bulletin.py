@@ -28,6 +28,18 @@ def test_the_fresher_bulletin_starts_two_hours_before_the_forecast():
     assert fb.made(pd.Timestamp("2027-11-07"), 6) - fb.AGE == utc("2027-11-07 09:00")  # and back
 
 
+def test_two_bulletins_are_wanted_for_each_day_and_none_is_fetched_twice(tmp_path, monkeypatch):
+    days = pd.date_range("2027-03-13", "2027-03-15")
+    wanted = fb.wanted_for(days)
+    assert wanted == [utc(t) for t in ("2027-03-13 00:00", "2027-03-13 09:00", "2027-03-14 00:00", "2027-03-14 08:00", "2027-03-14 23:00", "2027-03-15 08:00")]
+    monkeypatch.setattr(fb, "STORE", tmp_path / "kept" / "nbs.jsonl")
+    asked = []
+    monkeypatch.setattr(fb, "fetch_one", lambda run: asked.append(run) or {"run": run.isoformat(), "uploaded": (run + pd.Timedelta(minutes=40)).isoformat(), "text": "x"})
+    fb.fetch(days[:2])
+    fb.fetch(days)
+    assert sorted(asked) == wanted and len(asked) == len(set(asked)) and sorted(fb.stored()) == wanted
+
+
 def test_a_bulletin_counts_only_if_it_was_uploaded_within_two_hours():
     block = text_of("2027-01-12 09:00", 32).decode("ascii")
     block = block[block.index(" KNYC"):] if " KNYC" in block else block

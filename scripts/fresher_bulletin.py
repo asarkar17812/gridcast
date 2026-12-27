@@ -5,6 +5,10 @@ is docs/fresher_bulletin.md. Exploratory, on years already seen.
     python scripts/fresher_bulletin.py         the screen
     python scripts/fresher_bulletin.py after   three things looked at after the result, on an independent reviewer's questions
     python scripts/fresher_bulletin.py fit     the weights written in src/gridcast/fresher.py, from all months
+    python scripts/fresher_bulletin.py keep    the same two bulletins for every day from December 2026 to yesterday, with NOAA's upload times
+
+``keep`` is for the candidates of docs/fresher_bulletin_2027.md. It makes and scores nothing: it only saves what NOAA's archive
+holds now, so that an upload time that changes later is still on record. A bulletin that is kept is not fetched again.
 
 ``fetch`` reads Central Park's few lines of each bulletin with small range requests and keeps them, with NOAA's upload time, in
 data/research/nbs_fresh.jsonl. It can be stopped and started again. The screen needs what scripts/same_day.py needs. Results go to
@@ -33,6 +37,7 @@ DAY = pd.Timedelta(days=1)
 AGE = pd.Timedelta(hours=2)  # the fresher bulletin starts this long before the forecast is made, and must be uploaded by then
 EVENING, MORNING = evening.MADE_AT, today.MADE_AT  # 21:00 on the day before, 06:00 on the day itself
 STORE = four_ideas.ROOT / "data" / "research" / "nbs_fresh.jsonl"
+KEPT_FROM = pd.Timestamp("2026-12-01")  # the screen's days end in November 2026; ``keep`` goes on from here
 STATION = "KNYC"
 
 
@@ -53,7 +58,8 @@ def fetch_one(run: pd.Timestamp) -> dict:
             return {"run": run.isoformat(), "missing": True}
         head.raise_for_status()
         text = bulletin._find(session, address, int(head.headers["Content-Length"]), STATION)
-    return {"run": run.isoformat(), "uploaded": pd.to_datetime(head.headers["Last-Modified"], utc=True).isoformat(), "text": text.decode("ascii")}
+    return {"run": run.isoformat(), "uploaded": pd.to_datetime(head.headers["Last-Modified"], utc=True).isoformat(), "text": text.decode("ascii"),
+            "fetched": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")}
 
 
 def stored() -> dict[pd.Timestamp, dict]:
@@ -62,10 +68,20 @@ def stored() -> dict[pd.Timestamp, dict]:
     return {pd.Timestamp(row["run"]): row for row in map(json.loads, STORE.read_text(encoding="utf-8").splitlines())}
 
 
-def fetch() -> None:
-    _, x, _ = four_ideas.load()
-    days = pd.DatetimeIndex(x["local_day"].unique())
-    wanted = sorted({made(d - DAY, EVENING) - AGE for d in days} | {made(d, MORNING) - AGE for d in days})
+def wanted_for(days: pd.DatetimeIndex) -> list[pd.Timestamp]:
+    """The starts of the two fresher bulletins of each day: 19:00 New York time on the day before and 04:00 on the day itself."""
+    return sorted({made(d - DAY, EVENING) - AGE for d in days} | {made(d, MORNING) - AGE for d in days})
+
+
+def keep() -> None:
+    yesterday = pd.Timestamp.now(tz=EASTERN).tz_localize(None).normalize() - DAY
+    fetch(pd.date_range(KEPT_FROM, yesterday))
+
+
+def fetch(days: pd.DatetimeIndex | None = None) -> None:
+    if days is None:
+        days = pd.DatetimeIndex(four_ideas.load()[1]["local_day"].unique())
+    wanted = wanted_for(days)
     todo, lock, failed = [r for r in wanted if r not in stored()], threading.Lock(), []
     STORE.parent.mkdir(parents=True, exist_ok=True)
 
@@ -260,4 +276,4 @@ def fit() -> None:
 
 
 if __name__ == "__main__":
-    {"fetch": fetch, "after": after, "fit": fit}.get("".join(sys.argv[1:]), main)()
+    {"fetch": fetch, "after": after, "fit": fit, "keep": keep}.get("".join(sys.argv[1:]), main)()

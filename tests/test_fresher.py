@@ -79,7 +79,7 @@ def test_no_daily_run_uses_the_candidates():
 
 def test_the_page_names_these_files_and_these_weights():
     page = (ROOT / "docs" / "fresher_bulletin_2027.md").read_text(encoding="utf-8")
-    for name in ("fresher.py", "evening.py", "today.py", "mild_day.py", "rain_snow_sun.py"):
+    for name in ("fresher.py", "evening.py", "today.py", "mild_day.py", "rain_snow_sun.py", "load_inputs.py", "timeutil.py", "ingestion/bulletin.py", "ingestion/weather.py"):
         text = (ROOT / "src" / "gridcast" / name).read_bytes().replace(b"\r\n", b"\n")
         assert __import__("hashlib").sha256(text).hexdigest() in page, name
     rows = {"warm dry": "warmer, on warm days", "cold dry": "warmer, on cold days", "warm wet": "more humid", "warm cloud": "cloudier", "today": "Today's load so far",
