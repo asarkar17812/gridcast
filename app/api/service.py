@@ -183,7 +183,7 @@ def warmth(degrees, at):
 
 
 def estimate(use, degrees, at):
-    """The same hour in the last three weeks, moved to this hour's temperature."""
+    """The same weekday and hour of the last three weeks, moved to this hour's temperature."""
     known = []
     for then in (at - timedelta(weeks=w) for w in range(1, WEEKS + 1)):
         if then in use:

@@ -8,6 +8,7 @@ import types
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from fnmatch import fnmatch
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -526,6 +527,14 @@ def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, mo
     assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),
                       ("s3://site", "*.html"), ("s3://site", "*.js"), ("s3://site", "*.ttf")]
     assert all(call[-4:] == ["--exclude", "_expo/static/*", "--exclude", "assets/*"] for call in calls if call[:2] == ["s3", "sync"] and "s3://site" in call)
+
+
+def test_github_may_write_each_data_file_and_starts_when_a_public_one_changes(built):
+    files = [file.relative_to(built / "data").as_posix() for file in (built / "data").rglob("*.json")]
+    allowed = re.findall(r"aws_s3_bucket\.data\.arn}/([^\"]+)\"", (local.ROOT / "app/infra/publish.tf").read_text(encoding="utf-8"))
+    assert not [file for file in files if not any(fnmatch(file, pattern) for pattern in allowed)]
+    starts = (local.ROOT / ".github/workflows/app.yml").read_text(encoding="utf-8")
+    assert not [file for file in files if (local.ROOT / "data/audit" / file).exists() and f"- data/audit/{file}\n" not in starts]
 
 
 def test_publishing_stops_at_a_file_whose_type_it_does_not_know(built, monkeypatch):
