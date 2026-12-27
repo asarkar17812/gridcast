@@ -14,7 +14,7 @@ import { type Column, Table } from './table';
 
 const WHO = [['operator', 'Grid operator'], ['gridcast', 'Gridcast']] as const; // Gridcast is drawn last, on top
 type Who = (typeof WHO)[number][0];
-const LINE = {
+export const LINE = {
   operator: { stroke: AZURE, strokeWidth: 3.5, strokeDasharray: '13 8' },
   gridcast: { stroke: YELLOW, strokeWidth: 5, strokeDasharray: '0.1 9.5', strokeLinecap: 'round' },
 } as const;
@@ -69,14 +69,14 @@ export function Monthly({ months: { rows, words, note } }: { months: Scores['mon
         <View style={[styles.words, wide && [styles.wideWords, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
           <T kind="strong">Average miss in each month of 2026</T>
           <View style={wide ? styles.list : styles.pair}>{WHO.toReversed().map(([who, name]) => <Key key={who} who={who} name={name}/>)}</View>
-          <T>The red line is what happened, so closer is better. {words}</T>
+          <T><T kind="strong">Lower is better:</T> the red line is what really happened. {words}</T>
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart rows={rows}/></View>
       </View>
       <Inside style={styles.below}>
         <T kind="small" style={styles.note}>{note}</T>
         <Quiet label={table ? 'Hide the table' : 'All months as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Table title="Average miss in each month of 2026, in megawatts" columns={columns} rows={rows}/>}
+        {table && <Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columns} rows={rows}/>}
       </Inside>
     </>
   );

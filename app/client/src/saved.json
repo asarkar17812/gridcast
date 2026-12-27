@@ -306,7 +306,7 @@
     "storm": null,
     "caution": null,
     "busy": null,
-    "verdict": "All 24 made-up hours landed in the band. Biggest miss: about 200 MW at noon."
+    "verdict": "24 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 200 MW at noon."
    },
    {
     "date": "2026-07-15",
@@ -613,7 +613,7 @@
     "storm": null,
     "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
     "busy": 75,
-    "verdict": "All 24 made-up hours landed in the band. Biggest miss: about 360 MW at 1 PM."
+    "verdict": "24 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 360 MW at 1 PM."
    },
    {
     "date": "2026-08-12",
@@ -923,7 +923,7 @@
     },
     "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
     "busy": 75,
-    "verdict": "6 of 24 made-up hours fell outside the band. Biggest miss: about 1,280 MW at 7 PM, after a storm cooled the city. Real storms trip Gridcast up too."
+    "verdict": "18 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 1,280 MW at 7 PM, after a storm cooled the city. Real storms trip Gridcast up too."
    },
    {
     "date": "2026-03-08",
@@ -1218,7 +1218,7 @@
     "storm": null,
     "caution": null,
     "busy": null,
-    "verdict": "All 23 made-up hours landed in the band. Biggest miss: about 200 MW at 6 PM."
+    "verdict": "23 of 23 made-up hours landed in the band, where about 21 should. Biggest miss (lower is better): about 200 MW at 6 PM."
    },
    {
     "date": "2026-11-01",
@@ -1537,7 +1537,7 @@
     "storm": null,
     "caution": null,
     "busy": null,
-    "verdict": "11 of 25 made-up hours fell outside the band. Biggest miss: about 440 MW at 7 PM. Misses often come in runs."
+    "verdict": "14 of 25 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 440 MW at 7 PM. Misses often come in runs."
    }
   ]
  },
@@ -4914,7 +4914,7 @@
   "until": "Thursday, December 24, 2026"
  },
  "scores": {
-  "summary": "Gridcast missed by 119 megawatts on average, the grid operator by 130. That's 8% less overall, but no clear difference in summer or in the busiest hours.",
+  "summary": "Gridcast missed by 119 megawatts on average, the grid operator by 130 (lower is better). That's 8% less overall, but no clear difference in summer or in the busiest hours.",
   "groups": [
    {
     "name": "All hours",

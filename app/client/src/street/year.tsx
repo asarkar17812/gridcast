@@ -10,7 +10,7 @@ import { type Column, Table } from '../parts/table';
 import { PAPER, useScreenKnown, useWide } from '../theme';
 import type { Kind as Choice } from './explore';
 import type { Skies, Weather } from './light';
-import { Moment, near, useMoment } from './moment';
+import { Moment, near, newYork, useMoment } from './moment';
 import { about, called, mw } from './picture';
 
 const NEVER = new Moment(0);
@@ -46,17 +46,12 @@ const columns = (compared: boolean): Column[] => [
 /** Average weekdays of the past. The website's page is written in advance, with July. Then it turns to the reader's month. */
 export function usePast({ months, busiest, night, since, until }: Year, moment: Moment, still: boolean): Choice {
   const wide = useWide(), known = useScreenKnown();
-  const [season] = useState(() => new Moment(known ? new Date().getMonth() : 6)); // the place on the month's slider, counted from January
+  const [season] = useState(() => new Moment(known ? newYork().month - 1 : 6)); // the place on the month's slider, counted from January
   const [wish, setWish] = useState<Kind>('normal'); // stays while the months change, also through one that has no such day
   const [table, setTable] = useState(false), [which, setWhich] = useState(false);
   useEffect(() => { season.still = still; }, [season, still]);
   useEffect(() => () => season.stop(), [season]);
-  useEffect(() => {
-    if (!known) return;
-    const now = new Date().getMonth();
-    season.set(now);
-    moment.set(months[now].kinds[0].peak);
-  }, [known]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page wakes up
+  useEffect(() => { if (known) season.set(newYork().month - 1); }, [known, season]);
   const all = useMemo(() => months.map(daysOf), [months]);
   const place = useMoment(season, (at) => near(at, months)), days = all[place], month = months[place];
   const day = days.find(({ date, typical }) => date === wish && typical) ?? days[0], typical = day.typical!, normal = typical.kind === 'normal';

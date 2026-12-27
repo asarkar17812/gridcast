@@ -1,16 +1,16 @@
-// The place that the street is today: one of eleven drawings of the city, which lie in ../places. They are plain outlines that
+// The place that the street is on this visit: one of eleven drawings of the city, which lie in ../places. They are plain outlines that
 // a style sheet moves and colours, so they stand in the page as they are, without React.
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import '../places/drawing.css';
 
-import { load, type Place, placeOn, PLACES } from '../places/all';
+import { anyBut, load, type Place, PLACES } from '../places/all';
 import { mount, type Now } from '../places/street';
 import { type Light, mix, type Skies, turned } from './light';
-import { between, Moment, near } from './moment';
+import { between, Moment, near, useRuns, WALK } from './moment';
+import { keep, kept } from './keep';
 import type { Frame } from './scene';
-import { useRuns } from './weather';
 
 let town: Place | null | undefined, asked = -1;
 const watchers = new Set<() => void>();
@@ -18,12 +18,47 @@ const watch = (tell: () => void) => { watchers.add(tell); return () => { watcher
 
 function go(to: number) {
   asked = to % PLACES.length;
+  keep('place', PLACES[asked]); // so that the next visit begins somewhere else
   const mine = asked, show = (place: Place | null) => { if (mine === asked) { town = place; watchers.forEach((tell) => tell()); } };
   load(PLACES[mine]).then(show, () => { if (!town) show(null); }); // without a connection, the street that every version has
 }
 if (typeof window !== 'undefined') { // ?place=canal opens that one
   const wish = PLACES.indexOf(new URLSearchParams(window.location.search).get('place') ?? '');
-  go(wish < 0 ? placeOn(new Date()) : wish);
+  go(wish < 0 ? anyBut(kept('place')) : wish);
+}
+
+let moved = 0, since: number | undefined; // milliseconds: all drawings keep the same time, which stands still while none of them is in sight. So the street goes on where it was
+const beat = () => moved + (since === undefined ? 0 : performance.now() - since);
+function run(yes: boolean) {
+  if (yes === (since !== undefined)) return;
+  moved = beat();
+  since = yes ? performance.now() : undefined;
+}
+
+// Only the street in front of the reader moves, and only once the page has changed: for some browsers, two streets full of
+// people that glide over each other are too much.
+const streets = new Map<Moment, (still: boolean) => void>(); // each picture has its own moment
+let front: Moment | undefined, wait: ReturnType<typeof setTimeout> | undefined, was: string | undefined, may = true, due = false;
+function soon() {
+  if (due) return;
+  due = true;
+  queueMicrotask(() => {
+    due = false;
+    run(may && front !== undefined && wait === undefined);
+    streets.forEach((hold, moment) => hold(since === undefined || moment !== front));
+  });
+}
+export function useFront(path: string, moment: Moment, here: boolean) {
+  const runs = useRuns();
+  useLayoutEffect(() => { may = runs; soon(); }, [runs]);
+  useLayoutEffect(() => {
+    if (!here) return undefined;
+    front = moment;
+    if (was && was !== path) wait = setTimeout(() => { wait = undefined; soon(); }, WALK);
+    was = path;
+    soon();
+    return () => { clearTimeout(wait); wait = front = undefined; soon(); };
+  }, [here, path, moment]);
 }
 
 type Coming = 'on' | 'lost' | undefined;
@@ -36,7 +71,7 @@ export function another() {
   load(PLACES[mine]).then(() => tell(undefined), () => tell('lost'));
 }
 
-/** Today's place. Until it is known there is none, and `null` stands for the street that every version has. A screen that is out of
+/** The place. Until it is known there is none, and `null` stands for the street that every version has. A screen that is out of
     sight follows once the street is quiet, so that only one of them has to draw at a time. */
 export function useTown(here = true) {
   const now = useSyncExternalStore(watch, () => town, () => undefined), [seen, setSeen] = useState(now);
@@ -85,7 +120,7 @@ export type Drawn = {
 
 export function Drawing({ at, place, skies, lights, moment, homes, still, here, time }: Drawn) {
   const box = useRef<HTMLDivElement>(null), all = useRef<Stop[]>([]), ride = useRef<{ from: number; to: number; moves: Animation[] }>(undefined), seen = useRef(here);
-  const runs = useRuns(), { month, hours } = skies;
+  const { month, hours } = skies;
   const [year] = useMemo(() => [new Moment(1)], []), months = useRef({ before: month, month });
   const draw = () => {
     const now = moment.at, low = Math.max(0, Math.min(Math.floor(now), lights.length - 1)), high = Math.min(low + 1, lights.length - 1), way = turned(now - low), i = near(now, hours);
@@ -158,7 +193,11 @@ export function Drawing({ at, place, skies, lights, moment, homes, still, here, 
     year.glide(1, 340);
     return () => { year.stop(); months.current = { before: month, month }; };
   }, [month, still, year]);
-  useEffect(() => { all.current.forEach(({ street }) => street.still(!runs || !here)); }, [place, runs, here]);
+  useLayoutEffect(() => {
+    streets.set(moment, (still) => all.current.forEach(({ street }) => street.still(still, beat())));
+    soon();
+    return () => { streets.delete(moment); };
+  }, [place, moment]);
   useLayoutEffect(() => latest.current());
   useEffect(() => { const tell = () => latest.current(), ends = [moment.subscribe(tell), year.subscribe(tell)]; return () => ends.forEach((end) => end()); }, [moment, year]);
   return <div ref={box} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}/>;

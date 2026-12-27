@@ -1,13 +1,13 @@
 // What moves in the picture by itself: people, rain, lightning, snow, falling leaves and blossom, hot air, and the water of an
 // open hydrant. A browser moves all of it without any script, and the reader can stop it.
-import { type ReactNode, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { COAL } from '../theme';
 import { Fade } from './fade';
 import type { Light } from './light';
-import { type Moment, useMoment, useStill } from './moment';
+import { letRun, type Moment, useMoment, useRuns } from './moment';
 import { dice, PAINTS } from './plan';
 import type { Frame } from './scene';
 
@@ -32,20 +32,11 @@ type Way = keyof typeof WAYS;
 export const keyframes = Object.entries(WAYS).map(([name, [, stops]]) => `@keyframes ${name}{${(stops as readonly Stop[]).map(([at, { x = 0, y = 0, along, opacity = 1 }]) => (
   `${at * 100}%{transform:translate(${along === undefined ? `${x}px` : `${along * 100}%`},${y}px);opacity:${opacity}}`)).join('')}}`).join('');
 
-// One switch for all pictures. Who asked their device for less movement finds it off.
-let chosen: boolean | undefined;
-const watchers = new Set<() => void>();
-const watch = (tell: () => void) => { watchers.add(tell); return () => { watchers.delete(tell); }; };
-export function useRuns() {
-  const still = useStill();
-  return useSyncExternalStore(watch, () => chosen, () => undefined) ?? !still;
-}
-
 /** Stops the street, or lets it go on. */
 export function Pause({ color }: { color: string }) {
   const runs = useRuns();
   return (
-    <Pressable role="button" aria-label={runs ? 'Pause the street' : 'Let the street move'} style={styles.pause} onPress={() => { chosen = !runs; watchers.forEach((tell) => tell()); }}>
+    <Pressable role="button" aria-label={runs ? 'Pause the street' : 'Let the street move'} style={styles.pause} onPress={() => letRun(!runs)}>
       <Svg width={34} height={34} viewBox="0 0 34 34" aria-hidden><Circle cx={17} cy={17} r={15.5} fill="none" stroke={color} strokeWidth={1.8}/><Path d={runs ? 'M11 10h4v14h-4ZM19 10h4v14h-4Z' : 'M13 9.5L25 17L13 24.5Z'} fill={color}/></Svg>
     </Pressable>
   );

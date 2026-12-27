@@ -3,6 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+import { keep, kept } from './keep';
+
+export const WALK = 420; // milliseconds from one screen to the next
 export const ease = (part: number) => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
 
 export class Moment {
@@ -93,14 +96,47 @@ export function useMoment<Value extends string | number | boolean>(moment: Momen
 }
 
 /** Does the reader's device ask for less movement? */
-export function useStill() {
-  const [still, setStill] = useState(false);
+function useLess() {
+  const [less, setLess] = useState(false);
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setStill, () => {});
-    const watch = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
+    AccessibilityInfo.isReduceMotionEnabled().then(setLess, () => {});
+    const watch = AccessibilityInfo.addEventListener('reduceMotionChanged', setLess);
     return () => watch?.remove();
   }, []);
-  return still;
+  return less;
+}
+
+// One switch for all pictures. The street moves from the start, except for who asked their device for less movement. If they
+// let it move here, that holds for their next visits too.
+let wish: boolean | undefined = kept('moves') ? true : undefined;
+const watchers = new Set<() => void>();
+const watch = (tell: () => void) => { watchers.add(tell); return () => { watchers.delete(tell); }; };
+const useWish = () => useSyncExternalStore(watch, () => wish, () => undefined);
+export function letRun(yes: boolean) {
+  wish = yes;
+  keep('moves', yes ? 'yes' : undefined);
+  watchers.forEach((tell) => tell());
+}
+
+/** Does the street move by itself? */
+export function useRuns() {
+  const less = useLess();
+  return useWish() ?? !less;
+}
+
+/** Should what answers the reader do so without movement? */
+export function useStill() {
+  const less = useLess();
+  return useWish() !== true && less;
+}
+
+/** The hour that the street showed last. The next picture of it goes on from there. */
+export const last: { clock?: number } = {};
+
+/** The month and the hour in New York, wherever the reader is. */
+export function newYork() {
+  const [month, , clock] = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }).split(/\D+/).map(Number);
+  return { month: month || 6, clock: clock || 0 };
 }
 
 /** Which hour is this moment closest to? */

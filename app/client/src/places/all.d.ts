@@ -10,5 +10,5 @@ export type Place = {
 export const PLACES: string[];
 export const LONGEST: Pick<Place, 'name' | 'where' | 'text'>;
 export const SKYLINES: Record<string, number[]>;
-export function placeOn(now: Date): number;
+export function anyBut(id: string | null, roll?: () => number): number;
 export function load(id: string): Promise<Place>;

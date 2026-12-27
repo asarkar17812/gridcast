@@ -11,7 +11,7 @@ import { Curb, Days } from '../parts/days';
 import { Purpose, What } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
 import { Sights, Where } from '../parts/where';
-import { Moment, near, useMoment, useStill } from '../street/moment';
+import { Moment, near, newYork, useMoment, useStill } from '../street/moment';
 import { about, called, mw, Picture } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
@@ -102,8 +102,8 @@ function LiveCity({ days, lead, more }: { days: LiveDay[]; lead: string; more: (
 function Street({ year, lead, failed, retry }: { year?: Year; lead: string; failed: boolean; retry: () => void }) {
   const still = useStill(), known = useScreenKnown(); // the website's page is written in advance, at no hour in particular
   const [clock, month] = useMemo(() => {
-    const [mm, , hh] = known ? new Date().toLocaleString('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }).split(/\D+/).map(Number) : [6, 1, 12];
-    return [hh || 0, mm || 6];
+    const now = known ? newYork() : { month: 6, clock: 12 };
+    return [now.clock, now.month];
   }, [known]);
   const day = useMemo(() => {
     const { sunrise, sunset, kinds } = year!.months[month - 1];
@@ -131,7 +131,7 @@ export default function Live() {
     return () => clearInterval(clock);
   }, [here, again]);
   const current = data && placeOf(data.days, Date.now() / 1000), all = scores.data?.groups[0];
-  const lead = all ? `${ROUGH} In tests it missed by ${scores.data!.estimate_mw} megawatts on average, Gridcast by ${all.gridcast_mw}.` : ROUGH;
+  const lead = all ? `${ROUGH} In tests it missed by ${scores.data!.estimate_mw} megawatts on average, Gridcast by ${all.gridcast_mw}. Lower is better.` : ROUGH;
   return (
     <Screen path="/" tab={TAB}>
       {current ? <LiveCity days={data.days} lead={lead} more={() => toTop('/#gridcast', !still)}/> : <Street year={year.data} lead={lead} failed={failed || !!data} retry={retry}/>}
@@ -141,7 +141,7 @@ export default function Live() {
       {year.data && <Part path="/" name="costs" title="What electricity costs at home"><Bill home={year.data.home}/></Part>}
       <Part path="/" name="estimate" title="About the live estimate">
         <Inside style={[styles.rest, wide && styles.two]}>
-          {data && <T style={[styles.text, wide && styles.half]}>In the test, its band held the real number {data.inside}% of the time, but only {data.inside_summer}% in summer.</T>}
+          {data && <T style={[styles.text, wide && styles.half]}>Its band should hold the real number 90% of the time, and the closer to that, the better. In the test it held {data.inside}%, but only {data.inside_summer}% in summer.</T>}
           <T kind="small" style={[styles.text, wide && styles.half]}>Electricity: <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. Energy Information Administration</Out>{data && `, published up to ${data.until}`}. Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>
         </Inside>
       </Part>

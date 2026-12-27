@@ -25,11 +25,11 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
         </View>
       </Inside>
       <Monthly months={months}/>
-      <Inside style={styles.kinds}><T kind="strong">Average miss by kind of hour</T><T kind="small">Brackets allow for chance.</T></Inside>
+      <Inside style={styles.kinds}><T kind="strong">Average miss by kind of hour</T><T kind="small"><T kind="smallStrong">Lower is better.</T> The words compare Gridcast's misses with the grid operator's. Brackets allow for chance.</T></Inside>
       <Road groups={groups}/>
       {!begun && daily.data && <View style={styles.soon}><Daily data={daily.data}/></View>}
       <Post title={`Before you quote ${gain ? `the ${gain}` : 'this'}`} signs={[
-        <Sign key="band" band><Says>Gridcast's yellow band held the real number <B>{inside_90}% of the time</B> (aim: 90%), but only <B>{hottest.inside_90}% on the {hottest.days} days</B> expected to be busiest.</Says></Sign>,
+        <Sign key="band" band><Says>Gridcast's yellow band should hold the real number 90% of the time. <B>The closer to 90%, the better:</B> it held <B>{inside_90}%</B>, but only <B>{hottest.inside_90}% on the {hottest.days} days</B> expected to be busiest.</Says></Sign>,
         <Sign key="author">
           <Says><B>The 2026 test was run in December,</B> on days already past. Only the author can vouch that the model was finished before the test. The 2027 test is public.</Says>
           <Out href="https://github.com/asarkar17812/gridcast/blob/main/docs/load_model.md" color={COAL}>Model notes and limits</Out>

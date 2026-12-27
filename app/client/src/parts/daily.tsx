@@ -101,7 +101,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
       {words}
       <View style={wide && styles.row}>
         <View style={[styles.means, wide && [styles.wideMeans, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
-          <T kind="small">Average miss so far, in megawatts</T>
+          <T kind="small">Average miss so far, in megawatts. <T kind="smallStrong">Lower is better.</T></T>
           <View style={wide ? styles.list : styles.three}>
             {WHO.map(([who, name]) => (
               <View key={who} style={[styles.mean, !wide && styles.close]}>
@@ -116,7 +116,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
       </View>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All days as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Table title="Average miss on each day of 2027, in megawatts" columns={columns} rows={days.map((day) => ({ ...day, name: day.title })).reverse()}/>}
+        {table && <Table title="Average miss on each day of 2027, in megawatts. Lower is better" columns={columns} rows={days.map((day) => ({ ...day, name: day.title })).reverse()}/>}
         {table && without.map((day) => <T key={day.day} kind="small">{told(day)}.</T>)}
       </Inside>
     </>

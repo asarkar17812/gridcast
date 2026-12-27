@@ -22,7 +22,8 @@ const inside = (spans, hour) => spans.some(([from, to]) => (from <= to ? hour >=
  *   set({ hour, month, before, share, weather, light })  hour 0 to 23.99, month 1 to 12, weather normal | hot | storm | snow,
  *                                         light { sky, low, far, on, moon, lamps, homes }; while the month changes, `share` (0 to 1) says
  *                                         how much of the change from `before` is done
- *   still(yes)                            hold every movement, or let it go on
+ *   still(yes, at)                        hold every movement, or let it go on. `at` says for how many milliseconds all has moved: two
+ *                                         drawings of one place that get the same number look the same
  *   end()                                 take the drawing out again
  */
 export function mount(root, place, { letters = 'round' } = {}) {
@@ -44,7 +45,10 @@ export function mount(root, place, { letters = 'round' } = {}) {
       for (const { node, when, hours } of parts) node.classList.toggle('off', !(when.every((word) => (word[0] === '!' ? !now[word.slice(1)] : now[word])) && (!hours || inside(hours, now.hour))));
       for (const [all, degrees, span] of hands) for (const hand of all) hand.setAttribute('transform', `rotate(${(hour % span) * degrees})`);
     },
-    still(yes) { root.classList.toggle('still', yes); },
+    still(yes, at) {
+      root.classList.toggle('still', yes);
+      if (at !== undefined) for (const each of root.getAnimations({ subtree: true })) if (each.animationName) each.currentTime = at;
+    },
     end() { root.replaceChildren(); root.classList.remove('place', 'still', 'plain'); },
   };
 }

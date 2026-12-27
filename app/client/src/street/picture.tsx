@@ -1,6 +1,6 @@
 // The street, the chart above it, and the slider below the hours.
 import { usePathname } from 'expo-router';
-import { type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type DimensionValue, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -10,11 +10,11 @@ import { Mark } from '../parts/mark';
 import { COAL, FORECAST, PAPER, PLAIN, RED, ROAD, size, TEAL, type Tones, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import type { Place } from '../places/all';
 import { inkOn, type Light, lightAt, mix, setAbove, type Skies, topOf, turned } from './light';
-import { between, Moment, near, useMoment } from './moment';
+import { between, last, Moment, near, useMoment } from './moment';
 import { PAINTS } from './plan';
 import { Rail, SIDEWAYS, THUMB, useHand } from './rail';
 import { frame, type Frame, Scene, type Shown, TURN } from './scene';
-import { Ride, useTown } from './town';
+import { Ride, useFront, useTown } from './town';
 import { Pause } from './weather';
 
 export const mw = (value: number) => value.toLocaleString('en-US');
@@ -327,6 +327,8 @@ export function Picture({ path, title, lead, hours, peak, skies, moment, until, 
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky));
   const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} dashed={dashed} row={row} paint={paint}/>;
   const hand = useHand(at, now, moment, onMove);
+  useFront(path, moment, here);
+  useLayoutEffect(() => (here ? () => { last.clock = hours[near(moment.bound, hours)].clock; } : undefined), [here, hours, moment]);
   return (
     <View testID="picture" style={[styles.picture, { backgroundColor: sky, minHeight: tall(wide, window.height, below, least) }]}
       onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>

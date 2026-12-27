@@ -1,12 +1,10 @@
 // The drawings of real places in the city: npm test
-import { LONGEST, type Place, placeOn, PLACES, SKYLINES } from '../src/places/all';
+import { anyBut, LONGEST, type Place, PLACES, SKYLINES } from '../src/places/all';
 
-test('each day has another place, and the day begins at midnight in New York', () => {
-  const day = (n: number) => placeOn(new Date(Date.UTC(2026, 11, 27 + n, 17)));
-  expect(new Set(PLACES.map((_, n) => day(n))).size).toBe(PLACES.length);
-  expect(day(PLACES.length)).toBe(day(0));
-  expect(placeOn(new Date('2026-12-28T04:59:00Z'))).toBe(day(0));
-  expect(placeOn(new Date('2026-12-28T05:00:00Z'))).toBe(day(1));
+test('a visit begins at any place but the last one', () => {
+  const rolls = Array.from({ length: 100 }, (_, i) => i / 100);
+  expect(new Set(rolls.map((roll) => anyBut(null, () => roll)))).toEqual(new Set(PLACES.keys()));
+  for (const id of PLACES) expect(new Set(rolls.map((roll) => PLACES[anyBut(id, () => roll)]))).toEqual(new Set(PLACES.filter((each) => each !== id)));
 });
 
 test.each(PLACES)('%s is drawn whole, has a name, and has room for the billboard, also on a phone', (id) => {

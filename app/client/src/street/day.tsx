@@ -104,7 +104,7 @@ export function useExample(days: Day[], moment: Moment, still: boolean, look: (a
       lead: 'Then it forecasts the next day. This is an example with made-up numbers.', hours: day.hours, peak: day.peak, skies: day, until, shown, onMove: takeOver,
       when: (at) => `${called(day.hours[near(at, day.hours)])}, whole city, made-up day`, spoken: (each) => spoken(each, shown),
       board: { title: 'Made-up numbers', text: WHY, brief: 'An example day.', ask: 'Why?', asks: 'Why are the numbers made up?' },
-      band: day.busy ? { name: 'Likely', caution: `In 2026 the band held only ${day.busy}% on such days.`, long: `In 2026, the band held only ${day.busy}% of the time on days this busy.` } : undefined,
+      band: day.busy ? { name: 'Likely', caution: `In 2026 the band held only ${day.busy}% on such days.`, long: `In 2026, the band held only ${day.busy}% of the time on days this busy, not 90%.` } : undefined,
       note: outcome !== 'shown' ? undefined : day.storm ? { hour: 16.2, text: `6 PM: ${day.storm.text.toLowerCase()}` } : { hour: last - 3, text: 'Red: what happened' },
     },
     controls: (

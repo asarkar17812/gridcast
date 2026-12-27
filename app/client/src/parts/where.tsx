@@ -55,7 +55,7 @@ export function Where() {
 
 /** Below it: what there is to see. */
 export function Sights() {
-  const place = useTown(), wide = useWide(), ends = 'The street shows another place each day.';
+  const place = useTown(), wide = useWide(), ends = 'Each visit begins at another place.';
   return place && <Words mark={place.id} room={<T kind="small">{LONGEST.text} {ends}</T>}><T kind="small">{place.text} {wide && place.more && `${place.more} `}{ends}</T></Words>;
 }
 

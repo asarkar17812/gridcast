@@ -126,7 +126,7 @@ def _example(day, hottest):
     peak = middle.index(max(middle))
     miss, worst = max((abs(row["outcome"] - row["q50"]), -i) for i, row in enumerate(hours))
     outside = sum(row["outside"] for row in hours)
-    landed = f"{outside} of {len(hours)} made-up hours fell outside the band." if outside else f"All {len(hours)} made-up hours landed in the band."
+    landed = f"{len(hours) - outside} of {len(hours)} made-up hours landed in the band, where about {round(0.9 * len(hours))} should."
     name, title, note = DAYS[day["date"]]
     sunrise, sunset = sun(day["date"])
     storm = STORM if day["date"] == STORM["date"] else None
@@ -137,7 +137,7 @@ def _example(day, hottest):
         "caution": f"In 2026, {hottest['days']} days were expected to be this busy. On those, the real number landed in the band "
                    f"{hottest['inside_90']}% of the time, not 90%." if middle[peak] >= BUSY else None,
         "busy": hottest["inside_90"] if middle[peak] >= BUSY else None,  # how often the band held on such days, in percent
-        "verdict": f"{landed} Biggest miss: about {about(miss)} MW at {'noon' if hours[-worst]['clock'] == 12 else hours[-worst]['name']}"
+        "verdict": f"{landed} Biggest miss (lower is better): about {about(miss)} MW at {'noon' if hours[-worst]['clock'] == 12 else hours[-worst]['name']}"
                    + (storm["verdict"] if storm else "." if outside < 5 else ". Misses often come in runs."),
     }
 
@@ -356,7 +356,7 @@ def scores(read):
     rest = f"but {_less(summer)} in summer or in the busiest hours" if summer["verdict"] == busiest["verdict"] == "No clear difference" else \
         f"{_less(summer)} in summer and {_less(busiest)} in the busiest hours"
     return {
-        "summary": f"Gridcast missed by {year['gridcast_mw']} megawatts on average, the grid operator by {year['operator_mw']}. "
+        "summary": f"Gridcast missed by {year['gridcast_mw']} megawatts on average, the grid operator by {year['operator_mw']} (lower is better). "
                    f"That's {_less(year)} overall, {rest}.",
         "groups": groups,
         "estimate_mw": TESTED["miss"],  # of the live page, which is not Gridcast's forecast: both misses stand side by side

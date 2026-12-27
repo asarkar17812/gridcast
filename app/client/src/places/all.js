@@ -1,4 +1,4 @@
-// The places that the street can be. Each day has another one. A drawing is fetched only when its day comes.
+// The places that the street can be. Each visit begins at another one. A drawing is fetched only when it is shown.
 const LOAD = {
   penn: () => import('./places/penn.js'),
   jackson: () => import('./places/jackson.js'),
@@ -34,10 +34,10 @@ export const LONGEST = {
   text: 'Trinity Church, Federal Hall with Washington on its steps, and the Stock Exchange. When it is warm, the tables on Stone Street stay full until late. Afterwards the street belongs to a cat.',
 };
 
-/** The place's number on the day that it is in New York. */
-export function placeOn(now) {
-  const [month, day, year] = now.toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' }).split('/').map(Number);
-  return (Date.UTC(year, month - 1, day) / 86400000) % PLACES.length;
+/** The number of any place but this one. */
+export function anyBut(id, roll = Math.random) {
+  const others = PLACES.filter((each) => each !== id);
+  return PLACES.indexOf(others[Math.floor(roll() * others.length)]);
 }
 
 export async function load(id) {

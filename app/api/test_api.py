@@ -73,9 +73,9 @@ def test_the_example_days_are_ready_to_show():
     assert [day["name"] for day in days if day["odd"]] == ["Clocks go forward", "Clocks go back"]
     assert [(day["name"], day["busy"]) for day in days if day["caution"] or day["busy"]] == [("Hot day", 75), ("Surprise storm", 75)]
     assert "14 days were expected to be this busy" in days[1]["caution"] and "75% of the time, not 90%" in days[1]["caution"]
-    assert [day["verdict"].split(".")[0] for day in days] == [
-        "All 24 made-up hours landed in the band", "All 24 made-up hours landed in the band", "6 of 24 made-up hours fell outside the band",
-        "All 23 made-up hours landed in the band", "11 of 25 made-up hours fell outside the band"]
+    assert [day["verdict"].split(",")[0] for day in days] == [
+        "24 of 24 made-up hours landed in the band", "24 of 24 made-up hours landed in the band", "18 of 24 made-up hours landed in the band",
+        "23 of 23 made-up hours landed in the band", "14 of 25 made-up hours landed in the band"]
     for day in days:
         names = [hour["name"] for hour in day["hours"]]
         assert len(set(names)) == len(names) in (23, 24, 25)  # no two hours of a day share a name
@@ -100,7 +100,7 @@ def test_the_scores_are_the_ones_in_the_readme():
         ("Summer, June to August", 197, 196, "No clear difference"),
         ("The 5% of hours expected to be busiest", 317, 325, "No clear difference"),
     ]
-    assert got["summary"] == ("Gridcast missed by 119 megawatts on average, the grid operator by 130. "
+    assert got["summary"] == ("Gridcast missed by 119 megawatts on average, the grid operator by 130 (lower is better). "
                               "That's 8% less overall, but no clear difference in summer or in the busiest hours.")
     assert got["simple_rule"] == {"verdict": "4% smaller", "interval": "3 to 6%"}
     assert (got["inside_90"], got["hottest"]) == (89, {"days": 14, "inside_90": 75})
