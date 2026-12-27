@@ -59,6 +59,32 @@ def test_what_was_saved_first_stays_and_a_missing_bulletin_is_asked_for_again(tm
     assert fb.stored() == kept
 
 
+def test_only_a_plain_not_found_means_that_the_archive_does_not_hold_a_bulletin(monkeypatch):
+    import requests
+
+    class Session:
+        def __init__(self, status):
+            self.status = status
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def head(self, *_, **__):
+            reply = requests.Response()
+            reply.status_code = self.status
+            return reply
+
+    run = utc("2027-01-12 09:00")
+    monkeypatch.setattr(bulletin, "_session", lambda: Session(404))
+    assert fb.fetch_one(run) == {"run": run.isoformat(), "missing": True}
+    monkeypatch.setattr(bulletin, "_session", lambda: Session(403))  # a refusal says nothing about what the archive holds
+    with __import__("pytest").raises(requests.HTTPError):
+        fb.fetch_one(run)
+
+
 def test_a_bulletin_counts_only_if_it_was_uploaded_within_two_hours():
     block = text_of("2027-01-12 09:00", 32).decode("ascii")
     block = block[block.index(" KNYC"):] if " KNYC" in block else block

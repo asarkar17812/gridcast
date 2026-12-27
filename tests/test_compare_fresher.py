@@ -38,7 +38,7 @@ def saved_levels(program, prefix):
 def test_the_page_names_this_script_and_the_candidates_file():
     page = (Path(__file__).resolve().parents[1] / "docs" / "fresher_bulletin_2027.md").read_text(encoding="utf-8")
     assert live.sha(Path(cf.__file__).read_bytes().replace(b"\r\n", b"\n")) in page
-    assert evening_run.checksums(tuple(cf.FILES)) == cf.FILES and all(v in page for v in cf.FILES.values())
+    assert evening_run.checksums(tuple(cf.FILES)) == cf.FILES and all(v in page for v in cf.FILES.values()) and len(cf.FILES) == 9
 
 
 # --- made again ---------------------------------------------------------------
@@ -54,6 +54,62 @@ def test_the_saved_forecasts_are_made_again_exactly(morning_of):  # noqa: F811
     moved = saved_levels(evening_run, "evening")[:, 3] - 5000
     assert np.abs(moved).min() > 1  # the saved forecast is not the forecast of 10:00, so the check is not empty
     assert np.abs(saved_levels(today_run, "today")[:, 3] - saved_levels(evening_run, "evening")[6:, 3]).min() > 1
+
+
+def test_rain_snow_and_sun_are_made_again_as_well(evening_of, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(cf.rss, "WEIGHTS", dict.fromkeys(cf.rss.WEIGHTS, 0.2))  # the tests' evening has none; this one has
+    evening_run.run(at("2027-01-11 21:10"))
+    out = cf.check()["evening forecast"]
+    assert out["days made again"] == 1 and out["largest difference from the saved forecast, MW"] <= 0.005
+    monkeypatch.setattr(cf.rss, "WEIGHTS", dict.fromkeys(cf.rss.WEIGHTS, 0.0))
+    assert cf.check()["evening forecast"]["days that differ by more than 0.01 MW"] == [TEXT]  # without them it is another forecast
+
+
+def test_the_candidate_of_each_forecast_is_made_with_its_own_formula_and_bulletin(morning_of, monkeypatch):  # noqa: F811
+    today_run.run(at("2027-01-12 06:10"))
+    monkeypatch.setattr(cf, "forecast_peak", lambda day: 6000.0)  # the tests' file of 10:00 holds no forecast of NYISO's
+    asked = []
+    for which, program, again, formula in (("evening", evening_run, cf.evening_again, fresher.evening_forecast), ("same-day", today_run, cf.today_again, fresher.same_day_forecast)):
+        entry = line_of(program)
+        info, f, lost = cf.forecasts(which, [DAY], {DAY: (b"", entry)}, lambda run: asked.append(run))
+        assert lost == {} and bool(info["own"].all()) and not info["fresh"].any()
+        np.testing.assert_allclose(f[cf.CANDIDATE].to_numpy(), again(DAY, entry, None, formula).to_numpy())
+        np.testing.assert_allclose(f[cf.FORECAST].to_numpy(), saved_levels(program, "evening" if which == "evening" else "today"))
+        assert np.abs(f[cf.CANDIDATE].to_numpy() - f[cf.FORECAST].to_numpy()).max() > 0.5
+    assert asked == [fresher.start(DAY - ONE, 21), fresher.start(DAY, 6)]  # 19:00 the evening before, and 04:00
+    older = cf.station(NEWER)
+    info, f, _ = cf.forecasts("same-day", [DAY], {DAY: (b"", line_of(today_run))}, lambda run: older.assign(temp=older["temp"] + 1.5))
+    assert bool(info["fresh"].all())
+    np.testing.assert_allclose(f[cf.CANDIDATE].to_numpy(), cf.today_again(DAY, line_of(today_run), older.assign(temp=older["temp"] + 1.5), fresher.same_day_forecast).to_numpy())
+
+
+def test_a_day_whose_forecast_cannot_be_made_again_exactly_is_left_out(morning_of, monkeypatch):  # noqa: F811
+    today_run.run(at("2027-01-12 06:10"))
+    monkeypatch.setattr(today, "WEIGHTS", dict(today.WEIGHTS, today=0.5))  # the saved forecast was made with another model
+    monkeypatch.setattr(cf, "forecast_peak", lambda day: 6000.0)
+    info, _, lost = cf.forecasts("same-day", [DAY], {DAY: (b"", line_of(today_run))}, lambda run: None)
+    assert len(info) == 0 and lost == {TEXT: "made again with its own bulletin and weights, the forecast is not the saved one"}
+
+
+def test_a_bulletin_whose_text_cannot_be_read_does_not_count(monkeypatch):
+    run = pd.Timestamp("2027-01-12 09:00", tz="UTC")
+    monkeypatch.setattr(cf.fb, "stored", lambda: {run: {"run": run.isoformat(), "uploaded": run.isoformat(), "text": " KNYC    NBM  NBS GUIDANCE     1/12/2027  0900 UTC\n FHR  06 09\n"}})
+    assert cf.bulletins()(run) is None
+
+
+def test_the_factor_of_the_page(monkeypatch):
+    from test_compare_2027 import weeks
+
+    losses, day = weeks(51, **{cf.CANDIDATE: (0.03, 0.05)})
+    named = losses.rename(columns={cf.c.AVERAGE: cf.FORECAST})
+    said = cf.judge(named, day, 1, "evening forecast")
+    assert said["test"]["statistic"] == pytest.approx(cf.c.statistic(named[cf.CANDIDATE].to_numpy(), named[cf.FORECAST].to_numpy(), 0.0, 1.3))
+    assert said["answer"] == "better than the evening forecast: the fresher bulletin belongs in its next version" and said["open"] is False
+    losses, day = weeks(51, **{cf.CANDIDATE: (0.01, 0.10)})
+    named = losses.rename(columns={cf.c.AVERAGE: cf.FORECAST})
+    assert cf.judge(named, day, 1, "evening forecast")["open"] is True and cf.judge(named, day, 2, "evening forecast")["answer"] == "not shown: the candidate is dropped"
+    losses, day = weeks(51, **{cf.CANDIDATE: (-0.001, 0.05)})
+    assert cf.judge(losses.rename(columns={cf.c.AVERAGE: cf.FORECAST}), day, 1, "evening forecast")["answer"] == "no gain: the candidate is dropped"
 
 
 def test_with_the_forecasts_own_weights_a_candidate_differs_only_by_its_bulletin(morning_of, monkeypatch):  # noqa: F811
@@ -149,7 +205,7 @@ def both(world, mornings, monkeypatch):  # noqa: F811
     def again(program, prefix):
         def made(day, entry, fresh=None, formula=None):
             saved = pd.read_csv(program.file_of(f"{day:%Y-%m-%d}"), index_col=0, parse_dates=True)
-            return (saved[cf.ct.names(prefix)] - 5).set_axis(LEVELS, axis=1)
+            return (saved[cf.ct.names(prefix)] - (0 if formula is None else 5)).set_axis(LEVELS, axis=1)  # made again it is the saved one
         return made
 
     monkeypatch.setattr(cf, "evening_again", again(evening_run, "evening"))
@@ -165,10 +221,22 @@ def test_a_whole_year_gives_the_known_answer_once(both, monkeypatch, capsys):
         cf.score(1)
     monkeypatch.setattr(live, "now", at("2028-03-02 12:00"))
     with monkeypatch.context() as m:
-        m.setattr(evening_run, "checksums", lambda files: {"fresher.py": "another"})
-        with pytest.raises(SystemExit, match="not the one named on their page"):
+        m.setattr(evening_run, "checksums", lambda files: dict(cf.FILES, **{"ingestion/bulletin.py": "another"}))
+        with pytest.raises(SystemExit, match="not the ones named on their page"):
             cf.score(1)
-    assert capsys.readouterr().out == ""
+    with monkeypatch.context() as m:
+        m.setattr(live, "code_checksums", lambda which: {"load_score.py": "another"})
+        with pytest.raises(SystemExit, match="not the frozen one"):
+            cf.score(1)
+
+    def full(*_):
+        raise OSError("the disk is full")
+
+    with monkeypatch.context() as m:
+        m.setattr(cf.os, "replace", full)
+        with pytest.raises(OSError, match="full"):
+            cf.score(1)
+    assert capsys.readouterr().out == "" and not (both / "data" / "audit" / "fresher_2027.json").exists()  # nothing is shown that is not on disk
     cf.score(1)
     kept = json.loads((both / "data" / "audit" / "fresher_2027.json").read_text())
     e, s = kept["evening"], kept["same-day"]
@@ -214,11 +282,32 @@ def test_only_a_candidate_left_open_is_read_again(both, monkeypatch):
     cf.score(2)
     kept = json.loads((both / "data" / "audit" / "fresher_2028.json").read_text())
     assert "same-day" not in kept and kept["evening"]["test"]["weeks"] == 104 and kept["evening"]["days"] == 728 and "first_years_share" in kept["evening"]["test"]
+    closed = {"answer": "not shown: the evening forecast was dropped or stopped before December 2028, so there is no second look", "open": False}
     (both / "data" / "audit" / "fresher_2028.json").unlink()
     (both / "data" / "audit" / "evening_2027.json").write_text(json.dumps({"answer": "no gain: the evening forecast is dropped"}))
     cf.score(2)
-    kept = json.loads((both / "data" / "audit" / "fresher_2028.json").read_text())
-    assert kept["evening"] == {"answer": "not shown: the evening forecast was dropped or stopped before December 2028, so there is no second look", "open": False}
+    assert json.loads((both / "data" / "audit" / "fresher_2028.json").read_text())["evening"] == closed
+    (both / "data" / "audit" / "evening_2027.json").write_text(json.dumps({"answer": "better: the forecast stays"}))
+    whole = evening_run.ledger()
+    with monkeypatch.context() as m:
+        m.setattr(evening_run, "ledger", lambda: [e for e in whole if e["day"] <= "2028-11-30"])  # it stopped in November
+        assert cf.result(2, pd.Timestamp("2029-03-02"), first)["evening"] == closed
+    (both / "data" / "audit" / "evening_2027.json").unlink()  # its own first look was never made: that is not "dropped"
+    with pytest.raises(SystemExit, match="has not been made"):
+        cf.result(2, pd.Timestamp("2029-03-02"), first)
+
+
+def test_no_result_while_githubs_lists_cannot_be_read(both, monkeypatch, capsys):
+    table = live_report.check()
+    unasked = table.copy()
+    unasked.attrs = dict(table.attrs, github="GitHub could not be asked")
+    monkeypatch.setattr(live_report, "check", lambda: unasked)
+    with pytest.raises(SystemExit, match="cannot be read in full. Try again later"):
+        cf.result(1, pd.Timestamp("2028-03-30"))
+    with pytest.raises(SystemExit, match="cannot be read in full"):
+        cf.interim(pd.Timestamp("2027-05-01"))
+    assert capsys.readouterr().out == ""  # the interim look shows nothing either
+    assert cf.result(1, pd.Timestamp("2028-03-31"))["evening"]["days"] == 357  # after thirty days the lists saved here decide
 
 
 def test_the_interim_look_decides_and_keeps_nothing(both, capsys):

@@ -54,7 +54,7 @@ def fetch_one(run: pd.Timestamp) -> dict:
     with bulletin._session() as session:
         address = bulletin.url(run)
         head = session.head(address, headers={"User-Agent": bronze.USER_AGENT}, timeout=30)
-        if head.status_code in (403, 404):
+        if head.status_code == 404:  # only this says that the archive does not hold it; a refusal is an error
             return {"run": run.isoformat(), "missing": True}
         head.raise_for_status()
         text = bulletin._find(session, address, int(head.headers["Content-Length"]), STATION)

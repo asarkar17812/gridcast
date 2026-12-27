@@ -38,7 +38,15 @@ DAY = pd.Timedelta(days=1)
 TOGETHER, ENOUGH, FRESH_ENOUGH = 1.3, 300, 270
 CANDIDATE, FORECAST = "candidate", "forecast"
 # the files a candidate is made with: the checksums on the page
-FILES = {"fresher.py": "b0e4faf3fc389d50321106c233c9bb37d9d6333f5b695e0012ea0942e50e3b03"}
+FILES = {"fresher.py": "b0e4faf3fc389d50321106c233c9bb37d9d6333f5b695e0012ea0942e50e3b03",
+         "evening.py": "f9e05744b2695ed9111f96158e447c58152a662743059dfbcd058afad08591c8",
+         "today.py": "47f0c29cdd107e79722d6376a599fb845d69b18d1406cd5f53969bb76e709654",
+         "mild_day.py": "9b7579abb38f8a704cfaa03eb6dc9ff9398998095359508bf15645bfe6c6e778",
+         "rain_snow_sun.py": "97d6e35b5e87990e5feaf0c010dd0cc8555390be8c62538419376c60021df2e8",
+         "load_inputs.py": "21e8f911c5c1136418f05075b869506cb6092c753c039d23fad8f4fe6cd3b05d",
+         "timeutil.py": "28dddc6752e6e4bb25814ed8b6f627772b90b8a9f3af8f9c76e1052bb558087e",
+         "ingestion/bulletin.py": "5c5dc0cfc04d64fb8fcaa1f9ee0899b7f123adf818a7ba5032835c9a89fbccee",
+         "ingestion/weather.py": "e09920a8814be0222245e1b6d256faea74ff3f4408aeff920f0d0097387b0aec"}
 
 
 class Lost(Exception):
@@ -205,12 +213,20 @@ def bulletins() -> "callable":
             row = fb.fetch_one(run)  # NOAA's archive is asked; if it cannot be, the error stops everything
         if "text" not in row or not fresher.counts(run, pd.Timestamp(row["uploaded"])):
             return None
-        return fb.read(row["text"])
+        try:
+            return fb.read(row["text"])
+        except (ValueError, KeyError):  # a text that cannot be read does not count
+            return None
 
     return table
 
 
 # --- forecasts and scores -----------------------------------------------------
+
+
+def forecast_peak(day: pd.Timestamp) -> float:
+    """NYISO's forecast peak for the day, from the saved file of 10:00: the load level of the day."""
+    return float(pd.read_csv(live.file_of(f"{day:%Y-%m-%d}", "main"), index_col=0, parse_dates=True)["iso_forecast"].max())
 
 
 def forecasts(which: str, days: list[pd.Timestamp], lines: dict, fresh_table) -> tuple[pd.DataFrame, dict[str, pd.DataFrame], dict[str, str]]:
@@ -222,18 +238,22 @@ def forecasts(which: str, days: list[pd.Timestamp], lines: dict, fresh_table) ->
     for day in days:
         text, entry = f"{day:%Y-%m-%d}", lines[day][1]
         fresh = fresh_table(fresher.start(day - DAY, evening.MADE_AT) if evening_one else fresher.start(day, today.MADE_AT))
+        saved = pd.read_csv((evening_run.file_of if evening_one else today_run.file_of)(text), index_col=0, parse_dates=True)
+        own = saved[ct.names("evening" if evening_one else "today")].to_numpy()
         try:
+            again = evening_again(day, entry) if evening_one else today_again(day, entry)  # the forecast itself, as a check of the steps
             made = evening_again(day, entry, fresh, fresher.evening_forecast) if evening_one else today_again(day, entry, fresh, fresher.same_day_forecast)
         except Lost as exc:
             lost[text] = str(exc)
             continue
-        saved = pd.read_csv((evening_run.file_of if evening_one else today_run.file_of)(text), index_col=0, parse_dates=True)
+        if again.shape != own.shape or np.abs(again.to_numpy().round(2) - own).max() > 0.01:
+            lost[text] = "made again with its own bulletin and weights, the forecast is not the saved one"
+            continue
         if list(saved.index) != list(made.index):
             raise ValueError(f"{text}: the candidate and the forecast have other hours")
-        peak = pd.read_csv(live.file_of(text, "main"), index_col=0, parse_dates=True)["iso_forecast"].max()
         parts[CANDIDATE].append(made)
         parts[FORECAST].append(saved[ct.names("evening" if evening_one else "today")].set_axis(ls.LEVELS, axis=1))
-        info.append(pd.DataFrame({"local_day": day, "peak": peak, "saved": pd.Timestamp(entry["made_at"]).tz_convert("UTC"), "fresh": fresh is not None,
+        info.append(pd.DataFrame({"local_day": day, "peak": forecast_peak(day), "saved": pd.Timestamp(entry["made_at"]).tz_convert("UTC"), "fresh": fresh is not None,
                                   "own": "newer_bulletin_sha256" in entry}, index=saved.index))
     if not info:
         return pd.DataFrame(), {}, lost
@@ -280,26 +300,28 @@ def counting(which: str, first: pd.Timestamp, last: pd.Timestamp, today_is: pd.T
     return days, lines, left_out, table
 
 
-def one(which: str, look: int, first: pd.Timestamp, last: pd.Timestamp, today_is: pd.Timestamp, load_for, fresh_table, decide: bool) -> tuple[dict, pd.DataFrame]:
-    """One candidate against the forecast it changes."""
+def one(which: str, look: int, first: pd.Timestamp, last: pd.Timestamp, today_is: pd.Timestamp, load_for, fresh_table, decide: bool, guard) -> dict:
+    """One candidate against the forecast it changes. ``guard`` sees the daily forecast's table of days first, and stops
+    everything if GitHub's lists of uploads could not be read."""
     name = f"{which} forecast"
     days, lines, left_out, table = counting(which, first, last, today_is)
+    guard(table)
     info, f, lost = forecasts(which, days, lines, fresh_table)
     head = left_out | {"days left out because a file the candidate needs cannot be read": lost}
     if not len(info):
-        return head | ({"answer": f"incomplete: 0 days in {2026 + look}, {ENOUGH} are needed", "open": False} if decide else {}), table
+        return head | ({"answer": f"incomplete: 0 days in {2026 + look}, {ENOUGH} are needed", "open": False} if decide else {})
     out, losses, day, fresh = measured(which, info, f, load_for(table))
     year = pd.DatetimeIndex(day.unique()).year == 2026 + look
     with_fresh = pd.DatetimeIndex(day[fresh.to_numpy()].unique())
     counts = {"days": out["days"], "days on which the fresher bulletin counted": len(with_fresh)}
     if not decide:
-        return head | counts | {k: v for k, v in out.items() if k != "days"}, table
+        return head | counts | {k: v for k, v in out.items() if k != "days"}
     this_year, fresh_year = int(year.sum()), int((with_fresh.year == 2026 + look).sum())
     if this_year < ENOUGH or fresh_year < FRESH_ENOUGH:
         said = {"answer": f"incomplete: {this_year} days in {2026 + look} and {fresh_year} with the fresher bulletin, {ENOUGH} and {FRESH_ENOUGH} are needed", "open": False}
     else:
         said = judge(losses, day, look, name)
-    return said | head | counts | {"deciding nothing": out}, table
+    return said | head | counts | {"deciding nothing": out}
 
 
 def final_load(look: int, last: pd.Timestamp):
@@ -330,10 +352,13 @@ def interim(today_is: pd.Timestamp) -> None:
     if today_is < from_day:
         raise SystemExit(f"Not before {from_day:%d %B %Y}. Until then no candidate is made or scored.")
     load, fresh_table = c.without_stuck(live_report.actual_load(first - DAY, last)), bulletins()
-    for which in ("evening", "same-day"):
-        out, table = one(which, 1, first, last, today_is, lambda _: load, fresh_table, decide=False)
+
+    def guard(table: pd.DataFrame) -> None:
         if ce.unread(table):
             raise SystemExit("GitHub's list of uploads cannot be read in full. Try again later.")
+
+    made = {which: one(which, 1, first, last, today_is, lambda _: load, fresh_table, False, guard) for which in ("evening", "same-day")}
+    for which, out in made.items():
         print(f"INTERIM, {first:%d %B} to {last:%d %B %Y}, the {which} candidate against the {which} forecast: it decides nothing.")
         print(json.dumps(out, indent=1))
 
@@ -341,7 +366,9 @@ def interim(today_is: pd.Timestamp) -> None:
 def still_running(which: str, last: pd.Timestamp) -> bool:
     """Was the forecast the candidate changes kept at its own first look, and did it run to December 2028?"""
     audit = bronze.ROOT / "data" / "audit" / ("evening_2027.json" if which == "evening" else "today_2027.json")
-    kept_on = audit.exists() and "dropped" not in json.loads(audit.read_text(encoding="utf-8")).get("answer", "dropped")
+    if not audit.exists():
+        raise SystemExit(f"The {which} forecast's own first look ({audit.name}) has not been made. Make it first.")
+    kept_on = "dropped" not in json.loads(audit.read_text(encoding="utf-8"))["answer"]
     days = [pd.Timestamp(e["day"]) for e in (evening_run.ledger() if which == "evening" else today_run.ledger())]
     return kept_on and any(d > last - pd.Timedelta(days=31) for d in days)
 
@@ -350,15 +377,18 @@ def result(look: int, today_is: pd.Timestamp, before: dict | None = None) -> dic
     """Both comparisons. Nothing is printed here. At the second look only a candidate that was left open is read again."""
     last, begins, weeks = c.LOOKS[look]
     load_for, fresh_table, out = final_load(look, last), bulletins(), {}
+
+    def guard(table: pd.DataFrame) -> None:
+        if ce.unread(table) and today_is < begins + live_report.PATIENCE:
+            raise SystemExit("GitHub's list of uploads cannot be read in full. Try again later. After 30 days the lists saved on this computer decide, as for the final score.")
+
     for which in ("evening", "same-day"):
         if look == 2 and not before[which]["open"]:
             continue
         if look == 2 and not still_running(which, last):
             out[which] = {"answer": f"not shown: the {which} forecast was dropped or stopped before December 2028, so there is no second look", "open": False}
             continue
-        out[which], table = one(which, look, c.START, last, today_is, load_for, fresh_table, decide=True)
-        if ce.unread(table) and today_is < begins + live_report.PATIENCE:
-            raise SystemExit("GitHub's list of uploads cannot be read in full. Try again later. After 30 days the lists saved on this computer decide, as for the final score.")
+        out[which] = one(which, look, c.START, last, today_is, load_for, fresh_table, True, guard)
     versions = {p: live.version(p) for p in ("numpy", "pandas", "scipy")} | {"python": live.platform.python_version()}
     return {"look": look, "made_on": f"{today_is:%Y-%m-%d}", "weeks_in_period": weeks, "open": any(v["open"] for v in out.values())} | out | {"versions": versions}
 
@@ -377,7 +407,7 @@ def score(look: int) -> None:
     if live.code_checksums("main") != frozen["main"]:
         raise SystemExit("Nothing is made: the scoring code is not the frozen one.")
     if evening_run.checksums(tuple(FILES)) != FILES:
-        raise SystemExit("Nothing is made: the candidates' file is not the one named on their page.")
+        raise SystemExit("Nothing is made: the files the candidates are made with are not the ones named on their page.")
     made = result(look, today_is, before)
     made["code"] = {p.name: live.sha(p.read_bytes().replace(b"\r\n", b"\n")) for p in (HERE / "compare_fresher.py", HERE / "compare_evening.py", HERE / "compare_today.py", HERE / "compare_2027.py", HERE / "fresher_bulletin.py", HERE / "live_report.py")}
     draft = kept_file.with_suffix(".part")
