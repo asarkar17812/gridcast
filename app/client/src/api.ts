@@ -4,16 +4,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import saved from './saved.json';
+import type { Weather } from './street/light';
 
 export type Hour = {
-  name: string; clock: number; outside: boolean;
-  q05: number; q25: number; q50: number; q75: number; q95: number; baseline: number; outcome: number;
+  name: string; clock: number;
+  q05: number; q25: number; q50: number; q75: number; q95: number;
+  baseline?: number; outcome?: number; outside?: boolean; // on the made-up days
+  start?: number; degrees?: number; sky?: Weather; words?: string; // on the live page. The start is in seconds since 1970
 };
 export type Day = {
-  date: string; name: string; title: string; note: string; summary: string; caution: string | null; verdict: string;
-  odd: boolean; peak: number; hours: Hour[];
+  date: string; name: string; title: string; note: string; caution: string | null; verdict: string;
+  sunrise: number; sunset: number; storm: { clock: number; text: string } | null; // by the clock
+  odd: boolean; peak: number; worst: number; hours: Hour[]; // peak and worst count from the first hour
 };
 export type Examples = { days: Day[] };
+
+export type LiveDay = { date: string; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[] };
+export type Live = { days: LiveDay[]; miss: number; inside: number; inside_summer: number; until: string };
 
 type Change = { verdict: string; interval: string };
 export type Scores = {
@@ -22,7 +29,7 @@ export type Scores = {
   simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
 };
 
-export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string };
+export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string; hours: number; sunrise: number; sunset: number }; // hours from the day's midnight
 export type Saved = {
   tomorrow: { title: string; made: string | null };
   days: number; last: string | null; missed: number; entries: number; broken: number | null; newest: Entry[];
@@ -37,7 +44,7 @@ function address() {
 }
 
 /** The examples and the scores come with the app, so they show at once. The service then brings anything newer. */
-export function useApi<T>(name: 'examples' | 'scores' | 'record') {
+export function useApi<T>(name: 'examples' | 'live' | 'scores' | 'record') {
   const [data, setData] = useState((saved as Record<string, unknown>)[name] as T | undefined);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {

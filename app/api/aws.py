@@ -1,7 +1,8 @@
 """The app's service on Amazon: two small functions that AWS Lambda runs, and the bucket they read.
 
 `api` answers the app's requests. `refresh` runs once an hour: it copies the public ledger from GitHub into the bucket, so
-that the app shows each new forecast's entry. boto3 comes with Lambda, so nothing has to be installed.
+that the app shows each new forecast's entry, and gathers the city's electricity use and weather for the live page. boto3
+comes with Lambda, so nothing has to be installed.
 """
 import json
 import os
@@ -10,6 +11,7 @@ from datetime import datetime, timezone
 
 import boto3
 
+import city
 import service
 
 LEDGER_URL = "https://raw.githubusercontent.com/asarkar17812/gridcast/main/forecasts/ledger.jsonl"
@@ -22,6 +24,7 @@ def read(name):
 
 ROUTES = {
     "/api/examples": lambda: service.examples(read, [item.key for item in bucket.objects.filter(Prefix="examples/")]),
+    "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
     "/api/scores": lambda: service.scores(read),
     "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
 }
@@ -42,7 +45,7 @@ def fetch():
         return response.read()
 
 
-def refresh(event, context):
+def refresh_ledger():
     """The record only ever grows. A ledger that changes or loses an old line, or does not fit together, is refused."""
     old, new = read(service.LEDGER), fetch()
     if not new.startswith(old):
@@ -52,3 +55,25 @@ def refresh(event, context):
     if new != old:
         bucket.Object(service.LEDGER).put(Body=new)
     return {"entries": len(service.entries(new)), "new": len(service.entries(new)) - len(service.entries(old))}
+
+
+def refresh_city():
+    known = any(item.key == service.CITY for item in bucket.objects.filter(Prefix=service.CITY))
+    new, problems = city.gather(json.loads(read(service.CITY)) if known else None, datetime.now(timezone.utc))
+    bucket.Object(service.CITY).put(Body=json.dumps(new).encode())
+    if problems:
+        raise OSError("; ".join(problems))
+    return {"use until": max(new["use"], default=None)}
+
+
+def refresh(event, context):
+    """Each of the two runs whatever happens to the other. What went wrong stands in Amazon's log, and Amazon tries again."""
+    done, problems = {}, []
+    for step in (refresh_ledger, refresh_city):
+        try:
+            done |= step()
+        except Exception as error:
+            problems.append(error)
+    if problems:
+        raise ExceptionGroup("Not everything is up to date", problems)
+    return done

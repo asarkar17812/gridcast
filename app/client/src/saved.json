@@ -5,7 +5,9 @@
     "date": "2026-01-14",
     "name": "Winter day",
     "title": "An ordinary winter day",
-    "note": "Use is highest around 6 PM, when it is dark and people come home.",
+    "note": "Busiest around 6 PM, when it's dark and people get home.",
+    "sunrise": 7,
+    "sunset": 16,
     "peak": 18,
     "hours": [
      {
@@ -298,15 +300,18 @@
      }
     ],
     "odd": false,
-    "summary": "Highest: about 6,540 MW at 6 PM. Lowest: about 4,590 MW at 3 AM.",
+    "worst": 12,
+    "storm": null,
     "caution": null,
-    "verdict": "The line with dots is what happened. All 24 hours landed in the blue band. The forecast was furthest off at 12 PM, by about 200 MW."
+    "verdict": "All 24 hours landed in the band. Biggest miss: about 200 MW, at 12 PM."
    },
    {
     "date": "2026-07-15",
-    "name": "Hot summer day",
+    "name": "Hot day",
     "title": "A hot summer day",
     "note": "Air conditioners push use up until 5 PM.",
+    "sunrise": 5,
+    "sunset": 20,
     "peak": 17,
     "hours": [
      {
@@ -599,15 +604,18 @@
      }
     ],
     "odd": false,
-    "summary": "Highest: about 9,150 MW at 5 PM. Lowest: about 5,520 MW at 4 AM.",
-    "caution": "On days this busy the band is less reliable. In 2026, on the 14 days expected to be busiest, the real number landed in Gridcast's band 75% of the time, not 90%.",
-    "verdict": "The line with dots is what happened. All 24 hours landed in the blue band. The forecast was furthest off at 1 PM, by about 360 MW."
+    "worst": 13,
+    "storm": null,
+    "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
+    "verdict": "All 24 hours landed in the band. Biggest miss: about 360 MW, at 1 PM."
    },
    {
     "date": "2026-08-12",
-    "name": "Storm in summer",
+    "name": "Storm",
     "title": "A storm on a hot day",
     "note": "The forecast expects a hot evening.",
+    "sunrise": 6,
+    "sunset": 19,
     "peak": 17,
     "hours": [
      {
@@ -900,15 +908,21 @@
      }
     ],
     "odd": false,
-    "summary": "Highest: about 9,290 MW at 5 PM. Lowest: about 5,580 MW at 4 AM.",
-    "caution": "On days this busy the band is less reliable. In 2026, on the 14 days expected to be busiest, the real number landed in Gridcast's band 75% of the time, not 90%.",
-    "verdict": "The line with dots is what happened. 18 of 24 hours landed in the blue band. The red dots did not. The forecast was furthest off at 7 PM, by about 1,280 MW. A storm cooled the city at 6 PM. The real model misses these too."
+    "worst": 19,
+    "storm": {
+     "clock": 18,
+     "text": "A storm cools the city"
+    },
+    "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
+    "verdict": "6 of 24 hours fell outside the band. Biggest miss: about 1,280 MW, at 7 PM. A storm cooled the city at 6 PM. Real storms trip Gridcast up too."
    },
    {
     "date": "2026-03-08",
     "name": "Clocks go forward",
-    "title": "The day the clocks go forward",
-    "note": "There is no 2 AM, so the day has 23 hours.",
+    "title": "The clocks go forward",
+    "note": "There's no 2 AM, so 23 hours.",
+    "sunrise": 7,
+    "sunset": 18,
     "peak": 18,
     "hours": [
      {
@@ -1189,15 +1203,18 @@
      }
     ],
     "odd": true,
-    "summary": "Highest: about 6,060 MW at 7 PM. Lowest: about 4,410 MW at 4 AM.",
+    "worst": 17,
+    "storm": null,
     "caution": null,
-    "verdict": "The line with dots is what happened. All 23 hours landed in the blue band. The forecast was furthest off at 6 PM, by about 200 MW."
+    "verdict": "All 23 hours landed in the band. Biggest miss: about 200 MW, at 6 PM."
    },
    {
     "date": "2026-11-01",
     "name": "Clocks go back",
-    "title": "The day the clocks go back",
-    "note": "1 AM comes twice, so the day has 25 hours.",
+    "title": "The clocks go back",
+    "note": "1 AM comes twice, so 25 hours.",
+    "sunrise": 6,
+    "sunset": 16,
     "peak": 19,
     "hours": [
      {
@@ -1502,38 +1519,39 @@
      }
     ],
     "odd": true,
-    "summary": "Highest: about 5,930 MW at 6 PM. Lowest: about 4,050 MW at 4 AM.",
+    "worst": 20,
+    "storm": null,
     "caution": null,
-    "verdict": "The line with dots is what happened. 14 of 25 hours landed in the blue band. The red dots did not. The forecast was furthest off at 7 PM, by about 440 MW."
+    "verdict": "11 of 25 hours fell outside the band. Biggest miss: about 440 MW, at 7 PM."
    }
   ]
  },
  "scores": {
-  "summary": "The grid operator's forecast missed by 130 megawatts on average, and Gridcast by 119. Overall, its misses were 8% smaller. In summer, there was no clear difference.",
+  "summary": "Gridcast missed by 119 megawatts on average, the grid operator by 130. That's 8% less overall, but no clear difference in summer or in the busiest hours.",
   "groups": [
    {
     "name": "All hours",
     "operator_mw": 130,
     "gridcast_mw": 119,
-    "verdict": "8% smaller misses",
-    "interval": "4 to 13% smaller"
+    "verdict": "8% smaller",
+    "interval": "4 to 13%"
    },
    {
     "name": "Outside summer",
     "operator_mw": 104,
     "gridcast_mw": 90,
-    "verdict": "14% smaller misses",
-    "interval": "8 to 19% smaller"
+    "verdict": "14% smaller",
+    "interval": "8 to 19%"
    },
    {
-    "name": "Summer (June to August)",
+    "name": "Summer, June to August",
     "operator_mw": 197,
     "gridcast_mw": 196,
     "verdict": "No clear difference",
     "interval": "3% larger to 5% smaller"
    },
    {
-    "name": "Busiest 5% of hours",
+    "name": "Busiest 5% of hours, as forecast",
     "operator_mw": 317,
     "gridcast_mw": 325,
     "verdict": "No clear difference",
@@ -1541,8 +1559,8 @@
    }
   ],
   "simple_rule": {
-   "verdict": "4% smaller misses",
-   "interval": "3 to 6% smaller"
+   "verdict": "4% smaller",
+   "interval": "3 to 6%"
   },
   "inside_90": 89,
   "hottest": {

@@ -1,5 +1,7 @@
-// Archivo on the website: one small file for all weights, public/archivo.woff2, named in app/+html.tsx.
-import type { Weight } from './fonts';
+// The two typefaces on the website: small files in public, named in app/+html.tsx.
+import type { Face } from './fonts';
 
-export const face = (weight: Weight) => ({ fontFamily: 'Archivo, system-ui, sans-serif', fontWeight: weight });
+export const face = (kind: Face) => (kind === 'sign'
+  ? { fontFamily: 'Sansita, Overpass, system-ui, sans-serif', fontWeight: 800 as const }
+  : { fontFamily: 'Overpass, system-ui, sans-serif', fontWeight: kind === 'bold' ? 700 as const : 400 as const });
 export const useAppFonts = () => {};

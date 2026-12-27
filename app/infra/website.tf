@@ -42,8 +42,34 @@ resource "aws_cloudfront_function" "screens" {
   code    = file("${path.module}/screens.js")
 }
 
+# An address of your own needs a certificate, which is free. Amazon issues it, and renews it, once the records that
+# `terraform output dns` prints stand where the address was bought. `terraform apply` waits for that.
+resource "aws_acm_certificate" "own" {
+  count                     = var.domain == null ? 0 : 1
+  region                    = "us-east-1" # the only place where CloudFront looks for certificates
+  domain_name               = var.domain
+  subject_alternative_names = ["www.${var.domain}"]
+  validation_method         = "DNS"
+  lifecycle { create_before_destroy = true }
+}
+
+resource "aws_acm_certificate_validation" "own" {
+  count           = length(aws_acm_certificate.own)
+  region          = "us-east-1"
+  certificate_arn = aws_acm_certificate.own[0].arn
+}
+
+output "dns" {
+  description = "The records to add where the address was bought, each as name, type and value"
+  value = var.domain == null ? [] : concat(
+    [for proof in aws_acm_certificate.own[0].domain_validation_options : [proof.resource_record_name, proof.resource_record_type, proof.resource_record_value]],
+    [for name in [var.domain, "www.${var.domain}"] : [name, "CNAME", aws_cloudfront_distribution.app.domain_name]],
+  )
+}
+
 # Amazon's ready-made rules, the same in every account
 locals {
+  address          = "https://${coalesce(var.domain, aws_cloudfront_distribution.app.domain_name)}"
   keep_as_told     = "658327ea-f89d-4fab-a63d-7e88639e58f6" # Managed-CachingOptimized: as long as cache-control says
   security_headers = "67f7725c-6f97-4210-82d7-5512b31e9d03" # Managed-SecurityHeadersPolicy
 }
@@ -55,6 +81,7 @@ resource "aws_cloudfront_distribution" "app" {
   is_ipv6_enabled     = true
   http_version        = "http2and3"
   price_class         = "PriceClass_100" # North America and Europe, the cheapest
+  aliases             = var.domain == null ? [] : [var.domain, "www.${var.domain}"]
 
   origin {
     origin_id                = "website"
@@ -108,5 +135,10 @@ resource "aws_cloudfront_distribution" "app" {
     geo_restriction { restriction_type = "none" }
   }
 
-  viewer_certificate { cloudfront_default_certificate = true }
+  viewer_certificate {
+    cloudfront_default_certificate = var.domain == null
+    acm_certificate_arn            = one(aws_acm_certificate_validation.own[*].certificate_arn)
+    ssl_support_method             = var.domain == null ? null : "sni-only"
+    minimum_protocol_version       = var.domain == null ? null : "TLSv1.2_2021"
+  }
 }

@@ -1,13 +1,14 @@
-// Archivo on a phone: one file for each weight.
-import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
-import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
-import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
+// The two typefaces on a phone: one file for each weight.
+import { Overpass_400Regular } from '@expo-google-fonts/overpass/400Regular';
+import { Overpass_700Bold } from '@expo-google-fonts/overpass/700Bold';
+import { Sansita_800ExtraBold } from '@expo-google-fonts/sansita/800ExtraBold';
 import { useFonts } from 'expo-font';
 
-export type Weight = 400 | 600 | 700;
+/** Overpass, after the lettering of American road signs, for text. Sansita, like a painted shop sign, for headings and large numbers. */
+export type Face = 'text' | 'bold' | 'sign';
 
-const NAMES = { 400: 'Archivo_400Regular', 600: 'Archivo_600SemiBold', 700: 'Archivo_700Bold' };
-export const face = (weight: Weight) => ({ fontFamily: NAMES[weight] });
+const NAMES = { text: 'Overpass_400Regular', bold: 'Overpass_700Bold', sign: 'Sansita_800ExtraBold' };
+export const face = (kind: Face) => ({ fontFamily: NAMES[kind] });
 
 /** Until they are here, the device's own font stands in. */
-export const useAppFonts = () => { useFonts({ Archivo_400Regular, Archivo_600SemiBold, Archivo_700Bold }); };
+export const useAppFonts = () => { useFonts({ Overpass_400Regular, Overpass_700Bold, Sansita_800ExtraBold }); };

@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from 'react';
 import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
-// Blue is Gridcast's, dark is what happened, grey is somebody else's. Stripes mean made up. The same as on the web page.
+// The colours of the drawing, the same by day and by night. Yellow is Gridcast's forecast, red is what happened.
+export const COAL = '#122022', PAPER = '#f7f4e6', ROAD = '#2a3234', YELLOW = '#ffcb2e', GLOW = '#ffeeb3', RED = '#d3261b', TEAL = '#0b5f6b';
+
+// The colours around it: concrete by day, asphalt by night.
 const light = {
-  page: '#f4f6f9', panel: '#ffffff', ink: '#14213a', soft: '#55627a', line: '#d8dee8', grid: '#e8ecf2', press: '#eaf1fb', tag: '#fdf4d7', control: '#7f8ba0',
-  ours: '#257de0', link: '#1a5cb8', range90: '#dbe9fb', edge: '#4a86d4', range50: '#b4d2f6', other: '#8c959f', out: '#d03b2f', stripe: '#f2b90c', gap: '#14213a',
+  page: '#d5d8d1', panel: PAPER, ink: COAL, soft: '#3d4a49', rule: '#8f9992', press: '#c3c8c0', bar: PAPER, mark: GLOW,
 };
 const dark: typeof light = {
-  page: '#0f1622', panel: '#172133', ink: '#e9eef7', soft: '#a3afc3', line: '#2e3b52', grid: '#25314a', press: '#22314c', tag: '#2b2a1d', control: '#7c8aa3',
-  ours: '#4c9cf2', link: '#83b8f7', range90: '#1d3659', edge: '#5b93d6', range50: '#27507f', other: '#8792a3', out: '#ff7c6b', stripe: '#d9a50a', gap: '#0f1622',
+  page: '#182224', panel: '#263234', ink: PAPER, soft: '#b9c3bd', rule: '#5b6968', press: '#334144', bar: '#101819', mark: '#4d451f',
 };
 
 /** In the website's pages the colours have names, so that the right ones show before any script has run: see app/+html.tsx. */
@@ -22,7 +23,7 @@ export function useColors() {
 }
 
 /** The website's pages are written in advance, for no screen in particular. Only then is the visitor's screen known. */
-const useScreenKnown = () => useSyncExternalStore(() => () => {}, () => true, () => false);
+export const useScreenKnown = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
 /** How much larger than usual the reader has set their text. */
 export function useTextScale() {
@@ -41,6 +42,12 @@ export function useRoom(points: number) {
 
 /** Room for two columns? */
 export const useWide = () => useRoom(820);
+
+/** The distance of text from the window's edge. On a very large display everything stands in the middle. */
+export function useGutter() {
+  const { width } = useWindowDimensions();
+  return useWide() ? Math.max(40, (width - 1280) / 2 + 40) : 16;
+}
 
 /** Text grows with the reader's own setting: phones do that by themselves, browsers only for sizes in rem. */
 export const size = (points: number) => (Platform.OS === 'web' ? (`${points / 16}rem` as unknown as number) : points);
