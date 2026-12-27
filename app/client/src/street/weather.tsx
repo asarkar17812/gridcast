@@ -115,7 +115,7 @@ export function Fall({ at, moment, last, light }: { at: Frame; moment: Moment; l
   const share = useMoment(moment, (now) => { const part = now - Math.floor(now); return (of(now, 0).falls ? 1 - part : 0) + (of(now, 1).falls ? part : 0); });
   const bolts = useMoment(moment, (now) => !!of(now, now % 1 > 0.5 ? 1 : 0).bolts);
   if (!kind) return null;
-  const { narrow, top, street } = at, from = narrow ? top : top * 0.75;
+  const { narrow, top, street } = at, from = narrow ? top : top - 32; // from right below the words
   return (
     <View style={[StyleSheet.absoluteFill, { opacity: share }]}>
       {bolts && <Bolts at={at}/>}

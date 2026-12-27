@@ -29,7 +29,9 @@ The picture for shared links (`client/public/preview.png`) is a plain file.
 ### The live page
 
 It is not Gridcast's forecast, which contains NYISO's data and stays private. It is a much simpler estimate from public
-data: the average of the same hour in the last three weeks, moved to this hour's temperature.
+data: the average of the same hour in the last three weeks, moved to this hour's temperature. A visitor must not take one's
+results for the other's, so the page shows both side by side, each with its own average miss. On every chart, yellow is
+Gridcast's forecast and nothing else. The band of the live estimate is white, and so is that of past days.
 
 | Data | From | How new |
 |---|---|---|
@@ -38,10 +40,9 @@ data: the average of the same hour in the last three weeks, moved to this hour's
 | Temperatures in Central Park, measured | the same service, through [Iowa State University](https://mesonet.agron.iastate.edu/) | Asked every hour |
 
 [`api/city.py`](api/city.py) gathers them. [`api/fit_live.py`](api/fit_live.py) fitted the rule to 2023 to 2025 and tested
-it on 2026: an average miss of 211 megawatts, against Gridcast's 119. Its band held 89% of the hours, and 82% in summer.
-That test used measured temperatures. The live page also relies on forecast ones, so it does a little worse.
-The two misses are not measured alike: 211 is against the EIA's figures for 2026, as far as published when the rule was
-fitted in late December, and Gridcast's 119 is against NYISO's for January to November.
+it on January to November 2026, the months of Gridcast's own test: an average miss of 217 megawatts, against Gridcast's 119.
+Its band held 88% of the hours, and 82% in summer. That test used measured temperatures. The live page also relies on
+forecast ones, so expect it to do worse. One difference remains: 217 is against the EIA's figures, and 119 against NYISO's.
 
 ### The year
 
