@@ -645,6 +645,36 @@ def anatomy(x: pd.DataFrame, q: dict[str, np.ndarray]) -> dict:
     return out
 
 
+HOT = (pd.Timestamp("2025-06-23"), pd.Timestamp("2025-06-29"))  # the week that decides how much the pretrained series adds
+
+
+def smaller() -> dict:
+    """What is left with fewer methods, found after the results. Weights from 2011 to 2014 again, or a third each."""
+    network, body = "neural network", "weather-driven"
+    names = {"weather-driven and network": (body, network), "the same and the pretrained series": (body, network, SERIES_NAME)}
+    x, made = forecasts("old", CHOICE)
+    y = x["load"].to_numpy()
+    chosen = {m: rounded(n, weights(y, [made[k] for k in n])) for m, n in names.items()} | {"a third each": {n: 1 / 3 for n in (body, network, SERIES_NAME)}}
+    seven = kept()["2011 to 2014"]["weights"]
+    out = {m: {"weights": w} for m, w in chosen.items()} | {SEVEN: {}, SIX: {}}
+    for label, years, which in (("2015 to 2019", "old", JUDGED), ("from 16 January 2025", "recent", (2025, 2026))):
+        x, made = forecasts(years, which)
+        q, day = with_mixtures(made, seven | chosen), x["local_day"]
+        base = (day >= CLEAN).to_numpy() if years == "recent" else np.ones(len(x), bool)
+        parts = {label: base, f"{label}, June to August": base & summer(x)}
+        if years == "recent":
+            parts |= {"2025": base & (day.dt.year == 2025).to_numpy(), "2026": base & (day.dt.year == 2026).to_numpy(), "without 23 to 29 June 2025": base & ~day.between(*HOT).to_numpy()}
+        for part, rows in parts.items():
+            for m in out:
+                out[m][part] = against(x, q[m], q[GRIDCAST], rows)
+            out[SEVEN][f"{part}, against six"] = against(x, q[SEVEN], q[SIX], rows)
+    for m, v in out.items():
+        for part, r in v.items():
+            if part != "weights":
+                show(f"{m[:14]} / {part[-26:]}"[:45], r)
+    return out
+
+
 def after() -> None:
     """Looked at after the results; decides nothing."""
     chosen, out = kept()["2011 to 2014"]["weights"], {}
@@ -664,6 +694,7 @@ def after() -> None:
             "pretrained series, cases": {c: against(x, q[SERIES_NAME], q[GRIDCAST], k) for c, k in cases(x).items()},
         }
     keep("after the results", out)
+    keep("smaller mixtures, after the results", smaller())
     for label, v in out.items():
         print(label)
         print(pd.DataFrame(v["misses"]).T.round(2).to_string())
