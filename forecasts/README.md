@@ -73,7 +73,8 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 
 *Added on 27 December 2026, before the test.*
 
-- **What it is.** `rules.jsonl` in this folder lists the SHA-256 checksums of this page and of the code that applies it, as they stood when a line was written: the frozen list, the scoring code, the report and the daily score, the pages, scoring scripts and model files of the two later forecasts, and those of the [mix with two other methods](../docs/mix_2027.md). Which files is written in `scripts/time_stamps.py`.
+- **What it is.** `rules.jsonl` in this folder lists the SHA-256 checksums of this page and of the code that applies it, as they stood when a line was written: the frozen list, the scoring code, the report and the daily score, the pages, scoring scripts and model files of the two later forecasts, the pages and the scoring script of the two extra questions ([one model instead of three](../docs/v2_2027_rule.md) and [a correction for mild days](../docs/mild_day_2027.md)), and the page, model
+  files, programs and package list of the [mix with two other methods](../docs/mix_2027.md). Which files is written in `scripts/time_stamps.py`.
   Each line holds the checksum of the line before and is time-stamped like the other records.
 - **When.** A line is written whenever one of these files has changed, and the project's tests fail until it is. The line in force for the test is the newest one written before 31 December 2026 at 09:30, when the first forecast that counts is made.
 - **What it is for.** A reader can see from outside which text and code were in force when the test began. Every later difference must be one of the dated repairs listed below. The final score names the line in force on 1 January 2027 and every file that changed since.
@@ -86,16 +87,17 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 
 | Forecast | Fixed at | Newest load it can use | Weather it can use |
 |---|---|---|---|
-| The operator's forecast (`iso`) | NYISO's own, as in the newest file NYISO had written by 10:00 the day before. On the two days recorded so far that was at 08:25 and 07:35 | not known here | NYISO's own |
-| The simple rules (`strong_rule`, `benchmark`) | 10:00 the day before | the hour that starts at 08:00 | none of their own: they correct the operator's forecast |
-| The frozen model (`model`) and the filter | 10:00 the day before | the same | NYISO's weather forecast and the weather bulletin published by 10:00 |
-| The [evening forecast](../docs/evening_forecast.md) | 21:00 the day before | the hour that starts at 19:00 | the bulletin that starts at 19:00 |
+| The operator's forecast (`iso`) | NYISO's own, as in the newest file NYISO had written by 10:00 the day before. By past file times that is usually at about 07:30; on the two days recorded so far it was at 08:25 and 07:35 | not known here | NYISO's own |
+| The stronger simple rule (`strong_rule`) | 10:00 the day before | the hour that starts at 08:00 | none of its own: it corrects the operator's forecast |
+| The older simple rule (`benchmark`) | 10:00 the day before | the last hour of the day two days before | none of its own |
+| The frozen model (`model`) and the filter | 10:00 the day before | the hour that starts at 08:00 | NYISO's weather and rooftop-solar forecasts written by 10:00, and the weather bulletin that starts at 00 UTC that day, which is 19:00 New York time the evening before, or 20:00 in summer. If that one is late, an older one |
+| The [evening forecast](../docs/evening_forecast.md) | 21:00 the day before | the hour that starts at 19:00 | the bulletin that starts at 19:00 or, if NOAA uploaded it after 21:00, the newest six-hourly one that is six hours old |
 | Its simple rule of 21:00 | 21:00 the day before | the same | none of its own |
-| The [same-day forecast](../docs/today_forecast.md) | 06:00 on the day | the hour that starts at 04:00 | the bulletin that starts at 04:00 |
+| The [same-day forecast](../docs/today_forecast.md) | 06:00 on the day | the hour that starts at 04:00 | the bulletin that starts at 04:00 or, if NOAA uploaded it after 06:00, the newest six-hourly one that is six hours old |
 | Its simple rule of 06:00 | 06:00 on the day | the same | none of its own |
 
 - **Compared at equal information:** the frozen model with the stronger simple rule, which is the main question; the evening forecast with the simple rule of 21:00; the same-day forecast with the simple rule of 06:00. In each pair both sides stop at the same time and see the same load. The rule is the operator's forecast brought up to that time.
-- **Not at equal information:** any of the three against the operator's forecast as published, which was fixed about two hours before the forecast of 10:00, about 13 hours before the evening forecast and about 22 hours before the same-day forecast. A lead over it is partly due to knowing more. The same holds for a later forecast
+- **Not at equal information:** any of the three against the operator's forecast as published, which was fixed about two and a half hours before the forecast of 10:00, about 13 and a half before the evening forecast and about 22 and a half before the same-day forecast. A lead over it is partly due to knowing more. The same holds for a later forecast
   against an earlier one. These comparisons are reported and decide nothing.
 - **What cannot be compared.** NYISO's operators see more than NYISO publishes. Whatever newer forecast they work with at 21:00 or at 06:00 is not public at those hours, so nothing here says how Gridcast compares with it.
 - **The daily score** shows the operator's forecast and the stronger simple rule side by side for this reason: the first is the public yardstick, and the second is the fair one.
@@ -133,4 +135,9 @@ The two daily files are not published; a public copy has the ledger and `frozen.
 - 27 December 2026, before the test: by the author's decision a [daily score](#the-daily-score) is shown from 1 January 2027. Until now no figure of 2027 could be shown before 1 May. No day of 2027 had been forecast or observed. Nothing else in the rules changed: the questions, the opponent, the interim look and the final score are as before, and no frozen file was touched.
 - 27 December 2026, before the test: a [second clock](#a-second-clock), a [list of the rules' checksums](#the-rules-as-they-stood) and a table of [what each forecast could know](#what-each-forecast-could-know) were added. They change no question, no opponent, no frozen file and nothing about which days count.
 - 27 December 2026, before the test: the version under test gets a tag, `test-2027`, and [one page](../docs/under_test.md) that names what is fixed for each forecast. Nothing in the rules changed.
+- 27 December 2026, before the test: a [mix with two other methods](../docs/mix_2027.md) is recorded every morning from 1 January 2027 by a program of its own, as a candidate. Its rule, model files and programs are in the list of checksums, and its record is time-stamped. It reads the saved forecast of 10:00 and its two tables and
+  writes nothing here, so this test, its record and its answer are untouched.
+- 27 December 2026, before the test, after a check of the new text against the code: the table of [what each forecast could know](#what-each-forecast-could-know) was corrected. The forecast of 10:00 uses the weather bulletin of 00 UTC, not the newest one by 10:00, and NYISO's rooftop-solar forecast was missing from its row. Only the
+  stronger simple rule sees the morning's load; the older rule's newest load is two days old. The two later forecasts fall back to an older bulletin if theirs is late. The operator's forecast is fixed about two and a half hours before 10:00 by past file times, not about two. The list of what `rules.jsonl` holds now names the two
+  extra questions as well. No forecast, rule or frozen file changed.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.
