@@ -60,6 +60,7 @@ data/audit/*
 !data/audit/new_data.json
 !data/audit/structure.json
 !data/audit/other_methods.json
+!data/audit/extreme_days.json
 !data/audit/evening_hourly.json
 !data/audit/what_each_part_adds.json
 !data/audit/compare_2027.json
