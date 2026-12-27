@@ -1,6 +1,6 @@
 # Four further ideas for the load forecast
 
-*Plan written on 27 December 2026, before anything below was computed. Exploratory: 2025 and January to November 2026 have been looked at many times, so a pass here only earns a
+*Plan written on 26 December 2026, before anything below was computed. Exploratory: 2025 and January to November 2026 have been looked at many times, so a pass here only earns a
 [forward test](mild_day_2027.md) under a new name. The frozen model, its [2027 test](../forecasts/README.md) and the two comparisons fixed for 2027 are not touched.*
 
 **Why these four.** Earlier work tried 16 changes for hot days, 25 weather corrections, holiday marks and three sources of better weather. It found that most of the error is one shift of the whole day, and that about half of
@@ -18,7 +18,7 @@ it goes with errors of the weather forecast. These four use information or metho
 Ideas 1, 2 and 4 have the form of the mild-day correction: the average's miss in quarters of its 90% range, capped at 3, is regressed on the terms, and all levels move by the result, at most one quarter. Ideas 1 and 2 use its
 ridge penalty (2,400) and hold each term within 3. All fits are renewed every month on days that ended at least two days before it, from January 2024.
 
-**Left out:** religious and school holidays. They are about 17 weekdays a year, too few to reach the pass mark even if half of the loss on them went away. Better or more weather models need new downloads and come after idea 1.
+**Left out:** religious and school holidays. They are about 17 weekdays a year, and one or two years of them are too few to learn how much they matter. That needs load from before 2020. Better or more weather models need new downloads and come after idea 1.
 
 ## Pass mark
 
