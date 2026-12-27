@@ -1,0 +1,131 @@
+"""Offline tests of scripts/hot_days_weather.py, on made-up weather and load."""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import hot_days_weather as hot  # noqa: E402
+
+DAYS = pd.date_range("2015-04-22", "2016-08-31")
+
+
+@pytest.fixture
+def rng():
+    return np.random.default_rng(1)
+
+
+def test_a_mean_of_earlier_days_ends_two_days_before():
+    z = pd.Series(np.arange(40.0), index=pd.date_range("2015-05-01", periods=40))
+    assert hot.usual(z).iloc[30] == np.arange(8, 29).mean()  # D-22 to D-2
+    assert hot.usual(z).iloc[:8].isna().all() and hot.usual(z).iloc[8] == 3
+
+
+def test_the_past_week_ends_three_days_before():
+    truth = pd.DataFrame({"dry": 20 + np.arange(30.0)}, index=pd.date_range("2015-07-01", periods=30))
+    assert hot.past_week(truth).iloc[20] == np.arange(11, 18).mean()
+    changed = truth.copy()
+    changed.iloc[18:] = 99
+    assert hot.past_week(changed).iloc[20] == hot.past_week(truth).iloc[20]
+
+
+def test_hours_come_from_the_one_run_of_the_day():
+    day = pd.Timestamp("2015-07-02")
+    run = pd.Timestamp("2015-07-01 06:00", tz="UTC")
+    steps = pd.date_range(run + pd.Timedelta(hours=6), periods=19, freq="3h")
+    rows = [{"station": s, "run_time": r, "valid_time": t, "tmp": 20 + k + 100 * (r != run), "dpt": 10.0} for r in (run, run + pd.Timedelta(hours=6)) for s in ("KNYC", "KLGA", "KJFK") for k, t in enumerate(steps)]
+    h = hot.hourly(pd.DataFrame(rows), {day: run})
+    assert len(h) == 24 and h.index[0] == pd.Timestamp("2015-07-02 04:00", tz="UTC")
+    assert h["dry"].to_numpy().max() < 60 and np.allclose(np.diff(h["dry"]["KNYC"]), 1 / 3)
+    assert len(hot.daily(h)) == 1
+
+
+def test_a_day_with_a_missing_hour_has_no_mean():
+    index = pd.date_range("2015-07-02 04:00", periods=24, freq="h", tz="UTC")
+    three = pd.DataFrame(1.0, index=index, columns=pd.MultiIndex.from_product([["dry", "wet"], hot.CITY]))
+    three["local_day"] = pd.Timestamp("2015-07-02")
+    assert hot.daily(three)["dry"].iloc[0] == 1
+    three.iloc[5, 0] = np.nan
+    assert np.isnan(hot.daily(three)["dry"].iloc[0])
+
+
+def test_the_blend_finds_the_better_source_and_never_looks_ahead(rng):
+    truth = pd.Series(24 + rng.normal(size=len(DAYS)), index=DAYS)
+    anchor, good = truth + rng.normal(size=len(DAYS)), truth + 0.3 * rng.normal(size=len(DAYS))
+    first = pd.Timestamp("2015-06-01")
+    news = hot.blend(truth, anchor, {"good": good}, first)
+    late = DAYS >= pd.Timestamp("2016-06-01")
+    left = lambda f: ((truth - f) - hot.usual(truth - f))[late].std()  # noqa: E731
+    assert left(anchor + news) < 0.6 * left(anchor)
+    other = truth.copy()
+    other[DAYS >= pd.Timestamp("2016-06-28")] += 50  # known only after the fit of July 2016 and two days before 30 June
+    again = hot.blend(other, anchor, {"good": good}, first)
+    same = DAYS < pd.Timestamp("2016-06-30")
+    pd.testing.assert_series_equal(news[same], again[same])
+
+
+def test_a_missing_source_brings_no_news(rng):
+    truth = pd.Series(24 + rng.normal(size=len(DAYS)), index=DAYS)
+    anchor, good = truth + rng.normal(size=len(DAYS)), truth.copy()
+    good[pd.Timestamp("2016-07-10")] = np.nan
+    assert hot.blend(truth, anchor, {"good": good}, pd.Timestamp("2015-06-01"))[pd.Timestamp("2016-07-10")] == 0
+
+
+def test_a_summer_is_never_in_its_own_fit(rng):
+    days = pd.DatetimeIndex([d for y in range(2009, 2020) for d in pd.date_range(f"{y}-06-01", f"{y}-08-31")])
+    z = pd.DataFrame(rng.normal(size=(len(days), 2)), index=days)
+    y = pd.Series(z[0] + 0.1 * rng.normal(size=len(days)), index=days)
+    changed = y.where(days.year != 2013, 1000.0)
+    pd.testing.assert_series_equal(hot.left_out(z, y)[days.year == 2013], hot.left_out(z, changed)[days.year == 2013])
+    forward = hot.left_out(z, y, forward=True)
+    assert forward[days.year < 2012].isna().all() and forward[days.year >= 2012].notna().all()
+    later = y.where(days.year < 2014, 1000.0)
+    pd.testing.assert_series_equal(forward[days.year == 2014], hot.left_out(z, later, forward=True)[days.year == 2014])
+
+
+def _summers(rng, effect: float):
+    days = pd.DatetimeIndex([d for y in range(2009, 2020) for d in pd.date_range(f"{y}-06-01", f"{y}-08-31")])
+    news = rng.normal(size=len(days))
+    miss = effect * news + 2 * rng.normal(size=len(days))
+    m = pd.DataFrame({"iso": 7000.0, "miss": miss, "load": 7000 * np.exp(miss / 100)}, index=days)
+    base = pd.DataFrame({"noise": rng.normal(size=len(days))}, index=days)
+    return m, base, pd.DataFrame({"news": news}, index=days)
+
+
+def test_the_mark_passes_a_real_effect_and_not_an_empty_one(rng):
+    m, base, news = _summers(rng, 1.0)
+    before = hot.left_out(base, m["miss"])
+    r = hot.judge(m, before, hot.left_out(base.join(news), m["miss"]))
+    assert r["passes"] and 0.8 < r["slope"][0] < 1.2 and r["days"] == 11 * 92
+    m, base, news = _summers(rng, 0.0)
+    before = hot.left_out(base, m["miss"])
+    assert not hot.judge(m, before, hot.left_out(base.join(news), m["miss"]))["passes"]
+
+
+def test_ranges_follow_a_warning_that_is_real(rng):
+    days = pd.DatetimeIndex([d for y in range(2009, 2020) for d in pd.date_range(f"{y}-06-01", f"{y}-08-31")])
+    s, above = pd.Series(rng.normal(size=len(days)), index=days), pd.Series(rng.uniform(0, 3, len(days)), index=days)
+    miss = rng.normal(size=len(days)) * np.exp(0.5 + 0.2 * above + 0.4 * s)
+    m = pd.DataFrame({"iso": 7000.0, "miss": miss, "load": 7000 * np.exp(miss / 100)}, index=days)
+    r = hot.judge_ranges(m, pd.Series(0.0, index=days), above, s, draws=100)
+    assert r["passes"] and abs(r["g"][0] - 0.4) < 0.1 and abs(r["inside 90%"][1] - 0.9) < 0.03
+
+
+def test_the_terms_of_another_summer_keep_their_calendar_day():
+    days = pd.date_range("2019-06-01", "2019-06-03")
+    whole = {"a": pd.DataFrame({"x": np.arange(4018.0)}, index=pd.date_range("2009-01-01", periods=4018))}
+    moved = hot.rotated({"a": whole["a"].reindex(days)}, days, 1, whole)["a"]
+    assert (moved.index == days).all() and moved["x"].iloc[0] == whole["a"].loc["2009-06-01", "x"]
+
+
+def test_nothing_after_the_decision_enters_the_base():
+    days = pd.date_range("2015-05-01", "2015-08-31")
+    rng = np.random.default_rng(0)
+    m = pd.DataFrame({"miss": rng.normal(size=len(days)), "morning": rng.normal(size=len(days))}, index=days)
+    w = {k: pd.DataFrame(rng.normal(20, 3, (len(days), 2)), index=days, columns=["dry", "wet"]) for k in ("GFS", "NYISO")}
+    d, changed = pd.Timestamp("2015-07-15"), m.copy()
+    changed.loc[d - hot.DAY :, "miss"] = 99  # the whole of D-1 is not known, its morning is
+    changed.loc[d:, "morning"] = 99
+    pd.testing.assert_series_equal(hot.base_terms(m, w).loc[d], hot.base_terms(changed, w).loc[d])
