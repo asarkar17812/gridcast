@@ -55,7 +55,7 @@ export function Apart() {
         <Side sample={<Piece paint={FORECAST}/>} name="Gridcast: a private forecast" mw={data.groups[0].gridcast_mw}
           text={`Made every morning for the next day. It contains the grid operator's data, so it can't be shown.${saved.data?.last ? ` ${saved.data.last}` : ''}`}/>
         <Side sample={<Dashes/>} name="The state grid operator's forecast" mw={data.groups[0].operator_mw}
-          text="It helps decide which power plants run. It is fixed about two hours before Gridcast's, with less information, so part of the difference is timing."/>
+          text="It helps decide which power plants run. It is fixed about two and a half hours before Gridcast's, with less information, so part of the difference is timing."/>
       </View>
       <T kind="small" style={styles.note}>The rough estimate was tested with measured temperatures. The street uses forecast ones, so expect larger misses there.</T>
     </View>
