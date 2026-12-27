@@ -28,6 +28,8 @@ Mean error in MW: how far the forecast was from the real load on average, in eit
 
 The range loss, which scores all seven levels together (their mean pinball loss), fell 7.9% (4 to 12) against the benchmark in 2026.
 
+How much of this comes from each input and each of the three models is measured in [what each part of the forecast adds](what_each_part_adds.md).
+
 ## When to trust it
 
 | ISO forecast peak for the day | Days in 2026 | Model error | Benchmark error | Inside 90% range |
