@@ -82,7 +82,7 @@ Four ideas, one version each: four tried on the old summers, one on 2025 and 202
 - **More free weather models look unlikely to help much** in summer. The data can be had every day, but going by the old summers about 1% is the most to expect.
 - **The sea breeze** is the only lead with a steady sign. It is too small for a test on two summers. If a later version of the model learns from many summers, Kennedy less LaGuardia in the afternoon belongs in the list of its inputs.
 - **Not tested:** the spread inside one ensemble, and measurements from inside the city.
-- **A better forecast of cloud and sun** was considered and left out, since all four ideas use temperature and humidity only. By a calculation made after the results of another study, a perfect forecast of rooftop solar would cut the range loss of 2025 and 2026 by about 2% over all hours. More models took 12 to 16% off the error of temperature and humidity.
+- **A better forecast of cloud and sun** was considered and left out, since all four ideas use temperature and humidity only. By a calculation made after the results of [another study](new_data.md#rooftop-solar), a perfect forecast of rooftop solar would cut the range loss of 2025 and 2026 by about 2% over all hours. More models took 12 to 16% off the error of temperature and humidity.
   If they did the same for the sun, about 0.3% would remain, below the 0.5% asked in earlier screens. Forecasts of cloud may gain more from a blend than that, so this is a judgement and not a result.
 
 ## The plan
