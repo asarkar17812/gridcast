@@ -30,7 +30,7 @@ test('a day can be chosen, read hour by hour, and compared with what happened', 
   await fireEvent(chart(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
   expect(chart()).toHaveAccessibilityValue({ text: '6 PM: forecast 8,985 megawatts, 90% range 8,387 to 9,552' });
 
-  await fireEvent.press(screen.getByRole('radio', { name: 'Storm' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Storm ends the heat' }));
   expect(screen.queryByText(/hours landed/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Show what happened' }));
   expect(screen.getByText(/^18 of 24 hours landed in the 90% range/)).toBeOnTheScreen();
