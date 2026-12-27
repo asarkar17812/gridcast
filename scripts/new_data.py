@@ -437,6 +437,37 @@ def un_week(miss: pd.Series) -> dict:
     return school_days.judge(pd.DataFrame({"effect": effect}))
 
 
+# --- looked at after the results, decides nothing -----------------------------
+
+
+def afterwards(a: Years, b: Years) -> dict:
+    """What the gain of idea 1 is made of and how firm it is, and what rooftop solar does in each season."""
+    out = {}
+    for name, terms in (("orders alone", ["day", "hour"]), ("traders' net position alone", ["net"]), ("rest of the state alone", ["rest"])):
+        old_score, seen = a.score(a.shift(a.terms[terms]), 4, LEVEL), b.score(b.shift(b.terms[terms]), 1, 0.05)
+        out[name] = {"2016 to 2019": old_score["all"]["cut"]} | {str(y): seen[str(y)]["cut"] for y in SEEN}
+
+    def losses(s: Years, shift: pd.DataFrame, keep: pd.Series) -> tuple[np.ndarray, np.ndarray, pd.Series]:
+        rows = s.x.index[ls.usable(s.x) & keep]
+        y = s.x.loc[rows, "load"].to_numpy()
+        return ls.pinball(y, (s.base + shift).loc[rows].to_numpy()), ls.pinball(y, s.base.loc[rows].to_numpy()), s.x.loc[rows, "local_day"]
+
+    shift, year = a.shift(a.terms[ORDERS]), a.x["local_day"].dt.year
+    out["all four terms, blocks of eight weeks"] = {"2016 to 2019": cut(*losses(a, shift, year.isin(OLD_SCORED)), 8, LEVEL)}
+    out["all four terms, without 2019"] = {"2016 to 2018": cut(*losses(a, shift, year.isin(OLD_SCORED[:3])), 4, LEVEL)}
+    shift, day = b.shift(b.terms[ORDERS]), b.x["local_day"]
+    out["all four terms, days with a file in time"] = {"from 20 July 2026": cut(*losses(b, shift, (day >= "2026-07-20") & b.terms["day"].notna()), 1, 0.05)}
+
+    sun = (b.x["solar"] - solar_estimate().reindex(b.x.index)).fillna(0)
+    miss, season = b.x["load"] - b.base.iloc[:, ls.MIDDLE], day.dt.month.map(lambda m: "June to August" if m in (6, 7, 8) else "December to February" if m in (12, 1, 2) else "other months")
+    fit = ls.usable(b.x) & (day.dt.year == 2024)
+    slope = (sun * miss)[fit].groupby(season[fit]).sum() / (sun**2)[fit].groupby(season[fit]).sum()
+    out["MW of load for each MW of solar less than forecast, 2024"] = {k: float(v) for k, v in slope.items()}
+    move = b.base.add(sun * season.map(slope), axis=0) - b.base
+    out["perfect solar forecast, weighted by season as in 2024"] = {"2025 and 2026": b.score(move, 1, 0.05)["all"]["cut"]}
+    return out
+
+
 # --- all of it ----------------------------------------------------------------
 
 
@@ -469,6 +500,10 @@ def main() -> None:
         show("ideas that passed, together", out["ideas that passed, together"])
     out["4 United Nations week"] = un_week(school_days.old_miss())
     print("\n4 United Nations week", json.dumps(out["4 United Nations week"], indent=1))
+    out["looked at afterwards"] = afterwards(a, b)
+    print("\nlooked at afterwards")
+    for name, r in out["looked at afterwards"].items():
+        print(f"  {name:60s}", ", ".join(f"{k} {v:+.2f}" if isinstance(v, float) else f"{k} {v[0]:+.2%} [{v[1]:+.2%}, {v[2]:+.2%}]" for k, v in r.items()))
     OUT.write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
 
 

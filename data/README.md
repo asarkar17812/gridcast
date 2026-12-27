@@ -10,7 +10,7 @@
 | `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
 | `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
 | `evening/`, `today/` | Downloads, forecasts, ledger and log of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts |
-| `research/` | Downloads of single studies: load, load forecasts and temperatures of 2005 to 2019 ([weekend holidays](../docs/next_load_model.md), [school days](../docs/school_days.md)), and the [fresher weather bulletins](../docs/fresher_bulletin.md) with their upload times |
+| `research/` | Downloads of single studies: load, load forecasts and temperatures of 2005 to 2019 ([weekend holidays](../docs/next_load_model.md), [school days](../docs/school_days.md)), buyers' orders, older weather bulletins and subway riders ([data other than weather](../docs/new_data.md)), and the [fresher weather bulletins](../docs/fresher_bulletin.md) with their upload times |
 
 ## Sources and terms
 
@@ -22,6 +22,7 @@
 | Open-Meteo | ECMWF forecasts, ERA5 reanalysis | [CC BY 4.0](https://open-meteo.com/en/terms), link required wherever the data is shown; the free API is non-commercial |
 | EIA-930 | Cross-check of load; the [app's live page](../app/README.md#the-live-page) | Public domain, with a dated acknowledgment |
 | National Weather Service API, and station readings via Iowa Environmental Mesonet | The app's live page | US government data |
+| Metropolitan Transportation Authority, by way of data.ny.gov | Subway riders, [tested for the load forecast](../docs/new_data.md) and not used | Open NY terms |
 | NYS Open Data, CDC, HHS archive | Healthcare alternative | Open NY terms; US government data |
 
 ## Traps
@@ -35,3 +36,5 @@
 - NYISO load is stuck in several runs over 11 hours on 5 and 6 May 2025, in the official data.
 - NYISO's portal lists older posting times with the offset -04:56. The clock time is already New York time; ignore the offset.
 - NYISO's weather file dated D-1 holds the forecast for D. Rows marked `actual` are the three days before the file date.
+- NYISO's weather files for May to December 2019 carry posting times of January 2020, when they were posted again.
+- NYISO's zonal bid load (what buyers ordered for the next day) is posted at about 09:40, but since late July 2026 often a few minutes after 10:00. Check each file's own time.
