@@ -51,11 +51,12 @@ def load_terms(x: pd.DataFrame, start: pd.DataFrame, hour: int) -> pd.DataFrame:
     return today.load_terms(x, day.map(so_far), day.map(late.set_axis(late.index + DAY)), hour)  # for 06:00 the forecast's own terms, for every day at once
 
 
-def moved(start: pd.DataFrame, x: pd.DataFrame, terms: pd.DataFrame, hour: int) -> pd.DataFrame:
-    """The starting point moved by a ridge correction on ``terms``, for the hours from ``hour`` on. Earlier hours stay."""
+def moved(start: pd.DataFrame, x: pd.DataFrame, terms: pd.DataFrame, hour: int, months=None) -> pd.DataFrame:
+    """The starting point moved by a ridge correction on ``terms``, for the hours from ``hour`` on. Earlier hours stay.
+    ``months`` gives other months than the scored ones: for each, the rows to fit on and the rows to forecast."""
     quarter, target = (start.iloc[:, -1] - start.iloc[:, 0]) / 4, misses(x, start)
     z, forecast_hours, size = terms.fillna(0).clip(-3, 3).to_numpy(), (x["local_hour"] >= hour).to_numpy(), pd.Series(0.0, index=x.index)
-    for past, now in four_ideas.months(x):
+    for past, now in months or four_ideas.months(x):
         fit, use = past & forecast_hours, now & forecast_hours
         a = z[fit]
         weights = np.linalg.solve(a.T @ a + four_ideas.PENALTY * np.eye(a.shape[1]), a.T @ target.to_numpy()[fit])
@@ -71,8 +72,8 @@ def simple_rule(x: pd.DataFrame, rule: pd.DataFrame, hour: int) -> pd.DataFrame:
     return rule.add(middle - rule.iloc[:, ls.MIDDLE], axis=0)
 
 
-def forecasts(x: pd.DataFrame, start: pd.DataFrame, runs: dict, hour: int) -> pd.DataFrame:
-    return moved(start, x, load_terms(x, start, hour).join(weather_terms(x, runs, hour)), hour)
+def forecasts(x: pd.DataFrame, start: pd.DataFrame, runs: dict, hour: int, months=None) -> pd.DataFrame:
+    return moved(start, x, load_terms(x, start, hour).join(weather_terms(x, runs, hour)), hour, months)
 
 
 def main() -> None:
