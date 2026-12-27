@@ -2,7 +2,7 @@
 
 *Written on 27 December 2026, before the test. It gathers in one place what other pages fix, and changes none of them. If this page and a page it points to differ, that page decides.*
 
-**In short:** three forecasts are recorded in 2027. For each, the model is fixed and named by checksum, every saved forecast names the files it was made with, and the rules it is judged by are public and dated. All of it, code, numbers, package versions and rules, is one commit of this repository, marked with the tag `test-2027`.
+**In short:** three forecasts are recorded in 2027, and a candidate beside them. For each, the model is fixed and named by checksum, every saved forecast names the files it was made with, and the rules it is judged by are public and dated. All of it, code, numbers, package versions and rules, is one commit of this repository, marked with the tag `test-2027`.
 
 ## The three forecasts
 
@@ -20,12 +20,22 @@
 
 - **A changed model does not count.** A forecast whose ledger line names other model files is left out. A changed model gets a new name and starts its own record.
 - **What each could know, side by side,** and which comparisons are at equal information, is [in the test's rules](../forecasts/README.md#what-each-forecast-could-know).
-- **Two more questions are asked of the forecast of 10:00** from the same saved files, each with its own fixed rule: [one model instead of three](v2_2027_rule.md) and [a correction for mild days](mild_day_2027.md). Neither can change the answer of the main test.
+- **Three more questions are asked of the forecast of 10:00,** each with its own fixed rule. Two are answered after the year from the same saved files: [one model instead of three](v2_2027_rule.md) and [a correction for mild days](mild_day_2027.md). The third is a [mix with two other methods](mix_2027.md), which a program of its own
+  records every morning. None of them can change the answer of the main test.
+
+## A candidate recorded beside them
+
+The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts. It is a candidate, recorded from 1 January 2027 to see whether it would have done better than the forecast of 10:00.
+
+- **Fixed:** two model files, the two files of a pretrained model, and its package versions, all with their checksums [on its page](mix_2027.md#files). It runs in an environment of its own, with Python 3.12, apart from the one the three forecasts use.
+- **What it may know:** the two tables that the forecast of 10:00 for the same day was made from, and nothing else.
+- **Record:** the branch [`mix-record`](https://github.com/asarkar17812/gridcast/tree/mix-record). Each saved mix names the checksums of its model files, the pretrained model, its packages and the two tables.
+- **Judged by** [its own rule](mix_2027.md#the-test), once, after the year.
 
 ## What is not fixed
 
 - **The programs around the models:** downloads, the runs, storage, uploads, reports, the time-stamps and the app. They may be repaired, each repair with its date on the page concerned. Every saved forecast holds the checksum of the run program that made it.
-- **The scripts that will score the two later forecasts and the two extra questions.** Each may be repaired until it is first used, with a note and the date on its page. The code that scores the main test, `load_score.py`, is frozen.
+- **The scripts that will score the two later forecasts and the three extra questions.** Each may be repaired until it is first used, with a note and the date on its page. The code that scores the main test, `load_score.py`, is frozen.
 - **The [daily score](../forecasts/README.md#the-daily-score) and the [time-stamps](../forecasts/README.md#a-second-clock).** They decide nothing.
 
 ## How to find this version

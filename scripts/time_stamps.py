@@ -33,14 +33,15 @@ from gridcast.upload import Git  # noqa: E402
 
 AUTHORITIES = {"digicert": "http://timestamp.digicert.com", "sectigo": "http://timestamp.sectigo.com"}  # each is asked for every line
 RECORDS = {"daily": lambda: live.OUT / "ledger.jsonl", "evening": evening_run.ledger_path, "today": today_run.ledger_path,
-           "score": lambda: bronze.ROOT / "data" / "score" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl"}
+           "score": lambda: bronze.ROOT / "data" / "score" / "ledger.jsonl", "mix": lambda: bronze.ROOT / "data" / "mix" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl"}
 # What decides how the forecasts of 2027 are judged: the rules as written, and the code that applies them.
 RULES = ("forecasts/README.md", "forecasts/frozen.json", "src/gridcast/load_score.py", "src/gridcast/arrival.py", "scripts/live_report.py", "scripts/daily_score.py",
          "docs/evening_forecast.md", "docs/today_forecast.md", "docs/mild_day_2027.md", "docs/v2_2027_rule.md",
          "scripts/compare_evening.py", "scripts/compare_today.py", "scripts/compare_2027.py",
-         "src/gridcast/evening_gains.py", "src/gridcast/evening_gains.json", "src/gridcast/evening.py", "src/gridcast/today.py", "src/gridcast/rain_snow_sun.py", "src/gridcast/mild_day.py")
+         "src/gridcast/evening_gains.py", "src/gridcast/evening_gains.json", "src/gridcast/evening.py", "src/gridcast/today.py", "src/gridcast/rain_snow_sun.py", "src/gridcast/mild_day.py",
+         "docs/mix_2027.md", "scripts/mix_model.py", "scripts/other_methods.py", "scripts/mix_forecast.py", "scripts/compare_mix.py", "requirements-mix.txt")
 BRANCH = "time-stamps"
-IN_TIME = {"daily": 0, "evening": 0, "today": 7}  # hours after midnight by which a day's line should be stamped: before the day, or before the hours the same-day forecast is judged on
+IN_TIME = {"daily": 0, "evening": 0, "today": 7, "mix": 0}  # hours after midnight by which a day's line should be stamped: before the day, or before the hours the same-day forecast is judged on
 QUERY = bytes.fromhex("30390201013031300d060960864801650304020105000420"), bytes.fromhex("0101ff")  # a request for a SHA-256 checksum, asking for the signer's certificate
 NOTE = b"""# Gridcast: time-stamps of the records
 

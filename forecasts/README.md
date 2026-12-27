@@ -67,13 +67,13 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 - **What leaves this computer.** The checksum, 32 bytes, and nothing else. It needs no account and costs nothing.
 - **It decides nothing.** Whether a day counts follows from the time GitHub gives the upload, as above, and a day without a stamp counts as before. `scripts/time_stamps.py --check` lists the days whose line was stamped before the day began, and their number is given with the final score.
 - **What it does not prove.** What a forecast was: like the ledger, a stamp fixes a checksum without showing the file. And each authority is one more party to trust, as GitHub is.
-- **Where.** `scripts/time_stamps.py` asks for the stamps and uploads them to that branch. It also stamps the records of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts, of the daily score and of the rules below. It only reads the records, and nothing that makes a forecast uses it.
+- **Where.** `scripts/time_stamps.py` asks for the stamps and uploads them to that branch. It also stamps the records of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts, of the daily score, of the [mix with two other methods](../docs/mix_2027.md) (added on 27 December 2026) and of the rules below. It only reads the records, and nothing that makes a forecast uses it.
 
 ## The rules as they stood
 
 *Added on 27 December 2026, before the test.*
 
-- **What it is.** `rules.jsonl` in this folder lists the SHA-256 checksums of this page and of the code that applies it, as they stood when a line was written: the frozen list, the scoring code, the report and the daily score, and the pages, scoring scripts and model files of the two later forecasts. Which files is written in `scripts/time_stamps.py`.
+- **What it is.** `rules.jsonl` in this folder lists the SHA-256 checksums of this page and of the code that applies it, as they stood when a line was written: the frozen list, the scoring code, the report and the daily score, the pages, scoring scripts and model files of the two later forecasts, and those of the [mix with two other methods](../docs/mix_2027.md). Which files is written in `scripts/time_stamps.py`.
   Each line holds the checksum of the line before and is time-stamped like the other records.
 - **When.** A line is written whenever one of these files has changed, and the project's tests fail until it is. The line in force for the test is the newest one written before 31 December 2026 at 09:30, when the first forecast that counts is made.
 - **What it is for.** A reader can see from outside which text and code were in force when the test began. Every later difference must be one of the dated repairs listed below. The final score names the line in force on 1 January 2027 and every file that changed since.
