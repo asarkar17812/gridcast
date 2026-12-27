@@ -152,3 +152,22 @@ def test_the_strength_of_a_warning_is_learned_from_earlier_days_only(rng):
     again, _ = hot.warned(base, late, s, heat)
     pd.testing.assert_frame_equal(new, again)
     assert (new[x["local_day"].dt.year == 2024] == base[x["local_day"].dt.year == 2024]).all().all()
+
+
+def test_a_halved_weather_error_is_a_cut_of_three_quarters(rng):
+    days = pd.date_range("2024-05-01", "2025-08-31")
+    before, weight = pd.Series(rng.normal(size=len(days)), index=days), pd.Series(1.0, index=days)
+    weight.iloc[:10] = 0  # days without heat do not count
+    out = hot.weighted_cut(before / 2, before, weight, pd.Timestamp("2024-12-31"))
+    assert out["days"] == len(days) - 10
+    assert out["cut"] == pytest.approx([0.75] * 3) and out["first half"] == pytest.approx(0.75) == out["second half"]
+
+
+def test_percent_per_degree_is_recovered_beside_what_is_held(rng):
+    days = pd.date_range("2015-06-01", periods=700)
+    held = np.c_[np.ones(700), rng.normal(size=700)]
+    z = pd.DataFrame({"told": held[:, 1] + rng.normal(size=700), "rest": rng.normal(size=700)}, index=days)
+    y = 1.0 * z["told"] + 3.0 * z["rest"] + 5 * held[:, 1] + rng.normal(size=700)
+    out = hot.per_degree(y, z, held, draws=200)
+    for name, true in (("told", 1.0), ("rest", 3.0)):
+        assert out[name][1] < true < out[name][2] and out[name][0] == pytest.approx(true, abs=0.15)

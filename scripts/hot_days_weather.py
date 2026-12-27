@@ -407,5 +407,84 @@ def recent() -> None:
     print(json.dumps(r, indent=1))
 
 
+# --- in hindsight -------------------------------------------------------------
+
+
+def weighted_cut(new: pd.Series, before: pd.Series, weight: pd.Series, half: pd.Timestamp) -> dict:
+    """Share by which one forecast of the weather cuts the weighted squared error of another, with an interval from drawing weeks."""
+    ok = new.notna() & before.notna() & (weight > 0)
+    a, b, days = (new[ok] ** 2 * weight[ok]).to_numpy(), (before[ok] ** 2 * weight[ok]).to_numpy(), new.index[ok]
+    early = days <= half
+    part = lambda r: float(1 - a[r].sum() / b[r].sum())  # noqa: E731
+    return {"days": int(ok.sum()), "cut": ls.gain(a, b, stamps(days)), "first half": part(early), "second half": part(~early), "error before": float(np.sqrt(b.sum() / weight[ok].sum()))}
+
+
+def weather_gain(truth: pd.DataFrame, anchor: pd.DataFrame, held: dict, new: dict, first: pd.Timestamp, days: pd.DatetimeIndex, half: pd.Timestamp) -> dict:
+    """The blend of all sources against the blend of those the forecast holds: squared error of the mean of dry and wet bulb. No load."""
+    add = more_models(truth, anchor, held, new, first)
+    known = pd.DataFrame({k: blend(truth[k], anchor[k], {n: s[k] for n, s in held.items()}, first) for k in KINDS})
+    left = sum(unusual(truth[k] - anchor[k]) - known[k] for k in KINDS) / 2
+    heat = warm(anchor["dry"]).fillna(0).reindex(days)
+    return weighted_cut((left - add.mean(axis=1)).reindex(days), left.reindex(days), heat, half)
+
+
+def explained(left: pd.Series, z: pd.DataFrame) -> float:
+    """Share of the squared misses that goes with ``z``, each summer judged by the others."""
+    ok = left.notna() & z.notna().all(axis=1)
+    return float(1 - ((left - left_out(z[ok], left[ok])) ** 2)[ok].sum() / (left[ok] ** 2).sum())
+
+
+def per_degree(y: pd.Series, z: pd.DataFrame, held: np.ndarray, draws: int = 1000) -> dict[str, list[float]]:
+    """Coefficient of each column of ``z`` beside the columns of ``held``, by least squares, with intervals from drawing weeks."""
+    week = np.unique((y.index - pd.Timestamp("2007-01-01")).days // 7, return_inverse=True)[1]
+    rows, rng, a, v = [np.flatnonzero(week == w) for w in range(week.max() + 1)], np.random.default_rng(0), np.c_[z.to_numpy(), held], y.to_numpy()
+    fit = lambda r: np.linalg.lstsq(a[r], v[r], rcond=None)[0][: z.shape[1]]  # noqa: E731
+    each = [fit(np.concatenate([rows[i] for i in rng.integers(0, len(rows), len(rows))])) for _ in range(draws)]
+    return {c: [float(b), *map(float, q)] for c, b, q in zip(z.columns, fit(np.arange(len(v))), np.quantile(each, [0.025, 0.975], axis=0).T)}
+
+
+def foreseeable(m: pd.DataFrame, base: pd.DataFrame, w: dict) -> dict:
+    """Split the error of the first blend into what NAM foresaw and the rest, both as mean of dry and wet bulb in degrees C, and see what
+    the miss, the load and NYISO's own load forecast (all in %) do with each. If NYISO's forecast knew only its published weather, the miss would
+    answer to both alike, and its forecast to neither."""
+    first, held = pd.Timestamp("2009-06-01"), {"NYISO": w["NYISO"]}
+    known = pd.DataFrame({k: blend(w["seen"][k], w["GFS"][k], {"NYISO": w["NYISO"][k]}, first) for k in KINDS})
+    error = pd.DataFrame({k: unusual(w["seen"][k] - w["GFS"][k]) - known[k] for k in KINDS}).reindex(m.index).mean(axis=1, skipna=False)
+    told = more_models(w["seen"], w["GFS"], held, {"NAM": w["NAM"]}, first).reindex(m.index).mean(axis=1)
+    ok = error.notna()
+    z = pd.DataFrame({"foreseen by NAM": told, "not foreseen": error - told})[ok]
+    unit = lambda t: ((t - t.mean()) / t.std()).fillna(0)[ok].to_numpy()  # noqa: E731
+    years = pd.get_dummies(m.index[ok].year).to_numpy(float)
+    bends = [unit((s[k] - s[k].mean()) ** 2) for s in (w["GFS"].reindex(m.index), w["NYISO"].reindex(m.index)) for k in KINDS]
+    level = np.c_[years, unit(base), np.column_stack(bends)]
+    return {"spread of the part foreseen, C": float(z["foreseen by NAM"].std()), "spread of the rest, C": float(z["not foreseen"].std()), "miss, % per C": per_degree(m["miss"][ok], z, np.c_[np.ones(ok.sum()), unit(base)]),
+            "load, % per C": per_degree(100 * np.log(m["load"][ok]), z, level), "NYISO's load forecast, % per C": per_degree(100 * np.log(m["iso"][ok]), z, level)}
+
+
+def after() -> None:
+    w = old_weather()
+    m, base, _, _ = table(w)
+    left, days = m["miss"] - left_out(base, m["miss"]), m.index
+    ports, park, newark = (seen(w["seen hours"], s) for s in (["KLGA", "KJFK"], ["KNYC"], [NEWARK]))
+    error = lambda t: unusual(t - w["NYISO"]).reindex(days)  # noqa: E731
+    first = error(ports).add_prefix("ports ")
+    old_out = {"share of the squared daily miss that goes with the errors of NYISO's weather at LaGuardia and Kennedy": explained(left, first),
+               "with Central Park as well": explained(left, first.join(error(park).add_prefix("park "))),
+               "with Newark as well": explained(left, first.join(error(newark).add_prefix("newark "))),
+               "with both": explained(left, first.join(error(park).add_prefix("park ")).join(error(newark).add_prefix("newark "))),
+               "weather, NAM added to GFS and NYISO": weather_gain(w["seen"], w["GFS"], {"NYISO": w["NYISO"]}, {"NAM": w["NAM"]}, pd.Timestamp("2009-06-01"), days, pd.Timestamp("2014-12-31"))}
+    old_out["what the extra model foresaw"] = foreseeable(m, base, w)
+    _, _, history = four_ideas.load()
+    sources, truth = recent_sources(history)
+    held, scored = {"NYISO": sources["NYISO"]}, truth.index[truth.index.month.isin(range(4, 11)) & (truth.index.year >= 2024)]
+    trial = lambda names, d: weather_gain(truth, sources["NBM"], held, {n: sources[n] for n in names}, pd.Timestamp("2024-04-01"), d, pd.Timestamp("2025-07-15"))  # noqa: E731
+    free = ("GFS", "GEFS", "HRRR")
+    new_out = {"without ECMWF: GFS, GEFS and HRRR": trial(free, scored)} | {f"{n} alone": trial((n,), scored) for n in free}
+    late = scored[scored.year >= 2025]
+    new_out |= {"2025 and 2026: ECMWF alone": trial(("ECMWF",), late), "2025 and 2026: all four": trial((*free, "ECMWF"), late), "2025 and 2026: without ECMWF": trial(free, late)}
+    record("in hindsight", {"old summers": old_out, "recent years, weather only": new_out})
+    print(json.dumps({"old": old_out, "new": new_out}, indent=1))
+
+
 if __name__ == "__main__":
-    {"old": old, "recent": recent}[sys.argv[1]]()
+    {"old": old, "recent": recent, "after": after}[sys.argv[1]]()
