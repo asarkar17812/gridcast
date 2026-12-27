@@ -3,8 +3,9 @@
     python scripts/range_width.py look    2010 to 2012 only: the first fit, for finding mistakes
     python scripts/range_width.py test    the four rules on 2013 to 2019, scored once
     python scripts/range_width.py today   the rules that passed, with their numbers of 2010 to 2019, on 2024 to November 2026
+    python scripts/range_width.py after   looked at after the result: the busiest days by year, and what in rule 4 does the work
 
-Needs scripts/older_years.py; ``today`` needs load_check.py for 2024 to 2026 as well. Results go to data/audit/range_width.json:
+Needs scripts/older_years.py; ``today`` and ``after`` need load_check.py for 2024 to 2026 as well. Results go to data/audit/range_width.json:
 shares, cuts and losses, none of NYISO's values.
 """
 from __future__ import annotations
@@ -383,6 +384,66 @@ def half_of(q: np.ndarray, side: int) -> np.ndarray:
     return np.where(keep, q, q[:, [ls.MIDDLE]])
 
 
+def seen_years() -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
+    """Inputs, the frozen forecasts as saved, and B, for 2024 to November 2026."""
+    y = pd.read_parquet(bronze.SILVER / "load_inputs.parquet")
+    g = pd.concat([pd.read_parquet(bronze.SILVER / f"load_model_{year}.parquet") for year in (2024, 2025, 2026)]).set_axis(ls.LEVELS, axis=1)
+    return y[y["local_day"] >= "2023-02-01"], g, busyness(y)  # the first month has no 28-day history
+
+
+def busiest_days(x: pd.DataFrame, f: pd.DataFrame, rule: pd.DataFrame, b: pd.Series) -> dict:
+    """By year, on days with B of 1.40 or more: what the ranges hold, and which way NYISO's own forecast missed."""
+    top, out = ls.usable(x) & (x["local_day"].map(b) >= 1.40), {}
+    for year, k in top[top].groupby(x["local_day"].dt.year):
+        z = x.loc[k.index]
+        y, days = z["load"].to_numpy(), pd.DatetimeIndex(z["local_day"].unique())
+        out[str(year)] = {"days": len(days), "spells": spells(days), **shares(y, f.loc[k.index].to_numpy()), "simple rule, inside 90%": shares(y, rule.loc[k.index].to_numpy())["inside 90%"], "NYISO's forecast less load, share of load": float((z["iso"] - y).sum() / y.sum())}
+    return out
+
+
+def against_rule(x: pd.DataFrame, f: pd.DataFrame, rule: pd.DataFrame, b: pd.Series) -> dict:
+    """Cut in range loss against the stronger simple rule, with 95% intervals."""
+    good, out = ls.usable(x), {}
+    for name, k in {"all hours": good, "B 1.40 or more": good & (x["local_day"].map(b) >= 1.40)}.items():
+        y = x.loc[k, "load"].to_numpy()
+        out[name] = cut(ls.pinball(y, f[k].to_numpy()), ls.pinball(y, rule[k].to_numpy()), x.index[k], 0.05)
+    return out
+
+
+def after() -> None:
+    """Describes only. Nothing here was in the plan."""
+    x, f, b, terms = old_world(TEST[1])
+    rule = older_years.forecasts()[[f"simple rule|{v}" for v in ls.LEVELS]].set_axis(ls.LEVELS, axis=1).loc[x.index]
+    y, g, b_now = seen_years()
+    now_rule = pd.concat([ls.rolling_forecast(ls.strong_iso, y, year) for year in (2024, 2025, 2026)]).loc[g.index].set_axis(ls.LEVELS, axis=1)
+    y = y.loc[g.index]
+    out = {"days with B of 1.40 or more, by year": busiest_days(x, f, rule, b) | busiest_days(y, g, now_rule, b_now),
+           "against the stronger simple rule": {"2010 to 2019": against_rule(x, f, rule, b), "2024 to November 2026": against_rule(y, g, now_rule, b_now)}}
+    six, first = same_day(x, f), pd.Period(f"{TEST[0]}-01", "M")
+    xs = x.loc[six.index]
+    term = xs["local_day"].map(terms["1. busy days"]).fillna(0).to_numpy(dtype=float)
+    with ProcessPoolExecutor(older_years.CORES) as pool:
+        four, plain = (walk(xs, six, t, first, False, True, pool)[0] for t in (term, np.zeros(len(xs))))
+    k = ls.usable(xs) & (xs["local_day"].dt.year >= TEST[0])
+    z, level, old = xs[k], xs.loc[k, "local_day"].map(b), ls.pinball(xs.loc[k, "load"].to_numpy(), six[k].to_numpy())
+    with_term, without = (ls.pinball(z["load"].to_numpy(), q[k].to_numpy()) for q in (four, plain))
+    top = (level >= 1.40).to_numpy()
+    out["rule 4"] = {"without the term for busy days": {"all hours": cut(without, old, z.index, 0.05), "B 1.40 or more": cut(without[top], old[top], z.index[top], 0.05)},
+                     "by year": {str(v): float(1 - with_term[t].sum() / old[t].sum()) for v in range(TEST[0], TEST[1] + 1) for t in [(z["local_day"].dt.year == v).to_numpy()]},
+                     "March to May, by year": {str(v): float(1 - with_term[t].sum() / old[t].sum()) for v in range(TEST[0], TEST[1] + 1) for t in [((z["local_day"].dt.year == v) & z["local_day"].dt.month.isin([3, 4, 5])).to_numpy()]},
+                     "all hours, whole months drawn": by_month(with_term, old, z["local_day"])}
+    print(json.dumps(out, indent=1))
+    record("looked at after the result", out)
+
+
+def by_month(new: np.ndarray, old: np.ndarray, day: pd.Series, level: float = LEVEL, draws: int = 4000) -> list[float]:
+    """As ``cut``, but draws whole calendar months, which holds more of what belongs together."""
+    t = pd.DataFrame({"new": new, "old": old}).groupby(day.dt.to_period("M").to_numpy()).sum().to_numpy()
+    s = t[np.random.default_rng(0).integers(0, len(t), (draws, len(t)))].sum(1)
+    low, high = np.quantile(1 - s[:, 0] / s[:, 1], [level / 2, 1 - level / 2])
+    return [float(1 - t[:, 0].sum() / t[:, 1].sum()), float(low), float(high)]
+
+
 def now() -> None:
     """Rules that passed, with their numbers of 2010 to 2019, on the years of today."""
     done = json.loads(OUT.read_text(encoding="utf-8"))["2013 to 2019"]["rules"]
@@ -392,9 +453,8 @@ def now() -> None:
         return
     x, f, _, terms = old_world(TEST[1])
     six = same_day(x, f)
-    y = pd.read_parquet(bronze.SILVER / "load_inputs.parquet")
-    g = pd.concat([pd.read_parquet(bronze.SILVER / f"load_model_{year}.parquet") for year in (2024, 2025, 2026)]).set_axis(ls.LEVELS, axis=1)
-    b, y = busyness(y), y.loc[g.index]
+    y, g, b = seen_years()
+    y = y.loc[g.index]
     six_now, out = same_day(y, g), {}
     new_terms = {"1. busy days": busy_term(b), "3. recent misses": recent(y, g)}
     for rule in passed:
@@ -416,4 +476,4 @@ def now() -> None:
 
 
 if __name__ == "__main__":
-    {"look": look, "test": test, "today": now}[sys.argv[1]]()
+    {"look": look, "test": test, "today": now, "after": after}[sys.argv[1]]()
