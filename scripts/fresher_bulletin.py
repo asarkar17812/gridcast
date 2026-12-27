@@ -6,6 +6,8 @@ is docs/fresher_bulletin.md. Exploratory, on years already seen.
     python scripts/fresher_bulletin.py after   three things looked at after the result, on an independent reviewer's questions
     python scripts/fresher_bulletin.py fit     the weights written in src/gridcast/fresher.py, from all months
     python scripts/fresher_bulletin.py keep    the same two bulletins for every day from December 2026 to yesterday, with NOAA's upload times
+    python scripts/fresher_bulletin.py fetch-ten   the bulletins that start two hours before 10:00, for a later question: docs/fresher_bulletin_ten.md
+    python scripts/fresher_bulletin.py ten     that question's screen
 
 ``keep`` is for the candidates of docs/fresher_bulletin_2027.md. It makes and scores nothing: it only saves what NOAA's archive
 holds now, so that an upload time that changes later is still on record. A bulletin that is kept is not fetched again.
@@ -36,6 +38,7 @@ from gridcast.timeutil import EASTERN  # noqa: E402
 DAY = pd.Timedelta(days=1)
 AGE = pd.Timedelta(hours=2)  # the fresher bulletin starts this long before the forecast is made, and must be uploaded by then
 EVENING, MORNING = evening.MADE_AT, today.MADE_AT  # 21:00 on the day before, 06:00 on the day itself
+TEN = 10  # the hour of the day-ahead forecast, on the day before
 STORE = four_ideas.ROOT / "data" / "research" / "nbs_fresh.jsonl"
 KEPT_FROM = pd.Timestamp("2026-12-01")  # the screen's days end in November 2026; ``keep`` goes on from here
 STATION = "KNYC"
@@ -87,10 +90,10 @@ def keep() -> None:
     fetch(pd.date_range(KEPT_FROM, yesterday))
 
 
-def fetch(days: pd.DatetimeIndex | None = None) -> None:
+def fetch(days: pd.DatetimeIndex | None = None, ten: bool = False) -> None:
     if days is None:
         days = pd.DatetimeIndex(four_ideas.load()[1]["local_day"].unique())
-    wanted = wanted_for(days)
+    wanted = sorted({made(d - DAY, TEN) - AGE for d in days}) if ten else wanted_for(days)
     have = stored()
     todo, lock, failed = [r for r in wanted if "text" not in have.get(r, {})], threading.Lock(), []  # one the archive did not hold is asked for again
     STORE.parent.mkdir(parents=True, exist_ok=True)
@@ -128,11 +131,12 @@ def counted(rows: dict[pd.Timestamp, dict]) -> dict[pd.Timestamp, pd.DataFrame]:
 # --- the terms, with the fresher bulletin where it counts ---------------------
 
 
-def evening_terms(x: pd.DataFrame, runs: dict, used: pd.Series, fresh: dict) -> pd.DataFrame:
-    """As ``all_cases.weather_terms`` at 21:00, but with the bulletin of 19:00 where it counts. With no fresh bulletin it is the same."""
+def evening_terms(x: pd.DataFrame, runs: dict, used: pd.Series, fresh: dict, hour: int = EVENING) -> pd.DataFrame:
+    """As ``all_cases.weather_terms`` at 21:00, but with the bulletin of 19:00 where it counts. With no fresh bulletin it is the
+    same. With another ``hour`` on the day before, the bulletin that starts two hours before it."""
     starts, parts = pd.DatetimeIndex(sorted(runs)), []
     for day in pd.DatetimeIndex(x["local_day"].unique()):
-        at = made(day - DAY, EVENING)
+        at = made(day - DAY, hour)
         i, first = starts.searchsorted(at - evening.OLD, side="right") - 1, used.get(day)
         if at - AGE in fresh:
             start, newer = at - AGE, fresh[at - AGE]
@@ -264,6 +268,32 @@ def after() -> None:
     print(f"the one bulletin a day recorded since 2023: half within {lag.median():.2f} hours, 99% within {lag.quantile(0.99):.2f}, {(lag > 2).mean():.1%} later than two hours")
 
 
+def ten() -> None:
+    """The forecast of 10:00 with the news of the bulletin of 08:00. The plan is docs/fresher_bulletin_ten.md."""
+    base, x, _ = four_ideas.load()
+    runs, start = all_cases.bulletins(), evening_fit.candidate()  # the forecast of 10:00 with its two weather corrections, as screened
+    used = pd.read_parquet(four_ideas.SILVER / "weather_forecast.parquet", filters=[("source", "==", "nbm")]).groupby("local_day")["run_time"].first()
+    fresh = counted(stored())
+    step = lambda terms: four_ideas.moved(base, x, terms) - base  # noqa: E731
+    with_a = start + step(all_cases.weather_terms(x, runs, used, TEN))
+    if not np.array_equal(with_a.to_numpy(), (start + all_cases.additions(base, x, runs, used)["A: 10:00, newer bulletin"]).to_numpy()):
+        raise SystemExit("This is not forecast A as it was screened.")
+    with_f = start + step(evening_terms(x, runs, used, fresh, TEN))
+    scored = pd.DatetimeIndex(x.loc[x["local_day"].dt.year.isin(four_ideas.SCORED), "local_day"].unique())
+    first = [(made(d - DAY, TEN) - used[d]) / pd.Timedelta(hours=1) for d in scored if d in used.index]
+    out = {"the bulletin of 08:00": newer_by(x, runs, fresh, TEN, DAY), "how old the bulletin behind the forecast of 10:00 is when it is made, hours, on average": float(np.mean(first)),
+           "F against the frozen forecast of 10:00": all_cases.table(with_f, base, x), "A against the frozen forecast of 10:00": all_cases.table(with_a, base, x),
+           "the starting point against the frozen forecast of 10:00": all_cases.table(start, base, x),
+           "F against the starting point": all_cases.table(with_f, start, x), "F against A": all_cases.table(with_f, with_a, x)}
+    (four_ideas.ROOT / "data" / "audit" / "fresher_bulletin_ten.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+    print("the bulletin of 08:00:", out["the bulletin of 08:00"], "| the first bulletin is %.1f hours old at 10:00" % np.mean(first))
+    print("cases: " + " | ".join(n for n in out["F against A"] if n != "better in all cases"))
+    for name, t in out.items():
+        if isinstance(t, dict) and "better in all cases" in t:
+            print(f"{name}:\n     " + "  ".join(f"{t[n]['cut'][0]:+.1%}" for n in t if n != "better in all cases") + f"   all cases: {t['better in all cases']}")
+            print("     all hours [{:+.1%}, {:+.1%}]  June to August [{:+.1%}, {:+.1%}]  9,000 MW or more [{:+.1%}, {:+.1%}]".format(*t["all hours"]["cut"][1:], *t["June to August"]["cut"][1:], *t["9,000 MW or more"]["cut"][1:]))
+
+
 def fit() -> None:
     """The weights of the two candidates from every usable hour, January 2024 to November 2026: fitted as the weights of the
     evening and the same-day forecast were (scripts/evening_fit.py, scripts/same_day.py), with the fresher bulletin where it counted."""
@@ -286,4 +316,4 @@ def fit() -> None:
 
 
 if __name__ == "__main__":
-    {"fetch": fetch, "after": after, "fit": fit, "keep": keep}.get("".join(sys.argv[1:]), main)()
+    {"fetch": fetch, "after": after, "fit": fit, "keep": keep, "fetch-ten": lambda: fetch(ten=True), "ten": ten}.get("".join(sys.argv[1:]), main)()

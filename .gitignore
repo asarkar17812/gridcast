@@ -44,6 +44,7 @@ data/audit/*
 !data/audit/same_day.json
 !data/audit/narrow_ranges.json
 !data/audit/fresher_bulletin.json
+!data/audit/fresher_bulletin_ten.json
 !data/audit/evening_2027.json
 !data/audit/evening_2028.json
 !data/audit/today_2027.json

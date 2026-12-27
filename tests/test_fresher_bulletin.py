@@ -113,6 +113,22 @@ def test_without_a_fresher_bulletin_the_terms_are_those_of_the_screens(world):  
     pd.testing.assert_frame_equal(fb.morning_terms(x, runs, {}, {}), s.weather_terms(x, runs, 6))
 
 
+def test_at_ten_it_is_the_bulletin_of_eight_and_without_it_the_earlier_screens_terms(world):  # noqa: F811
+    x, base, _, _ = world
+    runs, day = runs_for(x), x["local_day"] == DAY
+    assert fb.made(pd.Timestamp("2027-01-11"), fb.TEN) - fb.AGE == utc("2027-01-11 13:00") and fb.made(pd.Timestamp("2027-07-11"), fb.TEN) - fb.AGE == utc("2027-07-11 12:00")
+    screened = all_cases.weather_terms(x, runs, used(x), fb.TEN)
+    pd.testing.assert_frame_equal(fb.evening_terms(x, runs, used(x), {}, fb.TEN), screened)
+    at, starts = fb.made(DAY - pd.Timedelta(days=1), fb.TEN), pd.DatetimeIndex(sorted(runs))
+    now = runs[starts[starts.searchsorted(at - evening.OLD, side="right") - 1]]
+    warmer = now.assign(temp=now["temp"] + 3.0)
+    made = fb.evening_terms(x, runs, used(x), {at - fb.AGE: warmer}, fb.TEN)
+    pd.testing.assert_frame_equal(made[~day], screened[~day])
+    np.testing.assert_allclose((made["cold dry"] - screened["cold dry"])[day], 3 / 0.75 * evening.seasons(x)[1][day])
+    pd.testing.assert_frame_equal(fb.evening_terms(x, runs, used(x), {fb.made(DAY - pd.Timedelta(days=1), 21) - fb.AGE: warmer}, fb.TEN), screened)  # the evening's bulletin is not looked at
+    pd.testing.assert_frame_equal(fb.evening_terms(x, runs, used(x), {at - fb.AGE + pd.Timedelta(hours=1): warmer}, fb.TEN), screened)  # nor one that starts later
+
+
 def test_a_fresher_bulletin_is_used_on_its_day_and_only_there(world):  # noqa: F811
     x, base, _, _ = world
     runs, day = runs_for(x), x["local_day"] == DAY
