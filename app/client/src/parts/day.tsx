@@ -25,14 +25,15 @@ export function Tape() {
 
 export function DayButtons({ days, day, onDay }: { days: Day[]; day: Day; onDay: (day: Day) => void }) {
   const colors = useColors();
+  const wide = useWide();
   return (
     <View role="radiogroup" aria-label="Example day" style={styles.days}>
       {days.map((each) => {
         const chosen = each === day;
         return (
           <Pressable key={each.date} role="radio" aria-checked={chosen} onPress={() => onDay(each)}
-            style={({ pressed }) => [styles.day, chosen ? { borderColor: colors.ink, backgroundColor: colors.ink } : { borderColor: colors.line, backgroundColor: pressed ? colors.press : 'transparent' }]}>
-            <T kind="strong" color={chosen ? colors.panel : colors.ink}>{each.name}</T>
+            style={({ pressed }) => [styles.day, !wide && styles.halfDay, chosen ? { borderColor: colors.ink, backgroundColor: colors.ink } : { borderColor: colors.line, backgroundColor: pressed ? colors.press : 'transparent' }]}>
+            <T kind="strong" color={chosen ? colors.panel : colors.ink} style={styles.dayName}>{each.name}</T>
           </Pressable>
         );
       })}
@@ -43,13 +44,13 @@ export function DayButtons({ days, day, onDay }: { days: Day[]; day: Day; onDay:
 function Key({ shown }: { shown: boolean }) {
   const colors = useColors();
   const items = [
-    ['Forecast', { height: 3, backgroundColor: colors.ours }],
-    ['50% range', { height: 13, backgroundColor: colors.range50 }],
-    ['90% range', { height: 13, backgroundColor: colors.range90 }],
-    ['Starting forecast', { height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.other }],
+    ["Gridcast's forecast", { height: 3, backgroundColor: colors.ours }],
+    ['5 in 10 chance', { height: 13, backgroundColor: colors.range50 }],
+    ['9 in 10 chance', { height: 13, backgroundColor: colors.range90 }],
+    ["Grid operator's forecast", { height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.other }],
     ...(shown ? [
       ['What happened', { height: 2, backgroundColor: colors.ink }],
-      ['Outside the 90% range', { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.out }],
+      ['Outside the light band', { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.out }],
     ] as const : []),
   ] as const;
   return (
@@ -63,9 +64,9 @@ function Reading({ day, at, shown }: { day: Day; at: number; shown: boolean }) {
   const wide = useWide();
   const hour = day.hours[at];
   const facts = [
-    ['50% range', range(hour.q25, hour.q75)],
-    ['90% range', range(hour.q05, hour.q95)],
-    ['Starting forecast', mw(hour.baseline)],
+    ['9 in 10 chance of', range(hour.q05, hour.q95)],
+    ['5 in 10 chance of', range(hour.q25, hour.q75)],
+    ['Grid operator', mw(hour.baseline)],
     ...(shown ? [['What happened', mw(hour.outcome) + (hour.outside ? ', outside' : '')]] : []),
   ];
   return ( // the chart says the same to a screen reader
@@ -87,9 +88,9 @@ function Hours({ day, at, shown }: { day: Day; at: number; shown: boolean }) {
   const columns: [string, (hour: Hour) => string, number][] = [
     ['Hour', (hour) => hour.name, 1.1],
     ['Forecast', (hour) => mw(hour.q50), 1],
-    ...(wide ? [['50% range', (hour: Hour) => range(hour.q25, hour.q75), 1.8] as [string, (hour: Hour) => string, number]] : []),
-    ['90% range', (hour) => range(hour.q05, hour.q95), 1.8],
-    ...(wide ? [['Starting', (hour: Hour) => mw(hour.baseline), 1] as [string, (hour: Hour) => string, number]] : []),
+    ['9 in 10 chance of', (hour) => range(hour.q05, hour.q95), 1.8],
+    ...(wide ? [['5 in 10 chance of', (hour: Hour) => range(hour.q25, hour.q75), 1.8] as [string, (hour: Hour) => string, number]] : []),
+    ...(wide ? [['Operator', (hour: Hour) => mw(hour.baseline), 1] as [string, (hour: Hour) => string, number]] : []),
     ...(shown ? [['Happened', (hour: Hour) => mw(hour.outcome), 1.1] as [string, (hour: Hour) => string, number]] : []),
   ];
   return (
@@ -118,7 +119,8 @@ export function DayForecast({ day }: { day: Day }) {
       <View style={styles.about}>
         <T kind="heading">{day.title}</T>
         <T>{day.note}</T>
-        <T kind="small" soft>{day.summary}</T>
+        <T>{day.summary}</T>
+        <T kind="small" soft>The blue line is the forecast. The city's real use should land in the light band 9 times out of 10. One megawatt (MW) runs about 1,000 room air conditioners.</T>
       </View>
       <Key shown={shown}/>
       <View style={wide ? styles.columns : styles.stack}>
@@ -127,7 +129,7 @@ export function DayForecast({ day }: { day: Day }) {
       </View>
       <View style={[wide ? styles.revealWide : styles.stack, styles.reveal]}>
         <Button main label={shown ? 'Hide what happened' : 'Show what happened'} onPress={() => setShown(!shown)}/>
-        <T aria-live="polite" style={styles.verdict}>{shown ? day.verdict : ''}</T>
+        <T aria-live="polite" style={styles.verdict}>{shown ? day.verdict : 'Move along the chart to read any hour.'}</T>
       </View>
       <View style={styles.table}>
         <Button quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
@@ -140,7 +142,9 @@ export function DayForecast({ day }: { day: Day }) {
 const styles = StyleSheet.create({
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   day: { flexGrow: 1, maxWidth: 220, minHeight: 46, paddingHorizontal: 12, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  about: { gap: 4, marginTop: 22, marginBottom: 14 },
+  halfDay: { flexBasis: '40%', maxWidth: '100%', paddingVertical: 8 },
+  dayName: { textAlign: 'center' },
+  about: { gap: 6, marginTop: 22, marginBottom: 14, maxWidth: 680 },
   key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginBottom: 26 },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   mark: { width: 20 },

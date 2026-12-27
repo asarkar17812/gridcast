@@ -14,6 +14,7 @@ export type Examples = { days: Day[] };
 
 type Change = { verdict: string; interval: string };
 export type Scores = {
+  summary: string;
   groups: (Change & { name: string; operator_mw: number; gridcast_mw: number })[];
   simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
 };

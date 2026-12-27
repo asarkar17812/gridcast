@@ -10,7 +10,7 @@ codebase makes the website, the iPhone app and the Android app. The website is o
 | [api](api) | The service that gives the app its data | Python, nothing to install |
 | [infra](infra) | The list of what to create on Amazon | [Terraform](https://developer.hashicorp.com/terraform) |
 
-All numbers and sentences about results are worked out in [`api/service.py`](api/service.py). The client only shows them.
+All scores and verdicts are worked out in [`api/service.py`](api/service.py). The client only shows them.
 It carries the examples and the scores with it, so they show at once on a slow connection, and also without one.
 
 NYISO's values may not be republished, so the app holds none. It reads only files that are public in this repository.

@@ -49,7 +49,8 @@ def test_a_day_begins_at_midnight_in_new_york(day, utc):
 
 def test_the_example_days_are_ready_to_show():
     days = service.examples(local.read, local.example_names())["days"]
-    assert days == sorted(days, key=lambda day: day["date"]) and len(days) >= 3
+    assert [(day["date"], day["name"]) for day in days] == [
+        ("2026-07-15", "Hot summer day"), ("2026-08-12", "Storm ends the heat"), ("2026-03-08", "Clocks go forward"), ("2026-11-01", "Clocks go back")]
     for day in days:
         names = [hour["name"] for hour in day["hours"]]
         assert len(set(names)) == len(names) in (23, 24, 25)  # no two hours of a day share a name
@@ -71,9 +72,11 @@ def test_the_scores_are_the_ones_in_the_readme():
     assert [(g["name"], g["operator_mw"], g["gridcast_mw"], g["verdict"]) for g in got["groups"]] == [
         ("All hours", 130, 119, "8% better"),
         ("Outside summer", 104, 90, "14% better"),
-        ("Summer", 197, 196, "No clear difference"),
+        ("Summer (June to August)", 197, 196, "No clear difference"),
         ("Busiest 5% of hours", 317, 325, "No clear difference"),
     ]
+    assert got["summary"] == ("On average, Gridcast was off by 119 megawatts and the grid operator's own forecast by 130. "
+                              "Overall: 8% better. In summer: no clear difference.")
     assert got["simple_rule"] == {"verdict": "4% better", "interval": "3 to 6% better"}
     assert (got["inside_90"], got["hottest"]) == (89, {"days": 14, "inside_90": 75})
 

@@ -23,17 +23,17 @@ beforeEach(() => {
 test('a day can be chosen, read hour by hour, and compared with what happened', async () => {
   await render(<Forecast/>);
   await screen.findByText('Wednesday, July 15, 2026');
-  expect(screen.getByText('Made-up days.')).toBeOnTheScreen();
+  expect(screen.getByText('Examples with made-up numbers,')).toBeOnTheScreen();
 
   const chart = () => screen.getByLabelText('Hour of the day');
-  expect(chart()).toHaveAccessibilityValue({ text: '5 PM: forecast 9,148 megawatts, 90% range 8,560 to 9,739' });
+  expect(chart()).toHaveAccessibilityValue({ text: '5 PM: forecast 9,148 megawatts, 9 in 10 chance of 8,560 to 9,739' });
   await fireEvent(chart(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-  expect(chart()).toHaveAccessibilityValue({ text: '6 PM: forecast 8,985 megawatts, 90% range 8,387 to 9,552' });
+  expect(chart()).toHaveAccessibilityValue({ text: '6 PM: forecast 8,985 megawatts, 9 in 10 chance of 8,387 to 9,552' });
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Storm ends the heat' }));
   expect(screen.queryByText(/hours landed/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Show what happened' }));
-  expect(screen.getByText(/^18 of 24 hours landed in the 90% range/)).toBeOnTheScreen();
+  expect(screen.getByText(/^18 of 24 hours landed in the light band/)).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'All hours as a table' }));
   expect(screen.getByRole('button', { name: 'Hide the table' })).toBeExpanded();
@@ -41,13 +41,13 @@ test('a day can be chosen, read hour by hour, and compared with what happened', 
 
 test('the scores say where Gridcast does not help', async () => {
   await render(<Scores/>);
-  await screen.findByText('8% better than the grid operator');
+  await screen.findByText(/Overall: 8% better. In summer: no clear difference/);
   expect(screen.getAllByText('No clear difference')).toHaveLength(2);
 });
 
 test('the record shows the newest entries', async () => {
   await render(<Record/>);
-  await screen.findByText(/days on record/);
+  await screen.findByText(/days saved/);
   expect(screen.getByText(ANSWERS['/api/record'].newest[0].title)).toBeOnTheScreen();
   expect(screen.getByText(/entries fit together/)).toBeOnTheScreen();
 });
@@ -55,11 +55,11 @@ test('the record shows the newest entries', async () => {
 test('without a connection the scores show, and the record says so and tries again', async () => {
   online = false;
   const { unmount } = await render(<Scores/>);
-  expect(screen.getByText('8% better than the grid operator')).toBeOnTheScreen();
+  expect(screen.getByText(/Overall: 8% better. In summer: no clear difference/)).toBeOnTheScreen();
   await unmount();
   await render(<Record/>);
   await screen.findByText(/This did not load/);
   online = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-  await waitFor(() => expect(screen.getByText(/days on record/)).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByText(/days saved/)).toBeOnTheScreen());
 });

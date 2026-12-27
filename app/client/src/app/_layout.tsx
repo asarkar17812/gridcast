@@ -57,7 +57,7 @@ function App() {
       <TabList asChild>
         <Bar>
           <TabTrigger name="index" href="/" asChild><Tab>Forecast</Tab></TabTrigger>
-          <TabTrigger name="scores" href="/scores" asChild><Tab>Scores</Tab></TabTrigger>
+          <TabTrigger name="scores" href="/scores" asChild><Tab>Accuracy</Tab></TabTrigger>
           <TabTrigger name="record" href="/record" asChild><Tab>Record</Tab></TabTrigger>
         </Bar>
       </TabList>

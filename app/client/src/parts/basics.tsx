@@ -46,6 +46,11 @@ export function Out({ href, children }: { href: string; children: string }) {
   return <T role="link" onPress={() => Linking.openURL(href)} color={colors.link} style={styles.link} {...{ href }}>{children}</T>;
 }
 
+/** A heading with a few short paragraphs. */
+export function Note({ title, children }: { title: string; children: ReactNode }) {
+  return <View style={styles.note}><T kind="heading">{title}</T>{children}</View>;
+}
+
 /** What stands in for a screen's content until it is here. */
 export function Waiting({ failed, retry }: { failed: boolean; retry: () => void }) {
   const colors = useColors();
@@ -66,6 +71,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, paddingHorizontal: 18, paddingVertical: 11, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   quiet: { borderWidth: 0, paddingHorizontal: 0, alignSelf: 'flex-start' },
   link: { textDecorationLine: 'underline' },
+  note: { gap: 10, maxWidth: 680 },
   waiting: { marginVertical: 60 },
   failed: { gap: 14, alignItems: 'flex-start' },
 });

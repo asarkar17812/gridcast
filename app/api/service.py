@@ -14,9 +14,10 @@ OPERATOR, SIMPLE, GRIDCAST = "ISO as published", "ISO, stronger simple rule", "F
 GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
     ("other months", "Outside summer"),
-    ("June-August", "Summer"),
+    ("June-August", "Summer (June to August)"),
     ("5% of hours forecast highest", "Busiest 5% of hours"),
 ]
+CLOCK_DAYS = {23: "Clocks go forward", 25: "Clocks go back"}  # hours in the day, name in the app
 
 
 # New York time. Written out, because Python on Windows has no time zone tables of its own ------------------------------
@@ -84,15 +85,17 @@ def _example(day):
     inside = sum(not row["outside"] for row in hours)
     landed = f"All {inside}" if inside == len(hours) else f"{inside} of {len(hours)}"
     return {
-        "date": day["date"], "name": day["name"], "title": long_date(day["date"]), "note": day["note"], "peak": peak, "hours": hours,
-        "summary": f"Peak {middle[peak]:,} MW at {hours[peak]['name']}, low {middle[low]:,} MW at {hours[low]['name']}.",
-        "verdict": f"{landed} hours landed in the 90% range. Largest miss: {miss:,} MW at {hours[-worst]['name']}."
+        "date": day["date"], "name": CLOCK_DAYS.get(len(hours), day["name"]), "title": long_date(day["date"]), "note": day["note"], "peak": peak, "hours": hours,
+        "summary": f"Highest: {middle[peak]:,} MW at {hours[peak]['name']}. Lowest: {middle[low]:,} MW at {hours[low]['name']}.",
+        "verdict": f"{landed} hours landed in the light band. The forecast was furthest off at {hours[-worst]['name']}, by {miss:,} MW."
                    + (f" {day['outcome_note']}" if day.get("outcome_note") else ""),
     }
 
 
 def examples(read, names):
-    return {"days": [_example(json.loads(read(name))) for name in sorted(names)]}
+    """In the order of their dates, but the two days on which the clocks change come last: they are the odd ones."""
+    days = [_example(json.loads(read(name))) for name in sorted(names)]
+    return {"days": sorted(days, key=lambda day: len(day["hours"]) in CLOCK_DAYS)}
 
 
 # The scores of the 2026 test ---------------------------------------------------------------------------------------------
@@ -115,13 +118,17 @@ def scores(read):
     saved = json.loads(read(SCORES))
     hottest = json.loads(read(HOTTEST))["9,000 MW or more"]
     operator, simple = saved["against ISO as published"], saved["against ISO, stronger simple rule"]["all hours"]
+    groups = [{
+        "name": name,
+        "operator_mw": round(operator[key][OPERATOR]["mae"]),
+        "gridcast_mw": round(operator[key][GRIDCAST]["mae"]),
+        **_change(operator[key][GRIDCAST]["mae_gain"]),
+    } for key, name in GROUPS]
+    year, _, summer, _ = groups
     return {
-        "groups": [{
-            "name": name,
-            "operator_mw": round(operator[key][OPERATOR]["mae"]),
-            "gridcast_mw": round(operator[key][GRIDCAST]["mae"]),
-            **_change(operator[key][GRIDCAST]["mae_gain"]),
-        } for key, name in GROUPS],
+        "summary": f"On average, Gridcast was off by {year['gridcast_mw']} megawatts and the grid operator's own forecast by {year['operator_mw']}. "
+                   f"Overall: {year['verdict'].lower()}. In summer: {summer['verdict'].lower()}.",
+        "groups": groups,
         "simple_rule": _change(simple[GRIDCAST]["mae_gain"]),
         "inside_90": round(100 * operator["all hours"][GRIDCAST]["cover_90"]),
         "hottest": {"days": hottest["days"], "inside_90": round(100 * hottest["model"]["cover_90"])},

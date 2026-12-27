@@ -2,293 +2,6 @@
  "examples": {
   "days": [
    {
-    "date": "2026-03-08",
-    "name": "23-hour day",
-    "title": "Sunday, March 8, 2026",
-    "note": "The clocks go forward, so there is no 2 AM.",
-    "peak": 18,
-    "hours": [
-     {
-      "q05": 4577,
-      "q25": 4673,
-      "q50": 4738,
-      "q75": 4807,
-      "q95": 4911,
-      "baseline": 4792,
-      "outcome": 4790,
-      "clock": 0,
-      "name": "12 AM",
-      "outside": false
-     },
-     {
-      "q05": 4400,
-      "q25": 4492,
-      "q50": 4556,
-      "q75": 4622,
-      "q95": 4721,
-      "baseline": 4613,
-      "outcome": 4666,
-      "clock": 1,
-      "name": "1 AM",
-      "outside": false
-     },
-     {
-      "q05": 4308,
-      "q25": 4395,
-      "q50": 4457,
-      "q75": 4523,
-      "q95": 4621,
-      "baseline": 4496,
-      "outcome": 4524,
-      "clock": 3,
-      "name": "3 AM",
-      "outside": false
-     },
-     {
-      "q05": 4264,
-      "q25": 4350,
-      "q50": 4412,
-      "q75": 4478,
-      "q95": 4574,
-      "baseline": 4438,
-      "outcome": 4501,
-      "clock": 4,
-      "name": "4 AM",
-      "outside": false
-     },
-     {
-      "q05": 4298,
-      "q25": 4387,
-      "q50": 4450,
-      "q75": 4523,
-      "q95": 4626,
-      "baseline": 4466,
-      "outcome": 4586,
-      "clock": 5,
-      "name": "5 AM",
-      "outside": false
-     },
-     {
-      "q05": 4453,
-      "q25": 4553,
-      "q50": 4623,
-      "q75": 4705,
-      "q95": 4817,
-      "baseline": 4602,
-      "outcome": 4814,
-      "clock": 6,
-      "name": "6 AM",
-      "outside": false
-     },
-     {
-      "q05": 4748,
-      "q25": 4863,
-      "q50": 4942,
-      "q75": 5036,
-      "q95": 5163,
-      "baseline": 4877,
-      "outcome": 5056,
-      "clock": 7,
-      "name": "7 AM",
-      "outside": false
-     },
-     {
-      "q05": 5054,
-      "q25": 5182,
-      "q50": 5267,
-      "q75": 5368,
-      "q95": 5506,
-      "baseline": 5174,
-      "outcome": 5308,
-      "clock": 8,
-      "name": "8 AM",
-      "outside": false
-     },
-     {
-      "q05": 5256,
-      "q25": 5389,
-      "q50": 5476,
-      "q75": 5581,
-      "q95": 5727,
-      "baseline": 5372,
-      "outcome": 5532,
-      "clock": 9,
-      "name": "9 AM",
-      "outside": false
-     },
-     {
-      "q05": 5330,
-      "q25": 5468,
-      "q50": 5558,
-      "q75": 5664,
-      "q95": 5815,
-      "baseline": 5482,
-      "outcome": 5525,
-      "clock": 10,
-      "name": "10 AM",
-      "outside": false
-     },
-     {
-      "q05": 5288,
-      "q25": 5427,
-      "q50": 5517,
-      "q75": 5618,
-      "q95": 5765,
-      "baseline": 5490,
-      "outcome": 5515,
-      "clock": 11,
-      "name": "11 AM",
-      "outside": false
-     },
-     {
-      "q05": 5192,
-      "q25": 5326,
-      "q50": 5414,
-      "q75": 5506,
-      "q95": 5645,
-      "baseline": 5422,
-      "outcome": 5262,
-      "clock": 12,
-      "name": "12 PM",
-      "outside": false
-     },
-     {
-      "q05": 5099,
-      "q25": 5225,
-      "q50": 5309,
-      "q75": 5396,
-      "q95": 5528,
-      "baseline": 5355,
-      "outcome": 5148,
-      "clock": 13,
-      "name": "1 PM",
-      "outside": false
-     },
-     {
-      "q05": 5034,
-      "q25": 5156,
-      "q50": 5240,
-      "q75": 5328,
-      "q95": 5462,
-      "baseline": 5299,
-      "outcome": 5093,
-      "clock": 14,
-      "name": "2 PM",
-      "outside": false
-     },
-     {
-      "q05": 5004,
-      "q25": 5128,
-      "q50": 5215,
-      "q75": 5308,
-      "q95": 5448,
-      "baseline": 5289,
-      "outcome": 5091,
-      "clock": 15,
-      "name": "3 PM",
-      "outside": false
-     },
-     {
-      "q05": 5069,
-      "q25": 5199,
-      "q50": 5292,
-      "q75": 5394,
-      "q95": 5543,
-      "baseline": 5339,
-      "outcome": 5245,
-      "clock": 16,
-      "name": "4 PM",
-      "outside": false
-     },
-     {
-      "q05": 5290,
-      "q25": 5433,
-      "q50": 5536,
-      "q75": 5649,
-      "q95": 5810,
-      "baseline": 5522,
-      "outcome": 5379,
-      "clock": 17,
-      "name": "5 PM",
-      "outside": false
-     },
-     {
-      "q05": 5594,
-      "q25": 5744,
-      "q50": 5850,
-      "q75": 5973,
-      "q95": 6145,
-      "baseline": 5771,
-      "outcome": 5653,
-      "clock": 18,
-      "name": "6 PM",
-      "outside": false
-     },
-     {
-      "q05": 5793,
-      "q25": 5951,
-      "q50": 6061,
-      "q75": 6192,
-      "q95": 6370,
-      "baseline": 5940,
-      "outcome": 5953,
-      "clock": 19,
-      "name": "7 PM",
-      "outside": false
-     },
-     {
-      "q05": 5725,
-      "q25": 5875,
-      "q50": 5976,
-      "q75": 6097,
-      "q95": 6262,
-      "baseline": 5884,
-      "outcome": 5906,
-      "clock": 20,
-      "name": "8 PM",
-      "outside": false
-     },
-     {
-      "q05": 5463,
-      "q25": 5603,
-      "q50": 5695,
-      "q75": 5806,
-      "q95": 5958,
-      "baseline": 5664,
-      "outcome": 5536,
-      "clock": 21,
-      "name": "9 PM",
-      "outside": false
-     },
-     {
-      "q05": 5146,
-      "q25": 5274,
-      "q50": 5358,
-      "q75": 5458,
-      "q95": 5599,
-      "baseline": 5377,
-      "outcome": 5205,
-      "clock": 22,
-      "name": "10 PM",
-      "outside": false
-     },
-     {
-      "q05": 4846,
-      "q25": 4968,
-      "q50": 5047,
-      "q75": 5140,
-      "q95": 5274,
-      "baseline": 5088,
-      "outcome": 4891,
-      "clock": 23,
-      "name": "11 PM",
-      "outside": false
-     }
-    ],
-    "summary": "Peak 6,061 MW at 7 PM, low 4,412 MW at 4 AM.",
-    "verdict": "All 23 hours landed in the 90% range. Largest miss: 197 MW at 6 PM."
-   },
-   {
     "date": "2026-07-15",
     "name": "Hot summer day",
     "title": "Wednesday, July 15, 2026",
@@ -584,8 +297,8 @@
       "outside": false
      }
     ],
-    "summary": "Peak 9,148 MW at 5 PM, low 5,518 MW at 4 AM.",
-    "verdict": "All 24 hours landed in the 90% range. Largest miss: 356 MW at 1 PM."
+    "summary": "Highest: 9,148 MW at 5 PM. Lowest: 5,518 MW at 4 AM.",
+    "verdict": "All 24 hours landed in the light band. The forecast was furthest off at 1 PM, by 356 MW."
    },
    {
     "date": "2026-08-12",
@@ -883,12 +596,299 @@
       "outside": false
      }
     ],
-    "summary": "Peak 9,290 MW at 5 PM, low 5,584 MW at 4 AM.",
-    "verdict": "18 of 24 hours landed in the 90% range. Largest miss: 1,281 MW at 7 PM. A storm cooled the city at 6 PM. The real model misses these too."
+    "summary": "Highest: 9,290 MW at 5 PM. Lowest: 5,584 MW at 4 AM.",
+    "verdict": "18 of 24 hours landed in the light band. The forecast was furthest off at 7 PM, by 1,281 MW. A storm cooled the city at 6 PM. The real model misses these too."
+   },
+   {
+    "date": "2026-03-08",
+    "name": "Clocks go forward",
+    "title": "Sunday, March 8, 2026",
+    "note": "The clocks go forward, so there is no 2 AM.",
+    "peak": 18,
+    "hours": [
+     {
+      "q05": 4577,
+      "q25": 4673,
+      "q50": 4738,
+      "q75": 4807,
+      "q95": 4911,
+      "baseline": 4792,
+      "outcome": 4790,
+      "clock": 0,
+      "name": "12 AM",
+      "outside": false
+     },
+     {
+      "q05": 4400,
+      "q25": 4492,
+      "q50": 4556,
+      "q75": 4622,
+      "q95": 4721,
+      "baseline": 4613,
+      "outcome": 4666,
+      "clock": 1,
+      "name": "1 AM",
+      "outside": false
+     },
+     {
+      "q05": 4308,
+      "q25": 4395,
+      "q50": 4457,
+      "q75": 4523,
+      "q95": 4621,
+      "baseline": 4496,
+      "outcome": 4524,
+      "clock": 3,
+      "name": "3 AM",
+      "outside": false
+     },
+     {
+      "q05": 4264,
+      "q25": 4350,
+      "q50": 4412,
+      "q75": 4478,
+      "q95": 4574,
+      "baseline": 4438,
+      "outcome": 4501,
+      "clock": 4,
+      "name": "4 AM",
+      "outside": false
+     },
+     {
+      "q05": 4298,
+      "q25": 4387,
+      "q50": 4450,
+      "q75": 4523,
+      "q95": 4626,
+      "baseline": 4466,
+      "outcome": 4586,
+      "clock": 5,
+      "name": "5 AM",
+      "outside": false
+     },
+     {
+      "q05": 4453,
+      "q25": 4553,
+      "q50": 4623,
+      "q75": 4705,
+      "q95": 4817,
+      "baseline": 4602,
+      "outcome": 4814,
+      "clock": 6,
+      "name": "6 AM",
+      "outside": false
+     },
+     {
+      "q05": 4748,
+      "q25": 4863,
+      "q50": 4942,
+      "q75": 5036,
+      "q95": 5163,
+      "baseline": 4877,
+      "outcome": 5056,
+      "clock": 7,
+      "name": "7 AM",
+      "outside": false
+     },
+     {
+      "q05": 5054,
+      "q25": 5182,
+      "q50": 5267,
+      "q75": 5368,
+      "q95": 5506,
+      "baseline": 5174,
+      "outcome": 5308,
+      "clock": 8,
+      "name": "8 AM",
+      "outside": false
+     },
+     {
+      "q05": 5256,
+      "q25": 5389,
+      "q50": 5476,
+      "q75": 5581,
+      "q95": 5727,
+      "baseline": 5372,
+      "outcome": 5532,
+      "clock": 9,
+      "name": "9 AM",
+      "outside": false
+     },
+     {
+      "q05": 5330,
+      "q25": 5468,
+      "q50": 5558,
+      "q75": 5664,
+      "q95": 5815,
+      "baseline": 5482,
+      "outcome": 5525,
+      "clock": 10,
+      "name": "10 AM",
+      "outside": false
+     },
+     {
+      "q05": 5288,
+      "q25": 5427,
+      "q50": 5517,
+      "q75": 5618,
+      "q95": 5765,
+      "baseline": 5490,
+      "outcome": 5515,
+      "clock": 11,
+      "name": "11 AM",
+      "outside": false
+     },
+     {
+      "q05": 5192,
+      "q25": 5326,
+      "q50": 5414,
+      "q75": 5506,
+      "q95": 5645,
+      "baseline": 5422,
+      "outcome": 5262,
+      "clock": 12,
+      "name": "12 PM",
+      "outside": false
+     },
+     {
+      "q05": 5099,
+      "q25": 5225,
+      "q50": 5309,
+      "q75": 5396,
+      "q95": 5528,
+      "baseline": 5355,
+      "outcome": 5148,
+      "clock": 13,
+      "name": "1 PM",
+      "outside": false
+     },
+     {
+      "q05": 5034,
+      "q25": 5156,
+      "q50": 5240,
+      "q75": 5328,
+      "q95": 5462,
+      "baseline": 5299,
+      "outcome": 5093,
+      "clock": 14,
+      "name": "2 PM",
+      "outside": false
+     },
+     {
+      "q05": 5004,
+      "q25": 5128,
+      "q50": 5215,
+      "q75": 5308,
+      "q95": 5448,
+      "baseline": 5289,
+      "outcome": 5091,
+      "clock": 15,
+      "name": "3 PM",
+      "outside": false
+     },
+     {
+      "q05": 5069,
+      "q25": 5199,
+      "q50": 5292,
+      "q75": 5394,
+      "q95": 5543,
+      "baseline": 5339,
+      "outcome": 5245,
+      "clock": 16,
+      "name": "4 PM",
+      "outside": false
+     },
+     {
+      "q05": 5290,
+      "q25": 5433,
+      "q50": 5536,
+      "q75": 5649,
+      "q95": 5810,
+      "baseline": 5522,
+      "outcome": 5379,
+      "clock": 17,
+      "name": "5 PM",
+      "outside": false
+     },
+     {
+      "q05": 5594,
+      "q25": 5744,
+      "q50": 5850,
+      "q75": 5973,
+      "q95": 6145,
+      "baseline": 5771,
+      "outcome": 5653,
+      "clock": 18,
+      "name": "6 PM",
+      "outside": false
+     },
+     {
+      "q05": 5793,
+      "q25": 5951,
+      "q50": 6061,
+      "q75": 6192,
+      "q95": 6370,
+      "baseline": 5940,
+      "outcome": 5953,
+      "clock": 19,
+      "name": "7 PM",
+      "outside": false
+     },
+     {
+      "q05": 5725,
+      "q25": 5875,
+      "q50": 5976,
+      "q75": 6097,
+      "q95": 6262,
+      "baseline": 5884,
+      "outcome": 5906,
+      "clock": 20,
+      "name": "8 PM",
+      "outside": false
+     },
+     {
+      "q05": 5463,
+      "q25": 5603,
+      "q50": 5695,
+      "q75": 5806,
+      "q95": 5958,
+      "baseline": 5664,
+      "outcome": 5536,
+      "clock": 21,
+      "name": "9 PM",
+      "outside": false
+     },
+     {
+      "q05": 5146,
+      "q25": 5274,
+      "q50": 5358,
+      "q75": 5458,
+      "q95": 5599,
+      "baseline": 5377,
+      "outcome": 5205,
+      "clock": 22,
+      "name": "10 PM",
+      "outside": false
+     },
+     {
+      "q05": 4846,
+      "q25": 4968,
+      "q50": 5047,
+      "q75": 5140,
+      "q95": 5274,
+      "baseline": 5088,
+      "outcome": 4891,
+      "clock": 23,
+      "name": "11 PM",
+      "outside": false
+     }
+    ],
+    "summary": "Highest: 6,061 MW at 7 PM. Lowest: 4,412 MW at 4 AM.",
+    "verdict": "All 23 hours landed in the light band. The forecast was furthest off at 6 PM, by 197 MW."
    },
    {
     "date": "2026-11-01",
-    "name": "25-hour day",
+    "name": "Clocks go back",
     "title": "Sunday, November 1, 2026",
     "note": "The clocks go back, so 1 AM comes twice.",
     "peak": 19,
@@ -1194,12 +1194,13 @@
       "outside": true
      }
     ],
-    "summary": "Peak 5,927 MW at 6 PM, low 4,053 MW at 4 AM.",
-    "verdict": "14 of 25 hours landed in the 90% range. Largest miss: 435 MW at 7 PM."
+    "summary": "Highest: 5,927 MW at 6 PM. Lowest: 4,053 MW at 4 AM.",
+    "verdict": "14 of 25 hours landed in the light band. The forecast was furthest off at 7 PM, by 435 MW."
    }
   ]
  },
  "scores": {
+  "summary": "On average, Gridcast was off by 119 megawatts and the grid operator's own forecast by 130. Overall: 8% better. In summer: no clear difference.",
   "groups": [
    {
     "name": "All hours",
@@ -1216,7 +1217,7 @@
     "interval": "8 to 19% better"
    },
    {
-    "name": "Summer",
+    "name": "Summer (June to August)",
     "operator_mw": 197,
     "gridcast_mw": 196,
     "verdict": "No clear difference",

@@ -10,8 +10,8 @@ export const mw = (value: number) => value.toLocaleString('en-US');
 export const range = (low: number, high: number) => `${mw(low)} to ${mw(high)}`;
 
 /** One hour in words, for a screen reader. */
-const spoken = (hour: Hour, shown: boolean) => `${hour.name}: forecast ${mw(hour.q50)} megawatts, 90% range ${range(hour.q05, hour.q95)}`
-  + (shown ? `, what happened ${mw(hour.outcome)}${hour.outside ? ', outside the range' : ''}` : '');
+const spoken = (hour: Hour, shown: boolean) => `${hour.name}: forecast ${mw(hour.q50)} megawatts, 9 in 10 chance of ${range(hour.q05, hour.q95)}`
+  + (shown ? `, what happened ${mw(hour.outcome)}${hour.outside ? ', outside the light band' : ''}` : '');
 
 export function Chart({ day, at, shown, height, onHour }: { day: Day; at: number; shown: boolean; height: number; onHour: (at: number) => void }) {
   const colors = useColors();
