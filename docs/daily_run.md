@@ -84,7 +84,7 @@ To set up its task, in PowerShell from the project folder, on a computer that ke
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\capture_nyiso.py --copy-to "FOLDER"' -WorkingDirectory "$PWD"
-$times = '3:00', '11:30', '19:00' | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }
+$times = '3:00', '11:30', '19:00' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
 $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'Gridcast first NYISO files' -Action $run -Trigger $times -Settings $rules
 ```
@@ -114,10 +114,12 @@ decide which forecasts count, or replace a replay.
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\forecast_tomorrow.py --copy-to "FOLDER" --upload-ledger' -WorkingDirectory "$PWD"
-$times = '9:30', '10:30', '13:00', '17:00', '21:00' | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }
+$times = '9:30', '10:30', '13:00', '17:00', '21:00' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
 $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Trigger $times -Settings $rules
 ```
+
+The second line sets plain clock times. Without its last part Windows stores them with today's distance from UTC, and every run moves by an hour when the clocks change.
 
 On another computer or system the rules for moving the daily run apply first.
 
