@@ -1,9 +1,10 @@
-# Tests the app in app/ whenever it changes, or one of the public files it shows. On main, a version that passes every
-# test then goes online. If a test fails, the app stays as it was.
+# Tests the app in app/ on each pull request and each change on main that touches it, or one of the public files it
+# shows. On main, a version that passes every test then goes online. If a test fails, the app stays as it was.
 name: App
 
 on:
   push:
+    branches: [main]
     paths: &files
       - .github/workflows/app.yml
       - app/**
