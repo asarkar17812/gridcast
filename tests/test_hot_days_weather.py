@@ -129,3 +129,26 @@ def test_nothing_after_the_decision_enters_the_base():
     changed.loc[d - hot.DAY :, "miss"] = 99  # the whole of D-1 is not known, its morning is
     changed.loc[d:, "morning"] = 99
     pd.testing.assert_series_equal(hot.base_terms(m, w).loc[d], hot.base_terms(changed, w).loc[d])
+
+
+def test_a_warning_scales_the_range_and_leaves_the_middle():
+    base = pd.DataFrame([[1.0, 2, 3, 4, 5, 6, 7]], columns=hot.ls.LEVELS)
+    q = hot.scaled(base, np.array([2.0]))[0]
+    assert q[hot.ls.MIDDLE] == 4 and q[0] == -2 and q[-1] == 10
+
+
+def test_the_strength_of_a_warning_is_learned_from_earlier_days_only(rng):
+    days = pd.date_range("2024-05-01", "2025-07-31")
+    x = pd.DataFrame({"local_day": days, "load": 0.0}, index=(days + pd.Timedelta(hours=12)).tz_localize("UTC"))
+    s, heat = pd.Series(rng.normal(size=len(days)), index=days), pd.Series(1.0, index=days)
+    size = 100 * np.exp(0.5 * s.to_numpy())
+    x["load"] = 7000 + size * rng.normal(size=len(days))
+    from scipy.stats import norm
+    base = pd.DataFrame(7000 + 100 * norm.ppf(hot.ls.LEVELS) * np.ones((len(days), 1)), index=x.index, columns=hot.ls.LEVELS)
+    new, used = hot.warned(base, x, s, heat)
+    assert 0.3 < used["2025-07"] < 0.7
+    late = x.copy()
+    late.loc[late["local_day"] >= "2025-06-29", "load"] = 99999.0  # the fit of July ends on 28 June, as in the frozen model
+    again, _ = hot.warned(base, late, s, heat)
+    pd.testing.assert_frame_equal(new, again)
+    assert (new[x["local_day"].dt.year == 2024] == base[x["local_day"].dt.year == 2024]).all().all()

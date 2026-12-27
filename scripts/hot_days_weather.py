@@ -16,9 +16,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
-from scipy.optimize import minimize
+from scipy.optimize import minimize, minimize_scalar
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
+import all_cases  # noqa: E402
+import four_ideas  # noqa: E402
 import holiday_check as archive  # noqa: E402
 from gridcast import load_inputs  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
@@ -340,5 +342,70 @@ def old() -> None:
     print(json.dumps(out, indent=1))
 
 
+# --- recent years -------------------------------------------------------------
+
+
+def recent_sources(x: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+    """Daily means of the six forecasts that were out by 10:00 the day before, and of the records, April 2023 to November 2026."""
+    first = x.groupby("local_day").first()
+    truth, days = observed_hours(range(2023, 2027)), first.index
+    mos = pd.read_parquet(HOT / "mos_new.parquet")
+    out = {"NBM": pd.DataFrame({"dry": x["temp"].groupby(x["local_day"]).mean(), "wet": x["wet"].groupby(x["local_day"]).mean()}),
+           "NYISO": pd.DataFrame({"dry": (first["nyiso_tmax"] + first["nyiso_tmin"]) / 2, "wet": (first["nyiso_wbmax"] + first["nyiso_wbmin"]) / 2}),
+           "GFS": daily(hourly(mos[mos["model"] == "GFS"], {d: (d - DAY + 6 * HOUR).tz_localize("UTC") for d in days}))}
+    for name in ("gefs", "hrrr"):
+        t = pd.read_parquet(HOT / f"{name}.parquet")
+        t = t[t["available_at"] <= weather.decision_time(pd.DatetimeIndex(t["local_day"]))]
+        out[name.upper()] = daily(hourly(t, dict(t.groupby("local_day")["run_time"].first())))
+    e = pd.read_parquet(bronze.SILVER / "weather_forecast.parquet", filters=[("source", "==", "ecmwf_ifs")])
+    e = e[~(e["available_at"] > weather.decision_time(pd.DatetimeIndex(e["local_day"])))]  # runs made afterwards have no time
+    out["ECMWF"] = pd.DataFrame({"dry": e["temperature_2m"], "wet": load_inputs.wet_bulb(e["temperature_2m"], e["dew_point_2m"])}).groupby(e["local_day"]).mean()
+    whole = pd.date_range(days.min(), days.max())
+    return {k: v.reindex(whole) for k, v in out.items()}, seen(truth).reindex(whole)
+
+
+def scaled(base: pd.DataFrame, by: np.ndarray) -> np.ndarray:
+    q = base.to_numpy()
+    middle = q[:, [ls.MIDDLE]]
+    return middle + (q - middle) * by[:, None]
+
+
+def strength(base: pd.DataFrame, y: np.ndarray, z: np.ndarray, weight: np.ndarray | None = None) -> float:
+    """The g between -1 and 1 that gives the lowest range loss."""
+    loss = lambda g: float(np.average(ls.pinball(y, scaled(base, np.exp(g * z))), weights=weight))  # noqa: E731
+    return float(minimize_scalar(loss, bounds=(-1, 1), method="bounded", options={"xatol": 1e-3}).x)
+
+
+def warned(base: pd.DataFrame, x: pd.DataFrame, s: pd.Series, heat: pd.Series) -> tuple[pd.DataFrame, dict[str, float]]:
+    """The frozen ranges scaled by exp(g (s - mean s) warm), with g and the mean from days that ended two days before the month."""
+    day, out, used = x["local_day"], base.copy(), {}
+    level, weight = day.map(s), day.map(heat).fillna(0)
+    for m in pd.period_range(f"{four_ideas.SCORED[0]}-01", day.max(), freq="M"):
+        past, now = ls.usable(x) & (day < m.start_time - 2 * DAY) & (weight > 0) & level.notna(), day.dt.to_period("M") == m
+        mean = s[(s.index < m.start_time - 2 * DAY) & (heat.reindex(s.index) > 0)].mean()
+        used[str(m)] = strength(base[past], x.loc[past, "load"].to_numpy(), ((level - mean) * weight)[past].to_numpy())
+        out[now] = scaled(base[now], np.exp(used[str(m)] * ((level - mean) * weight)[now].fillna(0).to_numpy()))
+    return out, used
+
+
+def recent() -> None:
+    base, x, history = four_ideas.load()
+    sources, truth = recent_sources(history)
+    s, heat = disagreement(truth, sources), warm(sources["NBM"]["dry"])
+    new, used = warned(base, x, s, heat)
+    r = four_ideas.compare(new, base, x)
+    cut = lambda k: r[k]["range loss"]  # noqa: E731
+    r["passes"] = bool(cut("summer")[1] > 0 and cut("summer 2025")[0] > 0 and cut("summer 2026")[0] > 0 and cut("other months")[0] >= -0.003)
+    rows = x.index[ls.usable(x) & x["local_day"].dt.year.isin(four_ideas.SCORED) & x["local_day"].dt.month.isin([6, 7, 8]) & x["local_day"].map(s).notna()]
+    z, week = ((x["local_day"].map(s) - s[heat > 0].mean()) * x["local_day"].map(heat))[rows].to_numpy(), x.loc[rows, "local_day"].dt.to_period("W-SUN").factorize()[0]
+    y, rng = x.loc[rows, "load"].to_numpy(), np.random.default_rng(0)
+    each = [strength(base.loc[rows], y, z, np.bincount(rng.integers(0, week.max() + 1, week.max() + 1), minlength=week.max() + 1)[week] + 1e-12) for _ in range(500)]
+    r["g over both summers"] = [strength(base.loc[rows], y, z), *map(float, np.quantile(each, [0.025, 0.975]))]
+    r["g used"], r["share of summer days with all six forecasts"] = used, float(s[s.index.year.isin(four_ideas.SCORED) & s.index.month.isin([6, 7, 8])].notna().mean())
+    r["ten cases"] = all_cases.table(new, base, x)
+    record("recent years", {IDEAS[3]: r})
+    print(json.dumps(r, indent=1))
+
+
 if __name__ == "__main__":
-    {"old": old}[sys.argv[1]]()
+    {"old": old, "recent": recent}[sys.argv[1]]()
