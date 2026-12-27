@@ -21,7 +21,7 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
         <Sub>The test on 2026</Sub>
         <View style={wide ? styles.leads : styles.lines}>
           <T kind={wide ? 'lead' : 'body'} style={wide && styles.half}>{summary} Both are about 2% of what the city uses.</T>
-          <T style={wide && styles.half}>The red line is what happened, so closer is better. Numbers are average misses in megawatts, January to November.</T>
+          <T style={wide && styles.half}>The operator's forecast is fixed about two hours earlier, with less information. <T kind="strong">Against a simple rule that corrects it at the same time as Gridcast, Gridcast's misses were only {simple_rule.verdict}.</T></T>
         </View>
       </Inside>
       <Monthly months={months}/>
@@ -29,7 +29,6 @@ export function Accuracy({ scores: { summary, groups, months, simple_rule, insid
       <Road groups={groups}/>
       {!begun && daily.data && <View style={styles.soon}><Daily data={daily.data}/></View>}
       <Post title={`Before you quote ${gain ? `the ${gain}` : 'this'}`} signs={[
-        <Sign key="timing"><Says><B>Part of the gain is timing:</B> Gridcast runs about two and a half hours after the operator's forecast, on newer data. Against a simple rule that also corrects that forecast, and lets its newest misses count most, Gridcast's misses were only <B>{simple_rule.verdict}</B>.</Says></Sign>,
         <Sign key="band" band><Says>Gridcast's yellow band held the real number <B>{inside_90}% of the time</B> (aim: 90%), but only <B>{hottest.inside_90}% on the {hottest.days} days</B> expected to be busiest.</Says></Sign>,
         <Sign key="author">
           <Says><B>The 2026 test was run in December,</B> on days already past. Only the author can vouch that the model was finished before the test. The 2027 test is public.</Says>

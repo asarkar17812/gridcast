@@ -92,7 +92,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
     <Inside style={styles.words}>
       <Sub>2027, day by day</Sub>
       <T style={styles.line}>{said}</T>
-      {far && <T style={styles.line}>The simple rule is the operator's forecast, corrected for its recent misses. In 2026 it was harder to beat than the operator.</T>}
+      {far && <T style={styles.line}>The operator's forecast is fixed about two hours earlier, with less information. The fair comparison is the simple rule, which corrects that forecast at the same time as Gridcast.</T>}
     </Inside>
   );
   if (!far) return words;

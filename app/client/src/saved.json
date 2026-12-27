@@ -5005,7 +5005,7 @@
     }
    ],
    "words": "Gridcast was no better in June and July.",
-   "note": "In this chart, the operator's forecast is first corrected for its average miss of the last four weeks. Over all months it then misses by 129 megawatts, not 130."
+   "note": "Here the operator's forecast is first corrected, at the same time as Gridcast, for its average miss of the last four weeks. Over all months it then misses by 129 megawatts, not 130."
   },
   "simple_rule": {
    "verdict": "4% smaller",

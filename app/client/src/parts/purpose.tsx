@@ -42,6 +42,15 @@ const DRAWN = {
       <Path d={rect(28, 27, 5, 5)} fill={YELLOW} stroke={COAL} strokeWidth={1.4}/>
     </>
   ),
+  notice: ( // a message on a phone
+    <>
+      <Path d={rect(11, 2, 26, 42)} fill={COAL} {...EDGE}/>
+      <Path d={rect(14, 7, 20, 31)} fill={PAINTS.stone}/>
+      <Path d="M24 12L32.5 28H15.5Z" fill={YELLOW} {...EDGE}/>
+      <Path d="M24 17.5V22.5M24 24.4V26.4" stroke={COAL} strokeWidth={2.4}/>
+      <Path d="M17 33h14" stroke={COAL} strokeWidth={2}/>
+    </>
+  ),
   washer: (
     <>
       <Path d={rect(7, 4, 34, 40)} fill={PAINTS.stone} {...EDGE}/>
@@ -62,6 +71,7 @@ const CITY: Point[] = [
 ];
 const YOU: Point[] = [
   ['bill', 'A slightly lower bill', 'Con Edison adds no profit to what it pays for electricity, so savings could reach your bill.'],
+  ['notice', 'Earlier word on a very hot day', "On June 24, 2025, New Yorkers were asked to use less that same evening. A better forecast could mean more notice. Gridcast isn't better on the busiest days yet."],
   ['washer', 'A better hour for laundry', "You could run the washer outside tomorrow's busiest hours. That helps the grid, but saves most homes no money."],
 ];
 
@@ -123,7 +133,7 @@ export function Purpose() {
         <Side name="For you" points={YOU}/>
       </View>
       <T kind="small" style={styles.line}>
-        Sources: <Out href="https://doi.org/10.1109/59.801894" inline>a study of forecast errors</Out> (1999), <Out href="https://nyisoviewer.etariff.biz/ViewerDocLibrary/FercOrders/20250702-3042_ER25-1998-000_37303.htm" inline>the federal order on New York's backup</Out> (2025), <Out href="https://www.gao.gov/products/gao-24-106145" inline>a federal report on plants for busy hours</Out> (2024) and <Out href="https://www.coned.com/en/accounts-billing/your-bill/how-to-read-your-bill" inline>Con Edison</Out>.
+        Sources: <Out href="https://doi.org/10.1109/59.801894" inline>a study of forecast errors</Out> (1999), <Out href="https://nyisoviewer.etariff.biz/ViewerDocLibrary/FercOrders/20250702-3042_ER25-1998-000_37303.htm" inline>the federal order on New York's backup</Out> (2025), <Out href="https://www.gao.gov/products/gao-24-106145" inline>a federal report on plants for busy hours</Out> (2024), <Out href="https://www.coned.com/en/accounts-billing/your-bill/how-to-read-your-bill" inline>Con Edison</Out> and <Out href="https://www.governor.ny.gov/news/statement-governor-kathy-hochul-88" inline>the governor's request</Out> (2025).
       </T>
     </Inside>
   );

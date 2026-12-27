@@ -69,7 +69,7 @@ export function Monthly({ months: { rows, words, note } }: { months: Scores['mon
         <View style={[styles.words, wide && [styles.wideWords, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
           <T kind="strong">Average miss in each month of 2026</T>
           <View style={wide ? styles.list : styles.pair}>{WHO.toReversed().map(([who, name]) => <Key key={who} who={who} name={name}/>)}</View>
-          <T>{words}</T>
+          <T>The red line is what happened, so closer is better. {words}</T>
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart rows={rows}/></View>
       </View>

@@ -338,7 +338,7 @@ def _months(saved):
     return {
         "rows": [{key: row[key] for key in ("name", "gridcast", "operator")} for row in rows],
         "words": f"Gridcast was no better in {' and '.join(behind)}." if behind else "Gridcast missed by less in every month.",
-        "note": f"In this chart, the operator's forecast is first corrected for its average miss of the last four weeks. Over all months it then misses by {round(corrected['mae'])} megawatts, "
+        "note": f"Here the operator's forecast is first corrected, at the same time as Gridcast, for its average miss of the last four weeks. Over all months it then misses by {round(corrected['mae'])} megawatts, "
                 f"not {round(published['mae'])}.",
     }
 
