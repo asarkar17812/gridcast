@@ -1,8 +1,8 @@
 # The app
 
 Gridcast as an app: example forecasts with made-up numbers, the 2026 scores, and the record of daily forecasts. One
-codebase makes the website, the iPhone app and the Android app. It runs on your computer for free, and can be put on
-Amazon with one command. It is not on Amazon yet.
+codebase makes the website, the iPhone app and the Android app. The website is online, on Amazon:
+<https://d1khr02wex4gv6.cloudfront.net>. It also runs on your own computer, for free.
 
 | Folder | What it is | Made with |
 |---|---|---|
@@ -74,17 +74,18 @@ terraform init
 terraform apply
 ```
 
-`aws login` opens the browser, so no key is ever stored in a file you write. `terraform apply` asks for the e-mail address
-for cost warnings, lists everything it would create, and does nothing until you type `yes`. At the end it prints the
-website's address.
+`aws login` opens the browser, so no key is ever stored in a file you write. It also chooses the region: newer accounts
+allow only one. `terraform apply` asks for the e-mail address for cost warnings, lists everything it would create, and
+does nothing until you type `yes`. At the end it prints the website's address.
 
 - **To update it,** run `npm run build` and `terraform apply` again.
 - **To remove everything,** run `terraform destroy`.
-- **Keep `infra/terraform.tfstate`.** Terraform remembers there what it created. Git ignores it.
+- **Keep `infra/terraform.tfstate`.** Terraform remembers there what it created, and cannot change or remove it without
+  that file. Git ignores it.
+- **To answer Terraform's questions once,** write them into `infra/terraform.tfvars`, for example
+  `email = "you@example.com"`. Git ignores that file too.
 
 ## What is not done
 
-- It has not run on Amazon. The set-up was tried against [moto](https://github.com/getmoto/moto), which imitates Amazon on
-  one computer. It created everything on the list, but does not imitate CloudFront's delivery.
 - It has not run on a real phone. The iPhone and Android versions build, and the website was tried at phone size.
 - It is in no app store. Apple and Google both charge for that.
