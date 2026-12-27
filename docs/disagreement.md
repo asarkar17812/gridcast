@@ -23,10 +23,12 @@ A mix by probability is always wider than one level by level, and the recorded m
 | Narrowing only | fitted | 0 | Shows what comes from the width alone, without looking at disagreement |
 | **By probability** | fitted | 1 | Candidate |
 | **In between** | fitted | fitted | Candidate |
+| **One factor a day** (added) | fitted | 0 | Candidate, see below |
 
 - $s$ is searched from 0.70 to 1.10 in steps of 0.01 and $w$ from 0 to 1 in steps of 0.05. The best pair has the least range loss. If it lies at an end of the search for $s$, the search is widened.
 - **Between its seven levels** each part is a straight line in normal scores, and the outer pieces go on beyond the 5% and 95% levels. Other tails are tried beside, and decide nothing.
 - The mix by probability has a middle of its own, which leans to the two parts that agree. It is not moved back.
+- **Added on 27 December 2026, 18:05 New York time, before any score:** *one factor a day*. In a search of other fields, done for this project the same day, mixing by probability never beat a width rule based on disagreement on made-up days. So that rule has to stand beside it here. All distances of the recorded mix from its middle are multiplied by $s\,e^{c\,d}$, where $d$ is the day's disagreement as in the [earlier width rule](extreme_days.md#the-numbers), without that rule's term for storms. $c$ is searched from 0 to 0.40 in steps of 0.01.
 - Nothing else is tried.
 
 ### The years
@@ -43,7 +45,7 @@ A mix by probability is always wider than one level by level, and the recorded m
 
 ### When a rule is worth a test in 2027
 
-First the candidate: "by probability", which has one number less, unless "in between" cuts the range loss by at least 0.1 points more on average over the three groups. Then five marks, all with the numbers from the other groups:
+First the candidate: "by probability", which has one number less, unless another one cuts the range loss by at least 0.1 points more on average over the three groups. Then the best of them is taken. Then five marks, all with the numbers from the other groups:
 
 1. **Better than the recorded mix:** a cut above zero in each group, and a [statistic](extreme_days.md#what-counts-as-a-pass) of 2.5 or more over all weeks together.
 2. **Because of the disagreement:** better than narrowing only, in each group.
