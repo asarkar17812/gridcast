@@ -1,11 +1,61 @@
 # Evening forecast: each hour of today's load by itself?
 
-*Plan of 27 December 2026, committed before any result of it. Exploratory: 2025 and January to November 2026 have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md), the [evening](evening_forecast.md) and the [same-day forecast](today_forecast.md) are not touched by this page.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any result and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md), the [evening](evening_forecast.md) and the [same-day forecast](today_forecast.md) are not touched by this page.*
 
 **The question.** The evening forecast corrects the forecast of 10:00 with one weight on the mean of today's misses. [Another study](structure.md) gave each known hour its own weight instead. On 2015 to 2019, years the model had never seen, that cut the range loss by 3.5% (2.4 to 4.5), and on 2025 and 2026 by 5.4% (3.6 to 7.2).
 Neither side of that comparison had the [bulletin of 19:00](fresher_bulletin.md), which the evening forecast uses now. This page runs the proposal once more, unchanged, with that bulletin and against the evening forecast as it runs today.
 
 [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. Brackets are 95% intervals from resampled weeks.
+
+**In short:** it passes. The new evening forecast has a range loss 5.2% (3.3 to 7.0) lower than the evening forecast as it runs today, and lower in all ten cases. The same-day forecast on top of it gains 1.1% (-0.04 to 2.1) over all hours, which is not established, and loses 1.9% (-4.2 to 0.1) in
+September to November. Its rule allows that, narrowly.
+
+## Results
+
+2025 and January to November 2026. Cut in range loss, with 95% intervals:
+
+| Case | Hours | New evening forecast, against today's | Hours from 06:00 | Same-day forecast on top of it, against today's |
+|---|---|---|---|---|
+| **All hours** | 16,765 | **5.2% (3.3 to 7.0)** | 12,577 | 1.1% (-0.04 to 2.1) |
+| 2025 | 8,749 | 5.9% (3.2 to 8.6) | 6,565 | 0.8% (-0.8 to 2.2) |
+| 2026 | 8,016 | 4.5% (2.0 to 6.8) | 6,012 | 1.3% (-0.1 to 2.7) |
+| December to February | 3,576 | 6.3% (2.6 to 10.1) | 2,682 | 2.0% (-0.2 to 4.3) |
+| March to May | 4,403 | 2.0% (-1.7 to 5.7) | 3,307 | 0.1% (-2.6 to 2.6) |
+| June to August | 4,416 | 7.9% (5.3 to 10.4) | 3,312 | 2.2% (0.8 to 3.7) |
+| September to November | 4,370 | 0.5% (-2.6 to 3.8) | 3,276 | -1.9% (-4.2 to 0.1) |
+| NYISO's forecast peak below 7,000 MW | 12,349 | 5.4% (3.0 to 8.0) | 9,265 | 0.5% (-0.9 to 1.8) |
+| 7,000 to 8,000 MW | 2,448 | 2.8% (-1.9 to 6.7) | 1,836 | 1.9% (-0.9 to 3.9) |
+| 8,000 to 9,000 MW | 1,200 | 5.2% (-2.8 to 11.4) | 900 | 0.4% (-2.0 to 2.8) |
+| 9,000 MW or more | 768 | 8.5% (1.5 to 14.9) | 576 | 3.0% (-1.8 to 7.2) |
+
+- **The evening forecast passes all three points:** better in all ten cases, with the interval above zero over all hours and in June to August, and by more than 2%. Its range loss falls from 30.3 to 28.7 MW.
+- **In four cases the gain is not established** by itself: spring, autumn and the two middle levels of load. Autumn gains least, as in the [other study](structure.md).
+- **The same-day forecast does not suffer by the rule, but autumn is close.** It is 1.9% worse there, with an interval that ends just above zero. In summer it gains 2.2% (0.8 to 3.7).
+- **The pipeline was checked first.** Before anything new was run, this computer gave the other study's published figure for 2025 and 2026 again: 5.4% (3.6 to 7.2), with the same losses to four decimals.
+
+### Shown, and deciding nothing
+
+- **Against the evening forecast with its published weights,** which were fitted on these same years: 4.8% (2.9 to 6.6), and better in all ten cases.
+- **Against the forecast of 10:00:** 11.0% (8.3 to 13.6), where today's evening forecast gains 6.1% (4.3 to 8.1). Against the simple rule made at 21:00: 14.1% (11.2 to 17.0).
+- **It helps most soon after it is made:** 10.2% (6.2 to 14.0) from midnight to 06:00, 5.7% (3.1 to 8.1) in the morning, 3.3% (1.2 to 5.4) from 12:00 to 18:00, when load is highest, and 3.8% (1.9 to 5.8) after that.
+- **The old years matter.** With gains that learn from 2024 on alone the cut is 4.1% (2.4 to 5.8), and spring is a little worse (-0.4%). So that version would not have passed.
+- **With the hour of 19:00 missing** and its miss taken from 18:00, the new forecast still gains 4.2% (2.3 to 5.9) on today's forecast with every hour. Autumn is then a little worse (-0.8%).
+- **The ranges become wider than needed.** Only the middle moves. The 90% range holds 91.4% of hours today and 93.2% with the new forecast.
+
+### What follows
+
+By the plan, the new evening forecast is proposed to the author, to run from 1 January 2027. Nothing has changed yet. Before it could run, its gains and weights would be fitted once from all days to November 2026, the same-day forecast's weights fitted again on top of it, and both pages given a dated section.
+
+```
+.venv\Scripts\python scripts/old_years.py download        # 200 MB into data/research
+.venv\Scripts\python scripts/old_years.py build
+.venv\Scripts\python scripts/structure.py fit 2011-01 2019-12
+.venv\Scripts\python scripts/fresher_bulletin.py fetch     # the bulletins of 19:00 and 04:00
+.venv\Scripts\python scripts/evening_hourly.py             # then: after
+.venv\Scripts\python -m pytest tests/test_evening_hourly.py -q
+```
+
+The figures are in `data/audit/evening_hourly.json`: cuts and losses in MW, none of NYISO's values.
 
 ## The plan
 
