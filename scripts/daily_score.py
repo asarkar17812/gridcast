@@ -13,9 +13,10 @@ It has its own folder, list, lock, log and ledger, all under ``data/score``, and
 it only reads, and nothing that makes a forecast imports it. Messages go to data/score/run.log.
 """
 import argparse
-import json
+import io
 import sys
 import traceback
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -34,7 +35,7 @@ DAY = pd.Timedelta(days=1)
 FIRST, LAST = live_report.TEST  # 1 January to 31 December 2027: no line is written for another day
 METHODS = {"gridcast": "model", "operator": "iso", "simple_rule": "strong_rule"}  # the name in a line, and the columns in the daily file
 PATIENCE = pd.Timedelta(days=5)  # after a day has ended: until then a line waits for every hour, then hours without a value are left out
-GIVE_UP = pd.Timedelta(days=30)  # after a day has ended: if NYISO's load still cannot be read at all, the line says so
+GIVE_UP = pd.Timedelta(days=30)  # after a day has ended: if its load still cannot be read, or its upload still cannot be judged, the line says so
 ENOUGH_HOURS = 12  # a mean over fewer hours would come close to an hourly figure, so none is given
 BRANCH = "score-record"
 NOTE = b"""# Gridcast: the daily score
@@ -78,22 +79,24 @@ def lines() -> list[dict]:
 
 def load_of(day: pd.Timestamp, months: dict | None = None) -> tuple[pd.Series, str]:
     """New York City's hourly load on ``day`` from NYISO as it is now, and the checksum of the copy kept here: the file for the
-    day or, once NYISO has taken that away after about ten days, the file for its month. ``months`` holds the months' files
-    that this run has already fetched, so that each is asked for once."""
+    day or, once NYISO has taken that away after about ten days, the day's file inside the one for its month. ``months`` holds
+    the months' files that this run has already fetched, so that each is asked for once."""
     written = lambda reply: reply.headers.get("Last-Modified") or reply.headers.get("Date")  # noqa: E731
-    months, month = {} if months is None else months, f"{day:%Y%m}"
+    months, month, key = {} if months is None else months, f"{day:%Y%m}", f"load/{day:%Y%m%d}"
     try:
-        if month in months:
-            raise requests.RequestException("the day's file was already gone in this run")
         reply = evening_run.load_file(day)
-        row = evening_run._keep(f"load/{day:%Y%m%d}", ".csv", reply.content, reply.url, written(reply), home())
+        row = evening_run._keep(key, ".csv", reply.content, reply.url, written(reply), home())
     except requests.RequestException:
         if month not in months:
             reply = bronze.get(nyiso.month_url("load", month))
             if not reply.content.startswith(b"PK"):  # error pages can come with status 200
                 raise requests.RequestException(f"not a zip: {reply.url}") from None
-            months[month] = evening_run._keep(f"load/{month}", ".zip", reply.content, reply.url, written(reply), home())
-        row = months[month]
+            months[month] = reply
+        name = f"{day:%Y%m%d}{nyiso.REPORTS['load'][1]}.csv"
+        with zipfile.ZipFile(io.BytesIO(months[month].content)) as packed:
+            if name not in packed.namelist():
+                raise requests.RequestException(f"NYISO's file for the month has no {name}") from None
+            row = evening_run._keep(key, ".csv", packed.read(name), f"{months[month].url}#{name}", written(months[month]), home())
     table = nyiso.parse_month("load", row)
     local = table["valid_time"].dt.tz_convert(EASTERN).dt.tz_localize(None).dt.normalize()
     table = table[(table["zone"] == "N.Y.C.") & (local == day)]
@@ -113,7 +116,7 @@ def misses(forecast: pd.DataFrame, load: pd.Series) -> tuple[int, dict[str, floa
 
 
 def so_far(earlier: list[dict], line: dict) -> dict:
-    """The means over all usable hours of the counting days up to this line. They follow from the lines themselves."""
+    """The means over the usable hours of the counting days up to this line that have means. They follow from the lines themselves."""
     counting = [e for e in [*earlier, line] if e["counts"]]
     scored = [e for e in counting if e.get("mean_miss_mw")]
     hours = sum(e["hours"] for e in scored)
@@ -125,31 +128,36 @@ def make(day: pd.Timestamp, table: pd.DataFrame, now: pd.Timestamp, fetch=None) 
     """The line for ``day``, without what ``save`` adds. ``table`` is ``live_report.check()``; ``fetch`` reads a day's load."""
     text, fetch, ended = f"{day:%Y-%m-%d}", fetch or load_of, (day + DAY).tz_localize(EASTERN)
     rows = table[(table["set"] == "main") & (table["day"] == day)]
-    if table.attrs.get("github") or rows["does not count"].str.contains(live_report.UNKNOWN).any():
+    if table.attrs.get("github"):  # trouble with GitHub as a whole says nothing about this day, so it is waited for without end
         raise NotYet("GitHub's list of uploads cannot be read, so it is not known whether the day counts")
-    if not (rows["does not count"] == "").any():
+    counts, open_ = (rows["does not count"] == "").any(), (rows["does not count"] == live_report.UNKNOWN).any()  # open: only the upload's time is not known
+    if open_ and not counts:
+        if now < ended + GIVE_UP:
+            raise NotYet("it is not known yet whether the day's forecast was on GitHub in time")
+        return {"day": text, "counts": False, "why": live_report.UNKNOWN}
+    if not counts:
         return {"day": text, "counts": False, "why": "; ".join(dict.fromkeys(rows["does not count"])) if len(rows) else "no forecast was saved"}
     path = live.file_of(text, "main")
     forecast = pd.read_csv(path, index_col=0, parse_dates=True)
     checksum = live.sha(path.read_bytes().replace(b"\r\n", b"\n"))
     try:
         own, sha = fetch(day)
-    except requests.RequestException as exc:
+    except Exception as exc:  # also a file that came but cannot be read: whatever it is, the day must not hold the others back for good
         if now < ended + GIVE_UP:
-            raise NotYet(f"NYISO's load cannot be read ({type(exc).__name__})") from None
+            raise NotYet(f"NYISO's load cannot be read ({type(exc).__name__}: {exc})"[:200]) from None
         return {"day": text, "counts": True, "hours": 0, "mean_miss_mw": None, "why": "NYISO's load for the day could not be read", "forecast_sha256": checksum}
     around = []
     for other in (day - DAY, day + DAY):  # only to see a stuck meter across midnight; the day does not wait for them
         try:
             around.append(fetch(other)[0])
-        except requests.RequestException:
+        except Exception:
             pass
     load = pd.concat([own, *around])
     load = load[~load.index.duplicated()].sort_index()
     if load.reindex(forecast.index).isna().any() and now < ended + PATIENCE:
         raise NotYet("not every hour of the day is out yet")
     hours, miss = misses(forecast, load)
-    few = {} if miss or not hours else {"why": f"fewer than {ENOUGH_HOURS} usable hours"}
+    few = {} if miss else {"why": f"fewer than {ENOUGH_HOURS} usable hours"}
     return {"day": text, "counts": True, "hours": hours, "mean_miss_mw": miss} | few | {"forecast_sha256": checksum, "load_sha256": sha}
 
 

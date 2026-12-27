@@ -131,10 +131,14 @@ def test_when_nyiso_has_taken_the_days_file_away_the_months_file_is_read(tmp_pat
     months = {}
     load, sha = ds.load_of(day, months)
     assert asked == ["https://mis.nyiso.com/public/csv/palIntegrated/20270101palIntegrated_csv.zip"] and len(load) == 24  # only that day's hours
-    assert load[pd.Timestamp("2027-01-05 05:00", tz="UTC")] == 5005 and (ds.home() / "load" / "202701").exists() and len(sha) == 64
+    assert load[pd.Timestamp("2027-01-05 05:00", tz="UTC")] == 5005 and len(list((ds.home() / "load" / "20270105").glob("*.csv"))) == 1
+    assert sha == live.sha(csv_for(day, lambda h: 5000 + h + day.day))  # the checksum is that of the day's own file, as if NYISO still had it
     assert len(ds.load_of(day - ds.DAY, months)[0]) == 24 and len(asked) == 1  # the month's file is asked for once in a run
-    with pytest.raises(requests.RequestException, match="no load for 2027-01-08"):
+    with pytest.raises(requests.RequestException, match="has no 20270108palIntegrated.csv"):
         ds.load_of(pd.Timestamp("2027-01-08"), months)
+    with zipfile.ZipFile(packed, "a") as z:
+        z.writestr("20270107palIntegrated.csv", b"")  # an empty file for another day costs this day nothing
+    assert len(ds.load_of(day, {})[0]) == 24
     monkeypatch.setattr(ds.bronze, "get", lambda url: Reply(b"<html>not found</html>"))
     with pytest.raises(requests.RequestException, match="not a zip"):
         ds.load_of(day)
@@ -151,6 +155,54 @@ def test_load_that_can_never_be_read_is_named_after_thirty_days(scored, monkeypa
         ds.make(pd.Timestamp("2027-01-02"), table, at("2027-02-01 23:59")(), down)
     line = ds.make(pd.Timestamp("2027-01-02"), table, at("2027-02-02 00:00")(), down)
     assert line["counts"] is True and line["hours"] == 0 and line["mean_miss_mw"] is None and line["why"] == "NYISO's load for the day could not be read" and "load_sha256" not in line
+
+
+def test_a_file_that_cannot_be_read_ends_after_thirty_days_too(scored):
+    def unreadable(day):
+        raise pd.errors.EmptyDataError("No columns to parse from file")
+
+    table = live_report.check()
+    with pytest.raises(ds.NotYet, match="EmptyDataError: No columns"):
+        ds.make(pd.Timestamp("2027-01-02"), table, at("2027-01-20 08:05")(), unreadable)
+    assert ds.make(pd.Timestamp("2027-01-02"), table, at("2027-02-02 08:05")(), unreadable)["why"] == "NYISO's load for the day could not be read"
+    whole = ds.load_of
+
+    def around(day):  # an unreadable file for the day before or after costs nothing
+        if day != pd.Timestamp("2027-01-02"):
+            raise pd.errors.EmptyDataError("No columns to parse from file")
+        return whole(day)
+
+    assert ds.make(pd.Timestamp("2027-01-02"), table, at("2027-01-03 08:05")(), around)["hours"] == 24
+
+
+def test_an_upload_that_can_never_be_judged_ends_after_thirty_days(scored):
+    table = live_report.check().copy()  # the report keeps its table, so the changes below are made to a copy
+    table.attrs = dict(table.attrs)
+    day = pd.Timestamp("2027-01-02")
+    mine = (table["set"] == "main") & (table["day"] == day)
+    assert mine.sum() == 1 and (table.loc[mine, "does not count"] == "").all()
+    table.loc[mine, "does not count"] = live_report.UNKNOWN
+    with pytest.raises(ds.NotYet, match="not known yet whether the day's forecast was on GitHub in time"):
+        ds.make(day, table, at("2027-02-01 23:59")())
+    assert ds.make(day, table, at("2027-02-02 00:00")()) == {"day": "2027-01-02", "counts": False, "why": live_report.UNKNOWN}
+    table.loc[mine, "does not count"] = "made after the day began; " + live_report.UNKNOWN  # another reason settles it at once
+    assert ds.make(day, table, at("2027-01-03 08:05")())["why"] == "made after the day began; " + live_report.UNKNOWN
+    table.loc[mine, "does not count"] = ""
+    table.attrs["github"] = "GitHub does not answer"  # trouble with GitHub as a whole is waited for without end
+    with pytest.raises(ds.NotYet, match="GitHub's list of uploads cannot be read"):
+        ds.make(day, table, at("2027-12-01 08:05")())
+
+
+def test_a_day_with_every_hour_stuck_says_why_it_has_no_means(scored, monkeypatch):
+    whole = ds.load_of
+
+    def load_of(day, months=None):
+        series, sha = whole(day)
+        return series * 0 + 5000.0, sha
+
+    monkeypatch.setattr(ds, "load_of", load_of)
+    line = ds.make(pd.Timestamp("2027-01-02"), live_report.check(), at("2027-01-03 08:05")())
+    assert line["hours"] == 0 and line["mean_miss_mw"] is None and line["why"] == "fewer than 12 usable hours"
 
 
 def test_a_damaged_ledger_stops_everything(scored):
@@ -187,11 +239,12 @@ def test_while_github_cannot_say_whether_a_day_counts_nothing_is_written(scored,
     unknown = table.assign(**{"does not count": table["does not count"].mask(table["day"] == "2027-01-01", live_report.UNKNOWN)})
     unknown.attrs = table.attrs
     monkeypatch.setattr(live_report, "check", lambda: unknown)
-    assert ds.run(at("2027-01-03 08:05")) == ([], "2027-01-01: GitHub's list of uploads cannot be read, so it is not known whether the day counts")
+    assert ds.run(at("2027-01-03 08:05")) == ([], "2027-01-01: it is not known yet whether the day's forecast was on GitHub in time")
     unasked = table.copy()
     unasked.attrs = dict(table.attrs, github="GitHub could not be asked")
     monkeypatch.setattr(live_report, "check", lambda: unasked)
-    assert ds.run(at("2027-01-03 08:05"))[0] == [] and not ds.ledger_path().exists()
+    assert ds.run(at("2027-01-03 08:05")) == ([], "2027-01-01: GitHub's list of uploads cannot be read, so it is not known whether the day counts")
+    assert not ds.ledger_path().exists()
 
 
 def test_hours_without_a_value_or_with_a_stuck_meter_are_left_out_for_every_method(scored):
