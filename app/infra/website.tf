@@ -1,4 +1,4 @@
-# The built app, from `npm run build` in ../client --------------------------------------------------------------------------
+# The place for the built app ---------------------------------------------------------------------------------------------
 
 resource "aws_s3_bucket" "website" {
   bucket_prefix = "gridcast-website-"
@@ -25,32 +25,6 @@ resource "aws_s3_bucket_policy" "website" {
       Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.app.arn } }
     }]
   })
-}
-
-locals {
-  built = "${path.module}/../client/dist"
-  types = {
-    html = "text/html; charset=utf-8", js = "text/javascript; charset=utf-8", css = "text/css; charset=utf-8", json = "application/json"
-    ico  = "image/x-icon", png = "image/png", svg = "image/svg+xml", ttf = "font/ttf", txt = "text/plain; charset=utf-8"
-  }
-}
-
-resource "aws_s3_object" "website" {
-  for_each     = fileset(local.built, "**")
-  bucket       = aws_s3_bucket.website.id
-  key          = trimprefix(each.value, "+") # +not-found.html: a plus sign in an address can be read as a space
-  source       = "${local.built}/${each.value}"
-  source_hash  = filemd5("${local.built}/${each.value}")
-  content_type = lookup(local.types, reverse(split(".", each.value))[0], "application/octet-stream")
-  # Expo puts a fingerprint in the names of these files, so they never change. The others are asked for again.
-  cache_control = startswith(each.value, "_expo/static/") || startswith(each.value, "assets/") ? "public, max-age=31536000, immutable" : "no-cache"
-
-  lifecycle {
-    precondition {
-      condition     = fileexists("${local.built}/index.html")
-      error_message = "The app is not built yet. Run `npm run build` in app/client first."
-    }
-  }
 }
 
 # One address for both, near the visitor --------------------------------------------------------------------------------

@@ -66,24 +66,43 @@ Then, in a new window:
 
 ```powershell
 aws login
-cd app/client
-npm ci
-npm run build
-cd ../infra
+cd app/infra
 terraform init
 terraform apply
+cd ../client
+npm ci
+npm run build
+cd ../..
+python app/api/publish.py
 ```
 
 `aws login` opens the browser, so no key is ever stored in a file you write. It also chooses the region: newer accounts
 allow only one. `terraform apply` asks for the e-mail address for cost warnings, lists everything it would create, and
-does nothing until you type `yes`. At the end it prints the website's address.
+does nothing until you type `yes`. That creates the places and rights. `publish.py` then fills them with the app, checks
+that the public address shows it, and prints the address.
 
-- **To update it,** run `npm run build` and `terraform apply` again.
+- **To update the app,** run the last five lines again, or let GitHub do it (below).
+- **To change the set-up in `infra`,** run `terraform apply` again. GitHub never does that.
 - **To remove everything,** run `terraform destroy`.
 - **Keep `infra/terraform.tfstate`.** Terraform remembers there what it created, and cannot change or remove it without
   that file. Git ignores it.
 - **To answer Terraform's questions once,** write them into `infra/terraform.tfvars`, for example
   `email = "you@example.com"`. Git ignores that file too.
+
+### Let GitHub publish it
+
+Once this is set up, every change of the app on `main` goes online by itself, after all [tests](../.github/workflows/app.yml)
+have passed. To go back to an earlier version, revert the change on `main`.
+
+1. In `infra/terraform.tfvars`, name the repository that may publish: `github = "owner/name"`. For a repository created
+   after 15 July 2026, [GitHub adds two numbers](https://docs.github.com/en/actions/reference/security/oidc):
+   `"owner@123/name@456"`. Then run `terraform apply`.
+2. On GitHub, under Settings, Secrets and variables, Actions, add the secret `AMAZON_ROLE` with what
+   `terraform output -raw github_role` prints, and the variable `AMAZON` with what `terraform output -raw publish` prints.
+
+No Amazon key is stored on GitHub. Each run proves which repository and branch it comes from, and gets access for an hour.
+That access can replace the app's files and code, but create nothing and change no rights
+([`infra/publish.tf`](infra/publish.tf)).
 
 ## What is not done
 
