@@ -16,6 +16,7 @@ from statistics import mean
 SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"  # and examples/YYYY-MM-DD.json
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
 EARLIER = {"2024": "load_2024.json", "2025": "load_2025.json"}  # the same scores of the years on which the model was built
+ADDS = "what_each_part_adds.json"  # the average miss of 2025 and 2026, taken apart by scripts/what_each_part_adds.py
 YEAR = "year.json"  # average past days of each month, made by typical.py
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
 OPERATOR, CORRECTED, SIMPLE = "ISO as published", "ISO, bias removed (benchmark)", "ISO, stronger simple rule"
@@ -374,6 +375,9 @@ SLICES = [("all hours", "All hours"), ("other months", "Outside June to August")
           ("hour of the forecast peak", "Daily peak hour"), ("5% of hours forecast highest", "Busiest 5% of hours")]
 PARTS = [(OPERATOR, "Grid operator's forecast"), (SIMPLE, "Simple rule"), ("linear", "Linear model alone"), ("boosted trees", "Boosted trees alone"),
          ("weather-driven", "Weather-driven model alone"), (GRIDCAST, "Gridcast, their average")]
+KNOWN = [("weather forecasts", "Weather forecasts"), ("calendar", "Calendar"), ("newest load", "Newest load"), ("past misses", "Past misses"),
+         ("NYISO's other forecasts", "Operator's other forecasts")]
+MODELS = [("weather-driven", "Weather-driven"), ("linear", "Linear"), ("boosted trees", "Boosted trees")]
 PEAKS = [("below 8,000 MW", "Below 8,000 MW"), ("8,000 to 9,000 MW", "8,000 to 9,000 MW"), ("9,000 MW or more", "9,000 MW or more")]
 
 
@@ -385,6 +389,20 @@ def _percent(gain):
 def _held(each):
     """How often the ranges held that should hold 50, 80 and 90% of the time."""
     return [round(100 * each[f"cover_{share}"]) for share in (50, 80, 90)]
+
+
+def _adds(read):
+    """What each part takes off the operator's average miss in 2025 and 2026, in megawatts, with 95% intervals. Its average over every order."""
+    cases = json.loads(read(ADDS))["10:00, recent years"]["mean error"]
+    every, megawatts = cases["all hours"], lambda part: [round(x, 1) for x in part["MW"]]
+    models = every["models, on top of the simple rule"]
+    whole = {case: megawatts(cases[case]["steps"]["all steps"]) for case in ("all hours", "2026", "June to August")}
+    return {
+        "whole": whole["all hours"], "tested": whole["2026"], "summers": whole["June to August"],
+        "inputs": [{"name": "All together", "adds": whole["all hours"]}, {"name": "Fixed hourly correction", "adds": megawatts(every["a fixed correction for each hour"])},
+                   *({"name": name, "adds": megawatts(every["inputs"][key]["average"])} for key, name in KNOWN)],
+        "models": [{"name": "All three", "adds": megawatts(models["all parts together"])}, *({"name": name, "adds": megawatts(models[key]["average"])} for key, name in MODELS)],
+    }
 
 
 def method(read):
@@ -409,6 +427,7 @@ def method(read):
         "below": round(100 * peaks[PEAKS[-1][0]]["model"]["below_5"]),  # of the hours on the busiest days, the real load was under the 90% range
         "weakest": {"month": date.fromisoformat(f"{month}-01").strftime("%B"), "inside_90": round(100 * weakest["final"]["cover_90"])},
         "parts": [{"name": name, "misses": [round(each[year][key]["mae"], 1) for year in years]} for key, name in PARTS],
+        "adds": _adds(read),
     }
 
 

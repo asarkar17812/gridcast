@@ -106,48 +106,74 @@ function Lines() {
   );
 }
 
-const MOST = 12, at = (percent: number) => `${(100 * (percent + MOST)) / (2 * MOST)}%` as const;
 const signed = (x: number, digits = 1) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(digits)}`;
-const cut = ([middle, low, high]: number[]) => `${signed(middle)}% (${signed(low)}\u00a0to\u00a0${signed(high)})`;
-const LOSSES = [['miss', 'Average miss'], ['loss', 'Range loss']] as const;
+const within = ([middle, low, high]: number[], unit: string) => `${signed(middle)}${unit} (${signed(low)}\u00a0to\u00a0${signed(high)})`;
+const cut = (values: number[]) => within(values, '%'), megawatts = (values: number[]) => within(values, '\u00a0MW');
 
-/** How much smaller Gridcast's misses are than the simple rule's, each with its interval. The upright line is no difference. */
-function Cuts({ kinds }: { kinds: Method['kinds'] }) {
+/** Results as upright marks, each with its 95% interval as a bar. The strong upright line is no difference. */
+function Intervals<Choice extends string>({ title, options, chosen, onChoose, names, rows, from, to, ticks, unit, sides }: {
+  title: string; options: readonly (readonly [Choice, string])[]; chosen: Choice; onChoose: (choice: Choice) => void; names: [string, string];
+  rows: { name: string; values: number[] }[]; from: number; to: number; ticks: number[]; unit: '%' | 'MW'; sides?: [string, string];
+}) {
   const wide = useRoom(900), scale = useTextScale();
-  const [loss, setLoss] = useState<'miss' | 'loss'>('miss');
-  const upright = <>{[-10, -5, 5, 10].map((x) => <View key={x} style={[styles.tick, { left: at(x) }]}/>)}<View style={styles.zero}/></>;
+  const half = (unit === '%' ? 24 : 14) * scale; // of a number below the chart
+  const at = (x: number) => `${(100 * (x - from)) / (to - from)}%` as const, share = (x: number) => (100 * (x - from)) / (to - from);
   return (
     <View style={styles.cuts}>
-      <View><T kind="strong" color={PAPER}>{`How much smaller Gridcast's ${loss === 'miss' ? 'average miss' : 'range loss'} was than the simple rule's, 2026`}</T><T kind="small" color={PAPER}>Dot: the cut. Bar: its 95% interval.</T></View>
-      <Switch label="What is compared" options={LOSSES} chosen={loss} onChoose={setLoss}/>
-      <View role="table" aria-label={`${loss === 'miss' ? 'Average miss' : 'Range loss'}: how much smaller Gridcast's is than the simple rule's, 2026`}>
-        <View role="row" style={styles.hidden}>{['Hours', 'Cut, with its 95% interval'].map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}</View>
-        <View aria-hidden style={wide && styles.lane}>
-          {wide && <View style={styles.label}/>}
-          <View style={styles.sides}><T kind="small" color={PAPER} style={styles.worse}>Rule better</T><T kind="small" color={PAPER} style={styles.better}>Gridcast better</T></View>
-        </View>
-        {kinds.map((kind) => {
-          const [middle, low, high] = kind[loss];
-          return (
-            <View key={kind.name} role="row" style={wide ? styles.lane : styles.stacked}>
-              <View style={wide ? styles.label : styles.beside}>
-                <T role="rowheader" kind={wide ? 'body' : 'small'} color={PAPER} style={!wide && styles.fit}>{kind.name}</T>
-                <T role="cell" kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={styles.figure}>{cut(kind[loss])}</T>
-              </View>
-              <View aria-hidden style={[styles.plot, wide && styles.widePlot]}>
-                {upright}
-                <View style={[styles.interval, { left: at(low), right: `${100 - parseFloat(at(high))}%` }]}/>
-                <View style={[styles.dot, { left: at(middle) }]}/>
-              </View>
+      <View><T kind="strong" color={PAPER}>{title}</T><T kind="small" color={PAPER}>Upright mark: the result. Bar: its 95% interval.</T></View>
+      <Switch label="What is compared" options={options} chosen={chosen} onChoose={onChoose}/>
+      <View role="table" aria-label={title}>
+        <View role="row" style={styles.hidden}>{names.map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}</View>
+        {sides && (
+          <View aria-hidden style={wide && styles.lane}>
+            {wide && <View style={styles.label}/>}
+            <View style={styles.sides}><T kind="small" color={PAPER} style={[styles.worse, { width: at(0) }]}>{sides[0]}</T><T kind="small" color={PAPER} style={styles.better}>{sides[1]}</T></View>
+          </View>
+        )}
+        {rows.map(({ name, values }) => (
+          <View key={name} role="row" style={wide ? styles.lane : styles.stacked}>
+            <View style={wide ? styles.label : styles.beside}>
+              <T role="rowheader" kind={wide ? 'body' : 'small'} color={PAPER} style={!wide && styles.fit}>{name}</T>
+              <T role="cell" kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.figure, !wide && styles.last]}>{(unit === '%' ? cut : megawatts)(values)}</T>
             </View>
-          );
-        })}
+            <View aria-hidden style={[styles.plot, wide && styles.widePlot]}>
+              {ticks.map((x) => <View key={x} style={[x ? styles.tick : styles.zero, { left: at(x) }]}/>)}
+              <View style={[styles.interval, { left: at(values[1]), right: `${100 - share(values[2])}%` }]}/>
+              <View style={[styles.mark, { left: at(values[0]) }]}/>
+            </View>
+          </View>
+        ))}
         <View aria-hidden style={wide && styles.lane}>
           {wide && <View style={styles.label}/>}
-          <View style={[wide && styles.axis, { height: 26 * scale }]}>{[-10, -5, 0, 5, 10].map((x) => <T key={x} kind="small" color={PAPER} style={[styles.number, { left: at(x), width: 48 * scale, marginLeft: -24 * scale }]}>{signed(x, 0)}%</T>)}</View>
+          <View style={[wide && styles.axis, { height: 26 * scale }]}>{ticks.map((x) => <T key={x} kind="small" color={PAPER} style={[styles.number, { left: at(x), width: 2 * half, marginLeft: -half }]}>{signed(x, 0)}{unit === '%' && '%'}</T>)}</View>
         </View>
       </View>
     </View>
+  );
+}
+
+const LOSSES = [['miss', 'Average miss'], ['loss', 'Range loss']] as const;
+
+/** How much smaller Gridcast's misses are than the simple rule's. */
+function Cuts({ kinds }: { kinds: Method['kinds'] }) {
+  const [loss, setLoss] = useState<'miss' | 'loss'>('miss');
+  return (
+    <Intervals title={`How much smaller Gridcast's ${loss === 'miss' ? 'average miss' : 'range loss'} was than the simple rule's, 2026`} options={LOSSES} chosen={loss} onChoose={setLoss}
+      names={['Hours', 'Cut, with its 95% interval']} rows={kinds.map((kind) => ({ name: kind.name, values: kind[loss] }))} from={-12} to={12} ticks={[-10, -5, 0, 5, 10]} unit="%" sides={['Rule better', 'Gridcast better']}/>
+  );
+}
+
+const WAYS = [['inputs', 'By input'], ['models', 'By model']] as const;
+
+/** What each part of the forecast takes off the average miss. */
+function Adds({ adds }: { adds: Method['adds'] }) {
+  const [way, setWay] = useState<'inputs' | 'models'>('inputs');
+  return (
+    <>
+      <Intervals title={`Megawatts taken off the ${way === 'inputs' ? "operator's" : "simple rule's"} average miss, 2025 and 2026`} options={WAYS} chosen={way} onChoose={setWay}
+        names={['Part', 'Gain, with its 95% interval']} rows={adds[way].map(({ name, adds: values }) => ({ name, values }))} from={-2} to={22} ticks={[0, 5, 10, 15, 20]} unit="MW"/>
+      <T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> {way === 'inputs' ? 'The three models were fitted again with every combination of inputs hidden.' : 'Every combination of the three models was averaged.'} Each part has its average gain over every order in which the parts can be added, so the parts add up to the whole. 2026 ends in November.{way === 'inputs' && " Some of the calendar's part is the usual weather of the season."}</T>
+    </>
   );
 }
 
@@ -161,7 +187,7 @@ const held: Column<Method['held'][number]>[] = [
 ];
 const parts: Column<Method['parts'][number]>[] = [['Forecast', ({ name }) => name, 2.4], ...['2024', '2025', '2026'].map((name, i): Column<Method['parts'][number]> => [name, ({ misses }) => misses[i].toFixed(1), 1])];
 
-const JUMPS = ['Inputs', 'Models', 'Test', 'Years', 'Ranges', 'Each model', '2027 rules', 'Code'];
+const JUMPS = ['Inputs', 'Models', 'Test', 'Years', 'Ranges', 'Each model', 'Each part', '2027 rules', 'Code'];
 
 function Details({ method, hide }: { method: Method; hide: () => void }) {
   const wide = useTwo();
@@ -197,8 +223,11 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
       <Row jump={jump(5)} title="Each model alone" text="The average was chosen, narrowly, for its range loss in 2024 and 2025. Alone, the weather-driven model had a smaller average miss in 2024 and 2026, but switching to it now would mean choosing on the test. Most of the skill is the operator's: in 2025 a plain model without its forecast missed by 50% more than the operator did.">
         <Table title="Average miss in megawatts" about="Lower is better. The operator's forecast is fixed about two hours earlier, with less information." columns={parts} rows={method.parts} at={method.parts.length - 1}/>
       </Row>
-      <Row jump={jump(6)} title="The 2027 test" text="The model, its packages and these rules were fixed in December 2026."><Facts facts={TEST}/></Row>
-      <Row jump={jump(7)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. The daily forecasts can't be shown, because they contain the operator's data.">
+      <Row jump={jump(6)} title="What each part adds" text={<>In 2025 and 2026 Gridcast missed by {megawatts(method.adds.whole)} less than the operator, partly because it runs about two hours later. About half of that is a fixed correction: the operator's forecast has a steady error for each hour of the day. Past misses, the operator's other forecasts and the boosted trees add too little to be sure of. 2025 was used to build the model. In 2026 alone the gain was {megawatts(method.adds.tested)}. In June to August of both years it was {megawatts(method.adds.summers)}. <Out href={`${CODE}/docs/what_each_part_adds.md`} inline>Study of the parts</Out></>}>
+        <Adds adds={method.adds}/>
+      </Row>
+      <Row jump={jump(7)} title="The 2027 test" text="The model, its packages and these rules were fixed in December 2026."><Facts facts={TEST}/></Row>
+      <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. The daily forecasts can't be shown, because they contain the operator's data.">
         <View style={wide && styles.links}>
           <Out href={`${CODE}/docs/load_model.md`}>Model notes and limits</Out>
           <Out href="https://github.com/asarkar17812/gridcast/tree/main/src/gridcast/load_models">Code of the three models</Out>
@@ -298,16 +327,17 @@ const styles = StyleSheet.create({
   label: { width: 236, paddingVertical: 8 },
   beside: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   fit: { flexShrink: 1 },
+  last: { textAlign: 'right' },
   figure: { fontVariant: ['tabular-nums'] },
   sides: { flex: 1, flexDirection: 'row' },
-  worse: { width: '50%', textAlign: 'right', paddingRight: 12 },
-  better: { width: '50%', paddingLeft: 12 },
+  worse: { textAlign: 'right', paddingRight: 12 },
+  better: { paddingLeft: 12 },
   plot: { height: 30 },
   widePlot: { flex: 1, height: 'auto' },
   tick: { position: 'absolute', top: 0, bottom: 0, width: 1.5, marginLeft: -0.75, backgroundColor: PAPER, opacity: 0.3 },
-  zero: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 4, marginLeft: -2, backgroundColor: PAPER },
+  zero: { position: 'absolute', top: 0, bottom: 0, width: 4, marginLeft: -2, backgroundColor: PAPER },
   interval: { position: 'absolute', top: '50%', height: 6, marginTop: -3, backgroundColor: YELLOW, outlineWidth: 2, outlineStyle: 'solid', outlineColor: COAL },
-  dot: { position: 'absolute', top: '50%', width: 18, height: 18, marginTop: -9, marginLeft: -9, borderRadius: 9, backgroundColor: YELLOW, borderWidth: 3, borderColor: COAL },
+  mark: { position: 'absolute', top: '50%', width: 9, height: 22, marginTop: -11, marginLeft: -4.5, backgroundColor: YELLOW, borderWidth: 2, borderColor: COAL },
   axis: { flex: 1 },
   number: { position: 'absolute', top: 4, textAlign: 'center' },
 });
