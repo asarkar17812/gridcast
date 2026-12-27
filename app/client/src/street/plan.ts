@@ -91,7 +91,8 @@ type Pencil = ReturnType<typeof pencil>;
 /** Where the billboard hangs that says the numbers are made up. */
 export function placeSign({ board, base }: Plan, width: number, street: number, sy: number) {
   const w = Math.max((board.w * width) / base, 154), h = Math.max(board.h * sy, 60); // its words need this much
-  return { x: (board.x * width) / base, y: street - board.bottom * sy - h, w, h };
+  const y = Math.max(street - board.bottom * sy - h, Math.min(street - (board.bottom + board.h) * sy, street - board.bottom * sy - h + 7)); // on a small street it hangs lower, out of the way of the chart
+  return { x: (board.x * width) / base, y, w, h };
 }
 
 /** The whole street, for a screen this wide, standing at this height. `sy` is the points for each unit upwards. */
@@ -282,7 +283,7 @@ export function build(plan: Plan, width: number, street: number, sy: number) {
 
   /** The way down to the subway: green rails around the stairs, and a lamp on each side. */
   const subway = (at: number) => {
-    const x = at * sx, w = 58, rail = 17, lamp = plan.train ? 51 : Math.max(38, Math.min(plan.board.bottom * sy - 3, 51)); // on a phone it stands below the billboard
+    const x = at * sx, w = 58, rail = 17, sign = placeSign(plan, width, street, sy), lamp = plan.train ? 51 : Math.max(31, Math.min(street - sign.y - sign.h - 3, 51)); // on a phone it stands below the billboard
     stand.fill(rect(x, street - rail, w, rail), 'tar', false);
     stand.fill([0, 1, 2, 3].map((i) => rect(x + 3 + i * 9, street - 12 + i * 3.4, w - 6 - i * 9, 3.4)).join(''), 'stone', false);
     stand.line(Array.from({ length: 11 }, (_, i) => `M${n(x + (w * (i + 0.5)) / 11)} ${n(street - rail)}V${n(street)}`).join(''), 1.6, 'steel');

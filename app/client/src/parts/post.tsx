@@ -44,7 +44,7 @@ export function Sign({ band, dark, children }: { band?: boolean; dark?: boolean;
 }
 
 /** The text of a sign. */
-export const Says = ({ children }: { children: ReactNode }) => <T kind="lead" color={COAL}>{children}</T>;
+export const Says = ({ children }: { children: ReactNode }) => <T kind={useWide() ? 'lead' : 'body'} color={COAL}>{children}</T>;
 
 /** On a wide screen the signs hang to the left and the right of the post, like street names. On a phone they hang on it in a row. */
 export function Post({ title, signs: [first, second, third] }: { title: string; signs: [ReactNode, ReactNode, ReactNode] }) {

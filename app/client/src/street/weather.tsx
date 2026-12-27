@@ -2,7 +2,7 @@
 // open hydrant. A browser moves all of it without any script, and the reader can stop it.
 import { type ReactNode, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { COAL } from '../theme';
 import { Fade } from './fade';
@@ -46,7 +46,7 @@ export function Pause({ color }: { color: string }) {
   const runs = useRuns();
   return (
     <Pressable role="button" aria-label={runs ? 'Pause the street' : 'Let the street move'} style={styles.pause} onPress={() => { chosen = !runs; watchers.forEach((tell) => tell()); }}>
-      <Svg width={22} height={22} viewBox="0 0 22 22" aria-hidden><Path d={runs ? 'M4 3h5v16h-5ZM13 3h5v16h-5Z' : 'M5 2L19 11L5 20Z'} fill={color}/></Svg>
+      <Svg width={34} height={34} viewBox="0 0 34 34" aria-hidden><Circle cx={17} cy={17} r={15.5} fill="none" stroke={color} strokeWidth={1.8}/><Path d={runs ? 'M11 10h4v14h-4ZM19 10h4v14h-4Z' : 'M13 9.5L25 17L13 24.5Z'} fill={color}/></Svg>
     </Pressable>
   );
 }

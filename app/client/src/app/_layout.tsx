@@ -1,7 +1,7 @@
 import { type Href, router, usePathname } from 'expo-router';
 import { TabList, type TabListProps, Tabs, TabSlot, type TabsSlotRenderOptions, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
-import { type ComponentProps, createContext, type ReactNode, use, useEffect, useLayoutEffect, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type ComponentProps, createContext, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, StatusBar, StyleSheet, View, type ViewInstance } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen as Native } from 'react-native-screens';
 
@@ -15,22 +15,41 @@ import { PAPER, RED, useColors, useGutter, useRoom, useScreenKnown, useTextScale
 const STREET = ['/', '/how-it-works', '/scores', '/record', '/about']; // the screens, side by side in this order
 const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
 
-const WALK = 460; // milliseconds from one screen to the next
-type Walk = { from?: number; to: number; way: Animated.Value };
-const WalkContext = createContext<Walk & { all: boolean }>({ to: 0, way: new Animated.Value(1), all: false });
+const WALK = 420, STEP = 28; // milliseconds from one screen to the next, and points that the new one glides
+type Walk = { from?: number; to: number };
+const WalkContext = createContext<Walk & { all: boolean }>({ to: 0, all: false });
 
-/** Going to another screen walks along the street: the old one leaves on one side while the new one comes from the other. */
+/** Remembers which screen the reader comes from until the new one stands in its place. */
 function useWalk(): Walk {
-  const to = STREET.indexOf(usePathname()), still = useStill();
-  const [walk, setWalk] = useState<Walk>(() => ({ to, way: new Animated.Value(1) }));
-  if (to !== walk.to) setWalk({ from: still || to < 0 || walk.to < 0 ? undefined : walk.to, to, way: new Animated.Value(0) });
+  const to = STREET.indexOf(usePathname());
+  const [walk, setWalk] = useState<Walk>(() => ({ to }));
+  if (to !== walk.to) setWalk({ from: to < 0 || walk.to < 0 ? undefined : walk.to, to });
   useEffect(() => {
     if (walk.from === undefined) return undefined;
-    const going = Animated.timing(walk.way, { toValue: 1, duration: WALK, easing: Easing.bezier(0.6, 0, 0.2, 1), useNativeDriver: Platform.OS !== 'web' });
-    going.start(({ finished }) => { if (finished) setWalk((now) => (now === walk ? { ...walk, from: undefined } : now)); });
-    return () => going.stop();
+    const end = setTimeout(() => setWalk((now) => (now === walk ? { to: walk.to } : now)), WALK + 60);
+    return () => clearTimeout(end);
   }, [walk]);
   return walk;
+}
+
+/** The new screen fades in over the old one, and glides the last bit into its place: from the right if it is further along in
+    the menu. Who asked for less movement only sees it fade. */
+function useArrival(side: number) {
+  const screen = useRef<ViewInstance>(null), still = useStill(), [way] = useState(() => new Animated.Value(1));
+  useLayoutEffect(() => {
+    if (!side) return;
+    const far = still ? 0 : side * STEP;
+    if (Platform.OS === 'web') { // the browser moves it by itself, also while the street behind is still being drawn
+      const page = screen.current as unknown as HTMLElement;
+      page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' });
+      if (far) page.animate([{ transform: `translateX(${far}px)` }, { transform: 'none' }], { duration: WALK, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+    } else {
+      way.setValue(0);
+      Animated.timing(way, { toValue: 1, duration: WALK, easing: Easing.bezier(0.2, 0, 0, 1), useNativeDriver: true }).start();
+    }
+  }, [side]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each arrival
+  const style = Platform.OS !== 'web' && { opacity: way, transform: [{ translateX: still ? 0 : way.interpolate({ inputRange: [0, 1], outputRange: [side * STEP, 0] }) }] };
+  return { screen, style };
 }
 
 /** Whoever followed a link with the keyboard goes on from the new screen, not from one that has gone. */
@@ -61,17 +80,15 @@ function useAll() {
 
 /** One screen's place on the street. */
 function Stop({ name, isFocused, loaded, children }: { name: string; isFocused: boolean; loaded: boolean; children: ReactNode }) {
-  const { from, to, way, all } = use(WalkContext);
-  const { width } = useWindowDimensions();
-  const here = STREET.indexOf(name === 'index' ? '/' : `/${name}`), leaving = here >= 0 && here === from && !isFocused;
+  const { from, to, all } = use(WalkContext), colors = useColors();
+  const here = STREET.indexOf(name === 'index' ? '/' : `/${name}`), leaving = here >= 0 && here === from && !isFocused, arrives = isFocused && from !== undefined;
+  const { screen, style } = useArrival(arrives ? Math.sign(to - from) : 0);
   if (!loaded && !isFocused && !all) return null;
-  const side = from === undefined ? 0 : Math.sign(to - from) * width;
-  const translateX = leaving ? Animated.multiply(way, -side) : isFocused && side ? Animated.multiply(Animated.subtract(1, way), side) : 0;
-  const place = <Animated.View style={[styles.screen, { transform: [{ translateX }] }]}>{children}</Animated.View>;
+  const place = <Animated.View ref={screen} style={[styles.screen, { backgroundColor: colors.page }, style]}>{children}</Animated.View>;
   // A browser lays out what is only invisible. So a picture there knows its size before anybody comes.
   return Platform.OS === 'web'
-    ? <View style={[StyleSheet.absoluteFill, !isFocused && !leaving && styles.away]}>{place}</View>
-    : <Native activityState={isFocused ? 2 : leaving ? 1 : 0} style={StyleSheet.absoluteFill}>{place}</Native>;
+    ? <View style={[StyleSheet.absoluteFill, arrives && styles.over, !isFocused && !leaving && styles.away]}>{place}</View>
+    : <Native activityState={isFocused ? 2 : leaving ? 1 : 0} style={[StyleSheet.absoluteFill, arrives && styles.over]}>{place}</Native>;
 }
 const stop = (descriptor: Parameters<NonNullable<ComponentProps<typeof TabSlot>['renderFn']>>[0], { isFocused, loaded }: TabsSlotRenderOptions) => (
   <Stop key={descriptor.route.key} name={descriptor.route.name} isFocused={isFocused} loaded={loaded}>{descriptor.render()}</Stop>
@@ -82,43 +99,57 @@ function useInk() {
   return PICTURES.includes(usePathname()) ? ink : colors.ink;
 }
 
-/** While the walk is on, words change their colour together with what is behind them. */
-const useTurn = () => use(WalkContext).from !== undefined && Platform.OS === 'web' && ({ transition: `color ${WALK}ms` } as object);
+/** While the walk is on, the menu changes together with the screens. */
+const useTurn = (what: 'color' | 'background-color' | 'transform') => use(WalkContext).from !== undefined && Platform.OS === 'web' && ({ transition: `${what} ${WALK}ms cubic-bezier(0.2, 0, 0, 1)` } as object);
+
+type Place = { x: number; y: number; width: number };
+const PlacesContext = createContext<{ places: Record<string, Place>; put: (path: string, place: Place) => void }>({ places: {}, put: () => {} });
+
+/** The line at the chosen name in the menu. It glides to the next one. Before it knows where the names are, each has its own. */
+function Line() {
+  const wide = useWide(), ink = useInk(), still = useStill(), turn = useTurn('transform');
+  const at = use(PlacesContext).places[usePathname()];
+  if (!at) return null;
+  return <View aria-hidden style={[styles.line, wide && styles.lineWide, { backgroundColor: wide ? ink : RED, transform: [{ translateX: at.x }, { translateY: wide ? 0 : at.y }, { scaleX: at.width / 100 }] }, !still && turn]}/>;
+}
 
 type TabProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'>;
 
 function Tab({ isFocused, children, path, onPress, ...link }: TabProps & { path: string }) {
   const colors = useColors();
-  const wide = useWide();
+  const wide = useWide(), room = useRoom(360);
   const ink = useInk(), color = wide ? ink : colors.ink;
-  const still = useStill(), turn = useTurn();
+  const still = useStill(), turn = useTurn('color');
+  const { places, put } = use(PlacesContext), alone = isFocused && !places[path];
   return (
-    <Pressable {...link} onPress={(event) => { toTop(path, isFocused && !still); onPress?.(event); }} aria-current={isFocused ? 'page' : undefined} style={[styles.tab, wide ? styles.tabWide : [styles.tabNarrow, { borderColor: isFocused ? RED : 'transparent' }]]}>
+    <Pressable {...link} onPress={(event) => { toTop(path, isFocused && !still); onPress?.(event); }} onLayout={({ nativeEvent: { layout } }) => put(path, layout)} aria-current={isFocused ? 'page' : undefined}
+      style={[styles.tab, wide ? styles.tabWide : [styles.tabNarrow, { borderColor: alone ? RED : 'transparent' }]]}>
       <T kind={wide ? (isFocused ? 'strong' : 'body') : isFocused ? 'smallStrong' : 'small'} color={color} style={wide ? turn : styles.fit}>{children}</T>
-      {wide && <View style={[styles.under, { backgroundColor: isFocused ? color : 'transparent' }]}/>}
+      {(wide || room) && <View aria-hidden style={styles.bold}><T kind={wide ? 'strong' : 'smallStrong'}>{children}</T></View>}
+      {wide && alone && <View style={[styles.under, { backgroundColor: color }]}/>}
     </Pressable>
   );
 }
 
 /** The colour behind the bar. It follows the sky, so it draws often, and alone. */
 function Behind() {
-  const colors = useColors(), sky = useAbove('back'), walking = use(WalkContext).from !== undefined;
+  const colors = useColors(), sky = useAbove('back'), turn = useTurn('background-color');
   const back = PICTURES.includes(usePathname()) ? sky : colors.page;
-  return <View style={[StyleSheet.absoluteFill, { backgroundColor: back }, Platform.OS === 'web' && walking && ({ transition: `background-color ${WALK}ms` } as object)]}/>;
+  return <View style={[StyleSheet.absoluteFill, { backgroundColor: back }, turn]}/>;
 }
 
 /** At the bottom on a phone, within reach of a thumb, and at the top elsewhere. */
 function Bar({ children, ...list }: TabListProps) {
   const colors = useColors();
-  const wide = useWide(), large = useTextScale() >= 1.3, roomy = useRoom(1080);
-  const gutter = useGutter(), ink = useInk(), turn = useTurn();
+  const wide = useWide(), large = useTextScale() >= 1.3;
+  const gutter = useGutter(), ink = useInk(), turn = useTurn('color');
   const { bottom } = useSafeAreaInsets();
   return (
     <View {...list} role="navigation" style={!wide && { backgroundColor: colors.bar, paddingBottom: Platform.OS === 'web' ? 0 : bottom }}>
       {wide && <Behind/>}
       <View style={wide ? [styles.barWide, { paddingHorizontal: gutter }] : styles.bar}>
-        {wide && <View style={styles.name}><Mark size={34} edge={ink}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T>{roomy && <T color={ink} style={[styles.does, turn]}>forecasts New York City's electricity use</T>}</View>}
-        <View style={wide ? styles.tabsWide : [styles.tabs, large && styles.rows]}>{children}</View>
+        {wide && <View style={styles.name}><Mark size={34} edge={ink}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></View>}
+        <View style={wide ? styles.tabsWide : [styles.tabs, large && styles.rows]}>{children}<Line/></View>
       </View>
     </View>
   );
@@ -129,9 +160,12 @@ function App() {
   const colors = useColors();
   const walk = useWalk(), all = useAll(), sky = useInk();
   const { top } = useSafeAreaInsets();
+  const [places, setPlaces] = useState<Record<string, Place>>({});
+  const put = useCallback((path: string, { x, y, width }: Place) => setPlaces((all) => ({ ...all, [path]: { x, y, width } })), []);
   useFocus(walk);
   return (
     <WalkContext value={{ ...walk, all }}>
+    <PlacesContext value={{ places, put }}>
       <Tabs options={{ backBehavior: 'history' }} style={[styles.app, { backgroundColor: colors.page, paddingTop: Platform.OS === 'web' ? 0 : top, flexDirection: wide ? 'column' : 'column-reverse' }]}>
         {Platform.OS !== 'web' && <><StatusBar barStyle={sky === PAPER ? 'light-content' : 'dark-content'}/><View style={[styles.status, { height: top }]}><Behind/></View></>}
         <TabList asChild>
@@ -145,6 +179,7 @@ function App() {
         </TabList>
         <TabSlot style={styles.slot} renderFn={stop}/>
       </Tabs>
+    </PlacesContext>
     </WalkContext>
   );
 }
@@ -161,11 +196,11 @@ const styles = StyleSheet.create({
   slot: { flex: 1, overflow: 'hidden' },
   screen: { flex: 1 },
   away: { visibility: 'hidden' } as object,
+  over: { zIndex: 1 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
   bar: { width: '100%' },
   barWide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: 60 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  does: { marginTop: 5 }, // on the line of the name
   tabs: { flexDirection: 'row' },
   rows: { flexWrap: 'wrap' },
   tabsWide: { flexDirection: 'row', gap: 28 },
@@ -174,4 +209,7 @@ const styles = StyleSheet.create({
   tabNarrow: { flexGrow: 1, flexBasis: 'auto', minHeight: 60, borderTopWidth: 5, paddingBottom: 3, paddingHorizontal: 2 },
   fit: { textAlign: 'center' },
   under: { position: 'absolute', bottom: 2, height: 4, left: 0, right: 0 },
+  line: { position: 'absolute', left: 0, top: 0, width: 100, height: 5, transformOrigin: 'left' },
+  lineWide: { top: 'auto', bottom: 2, height: 4 },
+  bold: { height: 0, overflow: 'hidden', opacity: 0 }, // keeps the room that the chosen name needs, so that the others stay where they are
 });

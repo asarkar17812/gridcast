@@ -4,15 +4,16 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { type Hour, type Live as Data, type LiveDay, type Saved, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
-import { Go, Inside, Out, Quiet, Screen, T, Waiting } from '../parts/basics';
+import { Button, Inside, Out, Quiet, Screen, Section, T, toTop, Waiting } from '../parts/basics';
 import { Bill } from '../parts/bill';
 import { Curb, Days } from '../parts/days';
+import { Purpose } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
 import { Moment, near, useMoment, useStill } from '../street/moment';
 import { about, called, mw, Picture } from '../street/picture';
-import { PAPER, useScreenKnown, useWide } from '../theme';
+import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
-const TITLE = "New York City's electricity use right now";
+const TITLE = "New York City's electricity use right now", LEAD = "Gridcast forecasts tomorrow's use. This is a rough estimate of today's.";
 const TAB = "Gridcast: New York City's electricity use right now";
 export const generateMetadata = () => page('/', TAB, "How much electricity New York City is using this hour, estimated from public data and the weather, and what appliances cost at home. By Gridcast, a daily forecast of the city's electricity use.");
 
@@ -31,15 +32,16 @@ function clockOf(hours: Hour[], seconds: number) {
 
 const spoken = (hour: Hour) => `${hour.name}: about ${about(hour.q50)} megawatts, likely ${about(hour.q05)} to ${about(hour.q95)}, ${hour.degrees} degrees${hour.words ? `, ${hour.words.toLowerCase()}` : ''}`;
 const weather = (hour: Hour) => `${hour.degrees}°F${hour.words ? `, ${hour.words.toLowerCase()}` : ''}`;
-const columns: Column[] = [
+const whole = (text: string) => text.replaceAll(' ', '\u00a0'); // on one line
+const columns = (room: boolean): Column[] => [
   ['Hour', (hour) => hour.name, 0.9],
   ['Estimate', (hour) => mw(hour.q50), 1],
-  ['Band', (hour) => `${mw(hour.q05)} to ${mw(hour.q95)}`, 1.7],
+  ['Band', (hour) => (room ? whole : String)(`${mw(hour.q05)} to ${mw(hour.q95)}`), 1.7],
   ['Weather', weather, 1.9],
 ];
 
-function LiveCity({ days }: { days: LiveDay[] }) {
-  const wide = useWide(), still = useStill();
+function LiveCity({ days, more }: { days: LiveDay[]; more: () => void }) {
+  const wide = useWide(), room = useRoom(350), beside = useRoom(1160), still = useStill();
   const [seconds, setSeconds] = useState(() => Date.now() / 1000);
   const now = placeOf(days, seconds)!;
   const [moment] = useState(() => new Moment(now.at));
@@ -67,16 +69,17 @@ function LiveCity({ days }: { days: LiveDay[] }) {
   const time = clockOf(now.day.hours, seconds);
   return (
     <>
-      <Picture path="/" title={today ? TITLE : "New York City's electricity use tomorrow"} slider={slider}
-        lead={today ? `${day.title}, ${time}. ${weather(day.hours[near(now.at, day.hours)])} in Central Park.` : `${day.title}. ${weather(peak)} in Central Park around ${called(peak)}.`}
-        hours={day.hours} peak={day.peak} skies={day} brief moment={moment} until={NEVER} shown={SHOWN} still={still}
-        when={(at) => (here && Math.abs(at - now.at) < 0.02 ? time : `${today ? '' : `${day.weekday}, `}${called(day.hours[near(at, day.hours)])}`) + ", estimated, not Gridcast's forecast"}
+      <Picture path="/" title={here ? TITLE : `New York City's electricity use ${today ? 'today' : 'tomorrow'}`} slider={slider}
+        lead={today ? LEAD : "A rough estimate. Gridcast's own forecast is usually closer, but stays private."}
+        hours={day.hours} peak={day.peak} skies={day} brief least={beside ? 500 : undefined} moment={moment} until={NEVER} shown={SHOWN} still={still}
+        when={(at) => { const each = day.hours[near(at, day.hours)]; return `${day.weekday}, ${here && Math.abs(at - now.at) < 0.02 ? time : called(each)}: ${weather(each)}`; }}
         spoken={spoken} onMove={() => setMoved(true)}
         board={{ title: 'Rough estimate', text: `Not Gridcast's forecast: the last three ${day.weekday}s, averaged and adjusted for temperature.`, brief: "Not Gridcast's forecast.", ask: 'How?', asks: 'How is it estimated?' }}/>
       <Curb>
         <View style={wide && styles.row}>
           <Days label="Day" days={named} day={day} onDay={choose}/>
           {!here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>}
+          {wide && <><View style={styles.push}/><Button onRoad label="What is Gridcast?" onPress={more}/></>}
         </View>
         <T aria-live="polite" color={PAPER} style={styles.words}>
           {`${today ? "Today's" : "Tomorrow's"} electricity use should be highest around ${called(peak)}, at about ${about(peak.q50)} megawatts (MW).`}
@@ -84,7 +87,7 @@ function LiveCity({ days }: { days: LiveDay[] }) {
       </Curb>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Table title={`${day.title}: live estimate, in megawatts`} columns={columns} rows={day.hours} at={hour}/>}
+        {table && <Table title={`${day.title}: live estimate, in megawatts`} columns={columns(room)} rows={day.hours} at={hour}/>}
       </Inside>
     </>
   );
@@ -104,15 +107,15 @@ function Street({ year, failed, retry }: { year?: Year; failed: boolean; retry: 
   const moment = useMemo(() => new Moment(clock), [clock]);
   return (
     <>
-      <Picture path="/" title={TITLE} lead={failed ? undefined : 'Getting the latest numbers.'} hours={day.hours} peak={clock} skies={day} brief bare moment={moment} until={NEVER} shown={SHOWN} still={still}
+      <Picture path="/" title={TITLE} lead={LEAD} hours={day.hours} peak={clock} skies={day} brief bare moment={moment} until={NEVER} shown={SHOWN} still={still}
         when={() => ' '} spoken={() => ''} onMove={() => {}} board={{ title: '', text: '', brief: '', ask: '', asks: '' }}/>
-      <Curb><View style={styles.wait}>{failed && <Waiting failed onRoad retry={retry}/>}</View></Curb>
+      <Curb><View style={styles.wait}>{failed ? <Waiting failed onRoad retry={retry}/> : <T color={PAPER}>Getting the latest numbers.</T>}</View></Curb>
     </>
   );
 }
 
 export default function Live() {
-  const wide = useWide();
+  const wide = useWide(), still = useStill(), purpose = useRef(0); // how far down the page it says what Gridcast is for
   const { data, failed, retry } = useApi<Data>('live');
   const record = useApi<Saved>('record'), scores = useApi<Scores>('scores'), year = useApi<Year>('year');
   const here = usePathname() === '/';
@@ -125,21 +128,19 @@ export default function Live() {
   const current = data && placeOf(data.days, Date.now() / 1000), all = scores.data?.groups[0];
   return (
     <Screen path="/" tab={TAB}>
-      {current ? <LiveCity days={data.days}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
+      {current ? <LiveCity days={data.days} more={() => toTop('/', !still, purpose.current)}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
+      <View onLayout={({ nativeEvent }) => { purpose.current = nativeEvent.layout.y; }}><Purpose gain={all?.verdict}/></View>
+      {year.data && <Bill home={year.data.home}/>}
       <Inside style={[styles.rest, wide && styles.two]}>
         <View style={[styles.text, wide && styles.half]}>
-          <T kind="heading">What is Gridcast?</T>
-          <T>A computer model that forecasts the city's electricity use one day ahead, every morning. {record.data?.last}</T>
-          <T>The numbers at the top are a simpler estimate. The real forecasts stay private, because they contain the grid operator's data.</T>
-          <Go href="/how-it-works">How Gridcast works</Go>
+          <Section>About the live estimate</Section>
+          <T>It is much simpler than Gridcast. The real forecasts stay private, because they contain the grid operator's data. {record.data?.last}</T>
         </View>
         <View style={[styles.text, wide && styles.half]}>
-          <T kind="heading">How far off is the live estimate?</T>
-          {data && <T>Tested on 2026 with measured temperatures, it missed by {data.miss} megawatts on average{all && `, against Gridcast's ${all.gridcast_mw}`}. Its band held {data.inside}% of the hours, but only {data.inside_summer}% in summer. Here it also relies on forecast temperatures, so expect a little worse.</T>}
-          <T kind="small">Electricity: <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. Energy Information Administration</Out>{data && `, published up to ${data.until}`}. Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>.</T>
+          {data && <T>Tested on 2026 with measured temperatures, it missed by {data.miss} megawatts on average{all && `, against Gridcast's ${all.gridcast_mw}`}. Its band held the real number {data.inside}% of the time, but only {data.inside_summer}% in summer. This page uses forecast temperatures, so expect larger misses.</T>}
+          <T kind="small">Electricity: <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. Energy Information Administration</Out>{data && `, published up to ${data.until}`}. Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>
         </View>
       </Inside>
-      {year.data && <Bill home={year.data.home}/>}
     </Screen>
   );
 }
@@ -149,8 +150,9 @@ const styles = StyleSheet.create({
   words: { minHeight: 26, maxWidth: 1100 },
   wait: { minHeight: 92 },
   below: { paddingTop: 12 },
-  rest: { paddingTop: 26, gap: 34 },
-  two: { flexDirection: 'row', gap: 72 },
+  rest: { paddingBottom: 48, gap: 10 },
+  two: { flexDirection: 'row', alignItems: 'baseline', gap: 72, paddingBottom: 60 },
   half: { flex: 1 },
-  text: { gap: 10, maxWidth: 620 },
+  text: { gap: 10, maxWidth: 600 },
+  push: { flexGrow: 1 },
 });

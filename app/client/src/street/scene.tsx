@@ -55,7 +55,7 @@ const Behind = memo(({ at, drawn, light }: Drawn) => {
     <Sheet at={at}>
       <Rect width={width} height={height} fill={light.sky}/>
       {[1, 2, 3].map((n) => <Rect key={n} y={sign.y + (n - 1) * step} width={width} height={street - sign.y - (n - 1) * step} fill={mix(light.sky, light.low, n / 3)}/>)}
-      {light.clouds && <Path d={clouds(width, top * 1.02, 5, narrow)} fill={light.clouds[0]}/>}
+      {light.clouds && <Path d={clouds(width, narrow ? top * 1.02 : top - 24, 5, narrow)} fill={light.clouds[0]}/>}
       {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
       {[10000, 8000, 6000].map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={0.55}/>)}
       <Path d={drawn.far} fill={light.far}/>
@@ -191,16 +191,19 @@ const points = (at: Frame, hours: Hour[], level: Level) => hours.map((hour, i) =
 const line = (at: Frame, hours: Hour[], level: Level) => `M${points(at, hours, level).join('L')}`;
 const band = (at: Frame, hours: Hour[], low: Level, high: Level) => `M${[...points(at, hours, high), ...points(at, hours, low).reverse()].join('L')}Z`;
 
-const Forecast = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
-  const { narrow } = at;
+const Band = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
   return (
     <>
       <Path d={band(at, hours, 'q05', 'q95')} fill={PALE} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round"/>
       <Path d={band(at, hours, 'q25', 'q75')} fill={YELLOW}/>
-      <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={narrow ? 2.6 : 3.4} strokeLinejoin="round" strokeLinecap="round"/>
     </>
   );
 });
+
+/** The forecast itself, over the line that it is compared with. */
+const Middle = memo(({ at, hours, thin }: { at: Frame; hours: Hour[]; thin: boolean }) => (
+  <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={(at.narrow ? 2.6 : 3.4) * (thin ? 0.6 : 1)} strokeLinejoin="round" strokeLinecap="round"/>
+));
 
 /** What the forecast is compared with. */
 const Dashed = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
@@ -221,7 +224,7 @@ function Outcome({ at, hours, until }: { at: Frame; hours: Hour[]; until: Moment
   if (now > whole && whole < hours.length - 1) d += `L${x(now).toFixed(1)} ${y(between(real, now)).toFixed(1)}`;
   return (
     <>
-      <Path d={d} fill="none" stroke="#ffffff" strokeWidth={narrow ? 6.5 : 8} strokeLinejoin="round" strokeLinecap="round"/>
+      <Path d={d} fill="none" stroke="#ffffff" strokeWidth={narrow ? 5 : 8} strokeLinejoin="round" strokeLinecap="round"/>
       <Path d={d} fill="none" stroke={RED} strokeWidth={narrow ? 3 : 4} strokeLinejoin="round" strokeLinecap="round"/>
       {hours.slice(0, whole + 1).map((hour, i) => hour.outside
         ? <Circle key={i} cx={x(i)} cy={y(real[i])} r={narrow ? 5 : 7.5} fill="#ffffff" stroke={RED} strokeWidth={narrow ? 2.6 : 3.6}/>
@@ -274,6 +277,7 @@ export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, sti
       <Turn mark={mark} still={still}><Glide moment={moment} last={last} light={light}>{(now) => <Behind at={at} drawn={drawn} light={now}/>}</Glide></Turn>
       <LitWindows at={at} drawn={drawn} hours={hours} skies={skies} moment={moment} happened={shown.outcome} light={light}/>
       <Iron at={at} drawn={drawn}/>
+      {!bare && <Sheet at={at}><Plumb at={at} hours={hours} moment={moment} light={light}/></Sheet>}
       <Turn mark={mark} still={still} over>
         <Glide moment={moment} last={last} light={light}>{(now) => <Before at={at} drawn={drawn} light={now} month={month} hot={hot}/>}</Glide>
         <White at={at} drawn={drawn} light={light} skies={skies} moment={moment}/>
@@ -286,18 +290,20 @@ export const Scene = memo(({ at, hours, skies, lights, moment, shown, until, sti
         {here && falls && <Drift at={at} paint={falls}/>}
         {here && <Fall at={at} moment={moment} last={last} light={light}/>}
       </Turn>
-      {!bare && <Sheet at={at}><Plumb at={at} hours={hours} moment={moment} light={light}/></Sheet>}
       <Sheet at={at}>
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, at.sign.h)} fill={PAINTS.board} stroke={COAL} strokeWidth={2}/>}
         {sign && <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>}
-        {!bare && <Forecast at={at} hours={hours}/>}
+        {!bare && <Band at={at} hours={hours}/>}
+      </Sheet>
+      <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
+      <Sheet at={at}>
+        {!bare && <Middle at={at} hours={hours} thin={shown.operator}/>}
         <Rect y={street} width={width} height={height - street} fill={ROAD}/>
         {hours.map((_, i) => {
           const from = i ? at.x(i) - cell / 2 : 0, to = i < last ? at.x(i) + cell / 2 : width;
           return <Rect key={i} x={from} y={street} width={to - from} height={strip} fill={light(i).sky} stroke={COAL} strokeWidth={1.4}/>;
         })}
       </Sheet>
-      <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
       <Fade on={shown.outcome}><Sheet at={at}><Outcome at={at} hours={hours} until={until}/></Sheet></Fade>
       {!bare && <Sheet at={at}><Mark at={at} hours={hours} moment={moment} light={light}/></Sheet>}
     </View>
