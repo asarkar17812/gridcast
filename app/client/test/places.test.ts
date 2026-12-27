@@ -1,5 +1,5 @@
 // The drawings of real places in the city: npm test
-import { type Place, placeOn, PLACES, SKYLINES } from '../src/places/all';
+import { LONGEST, type Place, placeOn, PLACES, SKYLINES } from '../src/places/all';
 
 test('each day has another place, and the day begins at midnight in New York', () => {
   const day = (n: number) => placeOn(new Date(Date.UTC(2026, 11, 27 + n, 17)));
@@ -13,6 +13,8 @@ test.each(PLACES)('%s is drawn whole, has a name, and has room for the billboard
   const place: Place = jest.requireActual(`../src/places/places/${id}.js`).default, drawing = place.draw();
   expect(place.id).toBe(id);
   for (const words of [place.name, place.where, place.text]) expect(words).toMatch(/\S/);
+  expect((place.name + place.where).length).toBeLessThan((LONGEST.name + LONGEST.where).length + 4); // about as long
+  expect(`${place.text} ${place.more ?? ''}`.length).toBeLessThan(LONGEST.text.length + 4);
   expect(drawing).not.toMatch(/NaN|undefined|null/);
   expect(drawing.match(/<svg/g)?.length).toBe(drawing.match(/<\/svg>/g)?.length);
   expect(SKYLINES[id]).toHaveLength(1344 / 24);
