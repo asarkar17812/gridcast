@@ -67,6 +67,7 @@ resource "aws_iam_role_policy" "github" {
           "${aws_s3_bucket.data.arn}/load_*.json",
           "${aws_s3_bucket.data.arn}/what_each_part_adds.json",
           "${aws_s3_bucket.data.arn}/year.json",
+          "${aws_s3_bucket.data.arn}/past.json",
         ]
       },
       {

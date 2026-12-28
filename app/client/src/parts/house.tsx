@@ -1,0 +1,87 @@
+// A month as an apartment house. Each window is a day, its number stands on the sill, and the chosen one has a frame.
+import { useMemo, useState } from 'react';
+import { type LayoutChangeEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Svg, { G, Path } from 'react-native-svg';
+
+import type { Line } from '../api';
+import { rect } from '../street/plan';
+import { COAL, PAPER, useGutter, useWalls, useWide } from '../theme';
+import { T } from './basics';
+import { useKeys } from './days';
+import { Around, Cornice, Shop, Snow, winter } from './masonry';
+import { Drawing, lookOf, Panes, told } from './window';
+
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** The weekday of a month's first day, and its number of days. The month counts from 1. */
+export const shapeOf = (year: number, month: number) => [new Date(Date.UTC(year, month - 1, 1)).getUTCDay(), new Date(Date.UTC(year, month, 0)).getUTCDate()] as const;
+
+/** How wide a drawing may be: as wide as the page, without its scroll bar. */
+export function useSpan() {
+  const { width } = useWindowDimensions(), [real, setReal] = useState<{ width: number; of: number }>();
+  const onLayout = ({ nativeEvent }: LayoutChangeEvent) => setReal({ width: Math.round(nativeEvent.layout.width), of: width });
+  return [real?.of === width ? real.width : width, onLayout] as const;
+}
+
+type Props = { year: number; month: number; lines: Line[]; found: Set<string>; chosen?: string; choose: (day: string) => void; children?: (room: { left: number; width: number }) => React.ReactNode };
+
+/** `found` are the days of the chosen kind. The others keep their date and go dark. What stands beside the house is told its room. */
+export function House({ year, month, lines, found, chosen, choose, children }: Props) {
+  const wide = useWide(), walls = useWalls(), gutter = useGutter();
+  const [width, onLayout] = useSpan();
+  const [first, count] = shapeOf(year, month), rows = Math.ceil((first + count) / 7);
+  const g = wide
+    ? { x: gutter, cell: Math.min(97, (width - 2 * gutter - 28) / 7), side: 14, lintel: 22, window: 42, floor: 97, pane: 62, over: 5, foot: 78, sky: 62, frieze: 26, board: 38, mark: 17, gap: 3 }
+    : { x: 7, cell: (width - 26) / 7, side: 6, lintel: 18, window: 31, floor: 80, pane: 42, over: 3, foot: 56, sky: 44, frieze: 22, board: 27, mark: 12, gap: 1 };
+  const w = 7 * g.cell + 2 * g.side, top = g.sky, begin = top + 14 + g.frieze, shop = begin + rows * g.floor + 6, height = shop + g.foot, left = g.x + g.side;
+  const days = Array.from({ length: count }, (_, i) => {
+    const line = lines.find((one) => Number(one.day.slice(8)) === i + 1), at = first + i;
+    return { number: i + 1, line, lit: !!line && found.has(line.day), x: left + g.cell * (at % 7) + (g.cell - g.pane) / 2, y: begin + 4 + Math.floor(at / 7) * g.floor };
+  });
+  const lit = days.filter((one) => one.lit), names = lit.map((one) => one.line!.day), keys = useKeys(names, chosen ?? '', choose);
+  const plate = { width: g.pane + 2 * g.over, sill: g.lintel - 1 };
+  const picture = (
+    <Svg width={width} height={height} aria-hidden style={StyleSheet.absoluteFill}>
+      <Around width={width} height={height} month={month - 1} x={g.x} w={w} top={top} big={wide} walls={walls}/>
+      <Path d={rect(g.x, top, w, height - top)} fill={walls.ox} stroke={COAL} strokeWidth={1.4}/>
+      <Cornice x={g.x} y={top} w={w} fill={walls.steel}/>
+      {winter(month - 1) && <Snow x={g.x - 6} y={top - 3} w={w + 12} thick={6}/>}
+      <Path d={lit.map(({ x, y }) => rect(x - g.over, y, plate.width, g.lintel) + rect(x - g.over, y + g.lintel + g.window + 6, plate.width, plate.sill)).join('')} fill={PAPER} stroke={COAL} strokeWidth={1.2}/>
+      <Panes all={days.map(({ line, lit: on, x, y }) => ({ x, y: y + g.lintel + 3, w: g.pane, h: g.window, look: line ? lookOf(line, !on) : { state: 'ahead' } }))}/>
+      {lit.flatMap(({ line, x, y }) => line!.kinds.slice(0, 2).map((kind, i) => (
+        <G key={line!.day + kind} transform={`translate(${x + g.pane + g.over - g.gap - (i + 1) * (g.mark + g.gap)} ${y + (g.lintel - g.mark) / 2}) scale(${g.mark / 24})`}><Drawing of={kind}/></G>
+      )))}
+      <Shop x={g.x} y={shop} w={w} h={g.foot} board={g.board} walls={walls}/>
+    </Svg>
+  );
+  const drawn = useMemo(() => picture, [width, year, month, wide, lines, found, gutter, walls]); // eslint-disable-line react-hooks/exhaustive-deps -- only these change it, not the choice of a day
+  const small = wide ? 'smallStrong' : 'tiny';
+  return (
+    <View onLayout={onLayout} style={{ height }}>
+      {drawn}
+      {WEEK.map((name, i) => <T key={name} aria-hidden kind={small} color={PAPER} style={[styles.middle, { left: left + g.cell * i, width: g.cell, top: begin - 22 }]}>{name}</T>)}
+      <View role="radiogroup" aria-label={`Days of ${MONTHS[month - 1]} ${year}`} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        {lit.map(({ number, line, x, y }, i) => (
+          <Pressable key={line!.day} role="radio" aria-checked={line!.day === chosen} aria-label={told(line!)} onPress={() => choose(line!.day)} {...keys(i)}
+            style={[styles.day, { left: x + g.pane / 2 - g.cell / 2 + (wide ? 4 : 0), width: g.cell - (wide ? 8 : 0), top: y, height: g.floor - 2 }]}>
+            {line!.day === chosen && <View style={[styles.ring, { left: (g.cell - (wide ? 8 : 0) - plate.width) / 2 - 5, right: (g.cell - (wide ? 8 : 0) - plate.width) / 2 - 5, height: 2 * g.lintel + g.window + 15 }]}/>}
+            <T kind={small} color={COAL} style={[styles.date, { left: (g.cell - (wide ? 8 : 0) - g.pane) / 2 + (wide ? 2 : 0), top: wide ? 1 : 0 }]}>{number}</T>
+            <T kind={line!.score ? small : wide ? 'small' : 'tinyText'} color={COAL} style={[styles.middle, { left: 0, right: 0, top: g.lintel + g.window + (wide ? 6 : 5) }]}>{line!.score ? line!.score.gridcast : line!.state === 'none' ? 'none' : ''}</T>
+          </Pressable>
+        ))}
+      </View>
+      {days.filter((one) => !one.lit).map(({ number, x, y }) => <T key={number} aria-hidden kind={small} color={PAPER} style={[styles.date, styles.dark, { left: x + (wide ? 2 : 0), top: y + (wide ? 1 : 0) }]}>{number}</T>)}
+      <T role="heading" aria-level={2} kind={wide ? 'sign' : 'unit'} color={PAPER} style={[styles.middle, { left: g.x, width: w, top: shop + (wide ? 5 : 1) }]}>{MONTHS[month - 1]} {year}</T>
+      {children?.({ left: g.x + w + 44, width: Math.min(448, width - g.x - w - 84) })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  middle: { position: 'absolute', textAlign: 'center' },
+  day: { position: 'absolute', userSelect: 'none' },
+  date: { position: 'absolute' },
+  dark: { opacity: 0.85 },
+  ring: { position: 'absolute', top: -5, borderWidth: 2.6, borderColor: PAPER, outlineWidth: 2, outlineStyle: 'solid', outlineColor: COAL },
+});

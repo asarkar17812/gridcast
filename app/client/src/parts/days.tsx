@@ -4,7 +4,7 @@ import { type KeyDownEvent, Platform, Pressable, StyleSheet, View, type ViewInst
 import Svg, { Rect } from 'react-native-svg';
 
 import { lightAt, type Skies } from '../street/light';
-import { COAL, PAPER, ROAD, size, useGutter, useWide } from '../theme';
+import { COAL, PAPER, ROAD, size, useColors, useGutter, useWide } from '../theme';
 import { T } from './basics';
 
 function SkyStrip({ skies }: { skies: Skies }) {
@@ -17,7 +17,7 @@ function SkyStrip({ skies }: { skies: Skies }) {
 }
 
 /** A browser expects one stop for the Tab key, arrows from choice to choice, and that Space chooses instead of scrolling. */
-function useKeys<One>(all: readonly One[], chosen: One, choose: (one: One) => void, off: (one: One) => boolean = () => false) {
+export function useKeys<One>(all: readonly One[], chosen: One, choose: (one: One) => void, off: (one: One) => boolean = () => false) {
   const each = useRef<(ViewInstance | null)[]>([]);
   return (i: number) => ({
     ref: (view: ViewInstance | null) => { each.current[i] = view; },
@@ -54,14 +54,14 @@ export function Days<Day extends Skies & { date: string; name: string }>({ label
   );
 }
 
-/** Two signs, of which one is lit. */
-export function Switch<Name extends string>({ label, options, chosen, onChoose }: { label: string; options: readonly (readonly [Name, string])[]; chosen: Name; onChoose: (name: Name) => void }) {
-  const wide = useWide(), names = options.map(([name]) => name), keys = useKeys(names, chosen, onChoose);
+/** Signs beside each other, of which one is lit. They stand on the dark road, or `onPage` on the page's own ground. */
+export function Switch<Name extends string>({ label, options, chosen, onChoose, onPage }: { label: string; options: readonly (readonly [Name, string])[]; chosen: Name; onChoose: (name: Name) => void; onPage?: boolean }) {
+  const wide = useWide(), colors = useColors(), line = onPage ? colors.ink : PAPER, ground = onPage ? colors.page : COAL, names = options.map(([name]) => name), keys = useKeys(names, chosen, onChoose);
   return (
     <View role="radiogroup" aria-label={label} style={styles.switch}>
       {options.map(([name, words], i) => (
-        <Pressable key={name} role="radio" aria-checked={name === chosen} onPress={() => { if (name !== chosen) onChoose(name); }} {...keys(i)} style={[styles.option, wide && styles.optionWide, name === chosen && styles.chosen]}>
-          <T kind={wide ? 'strong' : 'smallStrong'} color={name === chosen ? COAL : PAPER} style={styles.middle}>{words}</T>
+        <Pressable key={name} role="radio" aria-checked={name === chosen} onPress={() => { if (name !== chosen) onChoose(name); }} {...keys(i)} style={[styles.option, wide && styles.optionWide, i > 0 && styles.next, { borderColor: line }, name === chosen && { backgroundColor: line }]}>
+          <T kind={wide ? 'strong' : 'smallStrong'} color={name === chosen ? ground : line} style={styles.middle}>{words}</T>
         </Pressable>
       ))}
     </View>
@@ -83,8 +83,8 @@ const styles = StyleSheet.create({
   off: { opacity: 0.58 },
   dayWide: { flexBasis: 'auto', flexGrow: 0, width: 150 },
   switch: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 2 },
-  option: { flex: 1, minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: PAPER, userSelect: 'none' },
+  option: { flex: 1, minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, userSelect: 'none' },
+  next: { marginLeft: -2 },
   optionWide: { flexGrow: 0, flexBasis: 'auto', paddingHorizontal: 22 },
-  chosen: { backgroundColor: PAPER },
   middle: { textAlign: 'center' },
 });

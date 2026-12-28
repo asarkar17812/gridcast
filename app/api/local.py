@@ -5,7 +5,7 @@
     python app/api/local.py --save   only writes the answers that the app carries with it, after they have changed
 
 Once the app is built (see ../README.md), the first address shows it too. Only the live page and the record ask the internet, at
-most once an hour, and keep the answers in .city.json, .forecast.json and .public.json. The daily scores of 2027 show if a copy of them lies in
+most once an hour, and keep the answers in .city.json, .forecast.json, .public.json and .days.json. The daily scores of 2027 show if a copy of them lies in
 .score.jsonl.
 """
 import json
@@ -15,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import city
+import kinds
+import record
 import service
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,7 +29,8 @@ EXAMPLES = {f"examples/{path.name}": path  # the web page's example days, and on
 
 NOW = Path(__file__).with_name(".city.json")  # electricity use and weather, asked for at most once an hour
 OWN = Path(__file__).with_name(".forecast.json")  # Gridcast's forecasts, the same
-PUBLIC = Path(__file__).with_name(".public.json")  # those of the newest days, as the record page shows them, the same
+PUBLIC = Path(__file__).with_name(".public.json")  # those of the record, the same
+DAYS = Path(__file__).with_name(".days.json")  # and what its days were like
 
 
 def old(file):
@@ -47,7 +50,7 @@ def read_public():
     if old(PUBLIC):
         kept = PUBLIC.read_bytes() if PUBLIC.exists() else b"{}"
         try:
-            kept = json.dumps(service.public_days(city.get(city.LIST)[0], json.loads(kept), lambda name: city.get(city.PUBLIC + name)[0])).encode()
+            kept = json.dumps(record.public_days(city.get(city.LIST)[0], json.loads(kept), lambda name: city.get(city.PUBLIC + name)[0])).encode()
         except (OSError, ValueError) as error:
             print(f"The public forecasts: {error}")
         PUBLIC.write_bytes(kept)
@@ -63,7 +66,21 @@ def read_city():
     return NOW.read_bytes()
 
 
+def read_days():
+    if old(DAYS):
+        kept, now, weather = json.loads(DAYS.read_bytes()) if DAYS.exists() else {}, datetime.now(timezone.utc), {}
+        try:
+            for year in kinds.years(kept, now):
+                weather |= kinds.reported(city.get(city.DAILY.format(year))[0])
+        except (OSError, ValueError) as error:
+            print(f"The daily reports: {error}")
+        DAYS.write_text(json.dumps(kinds.follow(kept, json.loads(read_city())["use"], weather, now)), encoding="utf-8")
+    return DAYS.read_bytes()
+
+
 def read(name):
+    if name == service.DAYS:
+        return read_days()
     if name == service.CITY:
         return read_city()
     if name == service.FORECAST:
@@ -73,7 +90,7 @@ def read(name):
     if name == service.DAILY:
         file = Path(__file__).with_name(".score.jsonl")
         return file.read_bytes() if file.exists() else b""
-    if name == service.YEAR:
+    if name in (service.YEAR, service.PAST):
         return Path(__file__).with_name(name).read_bytes()
     return (EXAMPLES.get(name) or ROOT / ("forecasts" if name == service.LEDGER else "data/audit") / name).read_bytes()
 
@@ -89,7 +106,9 @@ ROUTES = {
     "/api/scores": lambda: service.scores(read),
     "/api/method": lambda: service.method(read),
     "/api/daily": lambda: service.daily(read),
-    "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
+    "/api/record": lambda: record.record(read, datetime.now(timezone.utc)),
+    **{f"/api/days/{year}": lambda year=year: record.days(read, year, datetime.now(timezone.utc)) for year in record.YEARS},
+    **{f"/api/letters/{month}": lambda month=month: record.letters(read, month, datetime.now(timezone.utc)) for month in record.MONTHS},
 }
 
 

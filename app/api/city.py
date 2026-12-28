@@ -20,6 +20,7 @@ PUBLIC = "https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecas
 OWN, LIST = PUBLIC + "latest.json", PUBLIC + "ledger.jsonl"  # the newest ones, and the list of all
 MEASURED = ("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=NYC&data=tmpf&{}&{}&tz=Etc/UTC"
             "&format=onlycomma&latlon=no&missing=empty&report_type=3")
+DAILY = "https://mesonet.agron.iastate.edu/json/cli.py?station=KNYC&year={}"  # the weather service's report on each day, in the same place
 REGION = b"ZONJ"  # New York City, in the names that the files use
 WEEKS = 5  # kept of each. The live estimate looks back three weeks and two days
 

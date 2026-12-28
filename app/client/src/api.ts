@@ -65,13 +65,25 @@ export type Method = {
 export type DailyDay = { day: string; title: string; counts: boolean; why: string | null; gridcast: number | null; operator: number | null; simple_rule: number | null };
 export type Daily = { words: string; so_far: { gridcast: number; operator: number; simple_rule: number; days: number } | null; days: DailyDay[] };
 
-export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string; hours: number; sunrise: number; sunset: number; // hours from the day's midnight
-  public: Published | null };
-/** The numbers of a forecast on GitHub: when they were put there, and the low end, the middle and the high end of each hour. */
-export type Published = { when: string; in_time: boolean; file: string; hours: [number, number, number][]; peak: string };
+/** What kind of day it was, by rules that were fixed before 2027: see ../api/kinds.py. */
+export type DayKind = 'hot' | 'freezing' | 'stormy' | 'snowy' | 'surge' | 'drop';
+export type Three = { gridcast: number; operator: number; simple_rule: number }; // average misses
+/** One day of the record, or of the test on past days. Who waits for a score may have a `why`, and who will never get one has it. */
+export type Line = { day: string; title: string; state: 'scored' | 'wait' | 'none'; why: string | null; weather: string | null; kinds: DayKind[]; score: Three | null };
+/** The same with its hours: the low end, the middle and the high end of the forecast, and what the city used. A test on a past day has nothing `saved`. */
+export type Letter = Line & {
+  sunrise: number; sunset: number; over: boolean; peak: string | null;
+  saved: { made: string; in_time: boolean; checksum: string; hours: number } | null; // hours from the day's midnight
+  public: { when: string; in_time: boolean; file: string } | null; // when its numbers were put on GitHub
+  band: [number, number, number][] | null; used: (number | null)[] | null;
+};
+/** An average of a few days isn't there. */
+export type Average = { days: number; miss: Three | null };
+export type Days = { year: number; days: Line[]; all: Average; months: (Average & { over: boolean })[]; kinds: Record<DayKind, Average> };
 export type Saved = {
   tomorrow: { title: string; made: string | null };
-  days: number; missed: number; entries: number; broken: number | null; newest: Entry[];
+  days: number; missed: number; entries: number; broken: number | null; newest: Letter[]; first: string | null; last: string | null;
+  opens: { year: number; day: string }; // where the year and the month begin
 };
 
 /** The website and its service share an address. While developing, the service runs on the same computer, at port 8000. */
@@ -82,20 +94,27 @@ function address() {
   return `http://${computer ?? 'localhost'}:8000`;
 }
 
-/** The examples and the scores come with the app, so they show at once. The service then brings anything newer. */
-export function useApi<T>(name: 'examples' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record') {
-  const [data, setData] = useState((saved as Record<string, unknown>)[name] as T | undefined);
-  const [failed, setFailed] = useState(false);
+/** Answers that don't change while somebody looks around, so that going back to a month shows it at once. */
+const kept = new Map<string, unknown>();
+
+/** Some answers come with the app, so they show at once. The service then brings anything newer. Without a name nothing is asked for. */
+export function useApi<T>(name?: 'examples' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record' | `days/${number}` | `letters/${string}`) {
+  const known = () => name && (kept.get(name) ?? (saved as Record<string, unknown>)[name]) as T | undefined;
+  const [got, setGot] = useState<{ name?: string; data?: T; failed?: boolean }>({});
   const load = useCallback(async () => {
-    setFailed(false);
+    if (!name) return;
+    setGot((was) => (was.name === name && !was.failed ? was : { name, data: was.name === name ? was.data : undefined }));
     try {
       const response = await fetch(`${address()}/api/${name}`);
       if (!response.ok) throw new Error(`${name}: ${response.status}`);
-      setData(await response.json());
+      const data = await response.json();
+      if (name.includes('/')) kept.set(name, data);
+      setGot({ name, data });
     } catch {
-      setFailed(true);
+      setGot((was) => (was.name === name ? { ...was, failed: true } : was));
     }
   }, [name]);
   useEffect(() => { load(); }, [load]);
-  return { data, failed, retry: load };
+  const mine = got.name === name ? got : {};
+  return { data: mine.data ?? (known() || undefined), failed: !!mine.failed, retry: load };
 }

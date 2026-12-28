@@ -1,6 +1,6 @@
 """What the app shows, worked out from files that are public in this repository and, for the live page's weather, from city.py's data.
 
-One function for each part of the app: `examples`, `year`, `live`, `scores`, `method`, `daily` and `record`. Each takes `read`, a function that returns a
+One function for each part of the app: `examples`, `year`, `live`, `scores`, `method` and `daily`. The record has its own file, record.py. Each takes `read`, a function that returns a
 file by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
 
 Nothing here comes from NYISO's files: the example days are made up, the live page shows Gridcast's own forecast, the year uses
@@ -20,6 +20,11 @@ CITY = "city.json"  # electricity use and weather, gathered every hour by city.p
 EARLIER = {"2024": "load_2024.json", "2025": "load_2025.json"}  # the same scores of the years on which the model was built
 ADDS = "what_each_part_adds.json"  # the average miss of 2025 and 2026, taken apart by scripts/what_each_part_adds.py
 YEAR = "year.json"  # average past days of each month, made by typical.py
+PAST = "past.json"  # what the city used on each day of the 2026 test, the weather and the kind of day, made by typical.py
+TESTS = "load_by_day_2026.json"  # how far off each forecast was on those days
+CURVES = "load_levels_2026.json"  # and what Gridcast forecast for them, made afterward: the middle and both ends of the band
+DAYS = "days.json"  # the same as in PAST for each day since the record began, gathered every hour by kinds.py
+BEGINS, JUDGED = "2026-12-25", "2027-01-01"  # the record's first day, and the first one that is scored
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
 OPERATOR, CORRECTED, SIMPLE = "ISO as published", "ISO, bias removed (benchmark)", "ISO, stronger simple rule"
 GRIDCAST = "FINAL MODEL (average of three)"
@@ -29,7 +34,7 @@ GROUPS = [  # name in the scores, name in the app
     ("June-August", "Summer, June to August"),
     ("5% of hours forecast highest", "The 5% of hours expected to be busiest"),
 ]
-DAYS = {  # the example days in the order the app shows them: button, heading, what happens
+EXAMPLES = {  # the example days in the order the app shows them: button, heading, what happens
     "2026-01-14": ("Winter day", "An ordinary winter day", "Busiest around 6 PM, when it's dark and people get home."),
     "2026-07-15": ("Hot day", "A hot summer day", "Air conditioners push use up until 5 PM."),
     "2026-08-12": ("Surprise storm", "A storm on a hot day", "The forecast expects a hot evening."),
@@ -131,7 +136,7 @@ def _example(day, hottest):
     miss, worst = max((abs(row["outcome"] - row["q50"]), -i) for i, row in enumerate(hours))
     outside = sum(row["outside"] for row in hours)
     landed = f"{len(hours) - outside} of {len(hours)} made-up hours landed in the band, where about {round(0.9 * len(hours))} should."
-    name, title, note = DAYS[day["date"]]
+    name, title, note = EXAMPLES[day["date"]]
     sunrise, sunset = sun(day["date"])
     storm = STORM if day["date"] == STORM["date"] else None
     return {
@@ -149,7 +154,7 @@ def _example(day, hottest):
 def examples(read, names):
     hottest = _hottest(read)
     days = [_example(json.loads(read(name)), hottest) for name in names]
-    return {"days": sorted(days, key=lambda day: list(DAYS).index(day["date"]))}
+    return {"days": sorted(days, key=lambda day: list(EXAMPLES).index(day["date"]))}
 
 
 # Today and tomorrow ------------------------------------------------------------------------------------------------------
@@ -493,9 +498,6 @@ def daily(read):
 
 # The record of daily forecasts ---------------------------------------------------------------------------------------------
 
-NEWEST = 7  # days that its page shows
-
-
 def entries(ledger):
     """The ledger's lines, as bytes. The daily run may be adding one just now, so a cut-off last line is left out."""
     return ledger.split(b"\n")[:-1]
@@ -509,62 +511,3 @@ def broken(lines):
             return number
         before = hashlib.sha256(line).hexdigest()
     return None
-
-
-def public_days(body, kept, get):
-    """The newest days' forecasts as they were published, each with its line in GitHub's public list. A file is read once, and
-    one whose code isn't the one in the list is refused."""
-    if number := broken(lines := entries(body)):
-        raise ValueError(f"Line {number} of the public list does not fit the one before it")
-    listed = {line["day"]: line for line in map(json.loads, lines) if line["made"] == MADE[0]}
-    days = {}
-    for day in sorted(listed)[-NEWEST:]:
-        line = listed[day]
-        if (known := kept.get(day)) and known["code"] == line["file_sha256"]:
-            days[day] = known
-            continue
-        file = get(line["file"])
-        if hashlib.sha256(file).hexdigest() != line["file_sha256"]:
-            raise ValueError(f"The code of {line['file']} is not the one in the public list")
-        each = json.loads(file)
-        _, hours = forecasts(json.dumps(each | {"forecasts": [each]}))[day]
-        days[day] = {"file": line["file"], "code": line["file_sha256"], "published_at": line["published_at"],
-                     "hours": [[levels[name] for name in ("q05", "q50", "q95")] for levels in hours.values()]}
-    return days
-
-
-def _public(day, each):
-    """What a letter on the record page shows of a published forecast."""
-    at, begins = moment(each["published_at"]), midnight(day)
-    middle = [hour[1] for hour in each["hours"]]
-    top = middle.index(max(middle))
-    names = _hour_names([new_york(begins + timedelta(hours=h)) for h in range(len(middle))])
-    return {"when": f"{new_york(at):%b} {new_york(at).day}, {clock(new_york(at))}", "in_time": at < begins, "file": each["file"],
-            "hours": each["hours"], "peak": f"Peak {about(middle[top])} MW, {names[top]}"}
-
-
-def record(read, now):
-    lines, public = entries(read(LEDGER)), json.loads(read(PUBLIC) or b"{}")
-    days = {}
-    for line in map(json.loads, lines):
-        if line["set"] == "main" and line["day"] not in days:  # a day's first line counts
-            made = moment(line["made_at"])
-            days[line["day"]] = {
-                "day": line["day"], "title": short_date(line["day"]),
-                "made": f"{new_york(made):%b} {new_york(made).day}, {clock(new_york(made))}",
-                "in_time": made < midnight(line["day"]), "checksum": line["forecast_sha256"],
-                "hours": round((made - midnight(line["day"])).total_seconds() / 3600, 2),  # from the day's first moment: negative is before it
-                **dict(zip(("sunrise", "sunset"), (at.hour for at in sun(line["day"])))),
-                "public": _public(line["day"], public[line["day"]]) if line["day"] in public else None,
-            }
-    saved = [days[day] for day in sorted(days)]
-    span = (date.fromisoformat(saved[-1]["day"]) - date.fromisoformat(saved[0]["day"])).days + 1 if saved else 0
-    tomorrow = (new_york(now).date() + timedelta(days=1)).isoformat()
-    return {
-        "tomorrow": {"title": long_date(tomorrow), "made": days[tomorrow]["made"] if tomorrow in days else None},
-        "days": len(saved),
-        "missed": span - sum(day["in_time"] for day in saved),
-        "entries": len(lines),
-        "broken": broken(lines),
-        "newest": saved[::-1][:NEWEST],
-    }

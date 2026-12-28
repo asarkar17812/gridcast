@@ -10,8 +10,9 @@ import { moveTo } from './glide';
 
 const KINDS = { // size, line height, typeface
   title: [50, 54, 'sign'], phoneTitle: [29, 32, 'sign'], heading: [27, 31, 'sign'], huge: [54, 56, 'sign'], phoneHuge: [36, 39, 'sign'],
-  large: [30, 36, 'sign'], phoneLarge: [25, 30, 'sign'], unit: [22, 26, 'sign'], sign: [25, 28, 'sign'], phoneSign: [20, 20, 'sign'],
+  large: [30, 36, 'sign'], phoneLarge: [25, 30, 'sign'], unit: [22, 26, 'sign'], sign: [25, 28, 'sign'], phoneSign: [20, 20, 'sign'], sill: [16, 18, 'sign'],
   lead: [19, 27, 'text'], body: [17, 25, 'text'], strong: [17, 25, 'bold'], small: [15, 20, 'text'], smallStrong: [15, 20, 'bold'],
+  tiny: [13, 18, 'bold'], tinyText: [13, 18, 'text'], // on the windows of a house, where a phone has no room for more
 } as const satisfies Record<string, [number, number, Face]>;
 export type Kind = keyof typeof KINDS;
 /** On the website, the lines of a heading are about as long as each other, so that none has a single word. */
