@@ -8,7 +8,7 @@ import type { Real, Year } from '../api';
 import { backToTop, Button, Inside, Pair, Quiet, Section, T, upTo } from '../parts/basics';
 import { Change, GOES, useRest } from '../parts/change';
 import { Compared } from '../parts/compare';
-import { byBackup, RULE } from '../parts/daily';
+import { Backups, byBackup, RULE } from '../parts/daily';
 import { Curb, Marks } from '../parts/days';
 import { Months } from '../parts/months';
 import { Where } from '../parts/where';
@@ -86,7 +86,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
         <Section>How far off were the forecasts?</Section>
         <Pair>{[<Change key="far" words mark={far}><T>{far}</T></Change>, RULE]}</Pair>
       </Inside>
-      <Compared when={`on ${told.kind} days`} rows={[...(score ? [{ id: 'day', name: `${told.day.title.replace(/^\w+, /, '')}${told.day.saved ? ', practice' : ''}`, ...score }] : []), { id: 'all', name: `All ${such}, January to November ${real.year}`, ...all.miss }]} most={real.most}/>
+      <Backups when={real.official}><Compared when={`on ${told.kind} days`} rows={[...(score ? [{ id: 'day', name: `${told.day.title.replace(/^\w+, /, '')}${told.day.saved ? ', practice' : ''}`, ...score }] : []), { id: 'all', name: `All ${such}, January to November ${real.year}`, ...all.miss }]} most={real.most}/></Backups>
       <Change words mark={side}>
         <Inside style={[styles.notes, wide ? styles.two : styles.one]}>
           <View style={[styles.text, wide && styles.half]}>

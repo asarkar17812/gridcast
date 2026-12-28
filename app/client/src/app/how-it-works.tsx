@@ -4,6 +4,7 @@ import { type Real, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
 import { Go, Inside, Out, Screen, Section, T, Waiting } from '../parts/basics';
 import { Stops } from '../parts/line';
+import { Backups } from '../parts/daily';
 import { Road } from '../parts/road';
 import { Technical } from '../parts/technical';
 import { Explore } from '../street/explore';
@@ -15,17 +16,19 @@ const TAB = 'How Gridcast works, and where it falls short';
 export const generateMetadata = () => page(PATH, TAB, 'Pick a month and the weather to see a test forecast for a real day of 2026, and what New York City then used. Also how the forecast is made, step by step.',
   'preview-how.png', "A drawn corner shop called Gridcast. In its windows are the grid operator's forecast, a weather forecast, a calendar and an electricity meter. From its roof somebody lets a yellow band fly over tomorrow's houses.");
 
-const DAY: [string, string][] = [
+/** `official`: whether another model makes the forecasts now, and the one of the 2026 test is its backup. */
+const day = (official: boolean): [string, string][] => [
   ['About 7:30 AM', "New York's grid operator publishes its own forecast for the next day."],
-  ['By about 10 AM', "Three models build on that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, shown on the Live page."],
+  official ? ['By about 11 AM', "Gridcast averages three forecasts made in different ways. Two correct the operator's forecast. The third builds on the city's own past use, the weather and days off. After small corrections, the result is on the Live page. If it doesn't come in time, an earlier model steps in as the backup."]
+    : ['By about 10 AM', "Three models build on that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, shown on the Live page."],
   ['Before midnight', "The forecast and its check code are public, so anyone can see later whether it was changed. The Record page shows them day by day."],
   ['After the forecast day', 'The real numbers come in. The days of 2027 are scored, usually the next morning.'],
 ];
 
 /** What it can't do, each with the number that shows it. */
-const limits = (scores?: Scores): [string, string][] => [
-  ['Hot days', `In 2026 Gridcast wasn't clearly better than the operator in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time. It aims for 90%.` : ''}`],
-  ['Thunderstorms', "When a thunderstorm breaks the heat, the city uses less than both forecasts expect. That accounted for about a tenth of Gridcast's misses in summer 2026."],
+const limits = (scores: Scores | undefined, official: boolean): [string, string][] => [
+  ['Hot days', `In 2026 ${official ? 'it' : 'Gridcast'} wasn't clearly better than the operator in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time. It aims for 90%.` : ''}`],
+  ['Thunderstorms', `When a thunderstorm breaks the heat, the city uses less than both forecasts expect. That accounted for about a tenth of ${official ? 'its' : "Gridcast's"} misses in summer 2026.`],
   ['A later start', `Part of its lead over the operator comes from running about two and a half hours later, with more information.${scores ? ` Against the simple rule, made at the same time, its misses were only ${scores.simple_rule.verdict}.` : ''}`],
 ];
 
@@ -42,20 +45,23 @@ export default function HowItWorks() {
       <Inside style={[styles.part, wide && styles.widePart]}>
         <View style={[styles.head, wide && styles.two]}>
           <View style={wide && styles.half}><Section>How a forecast is made</Section></View>
-          <T style={[styles.lines, wide && styles.half]}>Gridcast starts from the grid operator's forecast, learns from past days where that forecast tends to miss, corrects each hour and shows the likely range, which aims to hold the real number 90% of the time.</T>
+          <T style={[styles.lines, wide && styles.half]}>{real.data.official ? "Gridcast combines the grid operator's forecast with the city's past electricity use and the weather. It learns from past days where the operator tends to miss, and shows" : "Gridcast starts from the grid operator's forecast, learns from past days where that forecast tends to miss, corrects each hour and shows"} the likely range, which aims to hold the real number 90% of the time.</T>
         </View>
-        <Stops label="One day of Gridcast" stops={DAY}/>
+        <Stops label="One day of Gridcast" stops={day(real.data.official)}/>
       </Inside>
       <Inside style={[styles.part, wide && styles.widePart]}>
-        <Section>Where it falls short</Section>
+        <View style={styles.head}>
+          <Section>Where it falls short</Section>
+          {real.data.official && <T style={styles.lines}>This part is about the earlier model, now the backup, because the 2026 test was made with it. The current one is being tested on 2027.</T>}
+        </View>
         <View style={wide && styles.three}>
-          {limits(scores.data).map(([name, text]) => (
+          {limits(scores.data, real.data!.official).map(([name, text]) => (
             <View key={name} style={[styles.limit, wide && styles.half]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
           ))}
         </View>
-        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses{scores.data?.official ? ' in the test of the model that is now the backup,' : ''} compared with the grid operator's. The range in parentheses allows for chance. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
+        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">{real.data.official ? "The backup's" : "Gridcast's"} misses compared with the grid operator's. The range in parentheses allows for chance. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
       </Inside>
-      {scores.data && <Road groups={scores.data.groups}/>}
+      {scores.data && <Backups when={real.data.official}><Road groups={scores.data.groups}/></Backups>}
       <Inside style={styles.last}>
         <View style={styles.links}>
           <Go href="/#accuracy">How far off is Gridcast?</Go>

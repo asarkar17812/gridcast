@@ -161,19 +161,20 @@ def saved_lines(read):
 def _saved(read, now, first):
     """Every day from the record's first to the newest that has a forecast. The record ends with the test."""
     seen, scores = json.loads(read(service.DAYS) or b"{}"), {line["day"]: line for line in map(json.loads, entries(read(service.DAILY)))}
+    official = json.loads(read(service.PUBLIC) or b"{}").get(OFFICIAL, {})  # whether a day counts still follows from the backup model's forecast
     lines, today, trials = {}, f"{new_york(now).date()}", practiced(read)
     day = date.fromisoformat(min(first, default=BEGINS))
     while f"{day}" <= min(max(first, default=""), ENDS):
         name = f"{day}"
         score, known = scores.get(name), seen.get(name)
         if name not in first:
-            lines[name] = _line(name, known, "none", "No forecast, no score.")
+            lines[name] = _line(name, known, "none", "The backup model made no forecast, so the day doesn't count." if name in official else "No forecast, no score.")
         elif name < JUDGED:
             lines[name] = _line(name, known, "practice", PRACTICE, trial=trials.get(name))
         elif score and score["counts"] and score["mean_miss_mw"]:
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:
-            why, what = score.get("why"), "No score" if score["counts"] else "Not counted"
+            why, what = score.get("why"), "No score" if score["counts"] else "Not counted, going by the backup model's forecast" if name in official else "Not counted"
             lines[name] = _line(name, known, "none", f"{what}: {PLAIN.get(why, why)}." if why else f"{what}.")
         else:
             lines[name] = _line(name, known, "wait", None if name >= today else "No score yet. It can take up to five days.")
@@ -205,10 +206,10 @@ def _letters(read, now, days):
     here = []
     for day in (day for day in sorted(lines) if days is None or days(day)):
         saved, shown, backup = first.get(day), public.get(day), None
-        if saved and official is not None and day >= JUDGED:
+        if official is not None and day >= JUDGED:
             if own := official.get(day):
                 saved, shown = {"made_at": own["made_at"], "forecast_sha256": own["saved"]}, own
-            else:
+            elif saved:
                 backup = service.stands_in(day, now) if now < midnight(day) else "The backup model stood in on this day."
         here.append(_letter(lines[day], saved, shown, seen.get(day), now, beside.get(day), backup))
     return here

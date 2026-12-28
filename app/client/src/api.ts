@@ -66,8 +66,10 @@ export type Method = {
   weakest: { month: string; inside_90: number };
   parts: { name: string; misses: number[] }[]; // in 2024, 2025 and 2026
   adds: { whole: number[]; tested: number[]; summers: number[]; inputs: Part[]; models: Part[] }; // megawatts off the operator's average miss
-  official: boolean;
-  backup: { days: number; backup: number; gridcast: number; simple_rule: number } | null; // average misses in 2027, the backup model's beside the official ones
+  /** The model that makes the forecasts from 2027 on, tested on days of 2025 and 2026, once it has begun. Everything above is about the other
+      one, which is its backup then. The misses are averages, the cuts those of the range loss. */
+  together: { days: number; inside_90: number; misses: { gridcast: number; backup: number; simple_rule: number }; cuts: { name: string; simple_rule: number[]; backup: number[] }[] } | null;
+  backup: { days: number; stood_in: number; backup: number; gridcast: number; simple_rule: number } | null; // average misses in 2027, the backup model's beside the official ones
 };
 
 /** The 2027 test so far. A day that doesn't count says why, and has no numbers. */

@@ -34,6 +34,8 @@ const LIVE = (() => {
   return { days: [day(0), day(1)], official: false, next: null, rough: null, until: null };
 })();
 ANSWERS['/api/live'] = LIVE;
+const FIRST = { ...ANSWERS };
+beforeEach(() => { Object.assign(ANSWERS, FIRST); }); // whatever a test before has put there
 
 let online = true;
 beforeEach(() => {
@@ -175,26 +177,37 @@ test('no page speaks of a backup before there is one, and then the main page say
   for (const Page of [Live, HowItWorks, Record, About]) {
     const { unmount } = await render(<Page/>);
     await waitFor(() => expect(screen.getAllByRole('heading').length).toBeGreaterThan(0));
-    expect(screen.queryAllByText(/backup model|now the backup/)).toEqual([]);
+    expect(screen.queryAllByText(/backup model|now the backup|Gridcast's backup/)).toEqual([]);
     await unmount();
   }
-  const before = { ...ANSWERS }, words = "This is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM.";
-  for (const name of ['/api/scores', '/api/real', '/api/record', '/api/method']) ANSWERS[name] = { ...ANSWERS[name], official: true };
+  const before = { ...ANSWERS }, words = "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it.", own = "Gridcast's backup";
+  for (const name of ['/api/scores', '/api/real', '/api/record']) ANSWERS[name] = { ...ANSWERS[name], official: true };
+  const cuts = ['Both years', '2025', '2026'].map((name, i) => ({ name, simple_rule: [14 + i, 11, 17], backup: [8 + i, 6, 11] }));
+  ANSWERS['/api/method'] = { ...ANSWERS['/api/method'], together: { days: 684, inside_90: 93, misses: { gridcast: 101, backup: 111, simple_rule: 116 }, cuts },
+    backup: { days: 12, stood_in: 2, backup: 84, gridcast: 78, simple_rule: 80 } };
   ANSWERS['/api/live'] = { ...LIVE, official: true, days: [LIVE.days[0], { ...LIVE.days[1], backup: words, busy: 75 }] };
   const live = await render(<Live/>);
   await fireEvent.press(await screen.findByRole('radio', { name: 'Tomorrow' }));
   expect(screen.getByText(words)).toBeOnTheScreen();
   expect(screen.getByText(/the backup model's band held the real number only 75% of the time/)).toBeOnTheScreen();
-  expect(await screen.findByText(/^The test was run in December 2026, on days already past, with the model that is now the backup\. You only have the author's word/)).toBeOnTheScreen();
+  expect((await screen.findAllByText(own)).length).toBe(2); // above its average miss, and beside its line in the chart of the months
+  expect(screen.getByText(/^The earlier model\. .* steps in when the current one is late\.$/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Today' }));
   expect(screen.getByText("Gridcast's forecast, made yesterday. It isn't a measurement.")).toBeOnTheScreen();
   await live.unmount();
-  for (const [Page, said] of [[HowItWorks, /on days already past, with the model that is now the backup\.$/], [HowItWorks, /in the test of the model that is now the backup, compared/],
-    [Record, /with the model that is now the backup\.$/], [About, /January to November 2026, with the model that is now the backup\./]] as const) {
+  for (const [Page, said] of [[HowItWorks, /on days already past, with an earlier model that is now Gridcast's backup\.$/], [HowItWorks, /^This part is about the earlier model, now the backup/], [HowItWorks, /^Gridcast averages three forecasts made in different ways\..* an earlier model steps in as the backup\.$/], [HowItWorks, own],
+    [Record, own], [About, /January to November 2026, with an earlier model that is now Gridcast's backup\. The current one is tested in public/]] as const) {
     const { unmount } = await render(<Page/>);
     await waitFor(() => expect(screen.getAllByText(said).length).toBeGreaterThan(0));
     await unmount();
   }
+  await render(<HowItWorks/>);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Show the technical details' }));
+  expect(await screen.findByText(/^On 684 days .* 101 MW for Gridcast, 111 MW for its backup model and 116 MW for the simple rule\..* expect a smaller difference on new days\./)).toBeOnTheScreen();
+  expect(screen.getByText('9.0% (6.0\u00a0to\u00a011.0)')).toBeOnTheScreen();
+  for (const name of ['Pretrained', 'The backup model', 'Boosted trees']) expect(screen.getByText(name)).toBeOnTheScreen();
+  expect(screen.getByText("How much smaller the backup model's average miss was than the simple rule's, 2026")).toBeOnTheScreen();
+  expect(screen.getByText(/^12 days are scored\. .* On 2 of these days the backup model's forecast counted as Gridcast's\. The score is unfinished\.$/)).toBeOnTheScreen();
   Object.assign(ANSWERS, before);
 });
 

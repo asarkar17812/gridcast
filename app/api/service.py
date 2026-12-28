@@ -20,6 +20,7 @@ FORECAST = "forecast.json"  # Gridcast's own forecasts for yesterday, today and 
 PUBLIC = "public.json"  # the published forecast of each of the newest days, for the record page
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
 EARLIER = {"2024": "load_2024.json", "2025": "load_2025.json"}  # the same scores of the years on which the model was built
+TOGETHER = "together.json"  # the official model on days of 2025 and 2026, beside the simple rule and the backup model, by scripts/together.py
 ADDS = "what_each_part_adds.json"  # the average miss of 2025 and 2026, taken apart by scripts/what_each_part_adds.py
 YEAR = "year.json"  # average past days of each month, made by typical.py
 PAST = "past.json"  # what the city used on each day of the 2026 test, the weather and the kind of day, made by typical.py
@@ -142,13 +143,18 @@ def begun(read):
     return OFFICIAL in json.loads(read(PUBLIC) or b"{}")
 
 
+def tested_name(read):
+    """What the forecasts of 2026 are called beside the two others."""
+    return "Gridcast's backup" if begun(read) else "Gridcast"
+
+
 def stands_in(day, now):
     """Why the backup model's forecast shows, in a sentence. Before the day the official one may still come. Visitors read "main", because
     the page also says that Gridcast isn't an official forecast."""
     if now >= midnight(day):
-        return "This is from Gridcast's backup model. The main model's forecast for today didn't come in time."
+        return "A forecast by Gridcast's backup model, not a measurement. The main model's didn't come in time."
     if new_york(now).hour < OFFICIAL_BY:
-        return f"This is from Gridcast's backup model. The main model's usually comes before {OFFICIAL_BY}\u00a0AM."
+        return f"This forecast is from Gridcast's backup model. The main model's usually comes before {OFFICIAL_BY}\u00a0AM and replaces it."
     return "The main model's forecast is late, so this one is from Gridcast's backup model."
 
 
@@ -236,7 +242,7 @@ def live(read, now):
     whole = json.loads(read(SCORES))["against ISO as published"]["all hours"]
     return {
         "days": days, "official": official,
-        "next": None if tomorrow in own else "Tomorrow's forecast comes at about 10 AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late.",
+        "next": None if tomorrow in own else f"Tomorrow's forecast comes {f'by about {OFFICIAL_BY}' if official else 'at about 10'} AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late.",
         "rough": None if today in own else f"In a test on 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's {'backup model' if official else 'forecasts'} by "
                                            f"{round(whole[GRIDCAST]['mae'])}. Lower is better. The estimate's band held the real number {TESTED['inside']}% of the time, and "
                                            f"{TESTED['inside_summer']}% in summer. It aims for 90%.",
@@ -349,6 +355,7 @@ COUNTS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", 
 
 def _months(read):
     """How far off the three forecasts were in each month of 2026, over all its hours. In words, where Gridcast wasn't the closest."""
+    name = tested_name(read)
     days, rows, behind = json.loads(read(TESTS))["days"], [], []
     for month in sorted({day["day"][:7] for day in days}):
         own = [day for day in days if day["day"].startswith(month)]
@@ -358,7 +365,7 @@ def _months(read):
         if first != "gridcast":
             behind.append(f"the {'grid operator' if first == 'operator' else 'simple rule'} was closest in {rows[-1]['name']}")
     others = len(rows) - len(behind)
-    words = f"{'; '.join(behind)}, and Gridcast in the other {COUNTS[others]} months" if behind else "Gridcast was the closest of the three in every month"
+    words = f"{'; '.join(behind)}, and {name} in the other {COUNTS[others]} months" if behind else f"{name} was the closest of the three in every month"
     return {"rows": rows, "words": f"{words[0].upper()}{words[1:]}, sometimes by only a few megawatts."}
 
 
@@ -375,15 +382,17 @@ def scores(read):
     rule = {key: _change(simple[key][GRIDCAST]["mae_gain"]) for key, _ in GROUPS}
     alike = [name for key, name in (("June-August", "in summer"), ("5% of hours forecast highest", "in the busiest hours"))
              if {rule[key]["verdict"], *(group["verdict"] for group, (each, _) in zip(groups, GROUPS) if each == key)} == {"No clear difference"}]
+    official = begun(read)
+    tested = "A test covering January to November 2026 used an earlier model that is now Gridcast's backup. Its" if official else "In a test covering January to November 2026, Gridcast's"
     return {
-        "summary": f"In a test covering January to November 2026, Gridcast's average miss was {groups[0]['verdict']} than the grid operator's and {rule['all hours']['verdict']} "
+        "summary": f"{tested} average miss was {groups[0]['verdict']} than the grid operator's and {rule['all hours']['verdict']} "
                    f"than a simple rule's." + (f" There was no clear difference {' or '.join(alike)}." if alike else ""),
         "groups": groups,
         "simple_mw": round(simple["all hours"][SIMPLE]["mae"]),
         "months": _months(read),
         "simple_rule": rule["all hours"],
         "hottest": _hottest(read),
-        "official": begun(read),
+        "official": official,
     }
 
 
@@ -423,13 +432,27 @@ def _adds(read):
     }
 
 
+def _together(read):
+    """How far off the official model was on days of 2025 and 2026, and how much less than the simple rule and the backup model.
+    Its parts were chosen on these years, and they are other days than those of the 2026 test, so no page sets the two side by side."""
+    found, span = json.loads(read(TOGETHER)), "2025 and 2026"
+    rule, backup = found[f"the questions of 2027 on {span}"]["new"]["10:00, against the simple rule"], found["as it will run"][span]["10:00, against today's"]
+    return {
+        "days": round(backup["hours"] / 24), "inside_90": round(100 * backup["inside 90%"][1]),
+        "misses": {"gridcast": round(backup["mean error"][1]), "backup": round(backup["mean error"][0]), "simple_rule": round(rule["mean error"][0])},
+        "cuts": [{"name": name, "simple_rule": _percent(of(rule)), "backup": _percent(of(backup))} for name, of in (
+            ("Both years", lambda each: each["cut"]), ("2025", lambda each: each["cases"]["2025"]), ("2026", lambda each: each["cases"]["2026"]))],
+    }
+
+
 def _backups_miss(read):
     """How far off the backup model was on the same days of 2027 as the official forecast, on average, once that may be shown."""
     lines = [json.loads(line) for line in entries(read(DAILY))]
     scored, means = sum(bool(line.get("mean_miss_mw")) for line in lines), lines[-1]["so_far"]["mean_miss_mw"] if lines else None
     if scored < AVERAGED or BACKUP not in means:
         return None
-    return {"days": scored, **{name: round(means[who]) for name, who in (("backup", BACKUP), ("gridcast", "gridcast"), ("simple_rule", "simple_rule"))}}
+    stood_in = sum(bool(line.get("mean_miss_mw")) and line.get("record") == BACKUP for line in lines)
+    return {"days": scored, "stood_in": stood_in, **{name: round(means[who]) for name, who in (("backup", BACKUP), ("gridcast", "gridcast"), ("simple_rule", "simple_rule"))}}
 
 
 def method(read):
@@ -453,9 +476,9 @@ def method(read):
                  *({"name": name, "days": peaks[key]["days"], "held": _held(peaks[key]["model"])} for key, name in PEAKS)],
         "below": round(100 * peaks[PEAKS[-1][0]]["model"]["below_5"]),  # of the hours on the busiest days, the real load was under the 90% range
         "weakest": {"month": date.fromisoformat(f"{month}-01").strftime("%B"), "inside_90": round(100 * weakest["final"]["cover_90"])},
-        "parts": [{"name": name, "misses": [round(each[year][key]["mae"], 1) for year in years]} for key, name in PARTS],
+        "parts": [{"name": name, "misses": [round(each[year][key]["mae"], 1) for year in years]} for key, name in (PARTS if not begun(read) else [*PARTS[:-1], (GRIDCAST, "The backup model, their average")])],
         "adds": _adds(read),
-        "official": begun(read), "backup": _backups_miss(read),
+        "together": _together(read) if begun(read) else None, "backup": _backups_miss(read),
     }
 
 
@@ -487,7 +510,7 @@ def daily(read, now):
     else:
         words = "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning."
     if stood_in := sum(bool(line.get("mean_miss_mw")) and line.get("record") == BACKUP for line in lines):
-        words += f" On {counted(stood_in)} the backup model stood in."
+        words += f" On {counted(stood_in)} the main model's forecast didn't come in time, so the backup model's counts."
     result = VERDICT if scored or f"{new_york(now).date()}" > ENDS else None
     return {"words": words, "result": result, "so_far": {**{who: round(means[who]) for who in WHO}, "days": scored} if scored >= AVERAGED else None, "days": days}
 

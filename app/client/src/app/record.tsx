@@ -51,7 +51,7 @@ function Unchanged({ data, result, setResult }: { data: Saved; result: Result; s
         <View ref={rest} style={[styles.more, wide && styles.wideMore]}>
           <View style={[styles.text, wide && styles.half]}>
             <T>Each entry of the list also holds the code of the one before, so changing one means changing all later ones. Two outside services stamp the list, so a rewritten one would carry a later time.</T>
-            <T>{data.official ? "The full files stay private, because the backup model's also hold the grid operator's forecast. So" : "The full files also hold the grid operator's forecast and stay private, so"} nobody else can check that the public numbers match them. The times above come from the program that makes the forecasts. GitHub keeps its own.</T>
+            <T>{data.official ? 'The full files stay private, so' : "The full files also hold the grid operator's forecast and stay private, so"} nobody else can check that the public numbers match them. {data.official && "The backup model's also hold the grid operator's forecast. "}The times above come from the program that makes the forecasts. GitHub keeps its own.</T>
           </View>
           <View style={wide && [styles.half, styles.links]}>
             {data.official && <Out href={`${GITHUB}/tree/${OFFICIAL.files}`}>Public files and codes</Out>}

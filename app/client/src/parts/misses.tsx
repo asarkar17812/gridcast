@@ -6,7 +6,7 @@ import Svg, { G, Path } from 'react-native-svg';
 import type { Scores } from '../api';
 import { COAL, ROAD, useColors, useRoom, useWide, YELLOW } from '../theme';
 import { T } from './basics';
-import { Shape } from './daily';
+import { Shape, useOwn } from './daily';
 import { LINE } from './monthly';
 
 const WAVE = 'C14 18 22 30 36 30S62 12 78 12S100 18 112 20';
@@ -38,9 +38,10 @@ function Side({ of, name, text, mw }: { of: keyof typeof SAMPLES; name: string; 
 
 /** `brief` where the 2027 test above has already said what the simple rule is. */
 export function Misses({ scores: { groups: [all], simple_mw }, brief }: { scores: Scores; brief: boolean }) {
+  const own = useOwn();
   return (
     <View style={useWide() ? styles.row : styles.one}>
-      <Side of="gridcast" name="Gridcast" mw={all.gridcast_mw} text="Its forecast is the dark line inside the yellow band."/>
+      <Side of="gridcast" name={own} mw={all.gridcast_mw} text={own === 'Gridcast' ? 'Its forecast is the dark line inside the yellow band.' : 'The earlier model. It still makes a forecast every day, and steps in when the current one is late.'}/>
       <Side of="simple_rule" name="Simple rule" mw={simple_mw} text={`The operator's forecast, corrected for its recent misses.${brief ? '' : " It's made at the same time as Gridcast's, so it's the fairer comparison."}`}/>
       <Side of="operator" name="Grid operator" mw={all.operator_mw} text={`Its forecast helps decide which power plants run.${brief ? '' : " It's fixed about two and a half hours before Gridcast's, with less information."}`}/>
     </View>
