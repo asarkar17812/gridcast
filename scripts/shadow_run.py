@@ -2,6 +2,8 @@
 
     python scripts/shadow_run.py                       make and save tomorrow's forecasts in this run's own folder
     python scripts/shadow_run.py --copy-to FOLDER      also keep a second copy there, as the official run does
+    python scripts/shadow_run.py --mix                 then the mix of three methods from this run's own forecast. In its own
+                                                       environment, with the packages of requirements-mix.txt
     python scripts/shadow_run.py --compare             every shadow day against the official one
     python scripts/shadow_run.py --replay 2026-12-26   a past day again, offline, from the files fetched before each of its
                                                        official forecasts. Needs the official data/bronze, not the shadow's own
@@ -164,6 +166,26 @@ def compare(official: Path) -> int:
     return 3 if 3 in codes else 0
 
 
+# --- the mix ------------------------------------------------------------------
+
+
+def mix(shadow: Path) -> int:
+    """scripts/mix_forecast.py on this run's own forecast of 10:00, in a folder of its own. It uploads nothing.
+    It does not wait for that forecast, because the run that makes it has ended before."""
+    import mix_forecast  # needs packages that the daily run does not have
+
+    mix_forecast.home = lambda: shadow / "mix"
+    try:
+        if fetched := mix_forecast.get_model():
+            mix_forecast.log(f"fetched and checked: {', '.join(fetched)}")
+        entry = mix_forecast.run()
+    except Exception as exc:
+        mix_forecast.log(f"FAILED: {exc!r}")
+        return 1
+    mix_forecast.log("already saved, nothing to do" if entry is None else f"saved {entry['day']}")
+    return 0
+
+
 # --- a past day ---------------------------------------------------------------
 
 
@@ -218,6 +240,7 @@ def main(arguments: list[str] | None = None) -> int:
     what = a.add_mutually_exclusive_group()
     what.add_argument("--replay", metavar="DAY")
     what.add_argument("--compare", action="store_true")
+    what.add_argument("--mix", action="store_true")
     options = a.parse_args(arguments)
     if options.replay:  # leaves nothing behind: its clock is not the real one
         with tempfile.TemporaryDirectory(dir=options.shadow if options.shadow.exists() else None) as folder:
@@ -229,6 +252,8 @@ def main(arguments: list[str] | None = None) -> int:
     own_folder(options.shadow, options.official)
     if options.compare:
         return compare(options.official)
+    if options.mix:
+        return mix(options.shadow)
     try:
         if bad := storage.broken_promises(options.shadow):
             raise RuntimeError(f"the disk of {options.shadow} is not fit for this: {'; '.join(bad)}")

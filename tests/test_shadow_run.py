@@ -2,6 +2,8 @@
 import importlib.util
 import json
 import shutil
+import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -188,6 +190,23 @@ def test_the_rule_asks_for_the_newest_shared_days_without_a_break(script, tmp_pa
     script.own_folder(tmp_path / "shadow", tmp_path / "official")
     assert script.compare(tmp_path / "official") == code
     assert words in capsys.readouterr().out
+
+
+def test_the_mix_is_made_in_the_shadows_own_folder(script, tmp_path, monkeypatch):
+    """With a stand-in for mix_forecast.py, whose packages the daily run does not have."""
+    said, made = [], {"day": "2027-02-10"}
+    mix = types.SimpleNamespace(home=lambda: tmp_path / "official", get_model=lambda: [], log=said.append)
+    mix.run = lambda: (mix.home(), live.OUT, live.LIVE) == tuple(tmp_path / "shadow" / n for n in ("mix", "forecasts", "live")) and made
+    monkeypatch.setitem(sys.modules, "mix_forecast", mix)
+    assert script.main(["--shadow", str(tmp_path / "shadow"), "--official", str(tmp_path / "official"), "--mix"]) == 0 and said == ["saved 2027-02-10"]
+    made = None
+    assert script.mix(tmp_path / "shadow") == 0 and said[1:] == ["already saved, nothing to do"]
+
+    def fails():
+        raise RuntimeError("no forecast of 10:00")
+
+    mix.run = fails
+    assert script.mix(tmp_path / "shadow") == 1 and "no forecast of 10:00" in said[-1]
 
 
 def test_the_official_second_copy_never_receives_a_shadow_day(script, tmp_path):

@@ -63,3 +63,21 @@ The mean error. The share of hours inside the 90% range. The mix without correct
 
 - **How it does live.** The load here is NYISO's later version, and the network and the pretrained model have run live for only a few days.
 - **Anything new about these years.** See above.
+
+## Added later on 28 December 2026: days that the pretrained model cannot read
+
+*Written after the results of the plan above were known, and before the check below was run. The study of [other methods](other_methods.md) reported the two weaknesses.*
+
+The pretrained model sees load, weather and one mark for days off, the same for a Sunday and for Christmas. It has no bulletin to fall back on if the weather forecast is missing. After the results, two kinds of day were found on which the mix did worse than today's average:
+
+- **The four great holidays:** New Year's Day, 4 July, Thanksgiving and Christmas, on the days when federal offices close for them. On 27 such days of 2015 to 2019 and of 2025 and 2026 the mix's range loss was higher by 11 MW (-3 to 24). The pretrained model ran about 370 MW too high there.
+- **Days without the National Weather Service bulletin.** On 63 days made as if it had been missing, the mix's mean error was 175 MW, the average's 159.
+
+**One idea:** on such a day the mix is the mean of its two other parts, the weather-driven part and the neural network, half each. Everything else stays: the corrections are added to it, and the later forecasts go on from it. The great holidays are here the date itself and, if it falls on a weekend, the weekday on which it is observed.
+
+**How it is checked.** On days not looked at for this question:
+
+- the great holidays of 2011 to 2014, about 17 days;
+- the days of 2025 and 2026 whose date divides by four, in eight months that the first look left out, made as if the bulletin had been missing.
+
+It is used for a kind of day if the range loss on these new days is lower than the mix's, and on the days seen before as well. No interval is asked for, because there are so few days. The intervals are shown.
