@@ -15,24 +15,32 @@ def saved(name: str) -> dict:
     return json.loads((ROOT / "data" / "audit" / name).read_text(encoding="utf-8"))
 
 
-def test_the_saved_charts_are_what_the_saved_scores_give():
-    for mode, path in CHART["FILES"].items():
-        assert path.read_text(encoding="utf-8") == CHART["draw"](mode)
-        assert path.relative_to(ROOT).as_posix() in README
+def test_the_saved_chart_is_what_the_saved_scores_give():
+    assert CHART["FILE"].read_text(encoding="utf-8") == CHART["svg"]()
 
 
 def test_the_description_for_screen_readers_gives_every_number_in_the_chart():
-    alt = re.search(r'<img src="docs/images/load_error_2026.svg".* alt="([^"]+)"', README).group(1)
+    path = CHART["FILE"].relative_to(ROOT).as_posix()
+    alt = re.search(rf'<img src="{path}".* alt="([^"]+)"', README).group(1)
     assert alt == CHART["alt_text"]()
-    for shown in re.findall(r">(\(?[+\u2212]?\d+(?: to [+\u2212]?\d+)?%?\)?)</text>", CHART["draw"]("light")):
-        assert shown.strip("()") in alt
+    numbers = [w for w in CHART["draw"]().words if re.fullmatch(r"\(?[+\u2212]?\d+(?: to [+\u2212]?\d+)?%?\)?", w)]
+    assert len(numbers) == 4 * (3 + 2 * 2)
+    assert all(re.search(rf"(?<![\d+\u2212]){re.escape(n)}(?!\d)", alt) for n in numbers)
 
 
-def test_bar_lengths_are_proportional_to_the_errors():
-    drawn = [float(w) + 4 for w in re.findall(rf'<path d="M{CHART["LEFT"]} \d+h([\d.]+)a4', CHART["draw"]("light"))]
-    errors = [r[k] for r in CHART["rows"]() for k in ("iso", "ours")]
-    assert len(drawn) == len(errors) == 8
-    assert all(abs(w / mw - drawn[0] / errors[0]) < 1e-3 for w, mw in zip(drawn, errors))
+def test_the_houses_are_as_tall_as_the_misses():
+    roofs = re.findall(rf'<rect x="[\d.]+" y="[\d.]+" width="{CHART["HOUSE"]}" height="([\d.]+)" fill="[^"]+" stroke', CHART["svg"]())
+    misses = [r[k] for r in CHART["rows"]() for k in ("ours", "rule", "iso")]
+    assert len(roofs) == len(misses) == 12
+    assert all(abs(float(tall) - CHART["SCALE"] * mw) < 0.06 for tall, mw in zip(roofs, misses))
+
+
+def test_a_difference_that_could_be_chance_is_grey():
+    svg = CHART["svg"]()
+    for r in CHART["rows"]():
+        for _, low, high in r["change"].values():
+            assert (low < 0 < high) == (r["label"] in ("Summer", "Busiest hours"))
+    assert svg.count(f'scale(0.02)" fill="{CHART["YELLOW"]}"') == svg.count(f'scale(0.02)" fill="{CHART["SOFT"]}"') == 4
 
 
 def test_the_load_numbers_in_the_text_match_the_scores():
@@ -42,7 +50,7 @@ def test_the_load_numbers_in_the_text_match_the_scores():
     wape = saved("baselines.json")["forecast"]["load"]["ISO forecast (posted D-1)"]["2026"]["wape"]
     assert f"within about {wape:.0%} of actual use" in TEXT
     cut, low, high = (100 * x for x in s["against ISO, stronger simple rule"]["all hours"][MODEL]["mae_gain"])
-    assert f"a simple fix of the operator's forecast, its misses were {cut:.0f}% smaller ({low:.0f} to {high:.0f}%)" in TEXT
+    assert f"Against it, Gridcast's were {cut:.0f}% smaller ({low:.0f} to {high:.0f}%)" in TEXT
     assert f"**It helps outside summer ({s['against ISO as published']['other months'][MODEL]['mae_gain'][0]:.0%} smaller). In summer no gain could be shown.**" in TEXT
     low, high = s["against ISO as published"]["June-August"][MODEL]["mae_gain"][1:]
     assert low < 0 < high
