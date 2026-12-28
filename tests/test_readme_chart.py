@@ -2,6 +2,7 @@
 import json
 import re
 import runpy
+from calendar import month_name
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,24 +57,44 @@ def test_the_figure_of_the_site_matches_its_set_up():
 
 def test_the_load_numbers_in_the_text_match_the_scores():
     s = saved("load_2026.json")
-    cut, low, high = (100 * x for x in s["against ISO as published"]["all hours"][MODEL]["mae_gain"])
-    assert f"**Its misses were {cut:.0f}% smaller than the grid operator's** ({low:.0f} to {high:.0f}%)" in TEXT
-    wape = saved("baselines.json")["forecast"]["load"]["ISO forecast (posted D-1)"]["2026"]["wape"]
-    assert f"within about {wape:.0%} of actual use" in TEXT
-    cut, low, high = (100 * x for x in s["against ISO, stronger simple rule"]["all hours"][MODEL]["mae_gain"])
-    assert f"Against it, Gridcast's were {cut:.0f}% smaller ({low:.0f} to {high:.0f}%)" in TEXT
-    assert f"**It helps outside summer ({s['against ISO as published']['other months'][MODEL]['mae_gain'][0]:.0%} smaller). In summer no gain could be shown.**" in TEXT
-    low, high = s["against ISO as published"]["June-August"][MODEL]["mae_gain"][1:]
-    assert low < 0 < high
-    cut, low, high = s["against ISO as published"]["5% of hours forecast highest"][MODEL]["mae_gain"]
-    assert low < cut < 0 < high and "When the city uses the most electricity it did no better, and possibly worse." in TEXT
+    against = [s[f"against {name}"] for name in CHART["OPPONENTS"]]
+    rule, iso = (group["all hours"][name]["mae"] for group, name in zip(against, CHART["OPPONENTS"]))
+    ours = against[0]["all hours"][MODEL]["mae"]
+    year = saved("baselines.json")["forecast"]["load"]["ISO forecast (posted D-1)"]["2026"]
+    assert abs(year["mae"] - iso) < 1e-6  # the same hours, so Gridcast's share of the city's use follows from the operator's
+    use, = {f"{year['wape'] * mae / iso:.0%}" for mae in (ours, rule, iso)}  # one figure for all three
+    first, last = (month_name[int(month[-2:])] for month in (min(s["by month"]), max(s["by month"])))
+    assert re.search(rf"from {first} to {last} 2026, Gridcast missed by {ours:.0f} megawatts on average and the operator by {iso:.0f},", TEXT)
+    assert f"the operator's forecast, corrected for its recent misses. It missed by {rule:.0f}. All three are about {use} of what the city uses." in TEXT
+    for group in against:
+        low, high = group["June-August"][MODEL]["mae_gain"][1:]
+        assert low < 0 < high and "In summer Gridcast did not clearly help." in TEXT
+        cut, low, high = group["5% of hours forecast highest"][MODEL]["mae_gain"]
+        assert low < cut < 0 < high and "At the busiest hours Gridcast did no better than either opponent, and possibly worse." in TEXT
     top = saved("load_days_2026.json")["9,000 MW or more"]
-    assert f"90% of the time did so {s['against benchmark']['all hours'][MODEL]['cover_90']:.0%} of the time, but only {top['model']['cover_90']:.0%} on the {top['days']} days" in TEXT
+    assert f"the real figure 90% of the time. They managed {s['against benchmark']['all hours'][MODEL]['cover_90']:.0%}, but only [{top['model']['cover_90']:.0%} on the {top['days']} days]" in TEXT
+    assert top["model"]["bias"] > 0 and "the forecast itself was too high" in TEXT  # bias: forecast less actual use
+    alone = s["against benchmark"]["all hours"]
+    best = min(("linear", "boosted trees", "weather-driven"), key=lambda name: alone[name]["mae"])
+    assert best == "weather-driven" and "[strongest model](src/gridcast/load_models/weather.py)" in TEXT
 
 
-def test_the_battery_numbers_in_the_text_match_the_scores():
-    s = saved("shortrange_2025.json")["ours"]["battery"]
-    gain, low, high = (100 * x for x in s["price bids | $0 | boosted trees"]["gain_vs_day_ahead"])
-    assert f"added {gain:.1f}% ({low:.0f} to {high:.0f}%) to its simulated 2025 earnings" in TEXT
-    gain, low, high = s["checks | $0"]["main_vs_raised"]
-    assert low < 0 < gain < high and "their lead over a simple bidding rule could be chance." in TEXT
+def test_the_operators_steady_error_in_the_text_matches_the_scores():
+    s = saved("what_each_part_adds.json")["10:00, recent years"]["mean error"]["all hours"]
+    gain = s["loss"]["NYISO"] - s["loss"]["the three models"]
+    assert round(s["a fixed correction for each hour"]["MW"][0] / gain, 1) == 0.5
+    assert "About half of the gain on the operator in 2025 and 2026 was a [fixed correction for each hour]" in TEXT
+    misses = saved("why_simple_works.json")["mean miss of each hour"]["2025 to November 2026, other months"]  # actual use less forecast
+    years = [saved("baselines.json")["forecast"]["load"]["ISO forecast (posted D-1)"][y] for y in ("2025", "2026")]
+    use = sum(y["n"] * y["mae"] / y["wape"] for y in years) / sum(y["n"] for y in years)  # of all months: that of the other months is not saved
+    assert f"Outside summer the operator's forecast was [about {sum(misses) / len(misses) / use:.0%} too low]" in TEXT
+
+
+def test_the_filter_was_weaker_in_2025():
+    s = saved("assimilation.json")["score 2025"]["all hours"]
+    assert all(s["Bayesian filter"][k] > s["frozen model"][k] for k in ("mae", "pinball")) and "Kalman filter with MCMC. Weaker in 2025 |" in TEXT
+
+
+def test_the_battery_sentence_in_the_text_matches_the_scores():
+    gain, low, high = saved("shortrange_2025.json")["ours"]["battery"]["checks | $0"]["main_vs_raised"]  # $0: without wear
+    assert low < 0 < gain < high and "In 2025, without wear or fees, price forecasts did not clearly beat a simple bidding rule" in TEXT
