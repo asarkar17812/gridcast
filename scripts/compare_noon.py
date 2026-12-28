@@ -34,7 +34,7 @@ from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 
 # the model files that a forecast which counts was made with: the checksums on the page
-MODEL = {"noon.py": "cf3876576c2bd8f9b03b47465b6105a8783737518328532e28c5240f0a96787e", "noon.json": "ec36e7c9ab42ca9d59c2517fa2b4a4ab8f1561d3a4cf536ca5f32f41711f54cd"}
+MODEL = {"noon.py": "fed825f6b796ab46042a0d6ae124f1e84eb8727d0c636c573449ad08a79df301", "noon.json": "3205ff8b6d514c9a56abc287b63a1f2146e90f0c524d5cdeeadf768bdedb30ff"}
 TOGETHER, ENOUGH = 1.3, 300
 NOON, MORNING, RULE = "noon forecast", "forecast of 06:00", "simple rule brought up to date at noon"
 TRUSTING = "simple rule that believes every jump"  # shown beside it: the look at the readings can also cost the rule a real change

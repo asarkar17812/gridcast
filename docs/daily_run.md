@@ -125,7 +125,7 @@ The task *Gridcast same-day load forecast* makes the [same-day forecast](today_f
 
 ## The noon forecast
 
-*Added on 28 December 2026.* The task *Gridcast noon forecast* makes the [noon forecast](noon_2027.md) at 12:10, with further tries at 12:25, 12:40, 13:10, 14:10 and 15:10. It keeps its own files under `data/noon`, has its own lock, log and ledger, and only reads from the other forecasts. It needs the forecast of 06:00 for that day: on a day without it, it makes none.
+*Added on 28 December 2026.* The task *Gridcast noon forecast* makes the [noon forecast](noon_2027.md) at 12:10, with further tries at 12:25, 12:40, 13:10, 14:10 and 15:10. It keeps its own files under `data/noon`, has its own lock, log and ledger, and only reads from the other forecasts. It needs a forecast of 06:00 for that day: the [combined](together.md) one, or the frozen model's if there is none. On a day without either it makes none.
 
 - **A try before 12:40 that lacks an hour of this morning's load, or does not believe one, saves nothing,** and the next one fetches NYISO's file again. From 12:40 it saves with what it has and names what was missing in its ledger. From 16:00 none is made, and that day is lost to the noon record only.
 - **A later try costs hours.** Only hours that begin after it was saved count, so a forecast of 14:10 counts from 15:00.

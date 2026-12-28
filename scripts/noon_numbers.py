@@ -8,7 +8,8 @@ There are three sets: for the combined forecast of 06:00, for the frozen model's
 they are. These differ in the years they are learnt from: the shares are learnt from both spans, and the factors on the range from the
 recent one, because with those of 2012 to 2019 the ranges were too narrow in 2025 and 2026. The recent span starts in January 2024 for the
 frozen model, and in January 2025 for the combined forecast and the rule, which were not made for 2024. For 2012 to 2019 the forecast of
-06:00 is the frozen model's in both cases. Every forecast that is learnt from was made without having seen its day.
+06:00 is the frozen model's in both cases. Every forecast that is learnt from was made without having seen its day, but for the combined
+one before 16 January 2025, a part of which may have.
 
 Needs what ``scripts/noon.py recent`` needs, and in data/research/combined the table recent_06.parquet of ``scripts/together.py keep``.
 ``past`` writes to data/audit/noon_2027_past.json: cuts, and losses and errors in MW, none of NYISO's values. Exploratory: these years have

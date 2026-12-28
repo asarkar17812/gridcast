@@ -2,8 +2,8 @@
 
 It has its own folder, list, lock, log and ledger, all under ``data/noon``, and writes nowhere else. It reads this morning's
 forecast, last evening's for the hours before 06:00, and NYISO's load file for today. This morning's forecast is the combined one
-(combined_run.py), or the frozen model's (today_run.py) on a day without it, and the ledger line says which. Nothing that makes another forecast imports
-this module, so trouble here cannot reach them.
+(combined_run.py), or the frozen model's (today_run.py) on a day without it, and the ledger line says which. Nothing that makes another
+forecast imports this module, so trouble here cannot reach them.
 
 - ``data/noon/forecasts/YYYY-MM-DD.csv``  the forecast for the hours from 13:00, written once
 - ``data/noon/ledger.jsonl``              when it was made, from what, and its checksum; each line holds the checksum of the one before
