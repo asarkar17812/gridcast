@@ -84,7 +84,7 @@ The busiest days of each year, $B$ of 1.40 or more, Gridcast's 90% range:
 
 ## What this means
 
-- **For the next version:** the mixture has now passed on busy days it was not chosen on, which makes it the best candidate for extreme demand. The same mixture is [recorded every morning of 2027](mix_2027.md) for a test of its own. This study changes nothing in that test, and its result is no substitute for it.
+- **For the next version:** the mixture has now passed on busy days it was not chosen on, which makes it the best candidate for extreme demand. The same mixture is [recorded every morning of 2027](mix_2027.md) for a test of its own. This study changes nothing in that test, and its result is no substitute for it. *Added on 28 December 2026:* it is now part of the [forecast of record for 2027](combined_2027.md).
 - **For the ranges:** leave the widths of the frozen forecast alone. A later version should be judged on days when the methods disagree as well as on busy days. A new width rule needs new days, because these years have now been used. The record of 2027 keeps all three parts of the mixture, so it can serve for that. *Added later on 27 December 2026:* ranges of the mixture that widen on those days were [tried on the same years](disagreement.md), and are not worth a test of their own in 2027.
 - **How long a proof on busy days takes.** If the gains stay as they were since January 2025, a good chance (80%) of a statistic of 2.5 needs:
 

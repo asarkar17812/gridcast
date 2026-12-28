@@ -10,8 +10,8 @@
 
 *Added on 28 December 2026.* The [combined forecast](combined_2027.md) is made at 10:00, 21:00 and 06:00, after the frozen model's of the same hour.
 
-- **Fixed:** the files listed with their checksums in [`combined_files.json`](../forecasts/combined_files.json), and for good from 1 January 2027. All its own numbers are in `combined.json`. The weather-driven part and the network are fitted again during the year, as in the frozen model and in the mix.
-- **Packages:** those of the frozen model for the forecast itself, and those of the [mix](mix_2027.md#files) for the mix it starts from.
+- **Fixed:** the files listed with their checksums in [`combined_files.json`](../forecasts/combined_files.json), and for good from 31 December 2026 at 09:30, when the first forecast that counts is made. What a repair may touch is [on its page](combined_2027.md#files). All its own numbers are in `combined.json`. The weather-driven part and the network are fitted again during the year, as in the frozen model and in the mix.
+- **Packages:** those of the frozen model for the forecast itself, and those of the [mix](mix_2027.md#files) for the mix it starts from. Each line records the versions, and they do not decide whether it counts.
 - **What it may know:** what the frozen model's forecast of the same hour may know.
 - **Record:** the branch `combined-record`. Each line names the checksums of the model files and of every file it was made from. Its own levels are on the branch `public-forecast-combined`.
 - **Judged by** [the rule on its page](combined_2027.md#how-it-is-judged). For 10:00 that is the main question of the [2027 test](../forecasts/README.md#the-forecast-of-record). When a frozen forecast stands in is [fixed there too](combined_2027.md#the-forecast-of-record).
@@ -47,7 +47,7 @@
 
 ## A candidate recorded beside them
 
-The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts. It is a candidate, recorded from 1 January 2027 to see whether it would have done better than the forecast of 10:00.
+The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts. It is a candidate, recorded from 1 January 2027 to see whether it would have done better than the forecast of 10:00. *28 December 2026:* the [forecast of record](#the-forecast-of-record) now starts from it. The mix by itself is still recorded and judged as below.
 
 - **Fixed:** two model files, the two files of a pretrained model, and its package versions, all with their checksums [on its page](mix_2027.md#files). It runs in an environment of its own, with Python 3.12, apart from the one the three forecasts use.
 - **What it may know:** the two tables that the forecast of 10:00 for the same day was made from, and nothing else.

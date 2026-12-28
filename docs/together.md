@@ -2,7 +2,9 @@
 
 *Plan of 28 December 2026. The author asked that day for everything learned so far to go into the forecasts before 2027. This page tests the parts together. The frozen model and the forecasts that run today are not touched by it.*
 
-**Outcome:** the parts work together. On years looked at many times, the new forecasts had a lower range loss than today's at all three hours: at 10:00 by 8.9% (6.7 to 11.1) in 2025 and 2026, at 21:00 by 7.1% (5.2 to 9.0) and at 06:00 by 5.4% (3.2 to 7.5). At 06:00 no gain is established in 2025 by itself. They are [the forecast of record for 2027](combined_2027.md). This is a check and no proof, and [the results](#results) say why.
+**Outcome:** the parts work together. On years looked at many times, the new forecasts had a lower range loss than today's at all three hours: at 10:00 by 8.9% (6.7 to 11.1) in 2025 and 2026, at 21:00 by 7.1% (5.2 to 9.0) and at 06:00 by 5.4% (3.2 to 7.5). At 06:00 no gain is established in 2025 by itself, in spring or in autumn. Half a point to a point of each cut comes from a [rule for four holidays](#results-days-that-the-pretrained-model-cannot-read) that was found by looking at these same years. Without it the cuts were 8.1% (5.7 to 10.4), 6.6% (4.5 to 8.7) and 4.8% (2.4 to 7.1).
+
+They are [the forecast of record for 2027](combined_2027.md). In one point the page departs from its own rule: a [narrower range](#a-factor-that-passed-and-is-left-out) passed and is not used. All this is a check and no proof, and [the end of the page](#how-far-to-trust-this) says why.
 
 ## Why it is needed
 
@@ -86,7 +88,7 @@ It is used for a kind of day if the range loss on these new days is lower than t
 
 ## Results
 
-*28 December 2026.* The three new forecasts met every point of the rule, in the form that was planned and in the form that will run. Range loss, against today's forecast of the same hour:
+*28 December 2026.* The three new forecasts met every point of the rule, with and without the idea added later. Range loss, against today's forecast of the same hour:
 
 | Made at | Years | Range loss, MW | Cut (95% interval) | Mean error, MW | Hours inside the 90% range |
 |---|---|---|---|---|---|
@@ -97,7 +99,7 @@ It is used for a kind of day if the range loss on these new days is lower than t
 | 06:00 | 2016 to 2019 | 33.5 → 30.8 | 8.2% (6.5 to 9.8) | 111 → 102 | 94.9 → 95.4% |
 | 06:00 | 2025 and 2026 | 29.4 → 27.8 | 5.4% (3.2 to 7.5) | 97 → 91 | 94.4 → 95.9% |
 
-*This is the form that will run, with [the idea for days that the pretrained model cannot read](#results-days-that-the-pretrained-model-cannot-read) and without [the factor](#a-factor-that-passed-and-is-left-out). In the planned form the cuts were 10.9, 9.3 and 7.6% in 2016 to 2019, and 8.1, 6.6 and 4.8% in 2025 and 2026.*
+*This is the form that will run, with [the idea for days that the pretrained model cannot read](#results-days-that-the-pretrained-model-cannot-read) and without [the factor](#a-factor-that-passed-and-is-left-out). Without the idea and without the factor the cuts were 10.9, 9.3 and 7.6% in 2016 to 2019, and 8.1, 6.6 and 4.8% in 2025 and 2026. With the factor, as the rule of this page would have it, those of 21:00 and 06:00 were 10.3 and 8.9%, and 7.9 and 7.1%.*
 
 **The cases in 2025 and 2026:**
 
@@ -116,8 +118,8 @@ It is used for a kind of day if the range loss on these new days is lower than t
 | 5% of hours forecast highest | 9.9% (5.3 to 13.3) | 10.0% (5.1 to 14.5) | 11.2% (4.3 to 18.0) |
 
 - **Where no gain is established:** at 06:00 in 2025, in spring and in autumn. In 2016 to 2019 every season and load level was above zero but one, 9,000 MW or more at 06:00: 3.7% (-0.8 to 7.5). On the 5% of hours forecast highest no gain is established there at any of the three hours, at 10:00 for example 5.0% (-0.9 to 10.3).
-- **The mix gives most of it.** By itself it cut the loss at 10:00 by 9.9% (7.9 to 12.0) and 6.5% (4.5 to 8.4). The corrections added 1.1% (0.7 to 1.5) and 1.7% (0.7 to 2.8) to that.
-- **The first days.** With all misses taken from today's average, as on 1 January, the new 21:00 forecast still beat today's, by 8.6% and 5.9%, so it can start at once.
+- **The mix gives most of it.** Before the idea for holidays, it cut the loss at 10:00 by itself by 9.9% (7.9 to 12.0) and 6.5% (4.5 to 8.4). The corrections added 1.1% (0.7 to 1.5) and 1.7% (0.7 to 2.8) to that.
+- **The first days.** With all misses taken from today's average, as on 1 January, the new 21:00 forecast still beat today's, by 8.6% and 5.9% (also before the idea for holidays), so it can start at once.
 - **With the last known hour of load missing** on both sides the cuts were about the same.
 - **Against the simple rules of the same hour,** in 2025 and 2026: 14.7% (11.9 to 17.6) at 10:00, where today's average leads by 6.4% (4.7 to 8.1); 20.2% (17.0 to 23.2) at 21:00; and 12.5% (9.4 to 15.5) at 06:00, on the hours from 07:00. [The page of the new forecast](combined_2027.md#what-to-expect) sets them beside the questions of 2027.
 
@@ -127,12 +129,15 @@ Range loss in MW, for all hours of the days:
 
 | Days | Number | Today's average | The mix | Two parts | Two parts better than the mix by |
 |---|---|---|---|---|---|
-| Great holidays of 2011 to 2014, **not looked at before** | 17 | 55.7 | 64.9 | 48.9 | 16.0 (2.9 to 30.2) |
+| Great holidays of 2011 to 2014, **not looked at for this question** | 17 | 55.7 | 64.9 | 48.9 | 16.0 (2.9 to 30.2) |
 | 2015 to 2019, seen | 23 | 41.7 | 50.2 | 38.2 | 12.0 (-2.9 to 24.6) |
 | 2025 and 2026, seen | 7 | 65.9 | 80.3 | 58.9 | 21.4 (10.8 to 32.3) |
-| Made as if the bulletin had been missing, **not looked at before** | 56 | 29.1 | 34.8 | 30.1 | 4.7 (1.9 to 7.8) |
+| Made as if the bulletin had been missing, **not looked at for this question** | 56 | 29.1 | 34.8 | 30.1 | 4.7 (1.9 to 7.8) |
+| The same for the days of the first look, seen | 63 | 44.5 | 50.7 | 42.9 | 7.9 (2.3 to 13.9) |
 
-Both kinds of day met the rule, so both are in. On days without the bulletin the two parts are about as good as today's average and not better. None of the 699 days scored since January 2025 lacked it, so that half of the idea changes nothing in 2025 and 2026.
+Both kinds of day met the rule, so both are in. On days without the bulletin the two parts are about as good as today's average. None of the 699 days from January 2025 to November 2026 lacked it, so that half of the idea changes nothing in the tables for 2025 and 2026. The 63 days were scored in range loss only after the idea had been taken in.
+
+*Two corrections to the section above, 28 December 2026.* The two weaknesses are not on the page of other methods. They were found that day, after its results, and stand [on the mix's page](mix_2027.md#changed-before-the-first-day). And its 27 holidays are other days than the 23 and 7 here, which count the date itself as well as the day it is observed, and begin on 16 January 2025.
 
 ### A factor that passed and is left out
 
@@ -140,7 +145,7 @@ By the rule of this page the ranges of 21:00 and 06:00 would be made narrower by
 
 **It is not used.** This was decided after the results were known and departs from the rule written here, towards the more careful side:
 
-- On days of 9,000 MW or more in 2025 and 2026 it made both forecasts worse, by 0.9% (-1.5 to 2.7) and 0.6% (-0.9 to 1.9). That is not established, but on those days the 90% range would have held only about 85% of hours.
+- On days of 9,000 MW or more in 2025 and 2026 it made both forecasts worse, by 0.9% (-1.5 to 2.7) and 0.6% (-0.9 to 1.9). That is not established, but on those days the 90% range would have held only about 85% of hours (worked out beside the saved results).
 - Two earlier studies turned down narrower ranges by a stricter rule, that every case has to come out better ([same-day ranges](narrow_ranges.md), [how wide the range should be](range_width.md)). The rule here was looser than theirs.
 
 So the ranges at 21:00 and 06:00 stay a little too wide on ordinary days: about 95% of hours fall inside the 90% range.
@@ -152,15 +157,16 @@ It learnt from public data up to 15 January 2025, this city's load among them, s
 ## How far to trust this
 
 - **Every year here had been looked at many times,** and the parts were picked on them. Such a gain is usually partly luck. An independent reviewer expects about 5% at 10:00, 4 to 5% at 21:00 and 3 to 5% at 06:00 on new days, with a wide margin.
-- **The one check on days not used for picking:** the mix, moved to 21:00 and 06:00 with load alone, was scored on 31 January 2005 to 2008 by a separate study on the same day and passed there, by 16.5% (14.8 to 18.3) and 15.1% (13.3 to 17.0). Load and NYISO's forecast were different then, and the pretrained model may have seen those years.
-- **That the plan came before the results cannot be checked from outside.** The plan was committed about fifteen minutes before the program and its first results. Parts of the comparison, the mix at 21:00 and 06:00 on 2012 to 2014, had been scored in another study before it.
+- **The mix with equal shares was made after the results of 2015 to 2019 were known.** The mixture judged there had fitted weights and [missed one mark](other_methods.md) on recent days. Equal shares passed on the [busiest days of 2003 to 2008](extreme_days.md).
+- **A check of the later hours on years not used for picking:** the mix, moved to 21:00 and 06:00 with load alone, was scored on 31 January 2005 to 2008 by a separate study on the same day, whose page is not out yet. It passed there, by 16.5% (14.8 to 18.3) and 15.1% (13.3 to 17.0). The mix at 10:00 had been scored on these years before. Load and NYISO's forecast were different then, and the pretrained model may have seen those years.
+- **That the plan came before the results cannot be checked from outside.** The first line of this page said, until the results were added, that the plan was committed before any forecast on it was scored. That was too strong and was taken out. The plan was committed about fifteen minutes before the program and its first results. Parts of the comparison, the mix at 21:00 and 06:00 on 2012 to 2014, had been scored in another study before it.
 - **It says nothing about running live.** The load here is NYISO's later version.
 
-**Two independent checks,** on 28 December 2026. One wrote the formulas again and got the same forecasts to a hundred-billionth of a MW, looked for later data reaching a forecast and found none. The other went through the program that runs daily with some 40 failures made on purpose. No wrong forecast was saved. It found eight faults in how trouble is handled, which were repaired with a test each.
+**Two independent checks,** on 28 December 2026, before the idea for holidays and missing bulletins was added. One wrote the formulas again and got the same forecasts to a hundred-billionth of a MW, looked for later data reaching a forecast and found none. The other went through the program that runs daily with some 40 failures made on purpose. No wrong forecast was saved. It found eight faults in how trouble is handled, which were repaired, with tests. Two later checks compared the pages, that idea included, with the code and with the saved results.
 
 ## To make it again
 
-The program is [`together.py`](../scripts/together.py), and its results are in [`data/audit/together.json`](../data/audit/together.json). It needs the tables kept from the [study of other methods](other_methods.md), which hold values from NYISO and are not public.
+The program is [`together.py`](../scripts/together.py), and its results are in [`data/audit/together.json`](../data/audit/together.json). It needs the tables kept from the [study of other methods](other_methods.md), which hold values from NYISO and are not public, and for 2011 to 2014 the pretrained model's forecasts from a study that is not on the main branch yet.
 
 ```
 python scripts/together.py            # the tables above

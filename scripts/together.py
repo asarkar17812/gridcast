@@ -1,7 +1,7 @@
 """Do the findings that passed hold when they are put together? The plan and the results are in docs/together.md. Nothing here runs live.
 
     python scripts/together.py make 2024      in the mix's own environment: its network and pretrained model on 2024, which is only learnt from
-    python scripts/together.py make blind     in the mix's own environment: every part on 60 days as if the weather bulletin had been missing
+    python scripts/together.py make blind     in the mix's own environment: every part on 119 days as if the weather bulletin had been missing
     python scripts/together.py make old       in Gridcast's environment: its three parts on 2011 to 2019, month by month
     python scripts/together.py                the test, by the rule on the page
     python scripts/together.py fit            the fixed numbers of the new forecasts, written to src/gridcast/combined.json
@@ -59,17 +59,19 @@ FACTORS = np.round(np.arange(0.70, 1.301, 0.01), 2)
 
 
 BLIND = METHODS / "blind"
-BLIND_MONTHS = ("2025-03", "2025-05", "2025-08", "2025-11", "2026-02", "2026-05", "2026-06", "2026-09")  # not those of the first look
+BLIND_MONTHS = {"new": ("2025-03", "2025-05", "2025-08", "2025-11", "2026-02", "2026-05", "2026-06", "2026-09"),
+                "seen": ("2025-02", "2025-06", "2025-07", "2025-10", "2026-01", "2026-04", "2026-07", "2026-08")}  # those of the first look, whose dates leave two when divided by four
 
 
-def blind_month(month: str) -> None:
-    """Every part on the month's days whose date divides by four, with nothing of the bulletin for the day itself, as the daily run would have it."""
+def blind_month(which: tuple[str, str]) -> None:
+    """Every part on every fourth day of the month, with nothing of the bulletin for the day itself, as the daily run would have it."""
     import other_methods as methods
     from gridcast import load_models
 
+    look, month = which
     x, first = methods.table_of("recent"), pd.Timestamp(month)
     train = x[ls.usable(x) & (x["local_day"] < first - 2 * DAY)]
-    day = x[x["local_day"].dt.to_period("M").eq(month) & x["local_day"].dt.day.mod(4).eq(0) & ls.usable(x)]
+    day = x[x["local_day"].dt.to_period("M").eq(month) & x["local_day"].dt.day.mod(4).eq({"new": 0, "seen": 2}[look]) & ls.usable(x)]
     gone = [c for c in x if c in ("temp", "dew", "wet", "cloud", "wind", "site_spread", "blend_wbmax", "blend_wbmin", "blend_tmean", "blend_tmax", "blend_tmin", "gap_tmax", "gap_tmin", "gap_wbmax")]
     day = day.assign(**dict.fromkeys(gone, np.nan))
     known, rows = x.assign(temp=x["temp"].mask(x.index.isin(day.index)), wet=x["wet"].mask(x.index.isin(day.index))), {}
@@ -77,14 +79,14 @@ def blind_month(month: str) -> None:
     for name, fit_one in fits.items():
         rows[name] = np.asarray(fit_one(train.drop(columns="load"), train["load"], day.drop(columns="load")), dtype=float)
     rows[SERIES] = pd.concat([methods.pretrained_series(known[known["local_day"] <= d], [d], methods.SERIES[SERIES]) for d in day["local_day"].unique()]).loc[day.index].to_numpy()
-    BLIND.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame({f"{name}|{level}": q[:, i] for name, q in rows.items() for i, level in enumerate(ls.LEVELS)}, index=day.index).to_parquet(BLIND / f"{month}.parquet")
+    (BLIND / look).mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({f"{name}|{level}": q[:, i] for name, q in rows.items() for i, level in enumerate(ls.LEVELS)}, index=day.index).to_parquet(BLIND / look / f"{month}.parquet")
 
 
 def make(what: str) -> None:
     if what == "blind":
         with ProcessPoolExecutor(4) as pool:
-            return list(pool.map(blind_month, BLIND_MONTHS)) and None
+            return list(pool.map(blind_month, [(look, m) for look, months in BLIND_MONTHS.items() for m in months])) and None
     if what == "2024":
         import other_methods
 
@@ -385,7 +387,7 @@ def main() -> None:
         out[f"a factor on the width at {hour:02d}:00"] = found
     out["days that the pretrained model cannot read"] = cannot_read(spans)
     lower = {n: r["loss"]["two parts"] < r["loss"]["the mix"] for n, r in out["days that the pretrained model cannot read"].items()}
-    verdict["the mix without the pretrained model"] = {"on great holidays": all(v for n, v in lower.items() if n.startswith("great holidays")), "without the bulletin": lower.get("days made as if the bulletin had been missing, not looked at before")}
+    verdict["the mix without the pretrained model"] = {"on great holidays": all(v for n, v in lower.items() if n.startswith("great holidays")), "without the bulletin": all(v for n, v in lower.items() if n.startswith("days made as if"))}
     out["as it will run"] = {w.name: as_it_runs(w, {10: w.final["both"], **later(w, w.final["both"], "final")}) for w in spans}
     verdict["as it will run"] = {n: {k: holds(c) for k, c in r.items() if k.endswith("today's")} for n, r in out["as it will run"].items()}
     out["as it will run, without the pretrained model on any day"] = {w.name: as_it_runs(w, {10: w.without["both"], **later(w, w.without["both"], "without")}) for w in spans}
@@ -407,18 +409,20 @@ def few_days(x: pd.DataFrame, forecasts: dict[str, pd.DataFrame]) -> dict:
 def cannot_read(spans: tuple) -> dict:
     """The idea added later on the page: on great holidays, and without the bulletin, the mean of the mix's two other parts."""
     old, recent, out = *spans, {}
-    for w, first, last, name in ((old, "2011-01-01", "2014-12-31", "great holidays of 2011 to 2014, not looked at before"), (old, "2015-01-01", "2019-12-31", "great holidays of 2015 to 2019, seen"),
+    for w, first, last, name in ((old, "2011-01-01", "2014-12-31", "great holidays of 2011 to 2014, not looked at for this question"), (old, "2015-01-01", "2019-12-31", "great holidays of 2015 to 2019, seen"),
                                  (recent, "2025-01-16", "2026-11-30", "great holidays of 2025 and 2026, seen")):
         x = w.x[ls.usable(w.x) & w.x["local_day"].between(first, last) & combined.great_holiday(w.x["local_day"]).to_numpy()]
         out[name] = few_days(x, {"today's average": w.base, "the mix": w.mix, "two parts": w.start})
-    if BLIND.exists():
-        q = pd.concat([pd.read_parquet(p) for p in sorted(BLIND.glob("*.parquet"))])
+    for look, said in (("new", "not looked at for this question"), ("seen", "seen")):
+        if not (BLIND / look).exists():
+            continue
+        q = pd.concat([pd.read_parquet(p) for p in sorted((BLIND / look).glob("*.parquet"))])
         parts = {n: levels_of(q, n) for n in ("weather-driven", "linear", "boosted trees", NETWORK, SERIES)}
         x = recent.x.loc[recent.x.index.isin(q.index)]
         made = {"today's average": [parts["weather-driven"], parts["linear"], parts["boosted trees"]], "the mix": [parts["weather-driven"], parts[NETWORK], parts[SERIES]], "two parts": [parts["weather-driven"], parts[NETWORK]]}
-        out["days made as if the bulletin had been missing, not looked at before"] = few_days(x, {n: average(tables, x.index) for n, tables in made.items()})
-        out["the same days with the bulletin"] = few_days(x, {"today's average": recent.base, "the mix": recent.mix, "two parts": average([levels_of(pd.read_parquet(four_ideas.SILVER / "load_parts.parquet"), "weather-driven"),
-                                                                                                       levels_of(pd.read_parquet(METHODS / "forecasts_recent.parquet"), NETWORK)], x.index)})
+        out[f"days made as if the bulletin had been missing, {said}"] = few_days(x, {n: average(tables, x.index) for n, tables in made.items()})
+        out["the same days with the bulletin" + (", seen" if look == "seen" else "")] = few_days(x, {"today's average": recent.base, "the mix": recent.mix, "two parts": average([levels_of(pd.read_parquet(four_ideas.SILVER / "load_parts.parquet"), "weather-driven"),
+                                                                                                   levels_of(pd.read_parquet(METHODS / "forecasts_recent.parquet"), NETWORK)], x.index)})
     return out
 
 

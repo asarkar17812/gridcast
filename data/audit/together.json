@@ -2628,7 +2628,7 @@
   }
  },
  "days that the pretrained model cannot read": {
-  "great holidays of 2011 to 2014, not looked at before": {
+  "great holidays of 2011 to 2014, not looked at for this question": {
    "days": 17,
    "loss": {
     "today's average": 55.72769,
@@ -2685,7 +2685,7 @@
    ],
    "better on days": 7
   },
-  "days made as if the bulletin had been missing, not looked at before": {
+  "days made as if the bulletin had been missing, not looked at for this question": {
    "days": 56,
    "loss": {
     "today's average": 29.14123,
@@ -2722,6 +2722,44 @@
     1.11233
    ],
    "better on days": 25
+  },
+  "days made as if the bulletin had been missing, seen": {
+   "days": 63,
+   "loss": {
+    "today's average": 44.49354,
+    "the mix": 50.72639,
+    "two parts": 42.86689
+   },
+   "mean error": {
+    "today's average": 158.54444,
+    "the mix": 175.41168,
+    "two parts": 151.47898
+   },
+   "two parts better than the mix by, MW": [
+    7.8595,
+    2.30035,
+    13.93532
+   ],
+   "better on days": 48
+  },
+  "the same days with the bulletin, seen": {
+   "days": 63,
+   "loss": {
+    "today's average": 43.31252,
+    "the mix": 39.07335,
+    "two parts": 40.98978
+   },
+   "mean error": {
+    "today's average": 155.62495,
+    "the mix": 140.33271,
+    "two parts": 146.85924
+   },
+   "two parts better than the mix by, MW": [
+    -1.91643,
+    -3.69058,
+    -0.25682
+   ],
+   "better on days": 30
   }
  },
  "as it will run": {
