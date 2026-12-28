@@ -51,6 +51,22 @@ def test_a_missing_hour_takes_the_miss_of_the_hour_before():
     assert noon.seen(miss * np.nan)[0].tolist() == [0, 0, 0, 0]
 
 
+def test_a_jump_counts_as_a_missing_hour():
+    calm, most = pd.DataFrame(0.2, index=[0], columns=range(24)), (0.6, 0.8)
+    assert (noon.without_jumps(calm, most) == 0.2).all(axis=None)
+    for hour in (9, 10):
+        bad = calm.copy()
+        bad[hour] = -3.0
+        assert (noon.without_jumps(bad, most) == 0.2).all(axis=None)
+    grows = calm.copy()
+    grows[9], grows[10] = 0.7, 1.2
+    assert noon.without_jumps(grows, most)[[9, 10]].iloc[0].tolist() == [0.7, 1.2]
+    grows[9] = np.nan
+    assert noon.without_jumps(grows, most)[[9, 10]].iloc[0].tolist() == [0.2, 0.2]  # 1.0 in two hours is too much
+    grows[10] = 0.9
+    assert noon.without_jumps(grows, most)[[9, 10]].iloc[0].tolist() == [0.2, 0.9]
+
+
 def test_the_operators_forecast_takes_the_mean_miss_of_today():
     x, f = made_up()
     day = x["local_day"] == x["local_day"].iloc[24 * 5]

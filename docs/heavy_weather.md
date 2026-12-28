@@ -70,7 +70,7 @@ A forecast for the rest of the day, made later in the day, against the one of 06
 | 15:00 | 28.0% (25.3 to 30.6) | 19.3% (14.7 to 24.0) | 16.5% (5.8 to 28.1) |
 | 18:00 | 33.6% (31.2 to 35.9) | 32.1% (26.2 to 37.4) | 25.3% (9.1 to 40.0) |
 
-Nearly all of this comes from the load of the hours just past. Question 1 is the part that fetching the weather again adds. It is small because the newer bulletins are only a little better: at noon their temperature for the hours left is off by 0.78 °C, that of 06:00 by 0.85 °C (2025 and 2026). A perfect one would cut the range loss of these forecasts by 14.0% (11.5 to 16.4).
+Nearly all of this comes from the load of the hours just past. [A forecast updated at noon](noon_forecast.md) has since been tested by itself. Question 1 is the part that fetching the weather again adds. It is small because the newer bulletins are only a little better: at noon their temperature for the hours left is off by 0.78 °C, that of 06:00 by 0.85 °C (2025 and 2026). A perfect one would cut the range loss of these forecasts by 14.0% (11.5 to 16.4).
 
 ### What perfect weather would bring
 

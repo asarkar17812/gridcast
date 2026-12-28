@@ -3,6 +3,7 @@ date at noon as well? The plan and the results are in docs/noon_forecast.md.
 
     python scripts/noon.py develop    the choices, on 2012 to 2019, with 2011 to learn from as well
     python scripts/noon.py judge      once: the two questions on February 2005 to 2008, with every number learnt from 2011 to 2019
+    python scripts/noon.py checked    what an independent check asked for afterwards: stronger rivals, and bad meter readings
     python scripts/noon.py recent     after that: the same numbers on 2025 and January to November 2026, on top of the forecasts as they run now
 
 Needs ``scripts/old_years.py download`` and ``build``, ``scripts/structure.py fit 2011-01 2019-12``, ``scripts/first_years.py download``,
@@ -57,6 +58,19 @@ def quarters(f: pd.DataFrame) -> pd.Series:
     return (f.iloc[:, -1] - f.iloc[:, 0]) / 4
 
 
+def without_jumps(miss: pd.DataFrame, most: tuple[float, float]) -> pd.DataFrame:
+    """The misses of today without a bad meter reading at 09:00 or 10:00. If the miss jumps between the two by more than is believed, the one
+    further from the median of 06:00 to 08:00 counts as missing and takes the miss of the hour before. ``most``: the largest jumps believed
+    over one hour, and over two if 09:00 is missing. Asked for by the review, after the judging."""
+    out = miss.loc[:, :LAST_KNOWN].ffill(axis=1).fillna(0.0)
+    usual, there = out.loc[:, 6:8].median(axis=1), miss[9].notna()
+    jump = (out[10] - out[9]).abs() > np.where(there, *most)
+    nine = jump & there & ((out[9] - usual).abs() > (out[10] - usual).abs())
+    out[10] = out[10].where(~jump | nine, out[9])
+    out[9] = out[9].where(~nine, out[8])
+    return out
+
+
 def seen(miss: pd.DataFrame, how: str = "four numbers") -> np.ndarray:
     """What is known at noon of a forecast's misses today, a row a day: the mean of the hours from 00:00 to 05:00, that of 06:00 to 08:00,
     09:00 and 10:00. An hour without a miss takes that of the hour before."""
@@ -85,9 +99,9 @@ def weights(x: pd.DataFrame, start: pd.DataFrame, past: np.ndarray, how: str) ->
     return out
 
 
-def moves(x: pd.DataFrame, start: pd.DataFrame, table: dict[int, np.ndarray], how: str) -> pd.DataFrame:
+def moves(x: pd.DataFrame, start: pd.DataFrame, table: dict[int, np.ndarray], how: str, most: tuple[float, float] | None = None) -> pd.DataFrame:
     miss = structure.by_day(x, same_day.misses(x, start))
-    z = seen(miss, how)
+    z = seen(without_jumps(miss, most) if most else miss, how)
     return pd.DataFrame({h: np.clip(g[0] + z @ g[1:], -CAP, CAP) for h, g in table.items()}, index=miss.index)
 
 
@@ -235,14 +249,14 @@ def fixed(x: pd.DataFrame, base: pd.DataFrame, rule: pd.DataFrame) -> dict:
     return out
 
 
-def shifted(x: pd.DataFrame, start: pd.DataFrame, numbers: dict) -> pd.DataFrame:
-    """``start`` moved at noon by today's misses with fixed numbers, its ranges as wide as they were."""
-    return start.add(place(x, moves(x, start, numbers["shares"], "four numbers")) * quarters(start), axis=0)
+def shifted(x: pd.DataFrame, start: pd.DataFrame, numbers: dict, most: tuple[float, float] | None = None) -> pd.DataFrame:
+    """``start`` moved at noon by today's misses with fixed numbers, its ranges as wide as they were. ``most`` as in ``without_jumps``."""
+    return start.add(place(x, moves(x, start, numbers["shares"], "four numbers", most)) * quarters(start), axis=0)
 
 
-def at_noon(x: pd.DataFrame, start: pd.DataFrame, numbers: dict) -> pd.DataFrame:
+def at_noon(x: pd.DataFrame, start: pd.DataFrame, numbers: dict, most: tuple[float, float] | None = None) -> pd.DataFrame:
     """``start`` brought up to date at noon with fixed numbers."""
-    return narrowed(shifted(x, start, numbers), x, numbers["widths"])
+    return narrowed(shifted(x, start, numbers, most), x, numbers["widths"])
 
 
 def with_numbers(x: pd.DataFrame, base: pd.DataFrame, numbers: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -313,6 +327,55 @@ def judge() -> None:
     record(name, out)
 
 
+# --- asked for by the independent check, after the judging ---------------------------------------
+
+
+def largest_jumps(x: pd.DataFrame, start: pd.DataFrame) -> tuple[float, float]:
+    """Of the days from 2012 to 2019, 999 in 1,000 had smaller jumps to 10:00 from 09:00, and from 08:00. Rounded up to a tenth."""
+    known = structure.by_day(x, same_day.misses(x, start)).loc[CHOSEN_ON:, :LAST_KNOWN].ffill(axis=1).fillna(0.0)
+    return tuple(float(np.ceil((known[10] - known[h]).abs().quantile(0.999) * 10) / 10) for h in (9, 8))
+
+
+FAULTS = {
+    "none": lambda load, hour, nine: load,
+    "09:00 missing": lambda load, hour, nine: load.where(hour != 9),
+    "10:00 missing": lambda load, hour, nine: load.where(hour != 10),
+    "09:00 and 10:00 missing": lambda load, hour, nine: load.where(~hour.isin([9, 10])),
+    "09:00 reads 5% too high": lambda load, hour, nine: load.where(hour != 9, load * 1.05),
+    "10:00 reads 5% too high": lambda load, hour, nine: load.where(hour != 10, load * 1.05),
+    "10:00 repeats 09:00": lambda load, hour, nine: load.where(hour != 10, nine),
+    "09:00 reads zero": lambda load, hour, nine: load.where(hour != 9, 0.0),
+    "10:00 reads zero": lambda load, hour, nine: load.where(hour != 10, 0.0),
+}
+
+
+def checked() -> None:
+    old, (x, base, rule) = old_years(), first_years_forecasts()
+    numbers, rows, out = fixed(*old), x["local_day"] >= JUDGED[0], {"stronger rivals": {}, "faults, range loss in MW": {}}
+    _, morning = with_numbers(x, base, numbers)
+    noon, now = at_noon(x, morning, numbers["noon"]), x[rows]
+    # the stronger simple rule in place of NYISO's forecast: with the noon step alone, and with all three steps of Gridcast's own
+    own = fixed(old[0], old[2], old[2])
+    alone = {"shares": weights(old[0], old[2], pd.date_range(old[0]["local_day"].iloc[0], old[0]["local_day"].iloc[-1]) >= CHOSEN_ON, "four numbers")}
+    alone["widths"] = best_widths(old[0], width_losses(old[0], month_by_month(old[0], old[2], widths=False)), (old[0]["local_day"] >= CHOSEN_ON).to_numpy())
+    for name, f in {"the stronger simple rule, brought up to date at noon": at_noon(x, rule, alone), "the stronger simple rule, brought up to date in the evening, at 06:00 and at noon": at_noon(x, with_numbers(x, rule, own)[1], own["noon"])}.items():
+        out["stronger rivals"][name] = r = against(now, noon[rows], f[rows])
+        show(f"noon against {name}: {'passes' if passed(r) else 'does not pass'}", r)
+    most = largest_jumps(old[0], earlier(old[0], old[1])["06:00"])
+    out["largest jumps believed, over one hour and over two"] = list(most)
+    nine = x["local_day"].map(x[x["local_hour"] == 9].groupby("local_day")["load"].first())
+    loss = lambda f: float(scored(now, f[rows])["range"].mean())  # noqa: E731
+    print(f"\nlargest jumps believed {most}; range loss of 06:00 {loss(morning):.2f} MW")
+    for name, change in FAULTS.items():
+        seen_load = x.assign(load=change(x["load"], x["local_hour"], nine))
+        k = structure.by_day(x, same_day.misses(seen_load, morning))
+        acted = float((without_jumps(k, most)[[9, 10]] != k.loc[:, :LAST_KNOWN].ffill(axis=1).fillna(0.0)[[9, 10]]).where(k[[9, 10]].notna(), False).any(axis=1).mean())
+        two = [loss(at_noon(seen_load, morning, numbers["noon"], m)) for m in (None, most)]
+        out["faults, range loss in MW"][name] = {"as judged": two[0], "with the check on jumps": two[1], "share of days it acts on": acted}
+        print(f"    {name:26s} as judged {two[0]:7.2f}  with the check {two[1]:6.2f}  acts on {acted:.1%} of days")
+    record("2005 to 2008, asked for by the check", out)
+
+
 # --- 2025 and 2026, seen many times ----------------------------------------------------------
 
 
@@ -336,7 +399,7 @@ def recent() -> None:
 
 
 if __name__ == "__main__":
-    jobs = {"develop": develop, "judge": judge, "recent": recent}
+    jobs = {"develop": develop, "judge": judge, "checked": checked, "recent": recent}
     if len(sys.argv) != 2 or sys.argv[1] not in jobs:
         sys.exit(__doc__)
     jobs[sys.argv[1]]()
