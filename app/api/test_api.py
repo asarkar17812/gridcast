@@ -18,12 +18,22 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 import city
+import kinds
 import local
 import publish
+import real
+import record
 import service
 import typical
 
 NOON = datetime(2026, 12, 26, 17, tzinfo=timezone.utc)  # in New York
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """What this computer would ask the internet for is empty."""
+    for name in ("read_city", "read_days", "read_forecast", "read_public"):
+        monkeypatch.setattr(local, name, lambda: b"")
 
 
 def ledger(*days, late=()):
@@ -68,29 +78,39 @@ def test_a_day_begins_at_midnight_in_new_york(day, utc):
     assert service.midnight(day) == datetime.fromisoformat(f"{day}T0{utc}:00:00+00:00")
 
 
-def test_the_example_days_are_ready_to_show():
-    days = service.examples(local.read, local.example_names())["days"]
-    assert [day["date"] for day in days] == list(service.DAYS)  # an ordinary day first, the clock changes last
-    assert [day["name"] for day in days if day["odd"]] == ["Clocks go forward", "Clocks go back"]
-    assert [(day["name"], day["busy"]) for day in days if day["caution"] or day["busy"]] == [("Hot day", 75), ("Surprise storm", 75)]
-    assert "14 days were expected to be this busy" in days[1]["caution"] and "75% of the time, not 90%" in days[1]["caution"]
-    assert [day["verdict"].split(",")[0] for day in days] == [
-        "24 of 24 made-up hours landed in the band", "24 of 24 made-up hours landed in the band", "18 of 24 made-up hours landed in the band",
-        "23 of 23 made-up hours landed in the band", "14 of 25 made-up hours landed in the band"]
-    for day in days:
-        names = [hour["name"] for hour in day["hours"]]
-        assert len(set(names)) == len(names) in (23, 24, 25)  # no two hours of a day share a name
-        assert day["hours"][day["peak"]]["q50"] == max(hour["q50"] for hour in day["hours"])
-        assert day["hours"][day["worst"]]["name"] in day["verdict"].replace("noon", "12 PM")
-    autumn = next(day for day in days if day["date"] == "2026-11-01")
-    assert [hour["name"] for hour in autumn["hours"]][:4] == ["12 AM", "1 AM EDT", "1 AM EST", "2 AM"]
+def test_each_month_of_2026_has_real_days_with_what_happened():
+    got = real.real(local.read)
+    assert [[day["kind"] for day in month["days"]] for month in got["months"]] == [
+        ["normal", "snowy"], ["normal", "snowy"], ["normal", "stormy"], *[["normal", "hot", "stormy"]] * 5, *[["normal", "stormy"]] * 3, []]
+    past, scores = json.loads(local.read(service.PAST)), {day["day"]: day["mean_miss_mw"] for day in json.loads(local.read(service.TESTS))["days"]}
+    for number, month in enumerate(got["months"], start=1):
+        for day in month["days"]:
+            assert day["date"] == past["picked"][str(number)][day["kind"]] and day["kind"] in ("normal", *past["days"][day["date"]]["kinds"])
+            assert len(day["levels"]) == len(day["used"]) == len(day["sky"]) == 24 and all(low <= middle <= high for low, middle, high in day["levels"])
+            assert day["levels"][day["peak"]][1] == max(middle for _, middle, _ in day["levels"])
+            assert day["score"] == {who: round(miss) for who, miss in scores[day["date"]].items()} and day["made"].startswith("Run in December 2026, after the day was over")
+            others = [day["score"][who] for who in ("operator", "simple_rule")]
+            assert ("Gridcast was the closest" in day["words"]) == (day["score"]["gridcast"] < min(others))
+    july = got["months"][6]["days"][1]
+    assert july["verdict"] == "21 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 750 MW, at 4 PM." and july["busy"] == 75
+    assert {name: kind["days"] for name, kind in got["kinds"].items()} == {"normal": 294, "hot": 12, "stormy": 18, "snowy": 10}
 
 
-def test_a_day_that_is_not_marked_as_made_up_stops_everything():
-    day = json.loads(local.read(local.example_names()[0]))
-    for wrong in ({"simulated": False}, {"simulated": "true"}, {"source": "NYISO"}):
-        with pytest.raises(ValueError, match="made up"):
-            service.examples(lambda name: local.read(name) if name == service.HOTTEST else json.dumps(day | wrong), ["examples/x.json"])
+@pytest.mark.parametrize("gridcast, operator, simple_rule, words", [
+    (80, 90, 85, "Gridcast was the closest of the three."), (90, 80, 95, "the grid operator was closer than Gridcast."),
+    (90, 80, 85, "the simple rule and the grid operator were closer than Gridcast."), (90, 95, 90, "Gridcast and the simple rule were equally close."),
+    (90, 90, 90, "all three were equally close.")])
+def test_a_day_says_who_was_closest(gridcast, operator, simple_rule, words):
+    assert real.closest({"gridcast": gridcast, "operator": operator, "simple_rule": simple_rule}) == f"On this day, {words}"
+
+
+def test_a_practice_day_shows_when_it_was_saved_and_has_no_score():
+    listed, files = published("2026-12-26", at=30)
+    seen = {"2026-12-26": {"used": [5250] * 24, "high": 47, "precip": 0, "snow": 0, "kinds": [], "unknown": []}}
+    made_up = {service.LEDGER: ledger("2026-12-25", "2026-12-26"), service.PUBLIC: json.dumps(record.public_days(listed, {}, files.get)).encode(), service.DAYS: json.dumps(seen).encode()}
+    (day,) = real.real(lambda name: made_up.get(name) or local.read(name))["months"][11]["days"]
+    assert (day["date"], day["kind"], day["score"], day["words"]) == ("2026-12-26", "normal", None, None) and day["verdict"].endswith("A practice day has no score.")
+    assert day["made"] == "Practice for the 2027 test. Saved on December 25, before the day began, and published late, on December 27."
 
 
 def test_the_scores_are_the_ones_in_the_readme():
@@ -108,12 +128,12 @@ def test_the_scores_are_the_ones_in_the_readme():
     assert got["hottest"] == {"days": 14, "inside_90": 75}
 
 
-def test_the_months_show_where_gridcast_was_no_better():
+def test_the_months_show_where_gridcast_was_not_the_closest():
     got = service.scores(local.read)["months"]
     assert [row["name"] for row in got["rows"]] == ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"]
-    assert (got["rows"][0], got["rows"][6]) == ({"name": "January", "gridcast": 95, "operator": 114}, {"name": "July", "gridcast": 233, "operator": 231})
-    assert got["words"] == "Gridcast was no better in June and July."
-    assert got["note"].endswith("That brings its miss from 130 to 129 megawatts.")
+    assert got["rows"][0] == {"name": "January", "gridcast": 95, "operator": 128, "simple_rule": 108}
+    assert got["rows"][6] == {"name": "July", "gridcast": 233, "operator": 224, "simple_rule": 235}
+    assert got["words"] == "In July the grid operator was closer. In the other months Gridcast was the closest of the three. Some gaps are only a few megawatts."
 
 
 def test_the_method_has_the_numbers_of_the_model_notes():
@@ -325,9 +345,9 @@ def test_around_new_year_both_half_years_are_asked_for():
 # The year ----------------------------------------------------------------------------------------------------------------
 
 def test_the_federal_holidays_are_the_official_ones():
-    assert sorted(day.isoformat() for day in typical.holidays(2026)) == [  # as the Office of Personnel Management lists them
+    assert sorted(day.isoformat() for day in kinds.holidays(2026)) == [  # as the Office of Personnel Management lists them
         "2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-25", "2027-01-01"]
-    assert "2021-12-31" in {day.isoformat() for day in typical.holidays(2021)}  # New Year's Day of 2022 was a Saturday
+    assert "2021-12-31" in {day.isoformat() for day in kinds.holidays(2021)}  # New Year's Day of 2022 was a Saturday
 
 
 def test_only_whole_working_days_count():
@@ -339,8 +359,63 @@ def test_only_whole_working_days_count():
 
 
 def test_the_daily_report_is_read_as_it_is_published():
-    row = {"valid": "2026-07-01", "high": 91, "precip": "T", "snow": 0.0}
-    assert typical.reported(json.dumps({"results": [row, row | {"valid": "2026-07-02", "precip": "M"}]})) == {"2026-07-01": {"high": 91, "precip": 0, "snow": 0}}
+    row = {"valid": "2026-07-01", "product": "202607020617-KOKX-CDUS41-CLINYC", "high": 91, "precip": "T", "snow": 0.0}
+    early = row | {"valid": "2026-07-03", "product": "202607032020-KOKX-CDUS41-CLINYC"}  # from the day's own afternoon
+    got = kinds.reported(json.dumps({"results": [row, row | {"valid": "2026-07-02", "product": "202607030617-KOKX-CDUS41-CLINYC", "precip": "M"}, early]}))
+    assert got == {"2026-07-01": {"high": 91, "precip": 0, "snow": 0}, "2026-07-02": {"high": 91, "precip": None, "snow": 0}}
+
+
+@pytest.mark.parametrize("high, precip, snow, expected", [
+    (90, 0, 0, {"hot"}), (89, 0.49, 0, set()), (89, 0.5, 0, {"stormy"}), (90, 0.5, 0, {"hot"}), (32, 0, 0, {"freezing"}), (33, 0.6, 0.1, {"snowy"}), (30, 0.6, 4, {"freezing", "snowy"}),
+    (None, 0.6, 0, None), (80, None, 0, None)])
+def test_the_weather_makes_a_day_what_the_rules_say(high, precip, snow, expected):
+    got = kinds.by_weather({"high": high, "precip": precip, "snow": snow})
+    assert {name for name, fits in got.items() if fits} == (expected or set()) and (None in got.values()) == (expected is None)
+
+
+def peaks(**days):
+    """The city's use on some days of July 2026, given by their busiest hours: _1=8000 is the 1st, a Wednesday."""
+    return {city.key(service.midnight(f"2026-07-{int(day[1:]):02}") + timedelta(hours=hour)): peak - 100 * abs(hour - 17) for day, peak in days.items() for hour in range(24)}
+
+
+def test_a_surge_and_a_drop_start_at_ten_percent_against_both_days():
+    def on(day, **days):
+        return kinds.by_use(datetime(2026, 7, day).date(), peaks(**days))
+    assert on(8, _7=8000, _8=8800) == {"surge": True, "drop": False} and on(8, _7=8000, _8=8799) == {"surge": False, "drop": False}
+    assert on(8, _7=8000, _8=7200) == {"surge": False, "drop": True} and on(8, _7=8000, _8=7201)["drop"] is False
+    # Monday the 6th is compared with Sunday, and with Thursday the 2nd: Friday was a holiday
+    assert on(6, _2=9000, _5=7000, _6=9000)["surge"] is False and on(6, _2=8000, _5=7000, _6=9000)["surge"] is True
+    assert on(4, _3=7000, _4=8000) == {"surge": True, "drop": False}  # a Saturday, after a holiday
+    assert on(8, _8=8000) == {"surge": None, "drop": None}  # nothing is known of the day before
+
+
+def test_a_days_kinds_stay_once_it_is_settled():
+    use, first = peaks(_1=8000, _2=8000, _3=8000, _4=8000), "2026-07-02"
+    dry, wet = ({"2026-07-02": {"high": 80, "precip": rain, "snow": 0}} for rain in (0, 2))
+    over = service.midnight("2026-07-03")
+    before = kinds.follow({}, use, dry, over + timedelta(hours=9), first)
+    assert before["2026-07-02"]["kinds"] == [] and list(before) == ["2026-07-02"]
+    assert kinds.follow(before, use, {}, over + timedelta(hours=10), first) == before  # the newest report didn't come: the last one counts
+    assert kinds.follow(before, use, wet, over + timedelta(days=2), first)["2026-07-02"]["kinds"] == ["stormy"]  # corrected in time
+    assert kinds.follow(before, use, wet, over + timedelta(days=3), first)["2026-07-02"]["kinds"] == []  # too late
+    unknown = kinds.follow({}, use, {}, over + timedelta(days=4), first)
+    assert "stormy" in unknown["2026-07-02"]["unknown"] and not kinds.shows("normal", unknown["2026-07-02"])
+    assert kinds.follow(unknown, use, wet, over + timedelta(days=20), first)["2026-07-02"]["kinds"] == ["stormy"]
+    assert "stormy" in kinds.follow(unknown, use, wet, over + timedelta(days=30), first)["2026-07-02"]["unknown"]
+
+
+def test_the_days_shown_are_chosen_without_a_look_at_any_miss():
+    past = json.loads(local.read(service.PAST))
+    assert kinds.pick(past["days"]) == past["picked"]
+    seen = {f"2026-07-{day:02}": {"used": [peak] * 24, "kinds": [], "unknown": []} for day, peak in ((1, 7000), (2, 9000), (4, 8500), (7, 8000), (8, 8100))}
+    assert kinds.pick(seen) == {"7": {"normal": "2026-07-07"}}  # of four workdays the lower of the two in the middle. The 4th is a day off
+    assert kinds.pick({"2026-07-04": seen["2026-07-04"]}) == {"7": {"normal": "2026-07-04"}}
+
+
+def test_the_rules_say_what_the_code_does():
+    assert set(kinds.RULES) == set(kinds.NAMES) and all(f"{kinds.STEP}%" in kinds.RULES[name] for name in ("surge", "drop"))
+    window = (local.SAVED.parent / "parts/window.tsx").read_text(encoding="utf-8")
+    assert all(f"  {name}: {{" in window for name in kinds.NAMES)  # each has its drawing and its words on the website
 
 
 def test_a_day_counts_as_what_the_weather_made_it():
@@ -355,10 +430,10 @@ def test_a_day_counts_as_what_the_weather_made_it():
             weather[day]["precip"] = 0.5
         for hour in range(24):
             use[city.key(service.midnight(day) + timedelta(hours=hour))] += 100 * (weather[day]["high"] == 90) + n
-    kinds = typical.typical(use, weather)["months"][6]
-    assert {name: kind["days"] for name, kind in kinds.items()} == {"normal": 15, "hot": 4}  # three stormy days are too few to show
-    assert kinds["hot"]["q50"] == [round(5100 + (5 + 6 + 7 + 8) / 4)] * 24
-    assert (kinds["hot"]["q05"][0], kinds["hot"]["q95"][0], kinds["hot"]["all"]) == (5105, 5108, True) and "q25" not in kinds["hot"]
+    got = typical.typical(use, weather)["months"][6]
+    assert {name: kind["days"] for name, kind in got.items()} == {"normal": 15, "hot": 4, "stormy": 3}
+    assert got["hot"]["q50"] == [round(5100 + (5 + 6 + 7 + 8) / 4)] * 24
+    assert (got["hot"]["q05"][0], got["hot"]["q95"][0], got["hot"]["all"]) == (5105, 5108, True) and "q25" not in got["hot"]
 
 
 def test_of_many_days_the_band_holds_nine_in_ten():
@@ -371,18 +446,17 @@ def test_the_year_is_ready_to_show():
     got = service.year(local.read)
     assert [month["month"] for month in got["months"]] == list(range(1, 13))
     for month in got["months"]:
-        kinds = {kind["kind"]: kind for kind in month["kinds"]}
-        assert next(iter(kinds)) == "normal" and all(kind["days"] >= typical.FEWEST for kind in month["kinds"])
-        for name, kind in kinds.items():
-            assert kind["title"].endswith(f"{month['name']} day") and f"here {kind['days']} {name} {month['name']} weekdays" in kind["lead"]
+        here = {kind["kind"]: kind for kind in month["kinds"]}
+        assert next(iter(here)) == "normal" and all(kind["days"] >= typical.FEWEST for kind in month["kinds"])
+        for name, kind in here.items():
+            assert kind["title"].endswith(f"{month['name']} day") and kind["lead"] == f"Average use on {kind['days']} {name} {month['name']} weekdays."
             assert len(kind["q50"]) == 24 and kind["q50"][kind["peak"]] == max(kind["q50"])
             assert all(low <= middle <= high for low, middle, high in zip(kind["q05"], kind["q50"], kind["q95"]))
             assert ("q25" in kind) != kind["all"] == (kind["days"] < typical.MANY)
             assert name != "hot" or kind["high"] >= 90
     july, december = got["months"][6], got["months"][11]
-    assert [kind["kind"] for kind in july["kinds"]] == ["normal", "hot", "stormy"] and [kind["kind"] for kind in december["kinds"]] == ["normal", "stormy"]
+    assert [kind["kind"] for kind in july["kinds"]] == ["normal", "hot", "stormy"] and [kind["kind"] for kind in december["kinds"]] == ["normal", "stormy", "snowy"]
     assert "more than on a normal July day" in july["kinds"][1]["note"]
-    assert (july["missing"], december["missing"]) == ("Too few snowy July weekdays to average.", "Too few hot or snowy December weekdays to average.")
 
 
 # The record --------------------------------------------------------------------------------------------------------------
@@ -412,7 +486,7 @@ def test_the_daily_scores_start_empty_and_then_show_all_three():
 
 
 def _record(saved):
-    return service.record(lambda name: saved if name == service.LEDGER else b"", NOON)
+    return record.record(lambda name: saved if name == service.LEDGER else local.read(name), NOON)
 
 
 def test_the_record_says_whether_tomorrow_is_in():
@@ -448,30 +522,65 @@ def published(*days, wrong=None, at=-14.3):
     return b"".join(lines), files
 
 
-def test_the_newest_public_forecasts_are_read_once_and_a_changed_one_is_refused():
+def test_the_public_forecasts_are_read_once_and_a_changed_one_is_refused():
     days = [f"2027-01-0{n}" for n in range(1, 10)]
     listed, files = published(*days)
     asked = []
-    got = service.public_days(listed, {}, lambda name: asked.append(name) or files[name])
-    assert list(got) == days[-7:] and asked == [f"days/{day}.10.json" for day in days[-7:]]
+    got = record.public_days(listed, {}, lambda name: asked.append(name) or files[name])
+    assert list(got) == days and asked == [f"days/{day}.10.json" for day in days]
     assert len(got["2027-01-09"]["hours"]) == 24 and got["2027-01-09"]["hours"][0][1] == 5200
-    assert service.public_days(listed, got, None) == got  # nothing new, so nothing is asked for
+    assert record.public_days(listed, got, None) == got  # nothing new, so nothing is asked for
     listed, files = published(*days, wrong="2027-01-08")
     with pytest.raises(ValueError, match="days/2027-01-08.10.json is not the one in the public list"):
-        service.public_days(listed, {}, files.get)
+        record.public_days(listed, {}, files.get)
     with pytest.raises(ValueError, match="does not fit"):
-        service.public_days(listed.split(b"\n", 1)[1], {}, files.get)
+        record.public_days(listed.split(b"\n", 1)[1], {}, files.get)
 
 
 def test_the_record_shows_the_forecasts_that_are_public():
     saved = ledger("2026-12-25", "2026-12-26", "2026-12-27")
     listed, files = published("2026-12-26", at=30)
-    late = service.public_days(listed, {}, files.get)
+    late = record.public_days(listed, {}, files.get)
     listed, files = published("2026-12-27")
-    public = json.dumps(late | service.public_days(listed, {}, files.get)).encode()
-    newest = service.record(lambda name: public if name == service.PUBLIC else saved, NOON)["newest"]
+    public = json.dumps(late | record.public_days(listed, {}, files.get)).encode()
+    newest = record.record(lambda name: {service.PUBLIC: public, service.LEDGER: saved}.get(name) or local.read(name), NOON)["newest"]
     assert [entry["public"] and (entry["public"]["when"], entry["public"]["in_time"]) for entry in newest] == [("Dec 26, 9:42 AM", True), ("Dec 27, 6:00 AM", False), None]
-    assert re.fullmatch(r"Peak \d,\d{3} MW, \d+ [AP]M", newest[0]["public"]["peak"])
+    assert re.fullmatch(r"Forecast peak \d,\d{3} MW, (\d+ [AP]M|noon|midnight)", newest[0]["peak"]) and len(newest[0]["band"]) == 24 and newest[2]["band"] is None
+
+
+def in_2027(scores, days, now):
+    """The record's files with made-up days from 1 January 2027 on: their scores as in `daily_scores`, and as many forecasts."""
+    names = [f"{service.midnight('2027-01-01').date() + timedelta(days=n)}" for n in range(days)]
+    listed, files = published(*names)
+    seen = {day: {"used": [5250] * 24, "high": 30 + n, "precip": 0, "snow": 0, "kinds": ["freezing"] if n < 3 else [], "unknown": []} for n, day in enumerate(names)}
+    made_up = {service.LEDGER: ledger(*names), service.PUBLIC: json.dumps(record.public_days(listed, {}, files.get)).encode(), service.DAILY: daily_scores(*scores), service.DAYS: json.dumps(seen).encode()}
+    return lambda name: made_up.get(name) or local.read(name)
+
+
+def test_the_days_of_2027_have_the_scores_of_the_test_and_no_number_of_our_own():
+    now = datetime(2027, 1, 14, 17, tzinfo=timezone.utc)
+    read = in_2027([(80, 90, 85)] * 9 + ["not on GitHub before the day began", None], 14, now)
+    got = record.days(read, 2027, now)
+    assert [day["state"] for day in got["days"]] == ["scored"] * 9 + ["none"] * 2 + ["wait"] * 3
+    assert [got["days"][n]["why"] for n in (9, 10, 11, 13)] == ["Not counted: not on GitHub before the day began.", "No score.", "No score yet. It can take up to five days.", None]
+    assert got["all"] == {"days": 9, "miss": None} and got["months"][0] == {"over": False, "days": 9, "miss": None}  # an average needs ten scored days
+    read = in_2027([(80, 90, 85)] * 9 + [(180, 90, 85)], 14, now)
+    got = record.days(read, 2027, now)
+    assert got["all"] == {"days": 10, "miss": {"gridcast": 90, "operator": 90, "simple_rule": 85}} and got["kinds"]["freezing"] == {"days": 3, "miss": None}
+    old = record.days(read, 2026, now)
+    assert old["all"]["days"] == 334 and old["all"] == record.days(local.read, 2026, NOON)["all"]  # the two years are never averaged together
+    letter = record.letters(read, "2027-01", now)["days"][0]
+    assert letter["used"] == [5250] * 24 and letter["score"] == {"gridcast": 80, "operator": 90, "simple_rule": 85}
+    assert set(letter) == {"day", "title", "state", "why", "weather", "kinds", "score", "sunrise", "sunset", "over", "saved", "public", "band", "peak", "used"}  # nothing is worked out from what the city used
+
+
+def test_the_days_of_2026_are_those_of_the_test():
+    got = record.days(local.read, 2026, NOON)
+    assert {day["state"] for day in got["days"][:334]} == {"scored"} and got["days"][334]["day"] == service.BEGINS and got["days"][334]["state"] == "practice"
+    assert got["all"] == {"days": 334, "miss": {"gridcast": 119, "operator": 130, "simple_rule": 125}}
+    assert got["months"][6]["miss"] == {"gridcast": 233, "operator": 224, "simple_rule": 235} and got["kinds"]["hot"] == {"days": 12, "miss": {"gridcast": 313, "operator": 322, "simple_rule": 314}}
+    july = record.letters(local.read, "2026-07", NOON)["days"]
+    assert len(july) == 31 and all(len(day["band"]) == len(day["used"]) == 24 and day["saved"] is None for day in july)
 
 
 def test_a_changed_line_shows():
@@ -486,14 +595,17 @@ def test_the_public_ledger_fits_together():
 
 
 def test_the_app_carries_the_newest_answers():
-    assert json.loads(local.SAVED.read_text(encoding="utf-8")) == json.loads(json.dumps(local.saved())), "Run: python app/api/local.py --save"
+    carried, now = json.loads(local.SAVED.read_text(encoding="utf-8")), json.loads(json.dumps(local.saved()))
+    for each in (carried, now):
+        each["real"]["months"][11]["days"] = []  # December's practice days are new every day
+    assert carried == now, "Run: python app/api/local.py --save"
 
 
 def test_the_words_are_plain():
     """Stock words of adverts and of writing by AI, and dashes for drama. The app says what is so, without praise."""
     stock = re.compile("delve|leverag|harness|unlock|unleash|empower|elevat|streamlin|seamless|effortless|crucial|pivotal|landscape|journey|"
                        "ecosystem|tapestry|testament|showcas|underscor|cutting-edge|state-of-the-art|game-chang|honest|robust|\u2014", re.I)
-    texts = [Path(service.__file__), *(local.SAVED.parent.rglob("*.ts*")), *local.EXAMPLES.values()]
+    texts = [*(Path(module.__file__) for module in (service, record, real, kinds)), *local.SAVED.parent.rglob("*.ts*")]
     assert len(texts) > 10
     assert {file.name: found for file in texts if (found := stock.findall(file.read_text(encoding="utf-8")))} == {}
 
@@ -529,6 +641,9 @@ def test_the_local_service_gives_out_nothing_else(address, path):
 
 # On Amazon -------------------------------------------------------------------------------------------------------------
 
+DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.EARLIER.values(), service.ADDS]  # what never changes by itself
+
+
 class Bucket(dict):
     """The four things that aws.py asks of a bucket."""
     def Object(self, key):
@@ -541,7 +656,7 @@ class Bucket(dict):
 
 @pytest.fixture
 def aws(monkeypatch):
-    bucket = Bucket({name: local.read(name) for name in (*local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.ADDS, service.LEDGER)})
+    bucket = Bucket({name: local.read(name) for name in (*DATA, service.LEDGER)})
     boto3 = types.SimpleNamespace(resource=lambda kind: types.SimpleNamespace(Bucket=lambda name: bucket))
     monkeypatch.setitem(sys.modules, "boto3", boto3)
     monkeypatch.setenv("BUCKET", "data")
@@ -551,7 +666,7 @@ def aws(monkeypatch):
 
 
 def test_amazon_gives_the_same_answers_as_this_computer(aws):
-    for route in ("/api/examples", "/api/scores", "/api/method"):
+    for route in ("/api/year", "/api/real", "/api/scores", "/api/method", "/api/letters/2026-07"):
         answer = aws.api({"rawPath": route}, None)
         assert answer["statusCode"] == 200 and json.loads(answer["body"]) == json.loads(json.dumps(local.ROUTES[route]()))
     assert json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["days"] >= 3
@@ -596,8 +711,8 @@ def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch, 
     monkeypatch.setattr(city.gather, "__defaults__", (answers,))
     with pytest.raises(ExceptionGroup) as problems:
         aws.refresh({}, None)
-    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, OSError]
-    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_city"]
+    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, OSError, KeyError]
+    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_city", "refresh_days"]
     assert service.CITY in aws.bucket and service.DAILY in aws.bucket  # kept all the same
     aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
     assert json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"][0]["made"] is None  # a rough estimate, although the bucket has no forecast yet
@@ -624,6 +739,18 @@ def test_the_public_forecasts_are_copied_for_the_record(aws, monkeypatch):
     assert [entry["public"]["file"] for entry in json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["newest"] if entry["public"]] == ["days/2026-12-26.10.json", "days/2026-12-25.10.json"]
 
 
+def test_each_day_of_the_record_gets_its_weather_and_use(aws, monkeypatch):
+    now, first = datetime.now(timezone.utc), service.midnight(service.BEGINS)
+    hours = int((now - first).total_seconds()) // 3600
+    aws.bucket[service.CITY] = json.dumps({"use": {city.key(first + timedelta(hours=hour)): 5000 for hour in range(-96, hours)}}).encode()
+    report = {"results": [{"valid": service.BEGINS, "product": "202612260617-KOKX-CDUS41-CLINYC", "high": 31, "precip": 0.4, "snow": 4.0}]}
+    monkeypatch.setattr(aws, "fetch", lambda address: json.dumps(report).encode())
+    aws.refresh_days()
+    seen = json.loads(aws.bucket[service.DAYS])
+    assert seen[service.BEGINS]["kinds"] == ["freezing", "snowy"] and seen[service.BEGINS]["used"] == [5000] * 24
+    assert f"{service.new_york(now).date()}" not in seen  # today is not over
+
+
 def test_both_functions_get_all_the_code_they_need():
     setup = (local.ROOT / "app/infra/api.tf").read_text(encoding="utf-8")
     assert all(f'"{name}"' in setup or f"/{name}" in setup for name in publish.CODE)
@@ -647,8 +774,7 @@ def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, mo
     calls = []
     monkeypatch.setattr(publish, "aws", lambda *arguments: calls.append([str(argument) for argument in arguments]))
     publish.publish(built, {"website": "site", "data": "data", "distribution": "D1"})
-    assert {file.relative_to(built / "data").as_posix() for file in (built / "data").rglob("*.json")} == {
-        *local.example_names(), service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.ADDS, service.YEAR}
+    assert {file.relative_to(built / "data").as_posix() for file in (built / "data").rglob("*.json")} == {*DATA}
     assert not any("ledger" in argument for call in calls for argument in call)
     copies = [(call[3], call[call.index("--include") + 1]) for call in calls if call[1] == "cp"]
     assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),
@@ -681,4 +807,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/record"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 8
+    assert len(publish.outdated(built, address)) == 7

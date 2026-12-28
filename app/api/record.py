@@ -113,7 +113,8 @@ def _saved(read, now, first):
         elif score and score["counts"] and score["mean_miss_mw"]:
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:
-            lines[name] = _line(name, known, "none", f"{'No score' if score['counts'] else 'Not counted'}: {PLAIN.get(score['why'], score['why'])}.")
+            why, what = score.get("why"), "No score" if score["counts"] else "Not counted"
+            lines[name] = _line(name, known, "none", f"{what}: {PLAIN.get(why, why)}." if why else f"{what}.")
         else:
             lines[name] = _line(name, known, "wait", None if name >= today else "No score yet. It can take up to five days.")
         day += DAY
