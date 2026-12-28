@@ -1,0 +1,503 @@
+"""Do the findings that passed hold when they are put together? The plan and the results are in docs/together.md. Nothing here runs live.
+
+    python scripts/together.py make 2024      in the mix's own environment: its network and pretrained model on 2024, which is only learnt from
+    python scripts/together.py make old       in Gridcast's environment: its three parts on 2011 to 2019, month by month
+    python scripts/together.py                the test, by the rule on the page
+    python scripts/together.py fit            the fixed numbers of the new forecasts, written to src/gridcast/combined.json, and how they do on these years
+    python scripts/together.py keep FOLDER    the new forecasts of January 2025 to November 2026 as tables, for studies that build on them
+
+It needs what scripts/evening_hourly.py needs, the forecasts kept from docs/other_methods.md in data/research/other_methods
+(forecasts_old.parquet, forecasts_recent.parquet, and in "recent" what ``make 2024`` writes) and, for the days of 2011 to 2014 that
+study left out, the pretrained model's forecasts of scripts/next_ideas.py. Results go to data/audit/together.json: cuts as shares
+(0.05 is 5%) and losses in MW, none of NYISO's values. Exploratory: all these years have been looked at many times.
+"""
+from __future__ import annotations
+
+import os
+
+for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(name, "1")
+
+import json  # noqa: E402
+import sys  # noqa: E402
+from concurrent.futures import ProcessPoolExecutor  # noqa: E402
+from functools import lru_cache  # noqa: E402
+from pathlib import Path  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
+import all_cases  # noqa: E402
+import evening_fit  # noqa: E402
+import evening_hourly  # noqa: E402
+import four_ideas  # noqa: E402
+import old_years  # noqa: E402
+import same_day  # noqa: E402
+import structure  # noqa: E402
+from compare_2027 import TOGETHER_MILD, statistic  # noqa: E402
+from gridcast import combined, evening, evening_gains, mild_day, rain_snow_sun, today  # noqa: E402
+from gridcast import load_score as ls  # noqa: E402
+from gridcast.ingestion import bronze  # noqa: E402
+
+DAY, HOUR = pd.Timedelta(days=1), pd.Timedelta(hours=1)
+AUDIT = bronze.ROOT / "data" / "audit" / "together.json"
+METHODS = bronze.ROOT / "data" / "research" / "other_methods"
+BETWEEN = bronze.ROOT / "data" / "research" / "next_ideas" / "as now"  # the days of 2011 to 2014 that the study of other methods left out
+EVENING, MORNING = evening.MADE_AT, today.MADE_AT
+NETWORK, SERIES = "neural network", "pretrained, time series"
+CLEAN = pd.Timestamp("2025-01-16")  # the pretrained model learnt from public data up to the day before
+LEAST_FACTOR, WORST_SUMMER = 0.005, -0.005
+FACTORS = np.round(np.arange(0.70, 1.301, 0.01), 2)
+
+
+# --- the forecasts of 10:00 -------------------------------------------------------
+
+
+def make(what: str) -> None:
+    if what == "2024":
+        import other_methods
+
+        months = [str(m) for m in pd.period_range("2024-01", "2024-12", freq="M")]
+        (METHODS / "recent").mkdir(parents=True, exist_ok=True)
+        with ProcessPoolExecutor(4) as pool:
+            list(pool.map(other_methods.fit_month, [("recent", NETWORK, m) for m in months]))
+            list(pool.map(other_methods.series_month, [("recent", SERIES, m) for m in months]))
+    else:
+        structure.FITS.mkdir(parents=True, exist_ok=True)
+        with ProcessPoolExecutor(4) as pool:
+            list(pool.map(structure.one_month, [(p, str(m)) for p in OLD_PARTS for m in pd.period_range("2011-01", "2019-12", freq="M")]))
+
+
+OLD_PARTS = ("weather-driven, short", "linear", "boosted trees")  # a memory of four years, about what the model of 2027 has
+
+
+def levels_of(table: pd.DataFrame, name: str) -> pd.DataFrame:
+    return table[[f"{name}|{level}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1)
+
+
+def average(tables: list[pd.DataFrame], index: pd.DatetimeIndex) -> pd.DataFrame:
+    return sum(t.loc[index] for t in tables) / len(tables)
+
+
+def monthly(folder: Path, pattern: str) -> pd.DataFrame:
+    files = sorted(folder.glob(pattern))
+    return pd.concat([pd.read_parquet(p) for p in files]).set_axis(ls.LEVELS, axis=1) if files else pd.DataFrame(columns=ls.LEVELS, dtype=float)
+
+
+@lru_cache
+def old_ten() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """2011 to 2019, the days that every method has: inputs, today's average and the mix."""
+    parts = {p: monthly(structure.FITS, f"{p.replace(' ', '_')}_*.parquet") for p in OLD_PARTS}
+    kept = pd.read_parquet(METHODS / "forecasts_old.parquet")
+    series = pd.concat([levels_of(kept, SERIES).dropna(), monthly(BETWEEN, "*.parquet")])
+    series = series[~series.index.duplicated()].sort_index()
+    x = structure.old_inputs()
+    x = x[x.index.isin(series.index) & x.index.isin(kept.index) & x.index.isin(parts["linear"].index)]
+    if not len(monthly(BETWEEN, "*.parquet")):
+        x = x[x["local_day"] >= "2015-01-01"]  # before it only every third day, which the later forecasts cannot use
+    return x, average(list(parts.values()), x.index), average([parts[OLD_PARTS[0]], levels_of(kept, NETWORK), series], x.index)
+
+
+@lru_cache
+def recent_ten() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """The same for January 2024 to November 2026, and the inputs since January 2023."""
+    base, x, history = four_ideas.load()
+    kept, parts = pd.read_parquet(METHODS / "forecasts_recent.parquet"), pd.read_parquet(four_ideas.SILVER / "load_parts.parquet")
+    both = [pd.concat([monthly(METHODS / "recent", f"{n}-2024-*.parquet"), levels_of(kept, n)]) for n in (NETWORK, SERIES)]
+    return x, base, average([levels_of(parts, "weather-driven"), *both], x.index), history
+
+
+# --- the two weather corrections of 10:00 -------------------------------------------
+
+
+def old_sky(x: pd.DataFrame) -> pd.DataFrame:
+    """Rain and snow for every hour from GFS MOS of 00 UTC the day before, in the units of ``rain_snow_sun``: chance of rain in six
+    hours (%) and snow in six hours (tenths of an inch, ten for each inch of water), the mean of the three stations. No sun."""
+    with old_years.apart():
+        files = [bronze.ROOT / r["path"] for r in bronze.read_manifest("iem") if r["key"].startswith("mos/")]
+    raw = pd.concat([pd.read_csv(f, usecols=["runtime", "ftime", "p06", "q06", "pos", "poz"], low_memory=False) for f in files])
+    raw = raw[raw["runtime"].str[11:13] == "00"]
+    raw["run"], raw["time"] = (pd.to_datetime(raw[c]).dt.tz_localize("UTC") for c in ("runtime", "ftime"))
+    water = raw["q06"].map({0: 0.0, 1: 0.05, 2: 0.17, 3: 0.37, 4: 0.75, 5: 1.5, 6: 2.5})  # inches: the middle of NOAA's classes
+    raw["snow"] = water * (raw["pos"].fillna(0) + raw["poz"].fillna(0)).clip(upper=100) / 100 * 10 * 10
+    table = raw.rename(columns={"p06": "rain"}).groupby(["run", "time"])[["rain", "snow"]].mean()
+    at = pd.MultiIndex.from_arrays([pd.DatetimeIndex(x["local_day"].dt.tz_localize("UTC") - DAY), (x.index + HOUR).ceil("6h")])
+    return table.reindex(at).set_axis(x.index).assign(sun=np.nan)
+
+
+def quarters(q: pd.DataFrame) -> pd.Series:
+    return (q.iloc[:, -1] - q.iloc[:, 0]) / 4
+
+
+def corrected(x: pd.DataFrame, q: pd.DataFrame, sky: pd.DataFrame, first: str, history: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:
+    """``q`` with each correction and with both, from the month ``first`` on. Before it nothing changes. Weights and the usual sun of a
+    month come from days that ended two days before it. ``history``: the days that give the usual sun, if there is any sun."""
+    miss, fixed = same_day.misses(x, q), rain_snow_sun.USUAL_SUN
+    size = {n: pd.Series(0.0, index=x.index) for n in ("mild days", "rain, snow and sun")}
+    for past, now in structure.months(x, first):
+        if not now.any():  # November 2012
+            continue
+        start = x["local_day"][now].min().to_period("M").start_time
+        try:
+            if history is not None:
+                rain_snow_sun.USUAL_SUN = evening_fit.usual_sun(history[history["local_day"] < start - 2 * DAY], sky)
+            sun = rain_snow_sun.terms(x[past | now], sky)
+        finally:
+            rain_snow_sun.USUAL_SUN = fixed
+        for name, t, where in (("mild days", mild_day.terms(x[past | now]), mild_day.applies(x[now])), ("rain, snow and sun", sun, True)):
+            a = t[past[past | now]].to_numpy()
+            w = np.linalg.solve(a.T @ a + mild_day.PENALTY * np.eye(a.shape[1]), a.T @ miss[past].to_numpy())
+            size[name][now] = np.where(where, np.clip(t[now[past | now]].to_numpy() @ w, -1, 1), 0.0)
+    w = quarters(q)
+    return {n: q.add(s * w, axis=0) for n, s in size.items()} | {"both": q.add(sum(size.values()) * w, axis=0)}
+
+
+# --- the later forecasts ---------------------------------------------------------------
+
+
+def misses_by_day(x: pd.DataFrame, q: pd.DataFrame) -> pd.DataFrame:
+    return structure.by_day(x, same_day.misses(x, q))
+
+
+def lesson(x: pd.DataFrame, q: pd.DataFrame) -> tuple:
+    """What ``by_gains`` needs to learn from other years as well."""
+    miss = misses_by_day(x, q)
+    return evening_hourly.known(miss).to_numpy(), miss, structure.by_day(x, quarters(q))
+
+
+def by_gains(x: pd.DataFrame, q: pd.DataFrame, first: str, before: tuple | None = None, seen: pd.DataFrame | None = None, gap: int = 0) -> pd.DataFrame:
+    """``q`` moved by a gain for every miss known at 21:00, as ``structure.hourly_gain`` with the repair of the live forecast.
+    ``seen``: the misses by day that are at hand when the forecast is made, if they differ from those learnt from. ``gap``: so many
+    of the last known hours are missing."""
+    miss, size, w = misses_by_day(x, q), structure.by_day(x, quarters(q)), quarters(q)
+    z, at_hand = evening_hourly.known(miss), evening_hourly.known(miss if seen is None else seen)
+    if gap:
+        last = EVENING - 2
+        at_hand = at_hand.assign(**{f"D-1, hour {h}": at_hand[f"D-1, hour {last - gap}"] for h in range(last - gap + 1, last + 1)})
+    move = pd.DataFrame(np.nan, miss.index, range(24))
+    for m in pd.period_range(first, miss.index[-1], freq="M"):
+        past, now = miss.index < m.start_time - 2 * DAY, (miss.index >= m.start_time) & (miss.index <= m.end_time)
+        for h in range(24):
+            ok = past & miss[h].notna().to_numpy()
+            a, y, weight = z[ok].to_numpy(), miss.loc[ok, h].to_numpy(), size.loc[ok, h].to_numpy()
+            if before is not None:
+                more = before[1][h].notna().to_numpy()
+                a, y, weight = np.vstack([before[0][more], a]), np.r_[before[1].loc[more, h], y], np.r_[before[2].loc[more, h], weight]
+            g = structure.gains(a, y, weight, structure.PENALTY[EVENING])
+            move.loc[now, h] = np.clip(g[0] + at_hand[now].to_numpy() @ g[1:], -structure.CAP, structure.CAP)
+    place = pd.MultiIndex.from_arrays([x["local_day"], x["local_hour"]])
+    shift = pd.Series(move.stack(future_stack=True).reindex(place).to_numpy(), index=x.index).fillna(0.0)
+    return q.add(shift * w, axis=0)
+
+
+def with_news(x: pd.DataFrame, moved: pd.DataFrame, news: pd.DataFrame | None) -> pd.DataFrame:
+    return moved if news is None else four_ideas.moved(moved, x, news)
+
+
+def at_six(x: pd.DataFrame, start: pd.DataFrame, since: pd.DataFrame | None, first: str, learnt_from: str | None = None, gap: int = 0) -> pd.DataFrame:
+    """``start``, a forecast of 21:00, brought up to date at 06:00 by the terms of the same-day forecast, learnt again every month."""
+    terms = same_day.load_terms(x, start, MORNING)
+    if gap:  # the last known hours are missing on the day itself, not on those learnt from
+        short = x.assign(load=x["load"].mask(x["local_hour"].between(MORNING - 1 - gap, MORNING - 2)))
+        late = same_day.load_terms(short, start, MORNING)
+    parts = [t if since is None else t.join(since) for t in ([terms, late] if gap else [terms])]
+    z, at_hand = (parts[i].fillna(0).clip(-3, 3).to_numpy() for i in (0, -1))
+    w, target, on_day, size = quarters(start), same_day.misses(x, start).to_numpy(), (x["local_hour"] >= MORNING).to_numpy(), pd.Series(0.0, index=x.index)
+    good = (x["local_day"] >= pd.Timestamp(learnt_from or "1900-01-01")).to_numpy()
+    for past, now in structure.months(x, first):
+        fit, use = past & on_day & good, now & on_day
+        a = z[fit]
+        size[use] = np.clip(at_hand[use] @ np.linalg.solve(a.T @ a + four_ideas.PENALTY * np.eye(a.shape[1]), a.T @ target[fit]), -today.CAP, today.CAP)
+    return start.add(size * w, axis=0)
+
+
+# --- both spans -----------------------------------------------------------------------------
+
+
+@lru_cache
+def old_world() -> SimpleNamespace:
+    """2016 to 2019, learnt from the years before."""
+    x, base, mix = old_ten()
+    begin = x["local_day"].min()
+    ten_from, gains_from, scored = str((begin + pd.DateOffset(months=6)).to_period("M")), str((begin + pd.DateOffset(months=6)).to_period("M")), "2016-01"
+    sky = old_sky(x)
+    now, new = corrected(x, base, sky, ten_from), corrected(x, mix, sky, ten_from)
+    rows = ls.usable(x) & (x["local_day"] >= "2016-01-01")
+    return SimpleNamespace(name="2016 to 2019", x=x, base=base, mix=mix, now=now, new=new, news=None, since=None, before={}, gains_from=gains_from, scored=scored,
+                           learnt_from=pd.Period(gains_from, "M").start_time, rows=rows)
+
+
+@lru_cache
+def recent_world() -> SimpleNamespace:
+    """16 January 2025 to November 2026, learnt from 2024 and from the old years as well."""
+    w, (x, base, mix, history) = evening_hourly.world(), recent_ten()
+    if not x.index.equals(w["x"].index) or not np.array_equal(base.to_numpy(), w["base"].to_numpy()):
+        raise SystemExit("two tables of the same days differ")
+    sky = evening_fit.sky(history["local_day"])
+    new = corrected(x, mix, sky, "2025-01", history)
+    old = old_world()
+    before = {"now": lesson(old.x, old.base), "new": lesson(old.x, old.new["both"]), "mix": lesson(old.x, old.mix)}
+    rows = ls.usable(x) & (x["local_day"] >= CLEAN)
+    return SimpleNamespace(name="2025 and 2026", x=x, base=base, mix=mix, now={"both": base + w["corrections"]}, new=new, news=w["news"], since=w["since"], before=before,
+                           gains_from="2024-01", scored="2025-01", learnt_from=None, rows=rows, live_way=w, sky=sky)
+
+
+def later(w: SimpleNamespace, ten: pd.DataFrame, before: str, gap: int = 0, seen: pd.DataFrame | None = None, corrections: pd.DataFrame | None = None) -> dict[int, pd.DataFrame]:
+    """A forecast of 10:00 carried on to 21:00 and 06:00. ``corrections``: added after the gains, as today's evening forecast does."""
+    moved = with_news(w.x, by_gains(w.x, ten, w.gains_from, w.before.get(before), seen, gap), w.news)
+    evening_forecast = moved if corrections is None else moved + corrections
+    return {EVENING: evening_forecast, MORNING: at_six(w.x, evening_forecast, w.since, w.scored, w.learnt_from, gap)}
+
+
+# --- one factor on the width -------------------------------------------------------------------
+
+
+def widened(q: np.ndarray, k: float | np.ndarray) -> np.ndarray:
+    middle = q[:, [ls.MIDDLE]]
+    return middle + np.reshape(k, (-1, 1)) * (q - middle)
+
+
+def losses_by_factor(x: pd.DataFrame, q: pd.DataFrame, rows: pd.Series) -> pd.DataFrame:
+    y = x.loc[rows, "load"].to_numpy()
+    return pd.DataFrame({k: ls.pinball(y, widened(q.loc[rows].to_numpy(), k)) for k in FACTORS}).groupby(x.loc[rows, "local_day"].to_numpy()).sum()
+
+
+def with_factor(w: SimpleNamespace, q: pd.DataFrame, rows: pd.Series, before: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.Series]:
+    """``q`` with the width that had the least loss on the days before each month. Half a year of days is needed first."""
+    loss, k = losses_by_factor(w.x, q, rows), pd.Series(1.0, index=w.x.index)
+    for m in pd.period_range(loss.index[0], loss.index[-1], freq="M"):
+        past = loss[loss.index < m.start_time - 2 * DAY]
+        total, days = past.sum() + (0 if before is None else before.sum()), len(past) + (0 if before is None else len(before))
+        if days >= 180:
+            k[(w.x["local_day"].dt.to_period("M") == m).to_numpy()] = total.idxmin()
+    return pd.DataFrame(widened(q.to_numpy(), k.to_numpy()), q.index, q.columns), k
+
+
+# --- scores -----------------------------------------------------------------------------------------
+
+
+def cases(x: pd.DataFrame) -> dict[str, np.ndarray]:
+    day = x["local_day"]
+    out = {str(y): day.dt.year == y for y in sorted(day.dt.year.unique())}
+    out |= {name: day.dt.month.map(all_cases.SEASONS) == name for name in dict.fromkeys(all_cases.SEASONS.values())}
+    out |= {name: x["iso_day_max"].ge(low) & x["iso_day_max"].lt(high) for name, (low, high) in all_cases.LEVELS.items()}
+    return {k: v.to_numpy() for k, v in (out | {"5% of hours forecast highest": x["iso"] >= x["iso"].quantile(0.95)}).items()}
+
+
+def compare(x: pd.DataFrame, new: pd.DataFrame, old: pd.DataFrame, rows: pd.Series, by_case: bool = True) -> dict:
+    x = x[rows]
+    y, a, b = x["load"].to_numpy(), new.loc[x.index].to_numpy(), old.loc[x.index].to_numpy()
+    if not (np.isfinite(a).all() and np.isfinite(b).all() and (np.diff(a, axis=1) >= -1e-9).all()):
+        raise ValueError("a level is missing or crosses another")
+    la, lb = ls.pinball(y, a), ls.pinball(y, b)
+    ea, eb = (np.abs(q[:, ls.MIDDLE] - y) for q in (a, b))
+    week = pd.DataFrame({"a": la, "b": lb}).groupby(x["local_day"].dt.to_period("W-SUN").to_numpy()).sum()
+    out = {"hours": len(x), "loss": [float(lb.mean()), float(la.mean())], "cut": ls.gain(la, lb, x.index), "statistic": statistic(week["a"].to_numpy(), week["b"].to_numpy(), together=TOGETHER_MILD),
+           "mean error": [float(eb.mean()), float(ea.mean())], "mean error cut": ls.gain(ea, eb, x.index), "inside 90%": [float(np.mean((y >= q[:, 0]) & (y <= q[:, -1]))) for q in (b, a)]}
+    if by_case:
+        out["cases"] = {n: ls.gain(la[k], lb[k], x.index[k]) for n, k in cases(x).items() if k.sum() >= 200}
+    return out
+
+
+def holds(c: dict) -> dict[str, bool]:
+    """The rule on the page for one span."""
+    years = {n: v for n, v in c["cases"].items() if n.isdigit()}
+    others = {n: v for n, v in c["cases"].items() if not n.isdigit() and n != "5% of hours forecast highest"}
+    return {"interval above zero": c["cut"][1] > 0, "better in each year": all(v[0] > 0 for v in years.values()), "no case surely worse": all(v[2] >= 0 for v in others.values())}
+
+
+def summer(c: dict) -> float:
+    return c["cases"]["June to August"][0]
+
+
+def main() -> None:
+    out, spans = {}, (old_world(), recent_world())
+    for w in spans:
+        on_day, r = w.rows & (w.x["local_hour"] >= MORNING), {}
+        ten = r["10:00"] = {"the mix alone, against today's average": compare(w.x, w.mix, w.base, w.rows), "with the corrections, against today's average": compare(w.x, w.new["both"], w.base, w.rows),
+                            "the corrections, against the mix alone": compare(w.x, w.new["both"], w.mix, w.rows)}
+        ten |= {f"{n} only, against the mix alone": compare(w.x, w.new[n], w.mix, w.rows) for n in ("mild days", "rain, snow and sun")}
+        w.now_later = later(w, w.base, "now", corrections=w.now["both"] - w.base)
+        w.new_later = {"with the corrections": later(w, w.new["both"], "new"), "the mix alone": later(w, w.mix, "mix")}
+        first = later(w, w.new["both"], "new", seen=misses_by_day(w.x, w.base))
+        gaps = later(w, w.base, "now", 1, corrections=w.now["both"] - w.base), later(w, w.new["both"], "new", 1)
+        for hour, rows in ((EVENING, w.rows), (MORNING, on_day)):
+            r[f"{hour:02d}:00"] = {f"{n}, against today's": compare(w.x, f[hour], w.now_later[hour], rows) for n, f in w.new_later.items()}
+            r[f"{hour:02d}:00"] |= {"with the corrections, the misses of the first days taken from the average, against today's": compare(w.x, first[hour], w.now_later[hour], rows),
+                                    "the last known hour missing on both sides": compare(w.x, gaps[1][hour], gaps[0][hour], rows, False)}
+        out[w.name] = r
+    checks(spans)
+
+    both = lambda f: all(f(out[w.name]) for w in spans)  # noqa: E731
+    use = both(lambda r: r["10:00"]["the corrections, against the mix alone"]["cut"][0] > 0 and summer(r["10:00"]["the corrections, against the mix alone"]) >= WORST_SUMMER)
+    form = "with the corrections" if use else "the mix alone"
+    verdict = {"the corrections are used": use, "10:00": {w.name: holds(out[w.name]["10:00"][f"{form}, against today's average"]) for w in spans}}
+    verdict |= {f"{h:02d}:00": {w.name: holds(out[w.name][f"{h:02d}:00"][f"{form}, against today's"]) for w in spans} for h in (EVENING, MORNING)}
+    starts = "with the corrections, the misses of the first days taken from the average, against today's"
+    verdict["it can start at once"] = both(lambda r: r["21:00"][starts]["cut"][1] > 0)
+    chosen = {w.name: {10: w.new["both"] if use else w.mix, **w.new_later[form]} for w in spans}
+    final = {w.name: dict(chosen[w.name]) for w in spans}
+    for hour in (10, EVENING, MORNING):
+        found, before = {}, None
+        for w in spans:
+            q, rows = chosen[w.name][hour], w.rows & (w.x["local_hour"] >= (MORNING if hour == MORNING else 0))
+            f, k = with_factor(w, q, rows, before)
+            before = losses_by_factor(w.x, q, rows) if before is None else before
+            found[w.name] = compare(w.x, f, q, rows) | {"factors": sorted({float(v) for v in k[rows]})}
+            final[w.name][-hour] = f
+        verdict[f"a factor on the width at {hour:02d}:00"] = passed = all(c["cut"][1] > 0 and c["cut"][0] >= LEAST_FACTOR for c in found.values())
+        out[f"a factor on the width at {hour:02d}:00"] = found
+        for w in spans:
+            final[w.name][hour] = final[w.name].pop(-hour) if passed else final[w.name][hour]
+    out["as it will run"] = {w.name: as_it_runs(w, final[w.name]) for w in spans}
+    out["verdict"] = verdict
+    record(out)
+    show(out)
+
+
+def as_it_runs(w: SimpleNamespace, new: dict[int, pd.DataFrame]) -> dict:
+    """The new forecasts, factors included, against today's of the same hour and against each other."""
+    old, on_day = {10: w.base, **w.now_later}, w.rows & (w.x["local_hour"] >= MORNING)
+    return {"10:00, against today's": compare(w.x, new[10], old[10], w.rows), "21:00, against today's": compare(w.x, new[EVENING], old[EVENING], w.rows),
+            "06:00, against today's": compare(w.x, new[MORNING], old[MORNING], on_day), "the new 21:00, against the new 10:00": compare(w.x, new[EVENING], new[10], w.rows),
+            "the new 06:00, against the new 21:00": compare(w.x, new[MORNING], new[EVENING], on_day)}
+
+
+def tidy(v):
+    if isinstance(v, dict):
+        return {str(k): tidy(u) for k, u in v.items()}
+    return [tidy(u) for u in v] if isinstance(v, (list, tuple)) else round(v, 5) if isinstance(v, float) else bool(v) if isinstance(v, np.bool_) else v
+
+
+def checks(spans: tuple) -> None:
+    """Is the opponent the evening and the same-day forecast as scripts/evening_hourly.py runs them?"""
+    w = spans[1]
+    theirs = evening_hourly.new_evening(w.live_way, w.before["now"])
+    if not np.allclose(theirs.to_numpy(), w.now_later[EVENING].to_numpy(), atol=1e-6) or not np.allclose(w.live_way["morning"](theirs).to_numpy(), w.now_later[MORNING].to_numpy(), atol=1e-6):
+        raise SystemExit("today's later forecasts are not made here as in scripts/evening_hourly.py")
+
+
+def line(name: str, c: dict) -> None:
+    low = min(c["cases"].items(), key=lambda v: v[1][0]) if "cases" in c else None
+    print(f"   {name}: {c['cut'][0]:+.1%} ({c['cut'][1]:+.1%} to {c['cut'][2]:+.1%}), statistic {c['statistic']:.1f}, mean error {c['mean error'][0]:.1f} to {c['mean error'][1]:.1f} MW, inside {c['inside 90%'][0]:.1%} to {c['inside 90%'][1]:.1%}"
+          + (f"; weakest case {low[0]} {low[1][0]:+.1%} ({low[1][1]:+.1%} to {low[1][2]:+.1%}); summer {summer(c):+.1%}" if low else ""))
+
+
+def show(out: dict) -> None:
+    for span, r in out.items():
+        if span == "verdict":
+            print(json.dumps(tidy(r), indent=1))
+            continue
+        print(span)
+        for hour, t in r.items():
+            if "cut" in t:
+                line(hour, t)
+                print("      factors", t["factors"])
+                continue
+            if span == "as it will run":
+                print(" ", hour)
+                for name, c in t.items():
+                    line(name, c)
+                    print("      ", "; ".join(f"{n} {v[0]:+.1%} ({v[1]:+.1%} to {v[2]:+.1%})" for n, v in c["cases"].items()))
+                continue
+            print(" ", hour)
+            for name, c in t.items():
+                line(name, c)
+
+
+# --- the numbers of the live forecast --------------------------------------------------------------------
+
+
+def solve(a: np.ndarray, target: np.ndarray, penalty: float) -> np.ndarray:
+    return np.linalg.solve(a.T @ a + penalty * np.eye(a.shape[1]), a.T @ target)
+
+
+def fixed_numbers(old: SimpleNamespace, w: SimpleNamespace) -> dict:
+    """Everything that the live forecast needs, each learnt once on every usable day to November 2026 and rounded. Each step starts from the
+    forecast before it as made for days that its own numbers had not seen."""
+    x, good, ten = w.x, ls.usable(w.x), w.new["both"]
+    miss, sky = same_day.misses(x, w.mix)[good].to_numpy(), w.sky
+    of = lambda terms, names, target, rows, penalty: {n: round(float(v), 3) for n, v in zip(names, solve(terms.loc[rows, names].fillna(0).clip(-3, 3).to_numpy(), target, penalty))}  # noqa: E731
+    out = {"mild days": of(mild_day.terms(x), list(mild_day.WEIGHTS), miss, good, mild_day.PENALTY), "rain, snow and sun": of(rain_snow_sun.terms(x, sky), list(rain_snow_sun.WEIGHTS), miss, good, mild_day.PENALTY)}
+    here, before, gains = lesson(x, ten), w.before["new"], {}
+    known = list(evening_hourly.known(here[1]).columns)
+    for h in range(24):
+        ok, more = here[1][h].notna().to_numpy(), before[1][h].notna().to_numpy()
+        a, y = np.vstack([before[0][more], here[0][ok]]), np.r_[before[1].loc[more, h], here[1].loc[ok, h]]
+        gains[str(h)] = [round(float(g), 4) for g in structure.gains(a, y, np.r_[before[2].loc[more, h], here[2].loc[ok, h]], structure.PENALTY[EVENING])]
+    unseen = by_gains(x, ten, w.gains_from, before)
+    out["weather news"] = of(w.news, list(evening_gains.WEATHER), same_day.misses(x, unseen)[good].to_numpy(), good, four_ideas.PENALTY)
+    at_21 = unseen.add(combined.held(w.news, out["weather news"], evening_gains.NEWS_CAP) * quarters(ten), axis=0)
+    late = good & (x["local_hour"] >= MORNING)
+    out["same day"] = of(same_day.load_terms(x, at_21, MORNING).join(w.since), list(today.WEIGHTS), same_day.misses(x, at_21)[late].to_numpy(), late, four_ideas.PENALTY)
+    out["range"], spans = {}, (old, w)
+    made = [later(s, s.new["both"], "new") for s in spans]
+    for hour in (EVENING, MORNING):
+        rows = [s.rows & (s.x["local_hour"] >= (MORNING if hour == MORNING else 0)) for s in spans]
+        out["range"][f"{hour:02d}:00"] = float(sum(losses_by_factor(s.x, m[hour], r).sum() for s, m, r in zip(spans, made, rows)).idxmin())
+    return out | {"known": known, "gains": gains}
+
+
+def with_fixed_numbers(w: SimpleNamespace, numbers: dict) -> dict[int, pd.DataFrame]:
+    """The three forecasts of every day by src/gridcast/combined.py itself, as the live program makes them."""
+    x, table = w.x, lambda q, rows: pd.DataFrame(q, rows, ls.LEVELS)  # noqa: E731
+    ten = table(combined.at_ten(x, w.mix.to_numpy(), w.sky, numbers), x.index)
+    seen, days, at_21 = evening_gains.known(misses_by_day(x, ten)), x.groupby("local_day").groups, []
+    for day, rows in days.items():
+        moved = combined.at_evening(x.loc[rows], ten.loc[rows].to_numpy(), None, seen.loc[day], numbers)
+        at_21.append(table(moved, rows))
+    news = pd.Series(combined.held(w.news, numbers["weather news"], evening_gains.NEWS_CAP), index=x.index) * quarters(ten)
+    at_21 = pd.concat(at_21).add(news, axis=0)  # the news of every day is worked out at once, the load day by day
+    wide = table(combined.before_factor(at_21.to_numpy(), numbers), x.index)
+    size = pd.Series(combined.held(same_day.load_terms(x, wide, MORNING).join(w.since), numbers["same day"], today.CAP) * (x["local_hour"] >= MORNING), index=x.index)
+    at_06 = table(combined.times(wide.add(size * quarters(wide), axis=0).to_numpy(), numbers["range"]["06:00"]), x.index)
+    return {10: ten, EVENING: at_21, MORNING: at_06}
+
+
+def fit() -> None:
+    old, w = old_world(), recent_world()
+    numbers = fixed_numbers(old, w)
+    path = Path(combined.__file__).with_name("combined.json")
+    path.write_text(json.dumps(numbers, indent=1) + "\n", encoding="utf-8", newline="\n")
+    fixed, now = with_fixed_numbers(w, numbers), later(w, w.base, "now", corrections=w.now["both"] - w.base)
+    on_day = w.rows & (w.x["local_hour"] >= MORNING)
+    out = {"numbers": {k: v for k, v in numbers.items() if k not in ("known", "gains")}, "10:00, against today's average": compare(w.x, fixed[10], w.base, w.rows),
+           "21:00, against today's": compare(w.x, fixed[EVENING], now[EVENING], w.rows), "06:00, against today's": compare(w.x, fixed[MORNING], now[MORNING], on_day)}
+    record({"with the fixed numbers, learnt on these years": out})
+    print(out["numbers"])
+    for name in list(out)[1:]:
+        line(name, out[name])
+
+
+def keep(folder: Path) -> None:
+    """Every day from January 2025 to November 2026, with all numbers learnt from earlier days only."""
+    w = recent_world()
+    folder.mkdir(parents=True, exist_ok=True)
+    old, made = old_world(), {10: w.new["both"]} | later(w, w.new["both"], "new")
+    first = later(old, old.new["both"], "new")
+    for hour, q in made.items():
+        if hour != 10:  # with the factor on the width that each month learns from the days before it
+            q = with_factor(w, q, *(s.rows & (s.x["local_hour"] >= (MORNING if hour == MORNING else 0)) for s in (w,)), losses_by_factor(old.x, first[hour], old.rows & (old.x["local_hour"] >= (MORNING if hour == MORNING else 0))))[0]
+        rows = w.x["local_day"] >= "2025-01-01"
+        rows &= w.x["local_hour"] >= (MORNING if hour == MORNING else 0)
+        q[rows].set_axis([str(level) for level in ls.LEVELS], axis=1).to_parquet(folder / f"recent_{hour:02d}.parquet")
+
+
+def record(more: dict) -> None:
+    old = json.loads(AUDIT.read_text(encoding="utf-8")) if AUDIT.exists() else {}
+    AUDIT.write_text(json.dumps(old | tidy(more), indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["make"]:
+        make(sys.argv[2])
+    elif sys.argv[1:] == ["fit"]:
+        fit()
+    elif sys.argv[1:2] == ["keep"]:
+        keep(Path(sys.argv[2]))
+    elif not sys.argv[1:]:
+        main()
+    else:
+        sys.exit(__doc__)
