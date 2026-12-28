@@ -11,10 +11,10 @@ To pause it, or one of the eight tasks below, run `Disable-ScheduledTask -TaskNa
 
 | Trouble | What happens | When you hear of it |
 |---|---|---|
-| A download or model fails | The next run tries again. If the main forecast is still missing after the 21:00 run, a message box | 21:00 |
-| Only the filter's forecast is missing | The next run tries again. No message box, only the evening check | hourly, 18:23 to 22:23 |
-| The upload or the second copy fails | The next run tries again. At 21:00 a message box, the upload's first | 21:00 |
-| The computer is off, signed out or offline, or the task does not start | Evening check | hourly, 18:23 to 22:23 |
+| A download or model fails | The next run tries again. If the main forecast is still missing after the 21:00 run, a message box. The evening check too | 21:00, or when the evening check runs |
+| Only the filter's forecast is missing | The next run tries again. No message box, only the evening check | planned hourly from 11:23 to 22:23, in fact hours later |
+| The upload or the second copy fails | The next run tries again. At 21:00 a message box, the upload's first. The evening check sees a missing upload, not a missing copy | the same |
+| The computer is off, signed out or offline, or the task does not start | Evening check | the same |
 | The ledger shows that a forecast would not count: changed code, other package versions, made too late, a line that does not fit | Evening check | the same |
 
 The [evening check](../.github/workflows/evening_check.yml) runs on GitHub's computers and reads only the public ledger
@@ -23,9 +23,10 @@ changed its schedule, if their settings ask for it: on GitHub under *Settings, N
 whether an e-mail arrives, start *Evening check* by hand on the repository's *Actions* page with *rehearsal* ticked. That one goes to
 whoever starts it, so it tests the settings and not the schedule.
 
-**No e-mail is no proof that all is well.** GitHub says that scheduled runs can start late or be dropped when it is busy. On the
-first evening, 26 December 2026, none of the three planned then had started by 20:55, and the first began at 21:41. There are five since
-27 December, though the same delay can hit them all. A real loss can bring up to five e-mails. The check does nothing in a repository
+**No e-mail is no proof that all is well.** GitHub says that scheduled runs can start late or be dropped when it is busy. The first of each
+evening was due at 18:23. On 26 December 2026 it began at 21:41, and on 27 December, with five planned, at 21:58. The others came after midnight or not at all. So since
+28 December the check is planned every hour from 11:23, when the runs of 9:30 and 10:30 should have saved the forecast. If the delay stays the same, a lost morning
+is known in the afternoon. A real loss can bring several e-mails, and so can a morning on which NYISO is late, though the later runs then mend it. The check does nothing in a repository
 of another name. It cannot see when a line arrived or whether a forecast file is damaged: `scripts/live_report.py`, on the computer with
 the files, checks both.
 

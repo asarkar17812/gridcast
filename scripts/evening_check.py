@@ -3,18 +3,17 @@
     python scripts/evening_check.py                  the ledger of this checkout
     python scripts/evening_check.py --ledger FILE    another one, for example that of a shadow run
 
-From 18:00 New York time tomorrow's forecast is due, before that today's. Ends with 0 if both sets are there
+From 11:00 New York time tomorrow's forecast is due, before that today's. Ends with 0 if both sets are there
 and nothing in the ledger speaks against them, otherwise with 1 and the reasons. The ledger does not show when a
 line reached GitHub, nor what is in the forecast files. scripts/live_report.py checks both.
 
-GitHub runs this five times every evening (.github/workflows/evening_check.yml) and can send an e-mail if it
+GitHub runs this every hour from late morning to evening (.github/workflows/evening_check.yml) and can send an e-mail if it
 fails. A computer that is off, signed out or without a network cannot report that itself. It needs only Python.
 """
 import argparse
 import datetime as dt
 import hashlib
 import json
-import os
 import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -22,7 +21,7 @@ from zoneinfo import ZoneInfo
 FORECASTS = Path(__file__).resolve().parents[1] / "forecasts"
 EASTERN = ZoneInfo("America/New_York")
 TEST = "2027-01-01"
-DUE = 18  # the runs of 9:30, 10:30, 13:00 and 17:00 are over, that of 21:00 is still to come
+DUE = 11  # the runs of 9:30 and 10:30 are over, three more are still to come
 SETS = {"main": "the frozen model, for the main question", "filter": "the Bayesian filter, for the second question"}
 
 
@@ -76,7 +75,9 @@ def problems(ledger: bytes, frozen: dict, day: dt.date) -> list[str]:
     return out
 
 
-MISSING = """There is time until midnight in New York. On the computer that makes the forecasts, see data\\live\\run.log and run:
+MISSING = """There is time until midnight in New York. If the computer that makes the forecasts is off or nobody is signed in, switch it on
+and sign in: it starts the missed run by itself about ten minutes later. If it is on, it tries again at 13:00, 17:00 and 21:00.
+To see why it failed, open data\\live\\run.log there. To try again at once, run:
     .venv\\Scripts\\python.exe scripts\\forecast_tomorrow.py --upload-ledger"""
 USELESS = """There is time until midnight in New York, but running the forecast again changes nothing while that day's file exists.
 See "A forecast that would not count" in docs/daily_run.md."""
@@ -87,11 +88,6 @@ def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> 
     a.add_argument("--ledger", type=Path, default=FORECASTS / "ledger.jsonl")
     options = a.parse_args(arguments)
     now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(EASTERN)
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and 12 <= now.hour < DUE:
-        # late runs start in the night. One in the afternoon means that the time zone of the schedule was not applied,
-        # and then this check would ask for today every evening and never ring
-        print(f"::error title=Gridcast::the evening check started at {now:%H:%M} New York time, before {DUE}:00: its schedule is wrong")
-        return 1
     day = due(now)
     found = problems(options.ledger.read_bytes(), json.loads((FORECASTS / "frozen.json").read_text(encoding="utf-8")), day)
     status = "PROBLEM" if found else "both on record"
