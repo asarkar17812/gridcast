@@ -22,6 +22,7 @@ The [commands to reproduce the results](../docs/reproduce.md#the-commands-in-ord
 | `evening/`, `today/`, `noon/` | The [evening](../docs/evening_forecast.md), [same-day](../docs/today_forecast.md) and [noon](../docs/noon_2027.md) forecasts, with their downloads |
 | `score/`, `practice/` | NYISO's load files for the [daily score](../docs/daily_run.md#the-daily-score) and the practice days of December 2026 |
 | `stamps/` | Signed [time-stamps](../docs/daily_run.md#the-time-stamps) of the records |
+| `combined/` | Gridcast's [forecast of record](../docs/combined_2027.md) for 2027 |
 | `mix/` | Forecasts and pretrained model of the [mix with two other methods](../docs/mix_2027.md) |
 | `public/` | Gridcast's own levels [as published](../forecasts/README.md#gridcasts-own-forecast-is-public) |
 | `others/` | NYISO's forecast and the simple rule for days that are over, [as published](../forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) |

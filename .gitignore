@@ -28,6 +28,7 @@ data/score/
 data/stamps/
 data/public/
 data/mix/
+data/combined/
 data/practice/
 data/others/
 
@@ -75,6 +76,9 @@ data/audit/*
 !data/audit/holiday_windows.json
 !data/audit/heavy_weather.json
 !data/audit/noon.json
+!data/audit/together.json
+!data/audit/combined_2027.json
+!data/audit/combined_2028.json
 !data/audit/noon_2027_past.json
 !data/audit/noon_2027.json
 !data/audit/noon_2028.json

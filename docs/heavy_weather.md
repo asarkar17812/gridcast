@@ -104,7 +104,7 @@ About four fifths of the error would remain with perfect weather at the airports
 
 ## What follows
 
-- **Rain and snow are proposed for the daily forecast of the next version,** with the plain correction kept apart from them. The frozen forecast of 2027 stays as it is, and 2027 is the first year that can confirm the gain.
+- **Rain and snow are proposed for the daily forecast of the next version,** with the plain correction kept apart from them. The frozen forecast of 2027 stays as it is, and 2027 is the first year that can confirm the gain. *Added on 28 December 2026:* with sun, and with weights learnt again, they are in the [forecast of record](combined_2027.md) for 2027.
 - **A forecast updated at noon** would help more than any new weather source, for the hours that are left. It needs no new data, only one more run a day.
 - **No paid source is worth its price** on this evidence.
 

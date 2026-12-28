@@ -36,5 +36,17 @@ RUN uv python install 3.12.10 && uv venv --python 3.12.10 /opt/venv-mix \
  && uv pip install --python /opt/venv-mix --no-deps --only-binary :all: -r /tmp/mix.txt && rm /tmp/mix.txt
 USER gridcast
 
+# docker build --target amazon: the system for every daily job on Amazon (docs/amazon.md). It adds the sign-in tool that uploads to GitHub
+# need, GitHub's own published key, so that nobody can pose as GitHub, and /opt/venv-tools for the copy to a bucket. The jobs' code is not
+# taken from here: it runs from the project folder on the network disk, a clone of this repository, as on any other computer
+FROM mix AS amazon
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client && rm -rf /var/lib/apt/lists/* \
+ && uv venv --python 3.12.10 /opt/venv-tools && uv pip install --python /opt/venv-tools --no-deps --only-binary :all: -r requirements-amazon.txt \
+ && echo '[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /etc/ssh/ssh_known_hosts
+ENV GRIDCAST_MIX_PYTHON=/opt/venv-mix/bin/python GRIDCAST_TOOLS_PYTHON=/opt/venv-tools/bin/python
+ENV GIT_SSH_COMMAND="ssh -i /key/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=30"
+USER gridcast
+
 # without --target: the daily forecast alone
 FROM daily

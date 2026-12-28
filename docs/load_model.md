@@ -76,7 +76,7 @@ Inputs, each used only if it was posted by 10:00 the day before: the ISO load fo
 
 ## Live since 24 December 2026
 
-The frozen model forecasts the next day, every day, before it begins. The record and the rules of the 2027 test are in [forecasts/README.md](../forecasts/README.md). That test compares the model with the stronger simple rule, not with the benchmark used here.
+The frozen model forecasts the next day, every day, before it begins. The record and the rules of the 2027 test are in [forecasts/README.md](../forecasts/README.md). That test compares the model with the stronger simple rule, not with the benchmark used here. *Added on 28 December 2026:* from 1 January 2027 a [new forecast](combined_2027.md) is the one of record, and the test's main question is asked of it. This model goes on every day as its backup and gets its own answer.
 
 ## Reproduce
 
