@@ -3,6 +3,7 @@
     python scripts/next_ideas.py series choose      the pretrained models on every third day of 2011 to 2014, with each setting
     python scripts/next_ideas.py networks choose    the neural network on the ten other zones, taught on one zone or on all
     python scripts/next_ideas.py choose             the settings, from those years
+    python scripts/next_ideas.py series errors      then errors: the later runs once more on those years, with errors in the load they read
     python scripts/next_ideas.py series judge       then networks judge: the chosen forms on 31 January 2005 to 2008
     python scripts/next_ideas.py judge              once: the city from 31 January 2005 to 2008, by the rule on the page
     python scripts/next_ideas.py series recent      16 January 2025 to November 2026
@@ -49,6 +50,7 @@ NAMES = [str(level) for level in ls.LEVELS]
 JOIN = pd.Timestamp("2008-11-01")  # first_years.py gives the inputs before it, older_years.py those from it on
 CHOICE = ("2011-01", "2014-12")
 JUDGED = (fy.ALONE, pd.Timestamp("2008-12-31"))
+QUEENS = (pd.Timestamp("2006-07-17"), pd.Timestamp("2006-07-25"))  # a power cut in Queens
 CLEAN = om.CLEAN  # 16 January 2025: the pretrained model of the mix has seen nothing from this day on
 
 
@@ -114,6 +116,9 @@ SETTINGS = {  # model, hours read, what is known ahead, when it is made (hour, t
     "second model, 22 months": ("t0", om.REACH, BASE, 10),
     "second model, 11 months": ("t0", om.REACH // 2, BASE, 10),
 }
+SPOILT = ", errors in the load"  # added to a setting: every hour of load read with an error of its own, as first published values may have
+SETTINGS |= {f"{n}{SPOILT}": SETTINGS[n] for n in ("at 21:00", "at 06:00")}
+ERROR = 28.0  # MW, as in docs/evening_hourly.md
 T0 = ("theforecastingcompany/t0-gamma", "fef67abad3eed4f227c7b536a6e8ee4e9ab1080d")
 
 
@@ -180,6 +185,13 @@ def series_days(x: pd.DataFrame, days: list[pd.Timestamp], setting: str) -> pd.D
     return pd.concat(out)
 
 
+def with_errors(x: pd.DataFrame) -> pd.DataFrame:
+    """The same errors for an hour whichever table it comes from."""
+    index = pd.date_range("2001-01-01", "2027-01-01", freq="h", tz="UTC")
+    e = pd.Series(np.random.default_rng(28).normal(0, ERROR, len(index)), index)
+    return x.assign(load=x["load"] + e.reindex(x.index))
+
+
 def series_month(job: tuple[str, str, str, int]) -> None:
     """``every`` 3: only the days that the earlier study forecast. -3: only the others."""
     setting, years, month, every = job
@@ -196,7 +208,7 @@ def series_month(job: tuple[str, str, str, int]) -> None:
         days = [d for d in days if d >= CLEAN]
     if days:
         path.parent.mkdir(parents=True, exist_ok=True)
-        series_days(x, days, setting).to_parquet(path)
+        series_days(with_errors(x) if setting.endswith(SPOILT) else x, days, setting).to_parquet(path)
 
 
 def series(jobs: list[tuple[str, str, str, str, int]]) -> None:
@@ -449,9 +461,10 @@ def mix(made: dict[str, pd.DataFrame], **instead: pd.DataFrame) -> pd.DataFrame:
 
 
 @lru_cache
-def evenings(when: str, made_at: int) -> dict[str, pd.DataFrame]:
+def evenings(when: str, made_at: int, errors: bool = False) -> dict[str, pd.DataFrame]:
     """At 21:00 or 06:00: today's way, the mix of 10:00 moved the same way, and its members each moved by itself."""
     x, made = world(when)
+    x = with_errors(x) if errors else x
     one = {n: later(x, made[n], made_at, when) for n in MEMBERS}
     return {"Gridcast": later(x, made["Gridcast"], made_at, when), "mix, moved": later(x, mix(made), made_at, when), "members, moved": mean([*one.values()])} | one
 
@@ -470,10 +483,10 @@ def fading(ahead: np.ndarray, numbers: tuple[float, float, float]) -> np.ndarray
 FADES = [(a, b, t) for a in (0.33, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0) for b in (0.2, 0.25, 0.33, 0.4, 0.5) for t in (3, 6, 12, 24) if a >= b]
 
 
-def with_fresh(when: str, made_at: int, numbers: tuple | None = None) -> pd.DataFrame:
+def with_fresh(when: str, made_at: int, numbers: tuple | None = None, errors: bool = False) -> pd.DataFrame:
     """The two moved members and the pretrained model run again with the newer load. A third each, or with a weight that fades."""
-    x, e = world(when)[0], evenings(when, made_at)
-    fresh = run_of(f"at {made_at:02d}:00", x.index)
+    x, e = world(when)[0], evenings(when, made_at, errors)
+    fresh = run_of(f"at {made_at:02d}:00{SPOILT if errors else ''}", x.index)
     w = np.full(len(x), 1 / 3) if numbers is None else fading(lead(x, made_at), numbers)
     return mean([e[MEMBERS[0]], e[MEMBERS[1]], fresh], [(1 - w) / 2, (1 - w) / 2, w])
 
@@ -490,6 +503,15 @@ def rows_of(when: str, made_at: int = 10) -> np.ndarray:
     return (k & (x["local_hour"] >= (6 if made_at == 6 else 0))).to_numpy()
 
 
+def by_blocks(new: np.ndarray, old_one: np.ndarray, day: pd.Series, weeks: int = 4, draws: int = 4000) -> list[float]:
+    """``load_score.gain`` with blocks of four weeks in place of weeks, for savings that last."""
+    block = np.unique((day - pd.Timestamp("2001-01-01")).dt.days.to_numpy() // (7 * weeks), return_inverse=True)[1]
+    n, o = np.bincount(block, new), np.bincount(block, old_one)
+    pick = np.random.default_rng(0).integers(0, len(n), (draws, len(n)))
+    low, high = np.quantile(1 - n[pick].sum(1) / o[pick].sum(1), [0.025, 0.975])
+    return [float(1 - n.sum() / o.sum()), float(low), float(high)]
+
+
 def compared(when: str, new: pd.DataFrame, old_one: pd.DataFrame, made_at: int = 10, full: bool = True) -> dict:
     """``new`` against ``old_one`` over a span, in June to August, and in its two halves. An hour that one side lacks stops it."""
     x, k = world(when)[0], rows_of(when, made_at)
@@ -498,9 +520,10 @@ def compared(when: str, new: pd.DataFrame, old_one: pd.DataFrame, made_at: int =
         raise SystemExit(f"{(~np.isfinite(a[k]).all(axis=1)).sum()} hours have no forecast yet, and {(~np.isfinite(b[k]).all(axis=1)).sum()} of the other side")
     out = om.against(x, a, b, k)
     if full:
+        out["cut, blocks of four weeks"] = by_blocks(ls.pinball(x["load"].to_numpy()[k], a[k]), ls.pinball(x["load"].to_numpy()[k], b[k]), x["local_day"][k])
         half = pd.Timestamp({"choose": "2013-07-01", "judge": "2007-01-01", "recent": "2026-01-01"}[when])
         for name, more in (("June to August", x["local_day"].dt.month.isin([6, 7, 8])), ("first half", x["local_day"] < half), ("second half", x["local_day"] >= half),
-                           ("5% of hours forecast highest", x["iso"] >= x.loc[k, "iso"].quantile(0.95))):
+                           ("5% of hours forecast highest", x["iso"] >= x.loc[k, "iso"].quantile(0.95)), ("without the power cut of July 2006", ~x["local_day"].between(*QUEENS))):
             out[name] = {q: v for q, v in om.against(x, a, b, k & more.to_numpy()).items() if q in ("hours", "loss", "cut", "statistic")}
     return out
 
@@ -634,14 +657,26 @@ def choose() -> dict:
     return {"at 21:00": choose_later(21), "at 06:00": choose_later(6), "better fed": choose_series(FED), "second pretrained model": choose_series(PAIR), "taught on all zones": choose_networks()}
 
 
+def errors() -> dict:
+    """The later runs on the choice years with errors in every load read, on both sides. The load that is scored has none."""
+    chosen, out = kept()["choose"], {}
+    for made_at, name in FRESH.items():
+        fade = tuple(chosen[name]["fading weights, on all three years"]) if chosen[name]["chosen"] == "fading weights" else None
+        e, new = evenings("choose", made_at, True), with_fresh("choose", made_at, fade, True)
+        out[name] = {n: compared("choose", new, e[rival], made_at) for n, rival in RIVALS.items()}
+    return out
+
+
 def questions(when: str, chosen: dict) -> dict[str, dict]:
     """The chosen forms on a span not used to choose them."""
     x, made = world(when)
-    now, out = mix(made), {}
+    now, out = mix(made), {}  # at 21:00 and 06:00 the mix itself is a question too: no later forecast was ever made from it
     for made_at, name in FRESH.items():
+        e = evenings(when, made_at)
+        out[f"the mix {name}"] = {"against today's way": compared(when, e["mix, moved"], e["Gridcast"], made_at)}
         form = chosen[name]["chosen"]
         if form:
-            e, new = evenings(when, made_at), with_fresh(when, made_at, tuple(chosen[name]["fading weights, on all three years"]) if form == "fading weights" else None)
+            new = with_fresh(when, made_at, tuple(chosen[name]["fading weights, on all three years"]) if form == "fading weights" else None)
             out[name] = {n: compared(when, new, e[rival], made_at) for n, rival in RIVALS.items()}
     if chosen["better fed"]["chosen"]:
         out["better fed"] = {"against the mix": compared(when, mix(made, series=run_of(chosen["better fed"]["chosen"], x.index)), now)}
@@ -701,6 +736,11 @@ if __name__ == "__main__":
         networks([*ZONE_WAYS], SPARSE, [*az.ZONES])
     elif what in (["series", "judge"], ["series", "recent"]):
         series(jobs_of(what[1], kept()["choose"]))
+    elif what == ["series", "errors"]:
+        series([(f"{n}{SPOILT}", "old", "2012-01", "2014-12", 3) for n in FRESH.values()])
+    elif what == ["errors"]:
+        record("errors in the load", errors())
+        report(kept()["errors in the load"])
     elif what == ["networks", "judge"]:
         networks([kept()["choose"]["taught on all zones"]["chosen"]], [str(m) for m in pd.period_range("2005-01", "2008-12", freq="M")], [az.CITY], "first")
     elif what == ["weather"]:
