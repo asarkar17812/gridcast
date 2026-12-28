@@ -5,7 +5,7 @@ import { type Daily as DailyData, type Scores, useApi } from '../api';
 import { face } from '../fonts';
 import { useWide } from '../theme';
 import { Go, Inside, Sub, T } from './basics';
-import { Daily } from './daily';
+import { byBackup, Daily } from './daily';
 import { Misses } from './misses';
 import { Monthly } from './monthly';
 
@@ -22,7 +22,7 @@ export function Accuracy({ scores }: { scores: Scores }) {
         <View style={wide ? styles.leads : styles.lines}>
           <T style={wide && styles.half}>On the {scores.hottest.days} days of 2026 expected to be busiest, the yellow band held the real number {scores.hottest.inside_90}% of the time. It aims for 90%.</T>
           <View style={wide && styles.half}>
-            <T>The test was run in December 2026, on days already past, and you only have the author's word that the model was finished beforehand. The 2027 test is public.</T>
+            <T>The test was run in December 2026, on days already past{scores.official ? `${byBackup(true)}. You` : ', and you'} only have the author's word that the model was finished beforehand. The 2027 test is public.</T>
             <Go href="/how-it-works#technical">How it was tested, in detail</Go>
           </View>
         </View>

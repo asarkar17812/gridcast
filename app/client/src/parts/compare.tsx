@@ -10,7 +10,7 @@ import { PAINTS } from '../street/plan';
 import { DRAWN, PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Pair, Section, Sub, T, Unseen } from './basics';
 import { Change, glides, GOES } from './change';
-import { Shape } from './daily';
+import { byBackup, Shape } from './daily';
 import { AZURE } from './road';
 
 const WHO = [['gridcast', 'Gridcast', YELLOW], ['simple_rule', 'Simple rule', PAPER], ['operator', 'Grid operator', AZURE]] as const;
@@ -73,7 +73,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
 }
 
 const FAIRER = <T>The simple rule is the fairer comparison, because it's made at the same time as Gridcast's forecast. The operator's is fixed about two and a half hours earlier, with less information.</T>; // what the rule is stands at the top of the page
-const PAST = <T><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
+const Past = ({ official }: Pick<Scores, 'official'>) => <T><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past{byBackup(official)}.</T>;
 
 export function Compare() {
   const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily'), wide = useWide();
@@ -91,7 +91,7 @@ export function Compare() {
       {far && <Compared when="in the 2027 test" rows={[{ name: `${far.days} days scored`, ...far }]} most={most}/>}
       <Inside style={[styles.words, far && { paddingTop: wide ? 44 : 28 }]}>
         {far && <Sub>The 2026 test, on past days</Sub>}
-        <Pair>{far ? [<T key="tested">{scores.summary}</T>, PAST] : [<Fragment key="tested"><T>{scores.summary}</T>{PAST}</Fragment>, FAIRER]}</Pair>
+        <Pair>{far ? [<T key="tested">{scores.summary}</T>, <Past key="past" official={scores.official}/>] : [<Fragment key="tested"><T>{scores.summary}</T><Past official={scores.official}/></Fragment>, FAIRER]}</Pair>
       </Inside>
       <Compared when="from January to November 2026" rows={tested} most={most}/>
     </View>

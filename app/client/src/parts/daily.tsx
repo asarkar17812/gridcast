@@ -14,6 +14,9 @@ const WHO = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operato
 type Who = (typeof WHO)[number][0];
 export const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
 
+/** Which model the 2026 test was run with, once another one makes the forecasts. It follows "The test was run in December 2026, on days already past". */
+export const byBackup = (official: boolean) => (official ? ', with the model that is now the backup' : '');
+
 /** Each has a shape of its own, not only a colour. */
 export function Shape({ who, r }: { who: Who; r: number }) {
   if (who === 'gridcast') return <Circle r={r} fill={YELLOW} stroke={COAL} strokeWidth={r / 3}/>;

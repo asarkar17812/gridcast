@@ -53,7 +53,7 @@ export default function HowItWorks() {
             <View key={name} style={[styles.limit, wide && styles.half]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
           ))}
         </View>
-        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses compared with the grid operator's. The range in parentheses allows for chance. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
+        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses{scores.data?.official ? ' in the test of the model that is now the backup,' : ''} compared with the grid operator's. The range in parentheses allows for chance. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
       </Inside>
       {scores.data && <Road groups={scores.data.groups}/>}
       <Inside style={styles.last}>

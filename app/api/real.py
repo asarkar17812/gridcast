@@ -85,5 +85,5 @@ def real(read):
         _day(day, kind, days[day], (saved | levels)[day], past["sky"].get(day) or _guess(days[day]), scores.get(day), made.get(day), hottest)
         for kind, day in picked.get(str(month), {}).items()]} for month in range(1, 13)]
     alike = {kind: record.average([lines[day] for day, seen in past["days"].items() if kinds.shows(kind, seen)]) for kind in SHOWN}
-    return {"year": YEAR, "months": months, "kinds": alike,
+    return {"year": YEAR, "official": service.begun(read), "months": months, "kinds": alike,
             "most": max(day["score"][who] for month in months for day in month["days"] if day["score"] for who in WHO)}

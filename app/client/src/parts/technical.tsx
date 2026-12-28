@@ -224,7 +224,10 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
       <Row jump={jump(6)} title="What each part adds" text={<>In 2025 and 2026 Gridcast missed by {megawatts(method.adds.whole)} less than the operator, partly because it runs about two and a half hours later. About half of that is a fixed correction: the operator's forecast has a steady error for each hour of the day. Past misses, the operator's other forecasts and the boosted trees add too little to be sure of. 2025 was used to build the model. In 2026 alone the gain was {megawatts(method.adds.tested)}. In June to August of both years it was {megawatts(method.adds.summers)}. <Out href={`${CODE}/docs/what_each_part_adds.md`} inline>Study of the parts</Out></>}>
         <Adds adds={method.adds}/>
       </Row>
-      <Row jump={jump(7)} title="The 2027 test" text="The model, its packages and these rules were fixed in December 2026."><Facts facts={TEST}/></Row>
+      <Row jump={jump(7)} title="The 2027 test" text="The model, its packages and these rules were fixed in December 2026.">
+        <Facts facts={TEST}/>
+        {method.backup && <T style={styles.lines}>Over the {method.backup.days} days scored so far, the average miss was {method.backup.gridcast} MW for Gridcast's forecast, {method.backup.backup} MW for the backup model and {method.backup.simple_rule} MW for the simple rule. <T kind="strong">Lower is better.</T> The score is unfinished and decides nothing.</T>}
+      </Row>
       <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. So is each of Gridcast's own hourly forecasts since late December 2026.">
         <View style={wide && styles.links}>
           <Out href={`${CODE}/docs/load_model.md`}>Model notes and limits</Out>

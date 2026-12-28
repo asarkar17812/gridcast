@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { type Saved, useApi } from '../api';
-import { check, type Result } from '../check';
+import { BACKUP, check, OFFICIAL, type Result } from '../check';
 import { page } from '../page';
 import { Button, CELL, closing, GRID, hold, Inside, Out, Quiet, Screen, Section, T, Waiting } from '../parts/basics';
 import { Fades, Opens, Words } from '../parts/change';
 import { Compare } from '../parts/compare';
+import { byBackup } from '../parts/daily';
 import { Views } from '../parts/views';
 import { useStill } from '../street/moment';
 import { size, useWide } from '../theme';
@@ -50,12 +51,14 @@ function Unchanged({ data, result, setResult }: { data: Saved; result: Result; s
         <View ref={rest} style={[styles.more, wide && styles.wideMore]}>
           <View style={[styles.text, wide && styles.half]}>
             <T>Each entry of the list also holds the code of the one before, so changing one means changing all later ones. Two outside services stamp the list, so a rewritten one would carry a later time.</T>
-            <T>The full files also hold the grid operator's forecast and stay private, so nobody else can check that the public numbers match them. The times above come from the author's computer. GitHub keeps its own.</T>
+            <T>{data.official ? "The full files stay private, because the backup model's also hold the grid operator's forecast. So" : "The full files also hold the grid operator's forecast and stay private, so"} nobody else can check that the public numbers match them. The times above come from the author's computer. GitHub keeps its own.</T>
           </View>
           <View style={wide && [styles.half, styles.links]}>
-            <Out href={`${GITHUB}/tree/public-forecast`}>Public files and codes</Out>
+            {data.official && <Out href={`${GITHUB}/tree/${OFFICIAL.files}`}>Public files and codes</Out>}
+            <Out href={`${GITHUB}/tree/${BACKUP.files}`}>{data.official ? "The backup model's files" : 'Public files and codes'}</Out>
             <Out href={`${GITHUB}/tree/time-stamps`}>Time stamps</Out>
-            <Out href={`${GITHUB}/blob/main/forecasts/ledger.jsonl`}>Codes of the full files</Out>
+            {data.official && <Out href={`${GITHUB}/blob/${OFFICIAL.full}`}>Codes of the full files</Out>}
+            <Out href={`${GITHUB}/blob/${BACKUP.full}`}>{data.official ? "Codes of the backup's full files" : 'Codes of the full files'}</Out>
             <Out href={`${GITHUB}/activity`}>GitHub's times</Out>
           </View>
         </View>
@@ -78,7 +81,7 @@ export default function Record() {
           <View style={web && GRID}>
             <Fades on={tested} style={[styles.words, web && CELL]}>
               <T kind={wide ? 'large' : 'unit'}>Most of 2026 was tested afterward</T>
-              <T style={styles.line}>The forecasts for January to November were made in December 2026, after the days were over. The 2027 test counts only forecasts saved before their day began.</T>
+              <T style={styles.line}>The forecasts for January to November were made in December 2026, after the days were over{byBackup(data.official)}. The 2027 test counts only forecasts saved before their day began.</T>
             </Fades>
             <Fades on={!tested} style={[styles.words, web && CELL]}>
               <T kind={wide ? 'large' : 'unit'}>{data.test.title}</T>

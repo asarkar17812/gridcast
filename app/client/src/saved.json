@@ -1,6 +1,7 @@
 {
  "real": {
   "year": 2026,
+  "official": false,
   "months": [
    {
     "name": "January",
@@ -9540,7 +9541,8 @@
   "hottest": {
    "days": 14,
    "inside_90": 75
-  }
+  },
+  "official": false
  },
  "method": {
   "hours": 8016,
@@ -9861,7 +9863,9 @@
      ]
     }
    ]
-  }
+  },
+  "official": false,
+  "backup": null
  },
  "daily": {
   "words": "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning.",

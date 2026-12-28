@@ -27,6 +27,8 @@ TESTS = "load_by_day_2026.json"  # how far off each forecast was on those days
 CURVES = "load_levels_2026.json"  # and what Gridcast forecast for them, made afterward: the middle and both ends of the band
 DAYS = "days.json"  # the same as in PAST for each day since the record began, gathered every hour by kinds.py
 BEGINS, JUDGED, ENDS = "2026-12-25", "2027-01-01", "2027-12-31"  # the record's first day, the first one that is scored, and the last
+OFFICIAL, OFFICIAL_BY = "official", 11  # in FORECAST and PUBLIC, the forecasts of the model that is official from JUDGED on. The hour by which they are here
+BACKUP = "frozen"  # the backup model's name in DAILY. It is the model of 24 December 2026, which also made every forecast before JUDGED and the 2026 test
 PRACTICED = "practice.json"  # how far off each forecast was on the practice days of December 2026. They count for nothing
 OTHERS = "others.json"  # the grid operator's and the simple rule's forecast of each hour, for the record page only. Without the file, the page has no such lines
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
@@ -119,19 +121,35 @@ DUE = 11  # o'clock. By then tomorrow's forecast has usually been here for an ho
 
 
 def forecasts(body):
-    """Gridcast's forecast for each day: when it was made, and the levels of each hour by the moment it begins. A file with a
-    damaged forecast is refused as a whole."""
+    """Gridcast's forecast for each day: when it was made, the levels of each hour by the moment it begins, and whether it is the official
+    model's, which comes first. A file with a damaged forecast is refused as a whole."""
     saved, found = json.loads(body), {}
-    at = {name: saved["levels"].index(level) for name, level in LEVELS.items()}
-    for each in sorted((each for each in saved["forecasts"] if each["made"] in MADE), key=lambda each: MADE.index(each["made"])):
+    every = [(each, own is not saved, own["levels"]) for own in (saved.get(OFFICIAL), saved) if own for each in own.get("forecasts", []) if each["made"] in MADE]
+    for each, official, names in sorted(every, key=lambda one: MADE.index(one[0]["made"])):
+        at = {name: names.index(level) for name, level in LEVELS.items()}
         begins, ends = midnight(each["day"]), midnight((date.fromisoformat(each["day"]) + timedelta(days=1)).isoformat())
         hours = {moment(hour["start"]): hour["mw"] for hour in each["hours"]}
         if list(hours) != [begins + timedelta(hours=h) for h in range(int((ends - begins).total_seconds()) // 3600)]:
             raise ValueError(f"The forecast for {each['day']} does not hold each of its hours once")
         if any(sorted(levels) != levels or not 1000 < levels[0] <= levels[-1] < 20000 for levels in hours.values()):
             raise ValueError(f"The forecast for {each['day']} holds numbers that can't be right")
-        found.setdefault(each["day"], (moment(each["made_at"]), {start: {name: round(levels[i]) for name, i in at.items()} for start, levels in hours.items()}))
+        found.setdefault(each["day"], (moment(each["made_at"]), {start: {name: round(levels[i]) for name, i in at.items()} for start, levels in hours.items()}, official))
     return found
+
+
+def begun(read):
+    """Whether the official model has taken over. Until then nothing on the site speaks of a backup."""
+    return OFFICIAL in json.loads(read(PUBLIC) or b"{}")
+
+
+def stands_in(day, now):
+    """Why the backup model's forecast shows, in a sentence. Before the day the official one may still come. Visitors read "main", because
+    the page also says that Gridcast isn't an official forecast."""
+    if now >= midnight(day):
+        return "This is from Gridcast's backup model. The main model's forecast for today didn't come in time."
+    if new_york(now).hour < OFFICIAL_BY:
+        return f"This is from Gridcast's backup model. The main model's usually comes before {OFFICIAL_BY}\u00a0AM."
+    return "The main model's forecast is late, so this one is from Gridcast's backup model."
 
 
 # Without a forecast, today gets a rough estimate from public data
@@ -201,24 +219,25 @@ def _live_day(day, levels, degrees, sky):
 def live(read, now):
     """Gridcast's forecast for today and tomorrow. Today's was made yesterday. If there is none for today, a rough estimate stands
     in and says so. Tomorrow's is left out until it is there."""
-    city, own = json.loads(read(CITY)), forecasts(body) if (body := read(FORECAST)) else {}
+    city, own, official = json.loads(read(CITY)), forecasts(body) if (body := read(FORECAST)) else {}, begun(read)
     use, sky = ({moment(f"{hour}:00Z"): value for hour, value in city[name].items()} for name in ("use", "expected"))
     degrees = {at: hour["degrees"] for at, hour in sky.items()} | {moment(f"{hour}:00Z"): value for hour, value in city["measured"].items()}
     today, tomorrow = (str(new_york(now).date() + timedelta(days=n)) for n in (0, 1))
     days = []
     for day in (today, tomorrow):
         if day in own:
-            made, levels = own[day]
+            made, levels, is_official = own[day]
             shown = _live_day(day, levels.get, degrees, sky)
             busy = max(hour["q50"] for hour in shown["hours"]) >= BUSY
-            days.append(shown | {"made": f"{new_york(made):%A} at {clock(new_york(made))}", "busy": _hottest(read)["inside_90"] if busy else None})
+            days.append(shown | {"made": f"{new_york(made):%A} at {clock(new_york(made))}", "busy": _hottest(read)["inside_90"] if busy else None,
+                                 "backup": stands_in(day, now) if official and day >= JUDGED and not is_official else None})
         elif day == today:
-            days.append(_live_day(day, lambda at: _rough(estimate(use, degrees, at)), degrees, sky) | {"made": None, "busy": None})
+            days.append(_live_day(day, lambda at: _rough(estimate(use, degrees, at)), degrees, sky) | {"made": None, "busy": None, "backup": None})
     whole = json.loads(read(SCORES))["against ISO as published"]["all hours"]
     return {
-        "days": days,
+        "days": days, "official": official,
         "next": None if tomorrow in own else "Tomorrow's forecast comes at about 10 AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late.",
-        "rough": None if today in own else f"In a test on 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's forecasts by "
+        "rough": None if today in own else f"In a test on 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's {'backup model' if official else 'forecasts'} by "
                                            f"{round(whole[GRIDCAST]['mae'])}. Lower is better. The estimate's band held the real number {TESTED['inside']}% of the time, and "
                                            f"{TESTED['inside_summer']}% in summer. It aims for 90%.",
         "until": _named(new_york(max(use)).date()) if today not in own else None,  # the last day with published use, on which the estimate rests
@@ -364,6 +383,7 @@ def scores(read):
         "months": _months(read),
         "simple_rule": rule["all hours"],
         "hottest": _hottest(read),
+        "official": begun(read),
     }
 
 
@@ -403,6 +423,15 @@ def _adds(read):
     }
 
 
+def _backups_miss(read):
+    """How far off the backup model was on the same days of 2027 as the official forecast, on average, once that may be shown."""
+    lines = [json.loads(line) for line in entries(read(DAILY))]
+    scored, means = sum(bool(line.get("mean_miss_mw")) for line in lines), lines[-1]["so_far"]["mean_miss_mw"] if lines else None
+    if scored < AVERAGED or BACKUP not in means:
+        return None
+    return {"days": scored, **{name: round(means[who]) for name, who in (("backup", BACKUP), ("gridcast", "gridcast"), ("simple_rule", "simple_rule"))}}
+
+
 def method(read):
     """How Gridcast was tested, against the simple rule made at the same time. Misses are in megawatts, cuts and shares in percent."""
     years = {year: json.loads(read(name)) for year, name in (EARLIER | {"2026": SCORES}).items()}
@@ -426,6 +455,7 @@ def method(read):
         "weakest": {"month": date.fromisoformat(f"{month}-01").strftime("%B"), "inside_90": round(100 * weakest["final"]["cover_90"])},
         "parts": [{"name": name, "misses": [round(each[year][key]["mae"], 1) for year in years]} for key, name in PARTS],
         "adds": _adds(read),
+        "official": begun(read), "backup": _backups_miss(read),
     }
 
 
@@ -456,6 +486,8 @@ def daily(read, now):
         words += ("That says little about a year and nothing about summer. " if days[-1]["day"] < SUMMER else "") + "The score is unfinished and decides nothing."
     else:
         words = "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning."
+    if stood_in := sum(bool(line.get("mean_miss_mw")) and line.get("record") == BACKUP for line in lines):
+        words += f" On {counted(stood_in)} the backup model stood in."
     result = VERDICT if scored or f"{new_york(now).date()}" > ENDS else None
     return {"words": words, "result": result, "so_far": {**{who: round(means[who]) for who in WHO}, "days": scored} if scored >= AVERAGED else None, "days": days}
 

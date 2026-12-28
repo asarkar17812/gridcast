@@ -8,7 +8,7 @@ import type { Real, Year } from '../api';
 import { backToTop, Button, Inside, Pair, Quiet, Section, T, upTo } from '../parts/basics';
 import { Change, GOES, useRest } from '../parts/change';
 import { Compared } from '../parts/compare';
-import { RULE } from '../parts/daily';
+import { byBackup, RULE } from '../parts/daily';
 import { Curb, Marks } from '../parts/days';
 import { Months } from '../parts/months';
 import { Where } from '../parts/where';
@@ -58,7 +58,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const all = real.kinds[told.kind], such = `${all.days} ${told.kind} days`, score = told.side === 'gridcast' ? told.day.score : null, few = all.days < 30;
   const far = `${told.side === 'past' ? "An average of past days isn't a forecast. This is how far off the forecasts were on such days."
     : told.day.words ? `${told.day.words} One day says little${few ? `, and even over ${such} the difference could be luck` : ''}.`
-      : `This day has no score yet, so here is the average of the ${such} from January to November ${real.year}.${few ? ' With so few days, the difference could be luck.' : ''}`} ${told.day.saved && told.side === 'gridcast' ? 'The averages are from a test run' : 'The test was run'} in December 2026, on days already past.`;
+      : `This day has no score yet, so here is the average of the ${such} from January to November ${real.year}.${few ? ' With so few days, the difference could be luck.' : ''}`} ${told.day.saved && told.side === 'gridcast' ? 'The averages are from a test run' : 'The test was run'} in December 2026, on days already past${byBackup(real.official)}.`;
   const kinds = <T kind="small">Hot days reached 90°F. Stormy days stayed below that and had at least half an inch of rain and no measurable snow. Snowy days had at least a tenth of an inch of snow. All other days are normal ones.</T>;
   return (
     <>

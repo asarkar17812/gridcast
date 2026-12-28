@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 import service
 from kinds import NAMES
-from service import AVERAGED, BEGINS, ENDS, JUDGED, MADE, VERDICT, WHO, broken, clock, counted, entries, forecasts, long_date, midnight, moment, new_york, short_date, sun
+from service import AVERAGED, BEGINS, ENDS, JUDGED, MADE, OFFICIAL, VERDICT, WHO, broken, clock, counted, entries, forecasts, long_date, midnight, moment, new_york, short_date, sun
 
 DAY = timedelta(days=1)
 NEWEST = 7  # days that the week shows
@@ -19,17 +19,18 @@ YEARS = (2026, 2027)
 MONTHS = [f"{year}-{month:02}" for year in YEARS for month in range(1, 13)]
 SHOWN = ("q05", "q50", "q95")
 PRACTICE = "Practice for the 2027 test."
+COMBINED = "combined"  # what the list of the forecasts of record calls the official model. The other one is "frozen"
 PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
 
 
 # What was published ----------------------------------------------------------------------------------------------------------
 
-def public_days(body, kept, get):
+def public_days(body, kept, get, counts=None):
     """Each day's forecast as it was published, with its line in GitHub's public list. A file is read once, and one whose code isn't the
-    one in the list is refused."""
+    one in the list is refused. `counts` says which of the days and times of making to read, if not all."""
     if number := broken(lines := entries(body)):
         raise ValueError(f"Line {number} of the public list does not fit the one before it")
-    listed = {line["day"]: line for line in map(json.loads, lines) if line["made"] == MADE[0]}
+    listed = {line["day"]: line for line in map(json.loads, lines) if line["made"] == MADE[0] and (counts is None or (line["day"], line["made"]) in counts)}
     days = {}
     for day, line in sorted(listed.items()):
         if (known := kept.get(day)) and known["code"] == line["file_sha256"]:
@@ -39,10 +40,41 @@ def public_days(body, kept, get):
         if hashlib.sha256(file).hexdigest() != line["file_sha256"]:
             raise ValueError(f"The code of {line['file']} is not the one in the public list")
         each = json.loads(file)
-        _, hours = forecasts(json.dumps(each | {"forecasts": [each]}))[day]
+        made, hours, _ = forecasts(json.dumps(each | {"forecasts": [each]}))[day]
         days[day] = {"file": line["file"], "code": line["file_sha256"], "published_at": line["published_at"],
-                     "hours": [[levels[name] for name in SHOWN] for levels in hours.values()]}
+                     "hours": [[levels[name] for name in SHOWN] for levels in hours.values()],
+                     **({} if counts is None else {"made_at": made.isoformat(), "saved": line["record_sha256"]})}
     return days
+
+
+def with_official(newest, public, get):
+    """The contents of FORECAST and PUBLIC, the backup model's forecasts, with the official model's beside them, from 1 January 2027 on.
+    `get` returns a file of the official model's, or None if GitHub has no such file. Without their list, everything is as before.
+
+    Which of the two is the forecast of record is decided by the daily run and listed on GitHub once a day has begun. Before that, the
+    official one counts if it was published before the day."""
+    def need(name):
+        if not (body := get(name)):
+            raise ValueError(f"{name} of the official forecasts is not on GitHub")
+        return body
+
+    known = public.get(OFFICIAL, {})
+    newest, public = ({name: value for name, value in each.items() if name != OFFICIAL} for each in (newest, public))
+    if not (listed := get("ledger.jsonl")):
+        return newest, public
+    decided = get("record.jsonl") or b""
+    if number := broken(entries(decided)):
+        raise ValueError(f"Line {number} of the forecasts of record does not fit the one before it")
+    of = lambda body: {(line["day"], line["made"]): line for line in map(json.loads, entries(body)) if line["day"] >= JUDGED}
+    said, there = of(decided), of(listed)
+    if not (said or there):  # only trials so far
+        return newest, public
+    counts = {key for key, line in there.items() if (said[key]["model"] == COMBINED if key in said else moment(line["published_at"]) < midnight(line["day"]))}
+    days = public_days(listed, known, need, counts)
+    latest = json.loads(need("latest.json"))
+    newest |= {OFFICIAL: {"levels": latest["levels"], "forecasts": [each for each in latest["forecasts"] if (each["day"], each["made"]) in counts]}}
+    forecasts(json.dumps(newest))  # a damaged one stops here
+    return newest, public | {OFFICIAL: days}
 
 
 def other_days(body, kept, get):
@@ -149,8 +181,8 @@ def _saved(read, now, first):
     return lines
 
 
-def _letter(line, saved, public, seen, now, beside=None):
-    """A day with its forecast, as it was before the day began, and with what happened."""
+def _letter(line, saved, public, seen, now, beside=None, backup=None):
+    """A day with its forecast, as it was before the day began, and with what happened. `backup` says why it is the backup model's, if it is."""
     day, made = line["day"], saved and moment(saved["made_at"])
     over = midnight(f"{date.fromisoformat(day) + DAY}") <= now
     return {
@@ -158,7 +190,9 @@ def _letter(line, saved, public, seen, now, beside=None):
         "over": over,
         "saved": saved and {"made": when(made), "in_time": made < midnight(day), "checksum": saved["forecast_sha256"],
                             "hours": round((made - midnight(day)).total_seconds() / 3600, 2)},  # from the day's first moment: negative is before it
-        "public": public and {"when": when(moment(public["published_at"])), "in_time": moment(public["published_at"]) < midnight(day), "file": public["file"]},
+        "public": public and {"when": when(moment(public["published_at"])), "in_time": moment(public["published_at"]) < midnight(day), "file": public["file"],
+                              "official": "saved" in public},
+        "backup": public and backup,
         "band": public and public["hours"], "peak": public and _peak(day, public["hours"]),
         "used": seen["used"] if public and seen and any(seen["used"]) else None,  # only over a forecast, and once the first hour is out
         "others": beside if public and over else None,  # the same, and only once the day is over
@@ -167,8 +201,17 @@ def _letter(line, saved, public, seen, now, beside=None):
 
 def _letters(read, now, days):
     first, public, seen = saved_lines(read), json.loads(read(service.PUBLIC) or b"{}"), json.loads(read(service.DAYS) or b"{}")
-    lines, beside = _saved(read, now, first), others(read)
-    return [_letter(lines[day], first.get(day), public.get(day), seen.get(day), now, beside.get(day)) for day in sorted(lines) if days is None or days(day)]
+    lines, beside, official = _saved(read, now, first), others(read), public.get(OFFICIAL)  # whether a day is in the test depends on the backup model's file alone
+    here = []
+    for day in (day for day in sorted(lines) if days is None or days(day)):
+        saved, shown, backup = first.get(day), public.get(day), None
+        if saved and official is not None and day >= JUDGED:
+            if own := official.get(day):
+                saved, shown = {"made_at": own["made_at"], "forecast_sha256": own["saved"]}, own
+            else:
+                backup = service.stands_in(day, now) if now < midnight(day) else "The backup model stood in on this day."
+        here.append(_letter(lines[day], saved, shown, seen.get(day), now, beside.get(day), backup))
+    return here
 
 
 def letters(read, month, now):
@@ -225,6 +268,7 @@ def record(read, now):
     tomorrow = f"{new_york(now).date() + DAY}"
     made = {each["day"]: each["saved"]["made"] for each in here if each["saved"]}
     return {
+        "official": service.begun(read),
         "tomorrow": {"title": long_date(tomorrow), "made": made.get(tomorrow)},
         "test": standing(len(scored), now), "days": (in_time := sum(bool(each["saved"] and each["saved"]["in_time"]) for each in here)), "missed": len(here) - in_time,
         "entries": len(lines), "broken": broken(lines), "newest": here[::-1][:NEWEST],
