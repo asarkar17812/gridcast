@@ -14,14 +14,14 @@ Windows computer ([daily_run.md](daily_run.md)), and what runs here is practice 
 
 | Job | New York time | Programs |
 |---|---|---|
-| `morning` | 9:30, 10:30, 13:00, 17:00, 21:00, 22:05, 22:50, 23:40 | Tomorrow's forecast of 10:00, the mix, then publishing and time-stamps |
-| `evening` | 21:10, 22:10, 23:10 | The forecast made from 21:00, publishing, time-stamps |
-| `today` | 6:10, 6:40, 7:10, 8:10, 9:10 | The forecast made from 06:00, publishing, time-stamps |
+| `morning` | 9:30, 10:30, 13:00, 17:00, 21:00, 22:05, 22:50, 23:40 | Tomorrow's forecast of 10:00, the mix, the combined forecast, then publishing and time-stamps |
+| `evening` | 21:10, 22:10, 23:10 | The forecast made from 21:00, the combined one, publishing, time-stamps |
+| `today` | 6:10, 6:40, 7:10, 8:10, 9:10 | The forecast made from 06:00, the combined one, publishing, time-stamps |
 | `noon` | 12:10, 12:25, 12:40, 13:10, 14:10, 15:10 | The forecast made from 12:00, publishing, time-stamps |
 | `score` | 8:05, 14:05, 20:05 | The daily score, time-stamps |
 | `operator` | 0:20, 3:20, 9:45 | The lines of the grid operator and of the simple rule, for days that are over |
 | `first` | 3:00, 11:30, 19:00 | NYISO's files as first published |
-| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening, same-day and noon forecast again and compares |
+| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening, same-day and noon forecast again and compares, and `combined_forecast.py --again` every combined one |
 | `again` | 2:20 | `remake_days.py` does the same for the newest forecasts of 10:00 |
 
 A later try does nothing if all is done.

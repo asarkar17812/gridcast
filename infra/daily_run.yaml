@@ -46,11 +46,11 @@ Mappings:
     FirstNoon: {Job: first, When: "cron(30 11 * * ? *)"}
     Check: {Job: check, When: "cron(20 8,12,22 * * ? *)"}
     Again: {Job: again, When: "cron(20 2 * * ? *)"}
-  # What must be on GitHub by then: a file there, how many days ahead, and the sets its lines name
+  # What must be on GitHub by then: a file there, how many days ahead, and the sets or hours its lines name
   Looks:
-    LookNoon: {When: "cron(5 11 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["today-record/ledger.jsonl", 0, [""]]]'}
-    LookLater: {When: "cron(20 15,18,21 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]]]'}
-    LookLast: {When: "cron(25 22,23 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["evening-record/ledger.jsonl", 1, [""]]]'}
+    LookNoon: {When: "cron(5 11 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00"]], ["combined-record/ledger.jsonl", 0, ["06:00"]], ["today-record/ledger.jsonl", 0, [""]]]'}
+    LookLater: {When: "cron(20 15,18,21 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00"]]]'}
+    LookLast: {When: "cron(25 22,23 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00", "21:00"]], ["evening-record/ledger.jsonl", 1, [""]]]'}
 
 Resources:
   # The image: built here from the public repository --------------------------------------------------------------------
@@ -316,7 +316,7 @@ Resources:
                   time.sleep(pause)
                   try:
                       with urllib.request.urlopen(PLACE + path, timeout=20) as reply:
-                          return {(e["day"], e.get("set") or "") for e in map(json.loads, reply.read().splitlines())}
+                          return {(e["day"], e.get("set") or e.get("made") or "") for e in map(json.loads, reply.read().splitlines())}
                   except Exception as exc:
                       problem = exc
               raise problem
