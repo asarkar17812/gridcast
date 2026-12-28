@@ -1,0 +1,354 @@
+# Every daily job of Gridcast on Amazon: the forecasts, their uploads to GitHub, scores, time-stamps and NYISO's files.
+# What it does and how to use, restore or remove it: docs/amazon.md. It is a stack of its own, apart from the app in app/infra and from the
+# trial in infra/trial_run.yaml.
+#
+#   schedule ─ container (1 processor, no way in) ─┬─ NYISO, the National Weather Service, the time-stamp authorities
+#                                                 ├─ GitHub, with a key that opens this one repository
+#                                                 ├─ network disk: the project folder and that key
+#                                                 └─ private bucket: a second copy that only grows
+#   schedule ─ small function outside all of that: is the forecast on GitHub? If not, an e-mail
+#
+# The disk and the bucket hold NYISO's values. Neither is open to the public. Both stay when the stack is deleted.
+Transform: AWS::LanguageExtensions # for Fn::ForEach: one description for all times
+Description: Every daily job of Gridcast
+
+Parameters:
+  Vpc: {Type: "AWS::EC2::VPC::Id"}
+  VpcRange: {Type: String, Default: 172.31.0.0/16}
+  SubnetA: {Type: "AWS::EC2::Subnet::Id"}
+  SubnetB: {Type: "AWS::EC2::Subnet::Id"}
+  Commit: {Type: String, Description: "The commit on GitHub whose container runs. The build names the image after it"}
+  Folder: {Type: String, Default: gridcast, Description: "The project folder on the disk that the schedule works in"}
+  Schedule: {Type: String, Default: DISABLED, AllowedValues: [ENABLED, DISABLED]}
+  Alarm: {Type: String, Default: DISABLED, AllowedValues: [ENABLED, DISABLED]}
+  AlarmTopic: {Type: String, Description: "The topic that sends the e-mails. It belongs to the app: app/infra/alarm.tf"}
+
+Conditions:
+  Mail: !Equals [!Ref Alarm, ENABLED]
+
+Mappings:
+  # New York time. The first try of each job stands first; the others make good what failed and otherwise do nothing
+  Jobs:
+    Morning: {Job: morning, When: "cron(30 9,10 * * ? *)"}
+    MorningLater: {Job: morning, When: "cron(0 13,17,21 * * ? *)"}
+    MorningLast1: {Job: morning, When: "cron(5 22 * * ? *)"}
+    MorningLast2: {Job: morning, When: "cron(50 22 * * ? *)"}
+    MorningLast3: {Job: morning, When: "cron(40 23 * * ? *)"}
+    Evening: {Job: evening, When: "cron(10 21,22,23 * * ? *)"}
+    Today: {Job: today, When: "cron(10 6,7,8,9 * * ? *)"}
+    TodayAgain: {Job: today, When: "cron(40 6 * * ? *)"}
+    Score: {Job: score, When: "cron(5 8,14,20 * * ? *)"}
+    Operator: {Job: operator, When: "cron(20 0,3 * * ? *)"}
+    OperatorLater: {Job: operator, When: "cron(45 9 * * ? *)"}
+    First: {Job: first, When: "cron(0 3,19 * * ? *)"}
+    FirstNoon: {Job: first, When: "cron(30 11 * * ? *)"}
+    Check: {Job: check, When: "cron(20 8,12,22 * * ? *)"}
+  # What must be on GitHub by then: a file there, how many days ahead, and the sets its lines name
+  Looks:
+    LookNoon: {When: "cron(5 11 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["today-record/ledger.jsonl", 0, [""]]]'}
+    LookLater: {When: "cron(20 15,18,21 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]]]'}
+    LookLast: {When: "cron(25 22,23 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["evening-record/ledger.jsonl", 1, [""]]]'}
+
+Resources:
+  # The image: built here from the public repository --------------------------------------------------------------------
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: gridcast-daily
+      EmptyOnDelete: true
+      ImageTagMutability: IMMUTABLE
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules": [{"rulePriority": 1, "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 3}, "action": {"type": "expire"}}]}'
+
+  BuildLog: {Type: "AWS::Logs::LogGroup", Properties: {LogGroupName: /gridcast-daily/build, RetentionInDays: 90}}
+
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: codebuild.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: build
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "ecr:GetAuthorizationToken", Resource: "*"}
+              - Effect: Allow
+                Action: ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage"]
+                Resource: !GetAtt Images.Arn
+              - {Effect: Allow, Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: !GetAtt BuildLog.Arn}
+
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: gridcast-daily
+      ServiceRole: !GetAtt BuildRole.Arn
+      TimeoutInMinutes: 30
+      Artifacts: {Type: NO_ARTIFACTS}
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        PrivilegedMode: true # for Docker
+        EnvironmentVariables:
+          - {Name: COMMIT, Value: !Ref Commit}
+          - {Name: IMAGE, Value: !Sub "${Images.RepositoryUri}:${Commit}"}
+      LogsConfig: {CloudWatchLogs: {Status: ENABLED, GroupName: !Ref BuildLog}}
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          phases:
+            build:
+              commands:
+                - git clone --quiet https://github.com/asarkar17812/gridcast.git code && git -C code checkout --quiet "$COMMIT"
+                - aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE%%/*}"
+                - docker build --quiet --target amazon --tag "$IMAGE" code
+                - docker run --rm --network none "$IMAGE" python -m pytest -q tests/test_run_jobs.py tests/test_live.py tests/test_upload.py
+                - docker run --rm --network none "$IMAGE" /opt/venv-mix/bin/python -c "import sys; sys.path.insert(0, 'scripts'); import mix_forecast; sys.exit([x for x in mix_forecast.not_as_fixed() if 'get-model' not in x] or 0)"
+                - docker run --rm --network none "$IMAGE" sh -c 'ssh -V && "$GRIDCAST_TOOLS_PYTHON" scripts/to_amazon.py --help > /dev/null'
+                - docker push --quiet "$IMAGE"
+
+  # The disk, and the bucket for the second copy and for files on their way in ----------------------------------------------
+  Files:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+      VersioningConfiguration: {Status: Enabled} # a changed or damaged file replaces nothing for half a year
+      LifecycleConfiguration:
+        Rules:
+          - {Id: old-versions, Status: Enabled, NoncurrentVersionExpiration: {NoncurrentDays: 180}, AbortIncompleteMultipartUpload: {DaysAfterInitiation: 7}}
+          - {Id: on-the-way, Status: Enabled, Prefix: arriving/, ExpirationInDays: 14, NoncurrentVersionExpiration: {NoncurrentDays: 1}}
+          - {Id: practice, Status: Enabled, Prefix: rehearsal/, ExpirationInDays: 30, NoncurrentVersionExpiration: {NoncurrentDays: 1}}
+  OnlyEncrypted:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Files
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Deny, Principal: "*", Action: "s3:*", Resource: [!GetAtt Files.Arn, !Sub "${Files.Arn}/*"], Condition: {Bool: {"aws:SecureTransport": "false"}}}]
+
+  RunNetwork:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Gridcast daily jobs. Nothing may connect to them
+      VpcId: !Ref Vpc
+      SecurityGroupEgress: # 443 also carries the sign-in to GitHub; the time-stamp authorities answer on 80
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 2049, ToPort: 2049, CidrIp: !Ref VpcRange}
+  DiskNetwork:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Gridcast disk. Only the daily jobs may connect to it
+      VpcId: !Ref Vpc
+      SecurityGroupIngress: [{IpProtocol: tcp, FromPort: 2049, ToPort: 2049, SourceSecurityGroupId: !Ref RunNetwork}]
+
+  Disk:
+    Type: AWS::EFS::FileSystem
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties: {Encrypted: true, BackupPolicy: {Status: ENABLED}, FileSystemTags: [{Key: Name, Value: gridcast-daily}]} # a copy of the whole disk each day, kept for 35 days
+  DiskInA: {Type: "AWS::EFS::MountTarget", Properties: {FileSystemId: !Ref Disk, SubnetId: !Ref SubnetA, SecurityGroups: [!Ref DiskNetwork]}}
+  DiskInB: {Type: "AWS::EFS::MountTarget", Properties: {FileSystemId: !Ref Disk, SubnetId: !Ref SubnetB, SecurityGroups: [!Ref DiskNetwork]}}
+  Projects:
+    Type: AWS::EFS::AccessPoint
+    Properties: {FileSystemId: !Ref Disk, PosixUser: {Uid: "1000", Gid: "1000"}, RootDirectory: {Path: /projects, CreationInfo: {OwnerUid: "1000", OwnerGid: "1000", Permissions: "0750"}}}
+  Key:
+    Type: AWS::EFS::AccessPoint
+    Properties: {FileSystemId: !Ref Disk, PosixUser: {Uid: "1000", Gid: "1000"}, RootDirectory: {Path: /key, CreationInfo: {OwnerUid: "1000", OwnerGid: "1000", Permissions: "0700"}}}
+
+  # The jobs --------------------------------------------------------------------------------------------------------------
+  Cluster: {Type: "AWS::ECS::Cluster", Properties: {ClusterName: gridcast-daily}}
+  RunLog: {Type: "AWS::Logs::LogGroup", Properties: {LogGroupName: /gridcast-daily/run, RetentionInDays: 400}}
+
+  StartRole: # what Amazon needs to start the container
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: ecs-tasks.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: start
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "ecr:GetAuthorizationToken", Resource: "*"}
+              - {Effect: Allow, Action: ["ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage"], Resource: !GetAtt Images.Arn}
+              - {Effect: Allow, Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: !GetAtt RunLog.Arn}
+  RunRole: # what the jobs themselves may do: add to the bucket and read it, never delete there, and send an alarm
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: ecs-tasks.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: run
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Files.Arn}
+              - {Effect: Allow, Action: ["s3:PutObject", "s3:GetObject"], Resource: !Sub "${Files.Arn}/*"}
+              - {Effect: Allow, Action: "sns:Publish", Resource: !Ref AlarmTopic}
+
+  Run:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: gridcast-daily
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"
+      Memory: "3072"
+      ExecutionRoleArn: !GetAtt StartRole.Arn
+      TaskRoleArn: !GetAtt RunRole.Arn
+      Volumes:
+        - {Name: projects, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref Projects}}}
+        - {Name: key, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref Key}}}
+      ContainerDefinitions:
+        - Name: run
+          Image: !Sub "${Images.RepositoryUri}:${Commit}"
+          WorkingDirectory: /projects
+          Command: [python, -c, "print('the schedule says which job')"]
+          Environment: [{Name: AWS_DEFAULT_REGION, Value: !Ref "AWS::Region"}, {Name: PYTHONPATH, Value: ""}] # the code comes from the project folder, never from the image
+          LogConfiguration: {LogDriver: awslogs, Options: {awslogs-group: !Ref RunLog, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: run}}
+          MountPoints: [{SourceVolume: projects, ContainerPath: /projects}, {SourceVolume: key, ContainerPath: /key, ReadOnly: true}]
+
+  ByHand: # the same with the key's folder writable: to make the key, to move files in, and for repairs
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: gridcast-daily-by-hand
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"
+      Memory: "3072"
+      ExecutionRoleArn: !GetAtt StartRole.Arn
+      TaskRoleArn: !GetAtt RunRole.Arn
+      Volumes:
+        - {Name: projects, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref Projects}}}
+        - {Name: key, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref Key}}}
+      ContainerDefinitions:
+        - Name: run
+          Image: !Sub "${Images.RepositoryUri}:${Commit}"
+          WorkingDirectory: /projects
+          Command: [python, -c, "print('give it a command')"]
+          Environment: [{Name: AWS_DEFAULT_REGION, Value: !Ref "AWS::Region"}, {Name: PYTHONPATH, Value: ""}] # the code comes from the project folder, never from the image
+          LogConfiguration: {LogDriver: awslogs, Options: {awslogs-group: !Ref RunLog, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: byhand}}
+          MountPoints: [{SourceVolume: projects, ContainerPath: /projects}, {SourceVolume: key, ContainerPath: /key}]
+
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: scheduler.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: run
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "ecs:RunTask", Resource: !Ref Run, Condition: {ArnEquals: {"ecs:cluster": !GetAtt Cluster.Arn}}}
+              - {Effect: Allow, Action: "iam:PassRole", Resource: [!GetAtt StartRole.Arn, !GetAtt RunRole.Arn]}
+              - {Effect: Allow, Action: "lambda:InvokeFunction", Resource: !GetAtt Look.Arn}
+
+  Fn::ForEach::Jobs:
+    - Name
+    - [Morning, MorningLater, MorningLast1, MorningLast2, MorningLast3, Evening, Today, TodayAgain, Score, Operator, OperatorLater, First, FirstNoon, Check]
+    - "Job${Name}":
+        Type: AWS::Scheduler::Schedule
+        Properties:
+          Name: !Sub "gridcast-daily-${Name}"
+          State: !Ref Schedule
+          ScheduleExpression: !FindInMap [Jobs, !Ref Name, When]
+          ScheduleExpressionTimezone: America/New_York
+          FlexibleTimeWindow: {Mode: "OFF"}
+          Target:
+            Arn: !GetAtt Cluster.Arn
+            RoleArn: !GetAtt ScheduleRole.Arn
+            RetryPolicy: {MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 900}
+            EcsParameters:
+              TaskDefinitionArn: !Ref Run
+              LaunchType: FARGATE
+              NetworkConfiguration: {AwsvpcConfiguration: {Subnets: [!Ref SubnetA, !Ref SubnetB], SecurityGroups: [!Ref RunNetwork], AssignPublicIp: ENABLED}}
+            Input: !Sub
+              - '{"containerOverrides": [{"name": "run", "command": ["python", "/projects/${Folder}/scripts/run_jobs.py", "${Job}", "--copy-to", "/projects/${Folder}-copy", "--bucket", "${Files}/${Folder}"${Alarm}]}]}'
+              - {Job: !FindInMap [Jobs, !Ref Name, Job], Alarm: !If [Mail, !Sub ', "--alarm", "${AlarmTopic}"', ""]}
+
+  # The alarm that needs none of the above: a function that reads what GitHub has -------------------------------------------
+  LookLog: {Type: "AWS::Logs::LogGroup", Properties: {LogGroupName: /gridcast-daily/look, RetentionInDays: 90}}
+  LookRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: lambda.amazonaws.com}}]}
+      Policies:
+        - PolicyName: look
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "sns:Publish", Resource: !Ref AlarmTopic}
+              - {Effect: Allow, Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: !GetAtt LookLog.Arn}
+  Look:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: gridcast-daily-look
+      Runtime: python3.14
+      Architectures: [arm64]
+      Handler: index.look
+      Role: !GetAtt LookRole.Arn
+      Timeout: 240
+      MemorySize: 256
+      LoggingConfig: {LogGroup: !Ref LookLog}
+      Environment: {Variables: {TOPIC: !Ref AlarmTopic}}
+      Code:
+        ZipFile: |
+          import datetime as dt, json, os, time, urllib.request
+          import boto3
+
+          PLACE = "https://raw.githubusercontent.com/asarkar17812/gridcast/"
+          SUBJECT = "Gridcast: a forecast is not on GitHub"
+          HELP = """There is time until midnight, New York time. The jobs on Amazon try again by themselves, the last time at 23:40.
+          To see why it failed: the log group /gridcast-daily/run, or ask Claude in the project. How to run a job by hand: docs/amazon.md."""
+
+          def on_github(path):
+              for pause in (0, 20, 60):
+                  time.sleep(pause)
+                  try:
+                      with urllib.request.urlopen(PLACE + path, timeout=20) as reply:
+                          return {(e["day"], e.get("set") or "") for e in map(json.loads, reply.read().splitlines())}
+                  except Exception as exc:
+                      problem = exc
+              raise problem
+
+          def look(event, context):
+              now = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=5)  # New York's date from 1 AM to midnight, also in summer
+              wrong = ["This is a test. Nothing is wrong."] if event.get("test") else []
+              for path, ahead, sets in event["due"]:
+                  day = f"{now.date() + dt.timedelta(days=ahead)}"
+                  try:
+                      have = on_github(path)
+                      wrong += [f"{path} has no line for {day} {name}".strip() for name in sets if (day, name) not in have]
+                  except Exception as exc:
+                      wrong.append(f"{path} could not be read: {exc!r}")
+              print(json.dumps({"date": f"{now.date()}", "wrong": wrong}))
+              if wrong:
+                  boto3.client("sns").publish(TopicArn=os.environ["TOPIC"], Subject=SUBJECT, Message="\n".join([*wrong, "", HELP]))
+              return wrong
+
+  Fn::ForEach::Looks:
+    - Name
+    - [LookNoon, LookLater, LookLast]
+    - "Time${Name}":
+        Type: AWS::Scheduler::Schedule
+        Properties:
+          Name: !Sub "gridcast-daily-${Name}"
+          State: !Ref Alarm
+          ScheduleExpression: !FindInMap [Looks, !Ref Name, When]
+          ScheduleExpressionTimezone: America/New_York
+          FlexibleTimeWindow: {Mode: "OFF"}
+          Target:
+            Arn: !GetAtt Look.Arn
+            RoleArn: !GetAtt ScheduleRole.Arn
+            RetryPolicy: {MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 900}
+            Input: !Sub ['{"due": ${Due}}', {Due: !FindInMap [Looks, !Ref Name, Due]}]
+
+Outputs:
+  Files: {Value: !Ref Files}
+  Disk: {Value: !Ref Disk}
+  RunNetwork: {Value: !Ref RunNetwork}
+  Run: {Value: !Ref Run}
+  ByHand: {Value: !Ref ByHand}

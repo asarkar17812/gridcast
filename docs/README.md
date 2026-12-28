@@ -22,6 +22,7 @@ The [evening](evening_forecast.md) and [same-day](today_forecast.md) forecasts a
 | [Alerts, copies and recovery](daily_run.md) | Scheduled tasks, who notices a failure, what is kept twice, and recovery after losing the disk |
 | [Linux container](container.md) | Made the first two saved days again, byte for byte |
 | [Daily run in shadow on Linux](shadow_run.md) | Same forecasts as Windows on one live day, inputs equal up to rounding. The official run stays on Windows at least until the seven newest shared days all agree. A trial runs on Amazon |
+| [All daily jobs on Amazon](amazon.md) | Being set up: the same programs on a schedule there, the sign-in to GitHub, copies and alarms |
 | [The app](../app/README.md) | What it shows, how to run it and put it on Amazon, and what is not done |
 | [The first web page](../demo/README.md) | Four invented days beside the real 2026 scores and record. How to run it |
 
