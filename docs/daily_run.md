@@ -26,7 +26,7 @@ whoever starts it, so it tests the settings and not the schedule.
 **No e-mail is no proof that all is well.** GitHub says that scheduled runs can start late or be dropped when it is busy. The first of each
 evening was due at 18:23. On 26 December 2026 it began at 21:41, and on 27 December, with five planned, at 21:58. The others came after midnight or not at all. So since
 28 December the check is planned every hour from 11:23, when the runs of 9:30 and 10:30 should have saved the forecast. If the delay stays the same, a lost morning
-is known in the afternoon. A real loss can bring several e-mails, and so can a morning on which NYISO is late, though the later runs then mend it. The check does nothing in a repository
+is known in the afternoon. A real loss can bring up to twelve e-mails, and a morning on which a source cannot be reached some, though the later runs then mend it. The check does nothing in a repository
 of another name. It cannot see when a line arrived or whether a forecast file is damaged: `scripts/live_report.py`, on the computer with
 the files, checks both.
 

@@ -21,7 +21,8 @@ from zoneinfo import ZoneInfo
 FORECASTS = Path(__file__).resolve().parents[1] / "forecasts"
 EASTERN = ZoneInfo("America/New_York")
 TEST = "2027-01-01"
-DUE = 11  # the runs of 9:30 and 10:30 are over, three more are still to come
+DUE = 11  # the runs of 9:30 and 10:30 are over, those in LATER are still to come
+LATER = 13, 17, 21  # the hours of the daily run's later tries, as in docs/daily_run.md
 SETS = {"main": "the frozen model, for the main question", "filter": "the Bayesian filter, for the second question"}
 
 
@@ -76,11 +77,16 @@ def problems(ledger: bytes, frozen: dict, day: dt.date) -> list[str]:
 
 
 MISSING = """There is time until midnight in New York. If the computer that makes the forecasts is off or nobody is signed in, switch it on
-and sign in: it starts the missed run by itself about ten minutes later. If it is on, it tries again at 13:00, 17:00 and 21:00.
+and sign in: it starts the missed run by itself about ten minutes later. {tries}
 To see why it failed, open data\\live\\run.log there. To try again at once, run:
     .venv\\Scripts\\python.exe scripts\\forecast_tomorrow.py --upload-ledger"""
 USELESS = """There is time until midnight in New York, but running the forecast again changes nothing while that day's file exists.
 See "A forecast that would not count" in docs/daily_run.md."""
+
+
+def tries(hour: int) -> str:
+    left = [f"{h}:00" for h in LATER if h > hour]
+    return f"If it is on, it tries again at {' and '.join(left)}." if left else "If it is on, its last try has begun or is over, so look now."
 
 
 def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> int:
@@ -97,7 +103,7 @@ def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> 
     for text in found:
         print(f"::error title=Gridcast::{text}")  # GitHub shows such a line at the top of the run's page
     if found and day > now.date():
-        print("\n".join(text for text, words in ((MISSING, "no "), (USELESS, "the ")) if any(f.startswith(words) for f in found)))
+        print("\n".join(text for text, words in ((MISSING.format(tries=tries(now.hour)), "no "), (USELESS, "the ")) if any(f.startswith(words) for f in found)))
     elif found:
         print("That day has begun, so nothing can be made good. See why, so that the next one is not lost too.")
     return 1 if found else 0

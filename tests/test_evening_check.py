@@ -96,6 +96,21 @@ def test_the_advice_fits_the_trouble(tmp_path, capsys):
     assert "changes nothing" not in said and "forecast_tomorrow.py --upload-ledger" in said
 
 
+@pytest.mark.parametrize("time, words", [("11:23", "again at 13:00 and 17:00 and 21:00."), ("17:40", "again at 21:00."), ("21:58", "look now")])
+def test_the_advice_names_only_tries_that_are_still_to_come(time, words, tmp_path, capsys):
+    path = tmp_path / "ledger.jsonl"
+    path.write_bytes(ledger())
+    assert check.main(["--ledger", str(path)], at(f"2027-02-09 {time}")) == 1
+    assert words in capsys.readouterr().out
+
+
+def test_the_later_tries_are_those_of_the_daily_task():
+    page = (ROOT / "docs" / "daily_run.md").read_text(encoding="utf-8")
+    command = page[:page.index("-TaskName 'Gridcast daily load forecast' -Action")]
+    times = re.findall(r"'(\d+):(\d+)'", command[command.rindex("$times = "):command.rindex(" | ForEach-Object")])
+    assert [int(h) for h, _ in times if int(h) >= check.DUE] == list(check.LATER)
+
+
 @pytest.mark.parametrize("season", ["2027-02-09", "2027-07-09"])
 def test_a_missing_day_is_reported_even_if_the_schedule_is_read_as_another_time_zone(season, tmp_path, capsys):
     """If GitHub took the times as UTC, the earlier checks would ask for today, but the later ones must still ring."""
