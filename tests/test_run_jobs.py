@@ -32,7 +32,7 @@ def jobs(monkeypatch, tmp_path):
     module = load("run_jobs")
     (tmp_path / "scripts").mkdir()
     monkeypatch.setattr(module, "ROOT", tmp_path)
-    for name in [*module.STEPS, "to_amazon"]:
+    for name in {step.split()[0] for step in [*module.STEPS, "to_amazon"]}:
         (tmp_path / "scripts" / f"{name}.py").write_text(
             "import json, os, pathlib, sys, time\n"
             f"with open('ran.jsonl', 'a') as f: f.write(json.dumps(['{name}', *sys.argv[1:]]) + '\\n')\n"
@@ -48,7 +48,7 @@ def jobs(monkeypatch, tmp_path):
 
 def test_every_program_exists_and_every_group_names_only_known_ones(capsys):
     module = load("run_jobs")
-    assert all((SCRIPTS / f"{name}.py").exists() for name in [*module.STEPS, "to_amazon"])
+    assert all((SCRIPTS / f"{name.split()[0]}.py").exists() for name in [*module.STEPS, "to_amazon"])
     assert {name for programs in module.JOBS.values() for name in programs} == set(module.STEPS)
     assert module.main(["--list"]) == 0 and "forecast_tomorrow, mix_forecast" in capsys.readouterr().out
 
@@ -56,21 +56,22 @@ def test_every_program_exists_and_every_group_names_only_known_ones(capsys):
 def test_every_option_is_one_the_program_knows():
     module = load("run_jobs")
     for name, (options, folder, _, _) in module.STEPS.items():
-        text = (SCRIPTS / f"{name}.py").read_text(encoding="utf-8")
-        assert all(f'"{option}"' in text for option in [*options, *(["--copy-to"] if folder else [])]), name
+        program, *option = name.split()
+        text = (SCRIPTS / f"{program}.py").read_text(encoding="utf-8")
+        assert all(f'"{option}"' in text for option in [*option, *options, *(["--copy-to"] if folder else [])]), name
 
 
 def test_the_programs_run_in_order_each_with_its_own_copy(jobs, tmp_path):
     assert jobs.main(["morning", "--copy-to", str(tmp_path / "copy"), "--bucket", "private/mine"]) == 0
     ran = jobs.ran()
-    assert [r[0] for r in ran] == ["forecast_tomorrow", "mix_forecast", "public_forecast", "time_stamps", "to_amazon"]
+    assert [r[0] for r in ran] == ["forecast_tomorrow", "mix_forecast", "combined_forecast", "public_forecast", "time_stamps", "to_amazon"]
     assert ran[0][1:] == ["--official", "--upload-ledger", "--copy-to", str(tmp_path / "copy" / "forecasts")] and ran[-1][1:] == ["--bucket", "private/mine"]
 
 
 def test_a_failure_holds_up_only_what_needs_it(jobs, monkeypatch, capsys):
     monkeypatch.setenv("CODES", '{"forecast_tomorrow": 1, "time_stamps": 2}')
     assert jobs.main(["morning"]) == 1
-    assert [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "public_forecast", "time_stamps"] and "mix_forecast left out" in capsys.readouterr().out
+    assert [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "combined_forecast", "public_forecast", "time_stamps"] and "mix_forecast left out" in capsys.readouterr().out
 
 
 def test_a_forecast_that_was_only_not_uploaded_still_gives_a_mix(jobs, monkeypatch):
@@ -83,14 +84,14 @@ def test_a_program_that_hangs_is_stopped(jobs, monkeypatch, capsys):
     options, folder, _, needs = jobs.STEPS["forecast_tomorrow"]
     monkeypatch.setitem(jobs.STEPS, "forecast_tomorrow", (options, folder, 0.05, needs))
     assert jobs.main(["morning"]) == jobs.STOPPED
-    assert [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "public_forecast", "time_stamps"]
+    assert [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "combined_forecast", "public_forecast", "time_stamps"]
     said = capsys.readouterr().out
     assert "forecast_tomorrow says hang" in said and "took too long" in said
 
 
 def test_a_missing_python_is_a_failure_and_not_a_crash(jobs, monkeypatch):
     monkeypatch.setenv("GRIDCAST_MIX_PYTHON", "/no/such/python")
-    assert jobs.main(["morning"]) == 1 and [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "public_forecast", "time_stamps"]
+    assert jobs.main(["morning"]) == 1 and [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "combined_forecast", "public_forecast", "time_stamps"]
 
 
 def test_too_few_saved_days_for_a_move_is_no_trouble(jobs, monkeypatch, tmp_path):
@@ -98,6 +99,10 @@ def test_too_few_saved_days_for_a_move_is_no_trouble(jobs, monkeypatch, tmp_path
     assert jobs.main(["again", "--alarm", "topic"]) == 0 and not (tmp_path / "mail.txt").exists()
     monkeypatch.setenv("CODES", '{"remake_days": 1}')
     assert jobs.main(["again", "--alarm", "topic"]) == 1 and (tmp_path / "mail.txt").exists()
+
+
+def test_one_program_can_be_two_steps(jobs):
+    assert jobs.main(["check"]) == 0 and jobs.ran()[-1] == ["combined_forecast", "--again"]
 
 
 def test_the_alarm_is_sent_only_when_the_check_finds_something(jobs, monkeypatch, tmp_path):
@@ -181,6 +186,13 @@ def test_one_file_that_cannot_be_sent_does_not_stop_the_others(amazon, project):
     assert copied == 1 and len(problems) == 1 and "no connection" in problems[0]
 
 
+def test_an_alarm_says_what_to_do_and_the_page_it_names_has_that_part(amazon):
+    sent = []
+    amazon.alarm(types.SimpleNamespace(publish=lambda **k: sent.append(k)), "topic", "- daily: no main forecast for 2027-02-11")
+    assert sent[0]["Message"].startswith("- daily: no main forecast") and "docs/amazon.md#if-an-e-mail-comes" in sent[0]["Message"]
+    assert "\n## If an e-mail comes\n" in (SCRIPTS.parent / "docs" / "amazon.md").read_text(encoding="utf-8")
+
+
 # ---- the look over all records ----
 
 
@@ -199,6 +211,8 @@ def check(tmp_path, monkeypatch):
             pass
 
         def line(self, command, *rest):
+            if command == "ls-tree":
+                return rest[-1] if module.there[rest[-2].split("/")[-1]] is not None else ""
             return "main" if command == "rev-parse" else "abc" if rest[-1].split("/")[-1] in module.there else ""
 
         def __call__(self, command, *rest):
@@ -269,11 +283,28 @@ def test_a_published_file_must_be_the_one_its_line_names(check):
     assert look() == ["2027-02-10.10.json is not the one its line names"]
 
 
+def test_a_record_that_has_only_its_page_on_github_is_no_problem(check):
+    check.there["score-record"] = None
+    look = lambda: check.look_at(check.records()["score"], check.Git(None), pd.Timestamp("2027-01-01 12:00", tz=live.EASTERN))  # noqa: E731
+    assert look() == []
+    bronze.append_jsonl(check.records()["score"].ledger, {"day": "2027-01-01", "previous_line_sha256": None})
+    assert look() == ["GitHub does not have the same lines"]
+
+
 def test_a_day_without_a_score_is_told_after_a_week(check):
     at = lambda day: check.scoring(pd.Timestamp(f"{day} 12:00", tz=live.EASTERN))  # noqa: E731
     assert at("2027-01-08") == [] and at("2027-01-09") == ["no score for 2027-01-01 yet"]
     bronze.append_jsonl(check.records()["score"].ledger, {"day": "2027-01-01"})
     assert at("2027-01-09") == [] and at("2027-01-10") == ["no score for 2027-01-02 yet"]
+
+
+def test_each_of_the_three_combined_forecasts_is_told_apart(check):
+    record = check.records()["combined"]
+    record.ledger.parent.mkdir(parents=True)
+    bronze.append_jsonl(record.ledger, {"day": "2027-02-10", "made": "10:00", "forecast_sha256": "x", "previous_line_sha256": None})
+    check.there["combined-record"] = record.ledger.read_bytes()
+    found = check.look_at(record, check.Git(None), pd.Timestamp("2027-02-10 09:00", tz=live.EASTERN))
+    assert [text for text in found if text.startswith("no ")] == ["no 21:00 forecast for 2027-02-10", "no 06:00 forecast for 2027-02-10"]
 
 
 def test_a_day_without_a_noon_forecast_is_told_that_evening_only(check):

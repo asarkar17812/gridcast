@@ -1,6 +1,6 @@
 """Run one group of the daily programs, one after another. For a computer that is started for each group, as on Amazon.
 
-    python scripts/run_jobs.py morning                    tomorrow's forecast of 10:00, the mix, then what follows from them
+    python scripts/run_jobs.py morning                    tomorrow's forecast of 10:00, the mix, the combined forecast, then what follows
     python scripts/run_jobs.py evening | today | noon     the forecasts made from 21:00, from 06:00 and from 12:00
     python scripts/run_jobs.py score | operator | first   the daily score, the lines of others, NYISO's files as first published
     python scripts/run_jobs.py check | again              look over all records, or make the newest saved days again
@@ -24,12 +24,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-STEPS = {  # program: its options, the folder of its second copy, the minutes it may take, the program whose failure makes it useless
+STEPS = {  # program, with an option that makes it another step: its options, the folder of its second copy, the minutes it may take, the program whose failure makes it useless
     "forecast_tomorrow": (["--official", "--upload-ledger"], "forecasts", 120, None),  # with servers that never answer, a late run takes over an hour
     "mix_forecast": (["--upload-ledger"], "mix", 30, "forecast_tomorrow"),
     "evening_forecast": (["--upload-ledger"], "evening", 20, None),
     "today_forecast": (["--upload-ledger"], "today", 20, None),
     "noon_forecast": (["--upload-ledger"], "noon", 20, None),
+    "combined_forecast": (["--upload-ledger"], "combined", 10, None),
     "public_forecast": (["--upload"], "public", 10, None),
     "daily_score": (["--upload"], "score", 20, None),
     "operator_and_rule": (["--upload"], "others", 10, None),
@@ -37,17 +38,18 @@ STEPS = {  # program: its options, the folder of its second copy, the minutes it
     "time_stamps": (["--upload"], "stamps", 10, None),
     "check_records": ([], None, 20, None),
     "made_again": ([], None, 60, None),
+    "combined_forecast --again": ([], None, 20, None),
     "remake_days": ([], None, 60, None),
 }
 JOBS = {
-    "morning": ["forecast_tomorrow", "mix_forecast", "public_forecast", "time_stamps"],
-    "evening": ["evening_forecast", "public_forecast", "time_stamps"],
-    "today": ["today_forecast", "public_forecast", "time_stamps"],
+    "morning": ["forecast_tomorrow", "mix_forecast", "combined_forecast", "public_forecast", "time_stamps"],
+    "evening": ["evening_forecast", "combined_forecast", "public_forecast", "time_stamps"],
+    "today": ["today_forecast", "combined_forecast", "public_forecast", "time_stamps"],
     "noon": ["noon_forecast", "public_forecast", "time_stamps"],  # its first tries may end with 1: they wait for a better reading
     "score": ["daily_score", "time_stamps"],
     "operator": ["operator_and_rule"],
     "first": ["capture_nyiso"],
-    "check": ["check_records", "made_again"],
+    "check": ["check_records", "made_again", "combined_forecast --again"],
     "again": ["remake_days"],
 }
 FINE = {("remake_days", 2)}  # codes that name no trouble: all is well, but fewer days are saved than the rule for a move asks for
@@ -86,7 +88,8 @@ def run_job(job: str, copy_to: Path | None) -> tuple[dict[str, int], str]:
         if codes.get(needs) in (1, STOPPED):
             say(f"--- {name} left out, because {needs} made no forecast")
             continue
-        command = [python_for(name), str(ROOT / "scripts" / f"{name}.py"), *options]
+        program, *option = name.split()
+        command = [python_for(program), str(ROOT / "scripts" / f"{program}.py"), *option, *options]
         if copy_to and folder:
             copy_to.mkdir(parents=True, exist_ok=True)
             command += ["--copy-to", str(copy_to / folder)]

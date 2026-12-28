@@ -14,14 +14,14 @@ Windows computer ([daily_run.md](daily_run.md)), and what runs here is practice 
 
 | Job | New York time | Programs |
 |---|---|---|
-| `morning` | 9:30, 10:30, 13:00, 17:00, 21:00, 22:05, 22:50, 23:40 | Tomorrow's forecast of 10:00, the mix, then publishing and time-stamps |
-| `evening` | 21:10, 22:10, 23:10 | The forecast made from 21:00, publishing, time-stamps |
-| `today` | 6:10, 6:40, 7:10, 8:10, 9:10 | The forecast made from 06:00, publishing, time-stamps |
+| `morning` | 9:30, 10:30, 13:00, 17:00, 21:00, 22:05, 22:50, 23:40 | Tomorrow's forecast of 10:00, the mix, the combined forecast, then publishing and time-stamps |
+| `evening` | 21:10, 22:10, 23:10 | The forecast made from 21:00, the combined one, publishing, time-stamps |
+| `today` | 6:10, 6:40, 7:10, 8:10, 9:10 | The forecast made from 06:00, the combined one, publishing, time-stamps |
 | `noon` | 12:10, 12:25, 12:40, 13:10, 14:10, 15:10 | The forecast made from 12:00, publishing, time-stamps |
 | `score` | 8:05, 14:05, 20:05 | The daily score, time-stamps |
 | `operator` | 0:20, 3:20, 9:45 | The lines of the grid operator and of the simple rule, for days that are over |
 | `first` | 3:00, 11:30, 19:00 | NYISO's files as first published |
-| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening, same-day and noon forecast again and compares |
+| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening, same-day and noon forecast again and compares, and `combined_forecast.py --again` every combined one |
 | `again` | 2:20 | `remake_days.py` does the same for the newest forecasts of 10:00 |
 
 A later try does nothing if all is done.
@@ -50,6 +50,22 @@ The jobs may add to the bucket and read it, but not delete there. All three are 
 2. **The jobs `check` and `again`** look deeper, at every record and at whether saved forecasts still come out of their saved files, and send an e-mail with what they find.
 3. **GitHub's [evening check](daily_run.md)** is independent of Amazon.
 
+## If an e-mail comes
+
+Until 23:40 the jobs try again by themselves, so one e-mail in the morning often settles itself. If a second one comes, take the first of these ways that works. A day without a line on GitHub before midnight, New York time, is lost and stays lost.
+
+1. **Ask Claude in the project**, from any device: "Gridcast's alarm came, please look." It can read the logs, repair the code and start a job by hand, on Amazon and without the Windows computer. It needs the connector to Amazon,
+   whose sign-in lasts twelve hours. If it has run out, Claude shows a button to renew it.
+2. **Start the job yourself,** as [below](#by-hand).
+3. **Go back to the Windows computer,** if Amazon itself is the trouble for longer. The [test rules](../forecasts/README.md) allow it without new checks. It must be on and signed in. The order matters, because two computers that write lines would break the record:
+   - Switch the schedule off, by the stack's parameter `Schedule` set to `DISABLED`. Then look in the cluster `gridcast-daily` that no task is running. A job that seems dead is often only slow.
+   - In PowerShell, in the project folder: `git pull --ff-only origin main`, then `aws login`, then `aws s3 sync s3://NAME/gridcast . --exclude forecasts/ledger.jsonl` with the bucket's name. The daily ledger comes with the code, from GitHub.
+   - `python scripts/check_records.py` must name nothing but forecasts that are due. If it says that GitHub has other lines, stop there.
+   - Switch the tasks on again: `Get-ScheduledTask "Gridcast*" | Enable-ScheduledTask`.
+   - Note the day and the reason in the test rules.
+
+A file is in the bucket a minute or two after its line is on GitHub. If a job dies in between, the file is still on Amazon's disk, and the next job brings it to the bucket. The way back to the computer misses it if no job runs anymore.
+
 ## By hand
 
 Start the task `gridcast-daily-by-hand` in the cluster `gridcast-daily`, with one of these as its command. The log is in the group `/gridcast-daily/run`.
@@ -60,6 +76,7 @@ Start the task `gridcast-daily-by-hand` in the cluster `gridcast-daily`, with on
 | Bring the code to the newest `main` | `git -C /projects/gridcast pull --ff-only origin main` |
 | Compare every file with the bucket | `/opt/venv-tools/bin/python /projects/gridcast/scripts/to_amazon.py --bucket NAME/gridcast --check` |
 | See whether saved forecasts come out again | `python /projects/gridcast/scripts/made_again.py`, and `remake_days.py --all` |
+| Check the mix on ten days of November 2026, one at a time because four at once need too much memory. Nine minutes | In `/projects/gridcast`: `$GRIDCAST_MIX_PYTHON -c "import sys; sys.path[:0] = ['src', 'scripts']; import mix_forecast as m; sys.exit(m.november(1))"` |
 
 **New packages** need a new image: update the stack with another `Commit`, then start the build `gridcast-daily`. Do both between two jobs.
 
