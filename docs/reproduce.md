@@ -37,6 +37,7 @@ limit request rates; see [data/README.md](../data/README.md).
 | `scripts/build_load_inputs.py` | Weather, solar and calendar inputs of the load model, with posting-time checks |
 | `scripts/load_check.py --year 2026` | Scores the day-ahead load model and its ranges. Also run it with `--year 2024` and `--year 2025`, the development years |
 | `scripts/load_days.py --year 2026` | The same scores by how high the day's load is expected to peak |
+| `scripts/load_by_day.py --year 2026` | The same test day by day: each day's mean miss of the model, of NYISO's forecast and of the stronger simple rule. It stops if its means over all hours are not those of `load_check.py` |
 | `scripts/fit_assimilation.py` | Samples the filter's parameters again (about 40 minutes; needs `load_check.py` for 2024 and 2025). Replaces the stored ones only if asked to |
 | `scripts/filter_alternatives.py` | Compares the filter with the alternatives on 2023 to 2025 (about 16 minutes; needs the same) |
 | `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check. `audit_healthcare.py` does the same for the healthcare alternative |
