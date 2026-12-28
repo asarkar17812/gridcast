@@ -179,11 +179,7 @@ otherwise write the made-up scores into what the app carries.
 
 ## Put it on Amazon
 
-```
-visitor ── CloudFront ──┬── S3: the website
-                        └── /api ── API Gateway ── Lambda ── S3: the data
-                                        hourly ── Lambda ── gathers the forecasts, the public ledger, use and weather
-```
+<img src="../docs/images/amazon.svg" width="820" alt="How the site runs on Amazon. When someone visits: the visitor's browser asks CloudFront. It takes the pages from the website's S3 bucket, and passes requests to /api on to API Gateway, which asks a Lambda function in Python, which reads the data's S3 bucket. Every hour, at ten to: EventBridge Scheduler starts a second Lambda function. It gathers Gridcast's forecasts, records and scores from GitHub, the city's electricity use from the EIA and the weather from the National Weather Service and Iowa State University, and writes them to the data's bucket.">
 
 | Service | Its job here |
 |---|---|
