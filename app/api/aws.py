@@ -113,6 +113,7 @@ def refresh(event, context):
         try:
             done |= step()
         except Exception as error:
+            print(f"{step.__name__}: {type(error).__name__}: {error}")  # Amazon's log shows only that something in the group failed
             problems.append(error)
     if problems:
         raise ExceptionGroup("Not everything is up to date", problems)

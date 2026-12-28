@@ -16,8 +16,8 @@ function Curve({ hours, low, high, height }: { hours: [number, number, number][]
   const pen = { stroke: COAL, vectorEffect: 'non-scaling-stroke', strokeLinejoin: 'round' } as const;
   return (
     <Svg width="100%" height={height} viewBox={`0 -4 ${hours.length - 1} 108`} preserveAspectRatio="none" aria-hidden>
-      <Path d={`M${[...line(2), ...line(0).reverse()].join('L')}Z`} fill={YELLOW} strokeWidth={1.2} {...pen}/>
-      <Path d={`M${line(1).join('L')}`} fill="none" strokeWidth={2.2} {...pen}/>
+      <Path d={`M${[...line(2), ...line(0).reverse()].join('L')}Z`} fill={YELLOW} strokeWidth={1} {...pen}/>
+      <Path d={`M${line(1).join('L')}`} fill="none" strokeWidth={1.4} {...pen}/>
     </Svg>
   );
 }
@@ -82,7 +82,7 @@ function Letter({ entry, checked, low, high }: { entry: Entry; checked?: Checked
             <T role="rowheader" kind={wide ? 'sign' : 'phoneSign'} color={COAL}>{entry.title}</T>
             <T role="cell" kind="small" color={COAL}>{whole(shown?.peak ?? '')}</T>
           </View>
-          {shown && <Curve {...{ hours: shown.hours, low, high }} height={wide ? 48 : 36}/>}
+          {shown && <Curve {...{ hours: shown.hours, low, high }} height={wide ? 60 : 44}/>}
         </View>
         {wide && <View style={styles.stamp}><Stamp/></View>}
       </View>

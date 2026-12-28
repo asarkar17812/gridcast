@@ -589,13 +589,14 @@ def test_the_daily_scores_are_copied_from_their_first_day_on(aws, monkeypatch):
     assert aws.bucket[service.DAILY] == daily_scores((80, 90, 85))
 
 
-def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch):
+def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch, capsys):
     now = datetime.now(timezone.utc)
     monkeypatch.setattr(aws, "fetch", lambda address: {aws.LEDGER_URL: ledger("2027-01-05"), city.OWN: b"{", city.LIST: b"{}\n"}.get(address, daily_scores((80, 90, 85))))  # not a continuation, cut off, and not a list
     monkeypatch.setattr(city.gather, "__defaults__", (answers,))
     with pytest.raises(ExceptionGroup) as problems:
         aws.refresh({}, None)
     assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, OSError]
+    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_city"]
     assert service.CITY in aws.bucket and service.DAILY in aws.bucket  # kept all the same
     aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
     assert json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"][0]["made"] is None  # a rough estimate, although the bucket has no forecast yet
