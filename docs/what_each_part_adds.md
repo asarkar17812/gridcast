@@ -23,8 +23,6 @@ NYISO's past misses and its other forecasts add little beyond that, and that the
 
 The first step should not be read as a gain from *recent* misses. The average miss of each hour of the day over the 23 months before 2025, never learnt again, would have taken off just as much on 2025 and 2026: 7.7 MW (3.5 to 11.8). What this step finds there is mostly a steady error of NYISO's forecast. On 2015 to 2019 such a correction, from the three years before, gave only 1.2 MW (-0.0 to 2.4), so there keeping it up to date did matter.
 
-*Added on 27 December 2026:* where that steady error comes from, and why the fixed correction gave so little on 2015 to 2019, is on [a page of its own](why_simple_works.md).
-
 ### By what the forecast knows
 
 The three models, fitted again with every combination of inputs hidden. The figure is the average over every order in which the inputs can be added, and the lines sum to the whole gain.
