@@ -44,6 +44,7 @@ flow*, not achievable profit: wear, fees, outages, the battery's cost and more a
   checksum, a fingerprint of the file, is uploaded here (since 25 December) and
   [time-stamped by two public authorities](forecasts/README.md#a-second-clock) (since 27 December). Gridcast's own numbers are
   [public](forecasts/README.md#gridcasts-own-forecast-is-public) too, once each forecast is saved (since 27 December).
+  For days that are over, the grid operator's forecast and the simple rule are [public](forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) as well (since 28 December).
 - **The test that counts is 2027.** Nothing outside this repository proves that the model was frozen before it
   was scored on 2026. So it [stays frozen](docs/under_test.md) through 2027, under
   [rules fixed beforehand](forecasts/README.md). From January, a

@@ -59,4 +59,5 @@ python -m pytest tests/test_time_stamps.py tests/test_compare_evening.py tests/t
 ## What this does not fix
 
 - **What the simple rules forecast.** The daily files stay private, because they hold NYISO's values. A checksum fixes a file without showing it. Gridcast's own levels of all three forecasts are [public](../forecasts/README.md#gridcasts-own-forecast-is-public) since 27 December 2026, each with a time-stamped checksum.
+  *Added on 28 December 2026:* for days that are over, the middle forecast of NYISO and of the stronger simple rule is [public](../forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) too. Their ranges and the daily files stay private.
 - **That nothing around the models changes.** It may, as written above, and each change is dated.
