@@ -2,6 +2,7 @@
 import { at, awning, bullets, c, cap, clock, columns, disc, fill, G, house, lamp, line, pane, pediment, poly, raw, rect, seg, sheet, shop, steps, tree, words } from '../draw.js';
 import { backs, span, towers } from '../behind.js';
 import { beasts, biker, bolts, chess, drifting, go, layer, LOOKS, only, put, stander, stay, turns, walker, weather } from '../life.js';
+import { curb, roof, shadow, signal } from '../things.js';
 import { COAL, paint } from '../light.js';
 
 /** 370 Jay Street: a plain block of white limestone, with its windows flush in the wall and a hall below. */
@@ -14,7 +15,8 @@ function jay(s, x) {
   s.add(raw(rect(x + 72, 20.5, 162, 15.2), COAL, 1), raw(rect(x + 72.6, 33.6, 160.8, 1.1), '#f7f4e6'), words('Jay St-MetroTech', x + 127, 23.3, 11), bullets(['A', 'C', 'F', 'R'], x + 204.5, 27.1, 5.2, 12)); // one sign over the middle of the hall
   s.add(fill(rect(x, foot, w, top - foot), 'marble'), line(Array.from({ length: floors }, (_, f) => seg([x, foot + (f + 0.06) * row + 1], [x + w, foot + (f + 0.06) * row + 1])).join(''), 0.35));
   for (let f = 0; f < floors; f++) for (let i = 0; i < cols; i++) s.add(pane(x + 5 + i * cell + cell * 0.2, foot + 4.4 + f * row, cell * 0.6, row * 0.58));
-  s.add(fill(rect(x - 1.5, top - 1, w + 3, 3.4), 'tar', 1), fill(rect(x + 110, top + 2, 86, 11), 'stone', 1));
+  s.add(fill(rect(x - 1.5, top - 1, w + 3, 3.4), 'tar', 1), fill(rect(x + 110, top + 2, 86, 11), 'stone', 1), shadow(rect(x + w - 5, foot, 5, top - foot) + rect(x, top - 7, w, 6) + rect(x, foot - 5, w, 5)));
+  roof(s, 'cooler', x + 18, top + 2); roof(s, 'cooler', x + 50, top + 2); roof(s, 'aerial', x + 160, top + 13); roof(s, 'solar', x + 216, top + 2);
   for (const px of [x + 92, x + 246]) s.add(line(seg([px, 65], [px + 22, 80]), 1.8), fill(`M${px + 2} ${G - 66.4}l17 -11.6v21l-17 11.6Z`, '#6b3fa0', 1));
   s.snow(cap(x - 1, x + w + 1, top + 2, 4), cap(x + 110, x + 196, top + 13, 3));
 }
@@ -49,7 +51,7 @@ function wunsch(s, x) {
 }
 /** A white hall of the campus. */
 function hall(s, x) {
-  house(s, { x, w: 158, floors: 4, cols: 7, storey: 27, shop: 40, wall: 'marble', fat: 0.8, tall: 0.62, split: false, panes: 2, sill: null, coolers: 0, crown: 'stone', courses: true, margin: 5 });
+  house(s, { x, w: 158, floors: 4, cols: 7, storey: 27, shop: 40, wall: 'marble', fat: 0.8, tall: 0.62, split: false, panes: 2, sill: null, coolers: 0, crown: 'stone', courses: true, margin: 5, roof: [['solar', 10], ['solar', 78]] });
   s.add(fill(rect(x + 5, 0, 148, 33), 'glass'), `<g class="lamps">${raw(rect(x + 5, 0, 148, 33), '#ffe3a0', 1.2)}</g>`, line(Array.from({ length: 11 }, (_, i) => seg([x + 5 + i * 14.8, 0], [x + 5 + i * 14.8, 33])).join('') + seg([x + 5, 22], [x + 153, 22]), 0.9));
 }
 /** The red gable of steel before its door, on two posts. */
@@ -82,7 +84,8 @@ function draw() {
   firehouse(s, 326);
   // a low café at the edge of the square
   s.add(fill(rect(440, 0, 268, 52), 'stone'), fill(rect(436, 50, 276, 5), 'steel'));
-  shop(s, { x: 442, w: 264, h: 48, board: 'tar', stripe: 'steel', text: 'Office Hours Coffee', size: 13, bays: 8, door: 4 });
+  shop(s, { x: 442, w: 264, h: 48, board: 'tar', stripe: 'steel', text: 'Office Hours Coffee', size: 13, bays: 8, door: 4, sells: 'cups' });
+  roof(s, 'cooler', 470, 55); roof(s, 'vents', 540, 55); roof(s, 'garden', 632, 55);
   s.snow(cap(436, 712, 57, 3));
   wunsch(s, 966);
   hall(s, 1180); gate(front, 1180);
@@ -91,12 +94,14 @@ function draw() {
   tree(front, 1150, 84, { kind: 'linden', seed: 6 });
   front.add(only('!snow', '', seat(770) + seat(832, -1) + seat(892) + seat(908 + 40, -1), 'g'));
   lamp(front, 716, 0, 64); lamp(front, 1326, 0, 64);
+  curb(front, ['hydrant', 322], ['bike', 456], ['bike', 484, 'blue'], ['basket', 706], ['planter', 984], ['planter', 1122], ['kiosk', 1172]);
   const paving = fill(rect(-4, -40, 1352, 40), 'path') + line([-13, -27].map((up) => seg([434, up], [1344, up])).join('') + Array.from({ length: 30 }, (_, i) => seg([440 + i * 32, 0], [440 + i * 32, -13]) + seg([456 + i * 32, -13], [456 + i * 32, -27])).join(''), 0.6)
     + fill(poly([-6, -10], [434, -10], [424, -40], [-6, -40]), '#5f9a6a', 1) + `<path d="M0 ${G + 25}H424" stroke="${c('trim')}" stroke-width="1.6" stroke-dasharray="16 14"/>` + `<g class="if" data-if="snow">${fill(rect(-4, -9, 1352, 10), 'snow', 0)}</g>`;
   return layer(back.done() + high.done() + red.done()) + bolts() + layer(s.done())
     + only('dry !cold', '9-20', put(832, 0, stay(reader('gold'), 1.06), true))
     + layer(front.done() + paving)
     + only('dry !cold', '9-20', put(770, 0, stay(reader('lilac'), 1.06)))
+    + signal(434)
     + only('!snow', '7-21', go(-40, 1384, 0, 84, biker('rider', '#2f7f86'), { after: 0.2 }))
     + only('dry', '10-19', put(1070, -5, only('warm', '', stay(chess('office', 'pink'))) + only('cold', '', stay(chess('office', 'pink', true)))))
     + only('!storm !snow', '9-21', go(300, 1384, -9, 21, walker('red'), { after: 0.5 }) + go(262, 1346, -9, 21, turns(robot, 900, 1), { after: 0.5 }))

@@ -2,6 +2,7 @@
 import { at, bench, c, cap, disc, drift, fill, G, house, lamp, line, P, pane, poly, rect, seg, sheet, shop, slope, stoop, subway, tree, woods } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, biker, child, drifting, free, go, layer, only, picnic, put, stay, walker, weather, bolts } from '../life.js';
+import { curb, meadow, roof, signal } from '../things.js';
 
 const horse = (lift) => fill('M-11 -13Q-13 -20 -5 -20H4L9 -31L12 -33L18 -28L16 -25.6L12 -25.6L8 -13Z', 'bronze', 1) + line(`M-9 -13L-11 0M-6 -13L-5 0M4 -13L4 0M7 -13L${lift ? '14 -10L13 -4' : '9 0'}M-12 -18Q-18 -16 -17 -7M9 -31Q5 -26 4 -20`, 1.6);
 /** Soldiers and sailors in bronze, crowded together. */
@@ -51,15 +52,18 @@ function draw() {
 
   const hill = `M884 ${G}${HILL.slice(1).map(([x, up], i) => { const [a, b] = HILL[i]; return `C${(a + x) / 2} ${G - b} ${(a + x) / 2} ${G - up} ${x} ${G - up}`; }).join('')}V${G}Z`;
   s.add(fill(hill, 'grass'), line('M1000 424q5 -5 9 0M1090 404q5 -5 9 0M1180 392q5 -5 9 0M1262 402q5 -5 9 0M1120 426q5 -5 9 0M1310 420q5 -5 9 0', 1));
+  { const way = (half) => [[902, 0], [960, 5], [1030, 19], [1104, 38], [1172, 50], [1250, 52], [1352, 46]].map(([x, up]) => [x, up + half]); s.add(fill(poly(...way(-3), ...way(4).reverse()), 'path', 1)); }
+  meadow(s, 1010, 1340, (x) => ground(x) * 0.62); meadow(s, 940, 1080, 7, undefined, 9);
   s.snow(fill(hill, 'snow'), `<path d="${[4, 9].map((deep) => `M${Array.from({ length: 33 }, (_, i) => `${980 + i * 10} ${(G - Math.max(2, ground(980 + i * 10) - deep)).toFixed(1)}`).join('L')}`).join('')}" fill="none" stroke="${c('#a9bfc4')}" stroke-width="1.4"/>`);
 
-  house(s, { x: 4, w: 82, floors: 4, cols: 3, storey: 33, shop: 38, wall: 'brown', lintel: 'brown', cornice: 'tar', coolers: 0.2 }); stoop(s, { x: 4, w: 82, h: 40, steps: 'brown', door: 'wood' });
-  house(s, { x: 86, w: 88, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'lime', arch: true, lintel: 'trim', cornice: 'lime', courses: true, coolers: 0.2 }); stoop(s, { x: 86, w: 88, h: 42, steps: 'lime', door: 'steel' });
-  house(s, { x: 174, w: 82, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'brick', arch: true, lintel: 'trim', cornice: 'steel', courses: true, coolers: 0.15 }); stoop(s, { x: 174, w: 82, h: 42, steps: 'lime', door: 'wood' });
+  house(s, { x: 4, w: 82, floors: 4, cols: 3, storey: 33, shop: 38, wall: 'brown', lintel: 'brown', cornice: 'tar', coolers: 0.2, roof: [['chimney', 8], ['hatch', 46]] }); stoop(s, { x: 4, w: 82, h: 40, steps: 'brown', door: 'wood' });
+  house(s, { x: 86, w: 88, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'lime', arch: true, lintel: 'trim', cornice: 'lime', courses: true, coolers: 0.2, roof: [['solar', 14]] }); stoop(s, { x: 86, w: 88, h: 42, steps: 'lime', door: 'steel' });
+  house(s, { x: 174, w: 82, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'brick', arch: true, lintel: 'trim', cornice: 'steel', courses: true, coolers: 0.15, roof: [['chimney', 10], ['aerial', 34]] }); stoop(s, { x: 174, w: 82, h: 42, steps: 'lime', door: 'wood' });
   tower(s, 274, 42, 19, 136, 'brick');
   // low shops
   s.add(fill(rect(302, 0, 180, 50), 'ox')); s.add(fill(rect(298, 48, 188, 5), 'lime'));
-  shop(s, { x: 302, w: 90, h: 46, board: 'steel', stripe: 'steel', text: 'Stoop Books', size: 12.5 }); shop(s, { x: 392, w: 90, h: 46, board: 'yellow', stripe: 'red', text: 'Schmear Here', size: 12.5, door: 1 });
+  shop(s, { x: 302, w: 90, h: 46, board: 'steel', stripe: 'steel', text: 'Stoop Books', size: 12.5, sells: 'books' }); shop(s, { x: 392, w: 90, h: 46, board: 'yellow', stripe: 'red', text: 'Schmear Here', size: 12.5, door: 1, sells: 'bread' });
+  roof(s, 'vents', 322, 53); roof(s, 'cooler', 420, 53);
   s.snow(cap(298, 486, 54, 3));
 
   arch(s, 672);
@@ -68,6 +72,7 @@ function draw() {
   tree(s, 1336, 150, { kind: 'maple', foot: 30, seed: 12, wide: 0.36 });
   tree(front, 938, 128, { kind: 'cherry', seed: 5, wide: 0.42 });
   subway(front, 488, 'Grand Army Plaza', ['2', '3'], { w: 90, size: 9.6 }); lamp(front, 838, 0, 64); lamp(front, 1158, 4, 64); bench(front, 966, 2); bench(front, 1092, 4);
+  curb(front, ['bike', 118], ['hydrant', 298], ['planter', 474], ['planter', 630, 'marble'], ['planter', 752, 'marble']);
   front.add(at(1034, 2, fill('M-7 0V-17H7V0Z', 'steel') + line('M-4 -2V-15M0 -2V-15M4 -2V-15', 1) + fill('M-8 -17H8V-20H-8Z', 'tar'))); // a bin
 
   const road = fill(rect(-4, -40, WIDE8, 40), 'path') + fill(rect(-4, -31, WIDE8, 20), '#5f9a6a', 1) + `<path d="M0 ${G + 21}H1344" stroke="${c('trim')}" stroke-width="1.6" stroke-dasharray="16 14"/>` + `<g class="if" data-if="snow">${fill(rect(-4, -10, WIDE8, 10), 'snow', 0)}</g>`;
@@ -77,6 +82,7 @@ function draw() {
     + only('snow', '9-17', go(1000, 1250, 30, 11, child('pink', true), { after: 0.3, way: 'climb' }))
     + only('dry !cold', '11-19', put(1196, 44, stay(picnic, 1.05)))
     + layer(front.done() + road)
+    + signal(778)
     + only('!snow', '7-19', go(-40, 1384, -21, 92, biker('rider', '#2f7f86'), { after: 0.18 }))
     + only('dry', '8-18', go(1384, -40, -13, 78, biker('lilac', '#cf4a34'), { after: 0.62 }))
     + only('', '6-20', go(-40, 1384, -3, 27, walker('office'), { after: 0.52 }))

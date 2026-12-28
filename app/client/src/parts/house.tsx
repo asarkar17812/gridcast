@@ -9,7 +9,7 @@ import { COAL, PAPER, useGutter, useWalls, useWide } from '../theme';
 import { T } from './basics';
 import { useKeys } from './days';
 import { Around, Cornice, Shop, Snow, winter } from './masonry';
-import { Drawing, lookOf, Panes, told } from './window';
+import { Drawing, Glow, lookOf, Panes, type Place, told } from './window';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -44,14 +44,16 @@ export function House({ year, month, lines, found, chosen, choose, children }: P
     return all.length ? (way > 0 ? all[0] : all.at(-1)!) : i;
   }), marked = width >= 360; // below that, a window's plate has no room for its marks
   const plate = { width: g.pane + 2 * g.over, sill: g.lintel - 1 };
+  const panes = days.map(({ line, lit: on, x, y }): Place => ({ x, y: y + g.lintel + 3, w: g.pane, h: g.window, look: line ? lookOf(line, !on) : { state: 'ahead' } }));
   const picture = (
     <Svg width={width} height={height} aria-hidden style={StyleSheet.absoluteFill}>
       <Around width={width} height={height} month={month - 1} x={g.x} w={w} top={top} big={wide} walls={walls}/>
       <Path d={rect(g.x, top, w, height - top)} fill={walls.ox} stroke={COAL} strokeWidth={1.4}/>
       <Cornice x={g.x} y={top} w={w} fill={walls.steel}/>
       {winter(month - 1) && <Snow x={g.x - 6} y={top - 3} w={w + 12} thick={6}/>}
+      <Glow all={panes}/>
       <Path d={lit.map(({ x, y }) => rect(x - g.over, y, plate.width, g.lintel) + rect(x - g.over, y + g.lintel + g.window + 6, plate.width, plate.sill)).join('')} fill={PAPER} stroke={COAL} strokeWidth={1.2}/>
-      <Panes all={days.map(({ line, lit: on, x, y }) => ({ x, y: y + g.lintel + 3, w: g.pane, h: g.window, look: line ? lookOf(line, !on) : { state: 'ahead' } }))}/>
+      <Panes all={panes}/>
       {marked && lit.flatMap(({ line, x, y }) => line!.kinds.slice(0, 2).map((kind, i) => (
         <G key={line!.day + kind} transform={`translate(${x + g.pane + g.over - g.gap - (i + 1) * (g.mark + g.gap)} ${y + (g.lintel - g.mark) / 2}) scale(${g.mark / 24})`}><Drawing of={kind}/></G>
       )))}
@@ -70,7 +72,7 @@ export function House({ year, month, lines, found, chosen, choose, children }: P
             style={[styles.day, { left: x + g.pane / 2 - g.cell / 2 + (wide ? 4 : 0), width: g.cell - (wide ? 8 : 0), top: y, height: g.floor - 2 }]}>
             {line!.day === chosen && <View style={[styles.ring, { left: (g.cell - (wide ? 8 : 0) - plate.width) / 2 - 5, right: (g.cell - (wide ? 8 : 0) - plate.width) / 2 - 5, height: 2 * g.lintel + g.window + 15 }]}/>}
             <T kind={small} color={COAL} style={[styles.date, { left: (g.cell - (wide ? 8 : 0) - g.pane) / 2 + (wide ? 2 : 0), top: wide ? 1 : 0 }]}>{number}</T>
-            <T kind={line!.score ? small : wide ? 'small' : 'tinyText'} color={COAL} style={[styles.middle, { left: 0, right: 0, top: g.lintel + g.window + (wide ? 6 : 5) }]}>{line!.score ? line!.score.gridcast : line!.state === 'none' ? 'none' : ''}</T>
+            <T kind={line!.score ?? line!.trial ? small : wide ? 'small' : 'tinyText'} color={COAL} style={[styles.middle, { left: 0, right: 0, top: g.lintel + g.window + (wide ? 6 : 5) }]}>{(line!.score ?? line!.trial)?.gridcast ?? (line!.state === 'none' ? 'none' : '')}</T>
           </Pressable>
         ))}
       </View>

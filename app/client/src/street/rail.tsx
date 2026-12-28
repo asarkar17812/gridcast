@@ -1,14 +1,14 @@
 // A slider with a stop for each hour or month. The thumb moves smoothly, and comes to rest on a stop.
 import { type ReactNode, type Ref, useImperativeHandle, useRef } from 'react';
-import { type GestureResponderEvent, type KeyDownEvent, Platform, StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
+import { type AccessibilityActionEvent, type GestureResponderEvent, type KeyDownEvent, Platform, StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { COAL, PAPER, ROAD } from '../theme';
 import { type Moment, near, useMoment } from './moment';
 
 export const THUMB = 52;
-/** Where each stop is on the screen, and which one is closest to a finger. */
-export type Place = { width: number; x: (stop: number) => number; hourAt: (x: number) => number; edge?: number }; // the track may begin before the first stop, this far from the edge
+/** Where each stop is on the screen, and which one is closest to a finger. The track begins and ends `edge` from the sides. */
+export type Place = { width: number; edge: number; x: (stop: number) => number; hourAt: (x: number) => number };
 
 /** Dragging sideways moves the thumb, also when it begins on the picture. Up and down belongs to the page, which scrolls. */
 export function useHand(at: Place | undefined, stops: unknown[], moment: Moment, onMove: () => void, thumb = 0, tapped?: () => void) {
@@ -47,16 +47,17 @@ export function useHand(at: Place | undefined, stops: unknown[], moment: Moment,
 }
 export const SIDEWAYS = Platform.OS === 'web' && ({ touchAction: 'pan-y', userSelect: 'none' } as object);
 
-export function Rail<Stop>({ place, stops, moment, label, spoken, onMove, long, page, style, ref, children }: {
-  place: Place; stops: Stop[]; moment: Moment; label: string; spoken: (stop: Stop) => string; onMove: () => void; style?: ViewStyle; ref?: Ref<ViewInstance>;
-  long: (stop: Stop) => boolean; // which ticks are longer
+type Slider<Stop> = {
+  place: Place; stops: Stop[]; moment: Moment; label: string; spoken: (stop: Stop) => string; onMove: () => void; ref?: Ref<ViewInstance>;
   page: number; // stops for each press of Page Up
-  children: ReactNode; // the thumb, drawn around the middle
-}) {
+};
+
+/** What every slider does, whatever it looks like: `hand` goes on all that can be dragged, `thumb` on the part that moves. */
+export function useSlider<Stop>({ place, stops, moment, label, spoken, onMove, page, ref, reach = THUMB }: Slider<Stop> & { reach?: number }) {
   const now = useMoment(moment, (value) => value), stop = near(now, stops), last = stops.length - 1;
   const own = useRef<ViewInstance>(null);
   useImperativeHandle(ref, () => own.current!, []);
-  const hand = useHand(place, stops, moment, onMove, THUMB, () => own.current?.focus()); // the arrow keys go on from where a finger or a mouse left it
+  const hand = useHand(place, stops, moment, onMove, reach, () => own.current?.focus()); // the arrow keys go on from where a finger or a mouse left it
   const go = (to: number) => {
     onMove();
     moment.follow(near(to, stops));
@@ -71,14 +72,26 @@ export function Rail<Stop>({ place, stops, moment, label, spoken, onMove, long, 
       go(to);
     },
   };
+  return {
+    now, hand, thumb: {
+      ref: own, accessible: true, role: 'slider', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': last, 'aria-valuenow': stop, 'aria-valuetext': spoken(stops[stop]),
+      accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
+      onAccessibilityAction: (event: AccessibilityActionEvent) => go(stop + (event.nativeEvent.actionName === 'increment' ? 1 : -1)),
+      ...keys,
+    } as const,
+  };
+}
+
+export function Rail<Stop>({ marked, style, children, ...slider }: Slider<Stop> & {
+  marked: (stop: Stop) => boolean; // which stops have a tick
+  style?: ViewStyle; children: ReactNode; // the thumb, drawn around the middle
+}) {
+  const { place, stops } = slider, { now, hand, thumb } = useSlider(slider);
   return (
     <View style={[styles.rail, SIDEWAYS, Platform.OS === 'web' && ({ cursor: 'grab' } as object), style]} {...hand}>
-      <View aria-hidden style={[styles.track, { left: place.edge ?? place.x(0), right: place.edge ?? place.width - place.x(last) }]}/>
-      {stops.map((each, i) => <View key={i} aria-hidden style={[styles.tick, { left: place.x(i) - 1 }, long(each) && styles.long]}/>)}
-      <View ref={own} accessible role="slider" aria-label={label} aria-valuemin={0} aria-valuemax={last} aria-valuenow={stop} aria-valuetext={spoken(stops[stop])}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(event) => go(stop + (event.nativeEvent.actionName === 'increment' ? 1 : -1))}
-        style={[styles.thumb, { left: place.x(now) - THUMB / 2 }]} {...keys}>
+      <View aria-hidden style={[styles.track, { left: place.edge, right: place.edge }]}/>
+      {stops.map((each, i) => marked(each) && <View key={i} aria-hidden style={[styles.tick, { left: place.x(i) - 1 }]}/>)}
+      <View {...thumb} style={[styles.thumb, { left: place.x(now) - THUMB / 2 }]}>
         <Svg width={THUMB} height={THUMB} viewBox="-26 -26 52 52" aria-hidden>
           <Circle r={20} fill={PAPER}/>
           {children}
@@ -92,7 +105,6 @@ export function Rail<Stop>({ place, stops, moment, label, spoken, onMove, long, 
 const styles = StyleSheet.create({
   rail: { height: THUMB, backgroundColor: ROAD },
   track: { position: 'absolute', top: THUMB / 2 - 2, height: 4, borderRadius: 2, backgroundColor: '#8f9992' },
-  tick: { position: 'absolute', top: THUMB / 2 - 5, width: 2, height: 10, backgroundColor: '#8f9992' },
-  long: { top: THUMB / 2 - 9, height: 18 },
+  tick: { position: 'absolute', top: THUMB / 2 - 7, width: 2, height: 14, backgroundColor: '#8f9992' },
   thumb: { position: 'absolute', top: 0, width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
 });

@@ -12,7 +12,9 @@ import { T } from './basics';
 // Megawatts at which the shade comes down one step. Fixed on 28 December 2026, before the 2027 test began.
 export const STEPS = [100, 200, 300, 400];
 const SHUT = [0.1, 0.3, 0.5, 0.7, 1], SHADES = ['#727390', '#5c5b7e', '#46456a', '#312f54', '#1f1d3b'];
-const GLASS = PAINTS.water, BOARD = '#a3937c';
+const BOARD = '#a3937c';
+const LIGHT = ['#ffc571', '#ffd08a', '#ffdfa9', '#fff0cf'], LAMP = '#ffc56b'; // a lamp behind the shade: apricot, because yellow is Gridcast's forecast
+const GLOW = [0.46, 0.34, 0.21]; // its rings of light, as shares of the glass
 const stepOf = (miss: number) => STEPS.filter((limit) => miss >= limit).length;
 
 /** How a window looks: `off` is a day of another kind than the chosen one, and `ahead` one that has not come yet. */
@@ -31,15 +33,33 @@ function outlines(x: number, y: number, w: number, h: number, { state, miss = 0 
   if (state === 'none') return [frame, { d: rect(x, y, w, h), fill: BOARD, edge }, { d: `M${x} ${y}l${w} ${h}M${x + w} ${y}l${-w} ${h}`, line: big ? 2.2 : 1.3 }];
   const step = stepOf(miss), shut = step === 4, down = Math.max(big ? 4 : 2, Math.round(h * SHUT[step]));
   const cord = y + down - (shut ? 5 : 0);
+  // The same lamp stands in every room, so its light says nothing about the day. A little of it shines through the shade in front.
+  const lamp = (share: number) => `M${x + w * (0.5 - share)} ${y + h / 2}a${w * share} ${h * share} 0 1 0 ${2 * w * share} 0a${w * share} ${h * share} 0 1 0 ${-2 * w * share} 0Z`;
+  const through = (share: number) => { // the part of the lamp's light above the hem
+    const hem = (down - h / 2) / (h * share), half = w * share * Math.sqrt(Math.max(0, 1 - hem * hem));
+    return hem >= 1 ? lamp(share) : hem <= -1 ? '' : `M${x + w / 2 - half} ${y + down}A${w * share} ${h * share} 0 ${hem > 0 ? 1 : 0} 1 ${x + w / 2 + half} ${y + down}Z`;
+  };
   return [
-    frame, { d: rect(x, y, w, h), fill: GLASS, edge },
-    ...(big && !shut ? [{ d: `M${x} ${y + h / 2}h${w}`, line: 1.4, paint: '#8fa9ad' }] : []), // the bar of the sash, quiet, so that nobody takes it for a shade
-    { d: rect(x, y, w, down), fill: SHADES[step], edge },
+    frame, { d: rect(x, y, w, h), fill: LIGHT[big ? 0 : 2], edge },
+    ...(big ? GLOW.map((share, i) => ({ d: lamp(share), fill: LIGHT[i + 1] })) : []),
+    ...(big && !shut ? [{ d: `M${x} ${y + h / 2}h${w}`, line: 1.4, paint: '#b98a4c' }] : []), // the bar of the sash, quiet, so that nobody takes it for a shade
+    { d: rect(x, y, w, down), fill: SHADES[step] },
+    ...(big ? GLOW.map((share) => ({ d: through(share), fill: LAMP, clear: 0.13 })) : []),
+    ...(big ? [{ d: rect(x, y, w, down), line: edge }] : []),
     ...(w > 30 ? [...(shut ? [{ d: `M${x} ${cord}h${w}`, line: 1.4, paint: PAPER }] : []), { d: `M${x + w / 2 - 2.6} ${cord + (shut ? 0 : 2.4)}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z`, fill: PAPER, edge: 1.1 }] : []),
   ];
 }
 
 export type Place = { x: number; y: number; w: number; h: number; look: Look };
+
+/** The light that the lit windows throw on the wall around them. It goes under everything that stands on the wall. */
+export const Glow = memo(({ all }: { all: Place[] }) => {
+  const lit = all.filter(({ look }) => look.state === 'scored');
+  return <>{(lit[0]?.w > 15 ? [12, 9.5, 7, 4.5] : [4, 2.5]).map((far) => (
+    <Path key={far} d={lit.map(({ x, y, w, h }) => { const r = far * 0.9, across = w + 2 * (far - r), along = h + 2 * (far - r); return `M${x - far + r} ${y - far}h${across}a${r} ${r} 0 0 1 ${r} ${r}v${along}a${r} ${r} 0 0 1 ${-r} ${r}h${-across}a${r} ${r} 0 0 1 ${-r} ${-r}v${-along}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('')} fill={LAMP} opacity={0.17}/>
+  ))}</>;
+});
+Glow.displayName = 'Glow';
 
 /** Many windows with few outlines: what looks the same in all of them is drawn at once, layer by layer. */
 export const Panes = memo(({ all }: { all: Place[] }) => {
@@ -78,7 +98,7 @@ export type Marked = Wish | 'normal'; // How it works also has normal days
 export function Drawing({ of }: { of: Marked }) {
   const line = { fill: 'none', stroke: COAL, strokeLinecap: 'round', strokeLinejoin: 'round' } as const, edge = { stroke: COAL, strokeWidth: 1.6, strokeLinejoin: 'round' } as const;
   switch (of) {
-    case 'all': return <Path d={[[2, 1], [13, 1], [2, 13], [13, 13]].map(([x, y]) => rect(x, y, 9, 10)).join('')} fill={GLASS} {...edge}/>;
+    case 'all': return <Path d={[[2, 1], [13, 1], [2, 13], [13, 13]].map(([x, y]) => rect(x, y, 9, 10)).join('')} fill={LIGHT[1]} {...edge}/>;
     case 'normal': return <><Path d="M9 1.8a5.4 5.4 0 1 0 0.01 0Z" fill={PAINTS.amber} {...edge}/><Path d="M7 21.4a4.4 4.4 0 0 1 -0.4 -8.8a5.8 5.8 0 0 1 11 -1.2a5 5 0 0 1 0.4 10Z" fill={PAPER} {...edge}/></>;
     case 'worst': return <><Path d={rect(4, 1.5, 16, 21)} fill={SHADES[4]} {...edge}/><Path d="M4 18.5H20" {...line} stroke={PAPER} strokeWidth={1.6}/><Path d="M10 18.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z" fill={PAPER}/></>;
     case 'stormy': return <><Path d="M12 4V1.6M12 12V19.4a2.5 2.5 0 0 0 5 0" {...line} strokeWidth={2}/><Path d="M1.6 13.4A10.4 10.4 0 0 1 22.4 13.4Q19.8 10.6 17.2 13.4Q14.6 10.6 12 13.4Q9.4 10.6 6.8 13.4Q4.2 10.6 1.6 13.4Z" fill={PAINTS.steel} {...edge}/></>;
@@ -102,15 +122,16 @@ export const KINDS: Record<DayKind, { name: string; short: string; days: string;
 };
 
 /** A day in words, for a screen reader. */
-export function told({ title, kinds, state, score, why }: Line) {
+export function told({ title, kinds, state, score, trial, why }: Line) {
   const kind = kinds.map((each) => `${KINDS[each].name}. `).join('');
-  return `${title}. ${kind}${score ? `Gridcast ${score.gridcast} megawatts off, simple rule ${score.simple_rule}, grid operator ${score.operator}` : why ?? (state === 'wait' ? 'Not over yet.' : 'No score.')}`;
+  const far = score ?? trial;
+  return `${title}. ${kind}${trial ? `${why} ` : ''}${far ? `Gridcast ${far.gridcast} megawatts off, simple rule ${far.simple_rule}, grid operator ${far.operator}` : why ?? (state === 'wait' ? 'Not over yet.' : 'No score.')}`;
 }
 
-/** What the windows mean, on the dark strip below a street or a house. `lines` are the days that are lit there. */
 /** "5 PM", "Dec 27" and "rain 0.23 in" stay on one line. */
 export const whole = (text: string) => text.replace(/ (?=[AP]M|MW)/g, '\u00a0').replace(/\b([A-Z][a-z]{2}) (?=\d)/g, '$1\u00a0').replace(/(rain|snow) ([\d.]+) in/, '$1\u00a0$2\u00a0in');
 
+/** What the windows mean, on the dark strip below a street or a house. `lines` are the days that are lit there. */
 export function Legend({ lines, wide, note }: { lines: Line[]; wide: boolean; note?: string }) {
   const w = wide ? 46 : 42, h = wide ? 44 : 38, gap = 18, at = (i: number) => 4 + i * (w + gap), some = (which: Line['state']) => lines.some(({ state }) => state === which);
   return (

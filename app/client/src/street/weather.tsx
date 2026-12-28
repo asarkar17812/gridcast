@@ -6,7 +6,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { COAL } from '../theme';
 import { Fade } from './fade';
-import type { Light } from './light';
+import { brightness, type Light } from './light';
 import { letRun, type Moment, useMoment, useRuns } from './moment';
 import { dice, PAINTS } from './plan';
 import type { Frame } from './scene';
@@ -68,27 +68,28 @@ export function Loop({ way, lasts, after = 0, far = 0, style, children }: {
   );
 }
 
-/** Drops, flakes, leaves or petals between two heights of the picture. */
-function Falling({ at: { width, narrow }, way, from, to, apart, paint, thick, shape }: {
+/** Drops, flakes, leaves or petals between two heights of the picture, from one edge to the other. */
+function Falling({ at: { width }, way, from, to, apart, paint, thick, shape }: {
   at: Frame; way: 'rain' | 'snow' | 'leaves'; from: number; to: number; paint: string; shape: (roll: () => number) => string;
   apart: number; // each has about this many square points for itself
-  thick?: number; // a line of this width, or else a filled shape
+  thick?: number[]; // lines of these widths, or else a filled shape
 }) {
   const [, { x: drift }] = WAYS[way][1][1], high = to - from;
-  const d = useMemo(() => {
-    const roll = dice(3), wide = width + 2 * Math.abs(drift) + 60;
-    let all = '';
+  const sizes = thick?.length ?? 1;
+  const paths = useMemo(() => {
+    const roll = dice(3), rounds = Math.ceil(high / TILE) + 1, wide = width + rounds * Math.abs(drift) + 60; // each round starts farther to the side, so the last one begins well outside
+    const all = Array<string>(sizes).fill('');
     for (let i = 0; i < (wide * TILE) / apart; i++) {
       const x = roll() * wide - 30, y = roll() * TILE, one = shape(roll);
-      for (let j = -1; j * TILE < high; j++) all += `M${(x + drift * j).toFixed(0)} ${(y + TILE * j).toFixed(0)}${one}`;
+      for (let j = -1; j * TILE < high; j++) all[i % sizes] += `M${(x + drift * j).toFixed(0)} ${(y + TILE * j).toFixed(0)}${one}`;
     }
     return all;
-  }, [width, high, apart, drift, shape]);
+  }, [width, high, apart, drift, shape, sizes]);
   return (
     <View style={[styles.between, { top: from, height: high }]}>
       <Loop way={way}>
         <Svg width={width} height={high} viewBox={`0 0 ${width} ${high}`} style={styles.free}>
-          <Path d={d} fill={thick ? 'none' : paint} stroke={thick ? paint : COAL} strokeWidth={thick ?? 0.7} strokeLinecap="round"/>
+          {paths.map((d, i) => <Path key={i} d={d} fill={thick ? 'none' : paint} stroke={thick ? paint : COAL} strokeWidth={thick?.[i] ?? 0.7} strokeLinecap="round"/>)}
         </Svg>
       </Loop>
     </View>
@@ -99,19 +100,23 @@ const drop = (roll: () => number) => { const long = 0.5 + roll() * 0.6; return `
 const flake = () => 'l.1 0';
 const leaf = (roll: () => number) => { const turn = roll() * 6.3, x = 5 * Math.cos(turn), y = 5 * Math.sin(turn); return `q${(x - y * 0.8).toFixed(1)} ${(y + x * 0.8).toFixed(1)} ${(2 * x).toFixed(1)} ${(2 * y).toFixed(1)}q${(-x + y * 0.8).toFixed(1)} ${(-y - x * 0.8).toFixed(1)} ${(-2 * x).toFixed(1)} ${(-2 * y).toFixed(1)}Z`; };
 
-/** Rain or snow, in the hours that have it. */
+/** Rain and snow are grey, so that they stay behind the words: a lighter grey on a dark sky than on a pale one. */
+const GREYS = { rain: { pale: '#73807f', dark: '#8d9a98' }, snow: { pale: '#87928f', dark: '#aab4b1' } };
+
+/** Rain or snow, in the hours that have it. It fills the whole picture, down to the street. */
 export function Fall({ at, moment, last, light }: { at: Frame; moment: Moment; last: number; light: (hour: number) => Light }) {
   const of = (now: number, side: 0 | 1) => light(Math.max(0, Math.min(Math.floor(now) + side, last)));
   const kind = useMoment(moment, (now) => of(now, 0).falls ?? (now % 1 ? of(now, 1).falls : undefined) ?? '');
   const share = useMoment(moment, (now) => { const part = now - Math.floor(now); return (of(now, 0).falls ? 1 - part : 0) + (of(now, 1).falls ? part : 0); });
   const bolts = useMoment(moment, (now) => !!of(now, now % 1 > 0.5 ? 1 : 0).bolts);
+  const tone = useMoment(moment, (now) => (brightness(of(now, now % 1 > 0.5 ? 1 : 0).sky) > 0.195 ? 'pale' : 'dark'));
   if (!kind) return null;
-  const { narrow, top, street } = at, from = narrow ? top : top - 32; // from right below the words
+  const { narrow, street } = at;
   return (
     <View style={[StyleSheet.absoluteFill, { opacity: share }]}>
       {bolts && <Bolts at={at}/>}
-      {kind === 'rain' ? <Falling at={at} way="rain" from={from} to={street} apart={narrow ? 3600 : 4600} paint="#dfe9e4" thick={1.3} shape={drop}/>
-        : <Falling at={at} way="snow" from={from} to={street} apart={narrow ? 2300 : 3000} paint="#ffffff" thick={narrow ? 4 : 5} shape={flake}/>}
+      {kind === 'rain' ? <Falling at={at} way="rain" from={0} to={street} apart={narrow ? 2600 : 3200} paint={GREYS.rain[tone]} thick={[1.1, 1.6]} shape={drop}/>
+        : <Falling at={at} way="snow" from={0} to={street} apart={narrow ? 1700 : 2200} paint={GREYS.snow[tone]} thick={narrow ? [2.4, 3.4, 4.4] : [2.8, 4, 5.4]} shape={flake}/>}
     </View>
   );
 }
