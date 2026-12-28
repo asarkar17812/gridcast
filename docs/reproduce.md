@@ -62,7 +62,7 @@ limit request rates; see [data/README.md](../data/README.md).
 | `scripts/time_stamps.py` | Has two public authorities [time-stamp](../forecasts/README.md#a-second-clock) the newest line of each record. Decides nothing |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far |
 
-The first eight run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
+All but `practice_score.py` and `live_report.py` run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
 recovery](daily_run.md) has their hours, and how to set them up, pause them and recover.
 
 To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and
