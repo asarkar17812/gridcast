@@ -71,7 +71,8 @@ $u$ is a sum of eight terms with fixed weights, held between -2 and 2. Each term
 - **An hour counts only if it began after the forecast was saved.** A forecast saved at 06:10 therefore counts from 07:00.
 - **Its ledger is public from its first line.** With `--upload-ledger` each run pushes the new lines to the branch `today-record` of this repository, which holds nothing else, and saves GitHub's list of those pushes on this computer. It never touches the main branch or the evening forecast's branch.
 - **A second clock** (added on 27 December 2026, before the first forecast was saved): the checksum of the newest line is also [time-stamped](../forecasts/README.md#a-second-clock) by two public authorities. It decides nothing.
-- **The files stay private,** like those of the other two forecasts. A second copy of `data/today` is kept with `--copy-to`. Days in December 2026 are practice.
+- **The files stay private,** like those of the other two forecasts. A second copy of `data/today` is kept with `--copy-to`. Days in December 2026 are practice. *Changed on 27 December 2026:* that was the rule until then. The levels in these files are now published, as the next point says, so nothing in them is kept back any more.
+  The saved files themselves are still not uploaded: they are the record, with two decimals, and the published copy is rounded to 0.1 MW.
 - **Its seven levels are published** (changed on 27 December 2026, by the author's decision, before any same-day forecast was saved): once a forecast is saved, its levels for each hour from 06:00 go to the branch `public-forecast`, as [for the forecast of 10:00](../forecasts/README.md#gridcasts-own-forecast-is-public). The
   saved file stays where it is, and its checksum in the ledger decides. Whether a forecast was published changes nothing about whether its day counts.
 
