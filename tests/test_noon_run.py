@@ -1,5 +1,6 @@
 """The noon forecast: its formula, which readings it believes, what it may know at 12:00, and that keeping it touches no other forecast."""
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -247,15 +248,15 @@ def test_the_combined_forecast_comes_first_with_numbers_of_its_own(noon_of, monk
     with_load(monkeypatch, lambda h: 4970 + 10 * h + 75 * 0.5 if h <= 5 else 5030 + 10 * h + 75 * high.get(h, 1.0))  # a quarter of its range is 75 MW
     entry = noon_run.run(at("2027-01-12 12:10"))
     six, last = (combined_run.file_of(TEXT, made) for made in ("06:00", "21:00"))
-    assert entry["starts_from"] == "combined" and entry["missing"] == [] and entry["load_hours"] == 11
+    assert entry["starts_from"] == "combined" and entry["missing"] == [] and entry["load_hours"] == 11 and "why_not_the_combined" not in entry
     assert entry["morning_forecast_sha256"] == live.sha(six.read_bytes()) and entry["evening_forecast_sha256"] == live.sha(last.read_bytes())
     want = expected(range(13, 24), Z, 75.0, {h: 5030.0 + 10 * h for h in range(24)}, noon.NUMBERS["combined"])
     np.testing.assert_allclose(saved_levels()[1], want, atol=0.006)
     np.testing.assert_allclose(made_again.noon_again(DAY, entry), want, atol=1e-9)  # and it can be made again from what its line names
 
 
-@pytest.mark.parametrize("trouble", ["changed", "no line", "missing"])
-def test_the_frozen_forecast_stands_in_if_the_combined_one_is_not_as_recorded(noon_of, trouble):
+@pytest.mark.parametrize("trouble, why", [("changed", "its file is not one that its ledger names"), ("no line", "its file is not one that its ledger names"), ("missing", "none was saved")])
+def test_the_frozen_forecast_stands_in_if_the_combined_one_is_not_as_recorded(noon_of, trouble, why):
     save_combined()
     path = combined_run.file_of(TEXT, "06:00")
     if trouble == "changed":
@@ -266,6 +267,7 @@ def test_the_frozen_forecast_stands_in_if_the_combined_one_is_not_as_recorded(no
         path.unlink()
     entry = noon_run.run(at("2027-01-12 12:10"))
     assert entry["starts_from"] == "frozen" and entry["morning_forecast_sha256"] == live.sha(today_run.file_of(TEXT).read_bytes())
+    assert entry["why_not_the_combined"] == why
     np.testing.assert_allclose(saved_levels()[1], expected(range(13, 24), Z), atol=0.006)
 
 
@@ -282,8 +284,27 @@ def test_a_combined_forecast_that_cannot_be_read_now_is_waited_for_until_twenty_
             noon_run.run(at("2027-01-12 12:10"))
         assert not noon_run.ledger_path().exists()
         table, parts = noon_run.make(DAY, last_try=True)
-        assert parts["starts_from"] == "frozen" and len(table) == 11
+        assert parts["starts_from"] == "frozen" and len(table) == 11 and parts["why_not_the_combined"] == "it could not be read: PermissionError"
     assert combined_run.saved is whole and noon_run.run(at("2027-01-12 12:25"))["starts_from"] == "combined"
+
+
+def test_a_fault_in_the_combined_models_own_files_does_not_cost_the_noon_forecast(noon_of, monkeypatch):
+    """combined.py reads its numbers when it is imported, so a damaged file there stops every import of it."""
+    save_combined()
+
+    def damaged():
+        raise ValueError("combined.json cannot be read")
+
+    monkeypatch.setattr(noon_run, "_combined", damaged)
+    with pytest.raises(ValueError, match="cannot be read"):
+        noon_run.run(at("2027-01-12 12:10"))
+    entry = noon_run.run(at("2027-01-12 12:40"))
+    assert entry["starts_from"] == "frozen" and entry["why_not_the_combined"] == "it could not be read: ValueError" and entry["missing"] == []
+
+
+def test_the_combined_model_is_imported_only_when_it_is_needed():
+    code = "import sys; from gridcast import noon_run; print('gridcast.combined_run' in sys.modules)"
+    assert subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, cwd=Path(noon_run.__file__).parents[1]).stdout.strip() == "False"
 
 
 def test_the_evening_forecast_of_the_other_model_is_never_mixed_in(noon_of):

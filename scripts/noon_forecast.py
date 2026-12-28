@@ -55,7 +55,7 @@ def main(arguments: list[str] | None = None) -> int:
         return 0
     try:
         entry = noon_run.run()
-        log("already saved, nothing to do" if entry is None else f"saved {entry['day']}, from the {entry['starts_from']} forecast of 06:00" + (f", without: {', '.join(entry['missing'])}" if entry["missing"] else ""))
+        log("already saved, nothing to do" if entry is None else f"saved {entry['day']}, from the {entry['starts_from']} forecast of 06:00" + (f" (the combined one: {entry['why_not_the_combined']})" if "why_not_the_combined" in entry else "") + (f", without: {', '.join(entry['missing'])}" if entry["missing"] else ""))
         made = True
     except Exception as exc:
         made = False

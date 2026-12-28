@@ -20,13 +20,14 @@ from __future__ import annotations
 import platform
 from importlib.metadata import version
 from pathlib import Path
+from types import ModuleType
 from typing import Callable
 
 import numpy as np
 import pandas as pd
 import requests
 
-from gridcast import combined_run, evening_run, live, noon, today_run
+from gridcast import evening_run, live, noon, today_run
 from gridcast import load_score as ls
 from gridcast.evening_run import NothingToBuildOn
 from gridcast.ingestion import bronze
@@ -78,26 +79,41 @@ def levels(saved: pd.DataFrame, prefix: str) -> pd.DataFrame:
     return saved[[f"{prefix}_q{round(level * 100):02d}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1).astype(float)
 
 
+def _combined() -> ModuleType:
+    """combined_run, imported only when it is needed: a fault in its files may cost the better start, but not the noon forecast."""
+    from gridcast import combined_run
+
+    return combined_run
+
+
 def files(model: str, day: str) -> tuple[tuple[Path, str], tuple[Path, str]]:
     """The file of 06:00 and that of the evening before, each with what its columns' names begin with. Both may be missing."""
     if model == COMBINED:
-        return (combined_run.file_of(day, combined_run.SIX), "combined"), (combined_run.file_of(day, combined_run.EVENING), "combined")
+        theirs = _combined()
+        return (theirs.file_of(day, theirs.SIX), "combined"), (theirs.file_of(day, theirs.EVENING), "combined")
     return (today_run.file_of(day), "today"), (evening_run.file_of(day), "evening")
 
 
-def beginning(day: pd.Timestamp, last_try: bool = False) -> tuple[str, pd.DataFrame, dict] | None:
-    """Which forecast of 06:00 there is for ``day``, its levels, and its ledger line. The combined one comes first. Before the last try
-    trouble in reading it goes on, so that a file another program holds for a moment does not bring in the frozen one."""
-    found = evening_run.or_none(lambda: combined_run.saved(day, combined_run.SIX), last_try)
+def beginning(day: pd.Timestamp, last_try: bool = False) -> tuple[str, pd.DataFrame, dict, str] | None:
+    """Which forecast of 06:00 there is for ``day``, its levels, its ledger line, and why it is not the combined one, which comes first.
+    Before the last try trouble in reading that one goes on, so that a file another program holds for a moment does not bring in the
+    frozen one."""
+    try:
+        found = _combined().saved(day, _combined().SIX)
+        why = "" if found is not None else "its file is not one that its ledger names" if files(COMBINED, f"{day:%Y-%m-%d}")[0][0].exists() else "none was saved"
+    except Exception as exc:
+        if not last_try:
+            raise
+        found, why = None, f"it could not be read: {type(exc).__name__}"
     if found is not None:
-        return COMBINED, levels(found[0], "combined"), found[1]
+        return COMBINED, levels(found[0], "combined"), found[1], why
     found = morning_forecast(day)
-    return None if found is None else (FROZEN, levels(found[0], "today"), found[1])
+    return None if found is None else (FROZEN, levels(found[0], "today"), found[1], why)
 
 
 def night_before(day: pd.Timestamp, model: str, entry: dict, hours: pd.DatetimeIndex) -> pd.DataFrame | None:
     """Last evening's forecast for the hours of ``day`` before ``hours``: the one that the forecast of 06:00 started from."""
-    found = combined_run.saved(day, combined_run.EVENING) if model == COMBINED else today_run.evening_forecast(day)
+    found = _combined().saved(day, _combined().EVENING) if model == COMBINED else today_run.evening_forecast(day)
     if found is None or found[1]["forecast_sha256"] != entry.get("evening_forecast_sha256"):
         return None
     return levels(found[0][found[0].index < hours[0]], "combined" if model == COMBINED else "evening")
@@ -129,8 +145,8 @@ def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]
     found = beginning(day, last_try)
     if found is None:
         raise NothingToBuildOn(f"no saved forecast of 06:00 for {day:%Y-%m-%d}")
-    model, saved, entry = found
-    parts, missing = {"starts_from": model, "morning_forecast_sha256": entry["forecast_sha256"]}, []
+    model, saved, entry, why = found
+    parts, missing = {"starts_from": model} | ({"why_not_the_combined": why} if why else {}) | {"morning_forecast_sha256": entry["forecast_sha256"]}, []
     night = evening_run.or_none(lambda: night_before(day, model, entry, saved.index), last_try)
     if night is None:
         missing.append("last evening's forecast")
