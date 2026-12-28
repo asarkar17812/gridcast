@@ -130,6 +130,16 @@ is now `6e2069a56ce08e45e76edfaef834a1cd7ebb468002bbde7e6bfdcfbe4ffdbca8`.
 *Noted on 27 December 2026:* this page was written in two steps that morning, and both were uploaded together, so no other text was ever public as the rule. The second step, commit `3905a70`, followed an independent check of the first, `f2b479b`. It changed the gain named at the top to the one on the hours from 07:00, said
 where the forecast was behind the simple rule, wrote out the hours that count and the cut on the hours after a line was public, widened two entries in the table of chances, added the tries at 08:10 and 09:10, and changed the checksum of `today.py` with its comment.
 
+## The forecast of record
+
+*Added on 28 December 2026, before the first day that counts, by the author's decision.* From 1 January 2027 this forecast is the backup of a new one, the [combined forecast](combined_2027.md) of 06:00. The model on this page, its record and the way it is saved stay as they are, and it is still made every day.
+
+- **The two questions above are now asked of the [forecast of record](combined_2027.md#the-forecast-of-record):** the combined forecast of 06:00 if it was on GitHub in time, otherwise the one on this page. In question A its opponent is the forecast of record of 21:00 the evening before. The rule in question B, the days, the loss, the formula and the dates are as written. What follows from the answers then holds for the forecast of record, and
+  [`compare_combined.py`](../scripts/compare_combined.py) gives them.
+- **The forecast on this page still gets its own answers,** on all its days and against the frozen model's forecast of 21:00 the evening before, by [`compare_today.py`](../scripts/compare_today.py) as before. They are reported and decide nothing any more.
+- **The figures and the table of chances on this page** belong to the forecast on this page. Those of the forecast of record are [on its page](combined_2027.md#what-to-expect).
+- **A correction to that table:** its chances for question B "by the second" look are too high. A second look is made only if question A is still open after the first, and then B is read again too. If A is settled at once, B keeps its first answer.
+
 ## What this can and cannot show
 
 - **A is the easy question,** because a forecast made later knows more. B is the fair one, and on past years it was open in summer.
