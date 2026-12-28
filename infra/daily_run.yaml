@@ -37,6 +37,8 @@ Mappings:
     Evening: {Job: evening, When: "cron(10 21,22,23 * * ? *)"}
     Today: {Job: today, When: "cron(10 6,7,8,9 * * ? *)"}
     TodayAgain: {Job: today, When: "cron(40 6 * * ? *)"}
+    Noon: {Job: noon, When: "cron(10,25,40 12 * * ? *)"}
+    NoonLater: {Job: noon, When: "cron(10 13,14,15 * * ? *)"}
     Score: {Job: score, When: "cron(5 8,14,20 * * ? *)"}
     Operator: {Job: operator, When: "cron(20 0,3 * * ? *)"}
     OperatorLater: {Job: operator, When: "cron(45 9 * * ? *)"}
@@ -151,7 +153,11 @@ Resources:
     Type: AWS::EFS::FileSystem
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
-    Properties: {Encrypted: true, BackupPolicy: {Status: ENABLED}, FileSystemTags: [{Key: Name, Value: gridcast-daily}]} # a copy of the whole disk each day, kept for 35 days
+    Properties:
+      Encrypted: true
+      BackupPolicy: {Status: ENABLED} # a copy of the whole disk each day, kept for 35 days
+      LifecyclePolicies: [{TransitionToIA: AFTER_30_DAYS}, {TransitionToPrimaryStorageClass: AFTER_1_ACCESS}] # what nobody reads for a month costs a tenth
+      FileSystemTags: [{Key: Name, Value: gridcast-daily}]
   DiskInA: {Type: "AWS::EFS::MountTarget", Properties: {FileSystemId: !Ref Disk, SubnetId: !Ref SubnetA, SecurityGroups: [!Ref DiskNetwork]}}
   DiskInB: {Type: "AWS::EFS::MountTarget", Properties: {FileSystemId: !Ref Disk, SubnetId: !Ref SubnetB, SecurityGroups: [!Ref DiskNetwork]}}
   Projects:
@@ -249,7 +255,7 @@ Resources:
 
   Fn::ForEach::Jobs:
     - Name
-    - [Morning, MorningLater, MorningLast1, MorningLast2, MorningLast3, Evening, Today, TodayAgain, Score, Operator, OperatorLater, First, FirstNoon, Check, Again]
+    - [Morning, MorningLater, MorningLast1, MorningLast2, MorningLast3, Evening, Today, TodayAgain, Noon, NoonLater, Score, Operator, OperatorLater, First, FirstNoon, Check, Again]
     - "Job${Name}":
         Type: AWS::Scheduler::Schedule
         Properties:

@@ -2,7 +2,7 @@
 
     python scripts/check_records.py
 
-It looks at the daily, evening, same-day, mix and score records, and at the lists of published forecasts, lines of others and time-stamps:
+It looks at the daily, evening, same-day, noon, mix and score records, and at the lists of published forecasts, lines of others and time-stamps:
 - each record is whole, its lines hold together, and GitHub has the same lines
 - the newest files are those that the lines name
 - the forecasts that are due by now are saved, published and stamped, and days long over are scored
@@ -23,7 +23,7 @@ sys.path[:0] = [str(HERE.parent / "src"), str(HERE)]
 import operator_and_rule  # noqa: E402
 import public_forecast  # noqa: E402
 import time_stamps  # noqa: E402
-from gridcast import evening_run, live, today_run  # noqa: E402
+from gridcast import evening_run, live, noon_run, today_run  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.upload import LEDGER, Git  # noqa: E402
 
@@ -50,6 +50,7 @@ def records() -> dict[str, Record]:
         "mix": Record(mix / "ledger.jsonl", "mix-record", "ledger.jsonl", lambda e: mix / "forecasts" / f"{e['day']}.csv", due=((0, 0), (12, 1))),
         "evening": Record(evening_run.ledger_path(), "evening-record", "ledger.jsonl", lambda e: evening_run.file_of(e["day"]), due=((0, 0), (22, 1))),
         "same-day": Record(today_run.ledger_path(), "today-record", "ledger.jsonl", lambda e: today_run.file_of(e["day"]), due=((0, -1), (8, 0))),
+        "noon": Record(noon_run.ledger_path(), "noon-record", "ledger.jsonl", lambda e: noon_run.file_of(e["day"]), due=((noon_run.TOO_LATE, 0),)),  # told once, that evening: a day it lacks stays without one
         "score": Record(bronze.ROOT / "data" / "score" / "ledger.jsonl", "score-record", "ledger.jsonl"),
         "published forecasts": Record(public_forecast.ledger_path(), public_forecast.BRANCH, "ledger.jsonl", lambda e: public_forecast.home() / e["file"], "file_sha256"),
         "lines of others": Record(operator_and_rule.ledger_path(), operator_and_rule.BRANCH, "ledger.jsonl", lambda e: operator_and_rule.home() / e["file"], "file_sha256"),

@@ -1,10 +1,10 @@
-"""Are the saved evening and same-day forecasts the ones their saved files give?
+"""Are the saved evening, same-day and noon forecasts the ones their saved files give?
 
     python scripts/made_again.py
 
 Each forecast is made again from the files whose checksums its ledger line names, step by step as its run program made it, and
 compared with the forecast that was saved. Nothing is scored and no load of the forecast hours is read, so this may be run at
-any time. A difference, or a file that can no longer be read, is named, and it then ends with 1. It reads only; the three
+any time. A difference, or a file that can no longer be read, is named, and it then ends with 1. It reads only; the four
 forecasts and their records are not touched.
 """
 import json
@@ -16,7 +16,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
-from gridcast import evening, evening_gains, evening_run, live, today, today_run  # noqa: E402
+from gridcast import evening, evening_gains, evening_run, live, noon_run, today, today_run  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast import rain_snow_sun as rss  # noqa: E402
 from gridcast.ingestion import bronze, bulletin, weather  # noqa: E402
@@ -33,7 +33,7 @@ class Lost(Exception):
 
 
 def manifests(*programs: str) -> list[Path]:
-    places = {"evening": evening_run.home() / "manifest.jsonl", "today": today_run.home() / "manifest.jsonl", "daily": bronze.manifest_path(weather.SOURCE)}
+    places = {"evening": evening_run.home() / "manifest.jsonl", "today": today_run.home() / "manifest.jsonl", "noon": noon_run.home() / "manifest.jsonl", "daily": bronze.manifest_path(weather.SOURCE)}
     return [places[p] for p in programs]
 
 
@@ -146,6 +146,15 @@ def today_again(day: pd.Timestamp, entry: dict) -> pd.DataFrame:
     return pd.DataFrame(today.forecast(x[rows], today_run.levels(saved)[rows], changed, so_far, late), index=hours[rows], columns=ls.LEVELS)
 
 
+def noon_again(day: pd.Timestamp, entry: dict) -> pd.DataFrame:
+    """The noon forecast for ``day`` from the files its ledger line names, as ``noon_run.make`` made it."""
+    saved, night = saved_table(today_run.file_of(f"{day:%Y-%m-%d}"), named(entry, "morning_forecast_sha256")), None
+    if "evening_forecast_sha256" in entry:  # without it the run knew no miss from before 06:00
+        night = saved_table(evening_run.file_of(f"{day:%Y-%m-%d}"), entry["evening_forecast_sha256"])
+        night = night[night.index < saved.index[0]]
+    return noon_run.from_load(saved, night, city_load(kept_row(named(entry, "load_sha256"), "noon")))[0]
+
+
 # --- the check: are the forecasts made again the saved ones? -------------------
 
 
@@ -163,7 +172,8 @@ def check() -> dict:
     """How far each saved forecast is from the same forecast made again, in MW. Nothing is scored."""
     out = {}
     for name, lines, file_of, again, prefix in (("evening forecast", bronze.read_jsonl(evening_run.ledger_path()), evening_run.file_of, evening_again, "evening"),
-                                               ("same-day forecast", bronze.read_jsonl(today_run.ledger_path()), today_run.file_of, today_again, "today")):
+                                               ("same-day forecast", bronze.read_jsonl(today_run.ledger_path()), today_run.file_of, today_again, "today"),
+                                               ("noon forecast", bronze.read_jsonl(noon_run.ledger_path()), noon_run.file_of, noon_again, "noon")):
         apart, lost = {}, {}
         for day, entry in first_lines(lines, file_of).items():
             saved = pd.read_csv(file_of(entry["day"]), index_col=0, parse_dates=True)[[f"{prefix}_q{round(level * 100):02d}" for level in ls.LEVELS]].to_numpy()

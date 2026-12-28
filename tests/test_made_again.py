@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gridcast import evening, evening_gains, evening_run, today, today_run
+from gridcast import evening, evening_gains, evening_run, noon, noon_run, today, today_run
 from gridcast.load_score import LEVELS
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -125,3 +125,38 @@ def test_a_morning_without_weather_news_is_made_again_without_it(morning_of, mon
     entry = today_run.run(at("2027-01-12 07:10"))
     assert "older_bulletin_sha256" not in entry and "newer_bulletin_sha256" not in entry
     np.testing.assert_allclose(ma.today_again(DAY, entry).to_numpy().round(2), saved_levels(today_run, "today"), atol=0.005)
+
+
+# --- the noon forecast --------------------------------------------------------
+
+
+@pytest.fixture
+def noon_of(morning_of, monkeypatch):  # noqa: F811
+    """12:00 on 12 January 2027, after a real evening and a real same-day forecast, with the load up to 11:00 out."""
+    from test_evening import Reply
+    from test_today import csv_for
+
+    today_run.run(at("2027-01-12 06:10"))
+    night, morning = (pd.read_csv(program.file_of(TEXT)).set_index("local_hour")[f"{prefix}_q50"] for program, prefix in ((evening_run, "evening"), (today_run, "today")))
+    monkeypatch.setattr(evening_run, "load_file", lambda day: Reply(csv_for(day, lambda h: night[h] + 20 if h < 6 else morning[h] + 30 + 2 * h if h <= 11 else None)))
+    return noon_run.run(at("2027-01-12 12:10"))
+
+
+def test_the_noon_forecast_is_made_again_exactly(noon_of):
+    out = ma.check()["noon forecast"]
+    assert noon_of["missing"] == [] and out["days made again"] == 1 and out["days with a file that cannot be read"] == {} and out["largest difference from the saved forecast, MW"] <= 0.005
+    assert np.abs(saved_levels(noon_run, "noon")[:, 3] - saved_levels(today_run, "today")[7:, 3]).min() > 1  # it did move, so the check is not empty
+
+
+def test_a_noon_forecast_without_the_night_is_made_again_without_it(noon_of):
+    alone = ma.noon_again(DAY, {k: v for k, v in noon_of.items() if k != "evening_forecast_sha256"}).to_numpy()
+    assert alone.shape == (11, 7) and np.abs(alone - ma.noon_again(DAY, noon_of).to_numpy()).max() > 0.01
+
+
+def test_another_noon_model_and_a_lost_load_file_are_named(noon_of, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(noon, "CAP", 0.1)
+        assert ma.check()["noon forecast"]["days that differ by more than 0.01 MW"] == [TEXT]
+    next((noon_run.home() / "load").rglob("*.csv")).unlink()
+    out = ma.check()["noon forecast"]
+    assert out["days made again"] == 0 and out["days with a file that cannot be read"][TEXT].startswith("no kept file")

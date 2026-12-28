@@ -1,7 +1,7 @@
 """Run one group of the daily programs, one after another. For a computer that is started for each group, as on Amazon.
 
     python scripts/run_jobs.py morning                    tomorrow's forecast of 10:00, the mix, then what follows from them
-    python scripts/run_jobs.py evening | today            the forecast made from 21:00, and the one made from 06:00
+    python scripts/run_jobs.py evening | today | noon     the forecasts made from 21:00, from 06:00 and from 12:00
     python scripts/run_jobs.py score | operator | first   the daily score, the lines of others, NYISO's files as first published
     python scripts/run_jobs.py check | again              look over all records, or make the newest saved days again
     python scripts/run_jobs.py morning --copy-to FOLDER   also keep a second copy, each program's in a folder of its own there
@@ -29,6 +29,7 @@ STEPS = {  # program: its options, the folder of its second copy, the minutes it
     "mix_forecast": (["--upload-ledger"], "mix", 30, "forecast_tomorrow"),
     "evening_forecast": (["--upload-ledger"], "evening", 20, None),
     "today_forecast": (["--upload-ledger"], "today", 20, None),
+    "noon_forecast": (["--upload-ledger"], "noon", 20, None),
     "public_forecast": (["--upload"], "public", 10, None),
     "daily_score": (["--upload"], "score", 20, None),
     "operator_and_rule": (["--upload"], "others", 10, None),
@@ -42,6 +43,7 @@ JOBS = {
     "morning": ["forecast_tomorrow", "mix_forecast", "public_forecast", "time_stamps"],
     "evening": ["evening_forecast", "public_forecast", "time_stamps"],
     "today": ["today_forecast", "public_forecast", "time_stamps"],
+    "noon": ["noon_forecast", "public_forecast", "time_stamps"],  # its first tries may end with 1: they wait for a better reading
     "score": ["daily_score", "time_stamps"],
     "operator": ["operator_and_rule"],
     "first": ["capture_nyiso"],

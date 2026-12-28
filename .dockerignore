@@ -56,6 +56,9 @@
 !data/audit/holiday_windows.json
 !data/audit/heavy_weather.json
 !data/audit/noon.json
+!data/audit/noon_2027_past.json
+!data/audit/noon_2027.json
+!data/audit/noon_2028.json
 !data/audit/why_simple_works.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json

@@ -276,6 +276,11 @@ def test_a_day_without_a_score_is_told_after_a_week(check):
     assert at("2027-01-09") == [] and at("2027-01-10") == ["no score for 2027-01-02 yet"]
 
 
+def test_a_day_without_a_noon_forecast_is_told_that_evening_only(check):
+    at = lambda time: check.look_at(check.records()["noon"], check.Git(None), pd.Timestamp(time, tz=live.EASTERN))  # noqa: E731
+    assert at("2027-02-10 12:20") == [] and at("2027-02-10 22:20") == ["no forecast for 2027-02-10"] and at("2027-02-11 08:20") == []
+
+
 def test_a_check_that_fails_is_a_problem_and_the_others_go_on(check, monkeypatch):
     monkeypatch.setattr(check, "stamping", lambda: (_ for _ in ()).throw(OSError("disk")))
     found = check.look_over(pd.Timestamp("2027-02-10 12:00", tz=live.EASTERN))
