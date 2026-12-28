@@ -72,6 +72,7 @@ data/audit/*
 !data/audit/disagreement.json
 !data/audit/each_holiday.json
 !data/audit/holiday_windows.json
+!data/audit/heavy_weather.json
 !data/audit/why_simple_works.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
