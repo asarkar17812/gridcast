@@ -9,6 +9,7 @@ export const P = { brick: '#b8472c', ox: '#8c3b30', brown: '#80503a', tan: '#e0b
 const n = (value) => +value.toFixed(1);
 /** A colour by its name in P, or by its number. */
 export const c = (name, kind) => paint(P[name] ?? name, kind);
+c('glass'); // the windows take it from the style sheet, also in a place that has no shop
 
 export const rect = (x, up, w, h) => `M${n(x)} ${n(G - up - h)}h${n(w)}v${n(h)}h${n(-w)}z`;
 /** A path through points. */
@@ -31,6 +32,9 @@ export function dice(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** How high the ground is at any x, on a slope that is given by a few points. */
+export const slope = (points) => (x) => { const i = points.findIndex(([at2]) => at2 > x); if (i < 1) return points.at(i)[1]; const [[a, b], [e, f]] = [points[i - 1], points[i]], part = (x - a) / (e - a); return b + (f - b) * part * part * (3 - 2 * part); };
 
 /** A sheet of paper: shapes in the order in which they are drawn, and the snow that can lie on them. */
 export function sheet() {
@@ -120,7 +124,7 @@ export function stoop(s, { x, w, h = 40, foot = 0, steps = 'trim', door = 'steel
   s.add(fill(rect(x + w * 0.56, y(0.52), w * 0.3, h * 0.62), door), fill(rect(x + w * 0.6, y(0.3), w * 0.09, h * 0.3) + rect(x + w * 0.73, y(0.3), w * 0.09, h * 0.3), 'glass', 0),
     fill(rect(x + w * 0.52, y(-0.09), w * 0.38, h * 0.09), steps));
   for (let i = 0; i < 4; i++) s.add(fill(rect(x + w * (0.5 - 0.08 * i), foot, w * (0.42 + 0.08 * i), h * (0.48 - 0.12 * i)), steps));
-  s.add(line(seg([x + w * 0.94, y(0.52)], [x + w * 0.94, y(0.22)]) + seg([x + w * 0.24, foot], [x + w * 0.24, foot + h * 0.32], [x + w * 0.5, y(0.2)], [x + w * 0.5, y(0.52)]), 1.8), pane(x + w * 0.1, foot + 4, w * 0.13, h * 0.46));
+  s.add(line(seg([x + w * 0.24, foot], [x + w * 0.24, foot + h * 0.32], [x + w * 0.5, y(0.2)], [x + w * 0.5, y(0.52)]), 1.8), pane(x + w * 0.1, foot + 4, w * 0.13, h * 0.46));
   s.snow(fill([0, 1, 2, 3].map((i) => rect(x + w * (0.5 - 0.08 * i), foot + h * (0.48 - 0.12 * i) - 1, w * (i ? 0.08 : 0.42), 2.5)).join(''), 'snow', 0));
 }
 
@@ -156,7 +160,7 @@ export function crown(x, up, rx, ry, bumps = 11, seed = 1) {
 }
 
 /** A tree that has a year: blossom or young leaves, a green crown, colours in October, bare in winter. */
-export function tree(s, x, h, { kind = 'linden', seed = Math.round(x), wide = 0.4, foot = 0, trunk = 'tar', low = 0.3 } = {}) {
+export function tree(s, x, h, { kind = 'linden', seed = Math.round(x), wide = 0.4, foot = 0, trunk = 'tar', low = 0.3, ground = () => foot } = {}) {
   if (kind === 'pine') {
     const tier = (low2, high, half) => { const top = foot + h * high, y = foot + h * low2; return `M${n(x)} ${n(G - top)}L${n(x + half)} ${n(G - y)}q${n(-half * 0.2)} 4 ${n(-half * 0.4)} 0q${n(-half * 0.3)} 5 ${n(-half * 0.6)} 0q${n(-half * 0.3)} 5 ${n(-half * 0.6)} 0q${n(-half * 0.2)} 4 ${n(-half * 0.4)} 0Z`; };
     s.add(line(seg([x, foot], [x, foot + h * 0.2]), Math.max(2.4, h * 0.05), trunk));
@@ -164,25 +168,28 @@ export function tree(s, x, h, { kind = 'linden', seed = Math.round(x), wide = 0.
     return;
   }
   const roll = dice(seed), limbs = [], tips = [];
+  const cx = x, cu = foot + h * 0.66, rx = h * wide, ry = h * 0.36;
   const grow = (px, up, long, turn, deep) => {
-    const ex = px + Math.sin(turn) * long, eu = up + Math.cos(turn) * long;
+    let ex = px + Math.sin(turn) * long, eu = up + Math.cos(turn) * long;
+    const out = deep > 1 ? Math.hypot((ex - cx) / rx, (eu - cu) / ry) / 0.88 : 1; // no twig sticks out of the leaves
+    if (out > 1) { ex = cx + (ex - cx) / out; eu = cu + (eu - cu) / out; }
     (limbs[deep] ??= []).push(seg([px, up], [ex, eu]));
     if (deep > 3) { tips.push([ex, eu]); return; }
     for (const side of deep === 1 && roll() < 0.6 ? [-1, 0, 1] : [-1, 1]) grow(ex, eu, long * (0.66 + roll() * 0.14), turn * 0.8 + side * (0.36 + roll() * 0.22), deep + 1);
   };
   grow(x, foot, h * low, (roll() - 0.5) * 0.08, 0);
   const thick = Math.max(2.2, h * 0.045);
-  s.add(limbs.map((d, i) => line(d.join(''), thick * 0.62 ** i, trunk)).join(''));
+  s.add(limbs.map((d, i) => line(d.join(''), thick * 0.62 ** i, trunk)).join(''), fill(`M${n(x - thick * 1.1)} ${n(G - foot + thick / 2)}q${n(thick * 0.6)} ${n(-thick * 0.3)} ${n(thick * 0.65)} ${n(-thick * 2)}h${n(thick * 0.9)}q0 ${n(thick * 1.7)} ${n(thick * 0.65)} ${n(thick * 2)}z`, trunk, 0)); // it widens where it meets the ground
   s.snow(line(limbs.slice(1, 4).flat().join('').replace(/([\d.]+) ([\d.]+)/g, (_, a, b) => `${a} ${n(b - 1.4)}`), thick * 0.3, 'snow'));
-  const cx = x, cu = foot + h * 0.66, rx = h * wide, ry = h * 0.36, big = Math.max(9, Math.round(h / 9));
+  const big = Math.max(9, Math.round(h / 9));
   const marks = Array.from({ length: Math.round(h / 16) }, () => { const a = roll() * 6.28, r = roll() * 0.66, k = h / 90; return `M${n(cx + Math.cos(a) * rx * r - 5 * k)} ${n(G - cu - Math.sin(a) * ry * r)}q${n(5 * k)} ${n(-6 * k)} ${n(10 * k)} 0`; }).join('');
   const leaves = [fill(crown(cx, cu, rx, ry, big, seed), kind, 1.3, 'leaf'), `<path d="${crown(cx + rx * 0.16, cu - ry * 0.42, rx * 0.7, ry * 0.46, Math.round(big * 0.8), seed + 1)}" fill="${paint(kind, 'shade')}"/>`, line(marks, 1)].join('');
   s.add(`<g class="if" data-if="leaves">${leaves}</g>`);
   const leaf = (px, up, r) => `M${n(px - r)} ${n(G - up)}q${n(r)} ${n(-r * 1.5)} ${n(r * 2)} 0q${n(-r)} ${n(r * 1.5)} ${n(-r * 2)} 0Z`;
-  s.add(`<g class="if" data-if="last">${fill(tips.filter((_, i) => i % 2).map(([a, b]) => leaf(a, b, 2.6 + h / 60)).join('') + Array.from({ length: 10 }, (_, i) => leaf(x + (i - 4.5) * h * 0.07 + roll() * 4, foot + 1 + roll() * 3, 3)).join(''), kind, 0.9, 'leaf')}</g>`);
+  s.add(`<g class="if" data-if="last">${fill(tips.filter((_, i) => i % 2).map(([a, b]) => leaf(a, b, 2.6 + h / 60)).join('') + Array.from({ length: 10 }, (_, i) => { const px = x + (i - 4.5) * h * 0.07 + roll() * 4; return leaf(px, ground(px) + 1 + roll() * 3, 3); }).join(''), kind, 0.9, 'leaf')}</g>`);
 }
 
-/** A row of trees far back. */
+/** A row of trees far back. `up` is the ground: a height, or what slope() gives. */
 export function woods(s, from, to, up, h, seed = 5, kind = 'maple') {
   const roll = dice(seed);
   const kinds = [].concat(kind), greens = [];
@@ -194,8 +201,9 @@ export function woods(s, from, to, up, h, seed = 5, kind = 'maple') {
   };
   for (let x = from; x < to; x += h * (0.7 + roll() * 0.4)) {
     const tall = h * (0.75 + roll() * 0.4), r = h * (0.5 + roll() * 0.2);
-    greens.push(fill(crown(x, up + tall * 0.5, r, tall * 0.55, 10, seed + Math.round(x)), kinds[greens.length % kinds.length], 0.8, 'shade'));
-    grow(x, up, tall * 0.3, 0, 0);
+    const foot = typeof up === 'function' ? up(x) : up;
+    greens.push(fill(crown(x, foot + tall * 0.5, r, tall * 0.55, 10, seed + Math.round(x)), kinds[greens.length % kinds.length], 0.8, 'shade'));
+    grow(x, foot, tall * 0.3, 0, 0);
   }
   s.add(`<g class="if" data-if="leaves">${greens.join('')}</g><g class="if" data-if="!leaves" opacity=".42">${line(bare, 1.5, 'wood')}</g>`);
 }

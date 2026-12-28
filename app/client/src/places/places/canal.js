@@ -1,5 +1,5 @@
 // Canal Street at Lafayette Street: an iron front from 1857, a tall tower of golden brick, and the shops of Chinatown.
-import { at, awning, c, cap, columns, disc, escape, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, words } from '../draw.js';
+import { at, awning, c, cap, columns, disc, drift, escape, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, words } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, stander, stay, steam, turns, walker, weather } from '../life.js';
 import { COAL, paint } from '../light.js';
@@ -8,16 +8,17 @@ import { CAKES, FORTUNE, NOODLES, TEA } from '../signs.js';
 /** Fifteen floors from 1915: stone below, golden brick, white Gothic terra cotta on top. */
 function tower(s, x) {
   const w = 136, a = 48, b = a + 9 * 15.4, top = b + 44, bay = (left, count, wide, up, h) => Array.from({ length: count }, (_, i) => pane(left + i * (wide + 2.6), up, wide, h)).join('');
+  const arch = `M${x + 30.5} ${G - b + 13}Q${x + 34} ${G - b + 2.6} ${x + 68.5} ${G - b + 2.4}Q${x + 103} ${G - b + 2.6} ${x + 106.5} ${G - b + 13}`; // from pillar to pillar, under the cornice
   s.add(fill(rect(x, 0, w, a), 'stone'), fill(rect(x, a, w, b - a), '#d9a552'), fill(rect(x, b, w, 44), 'marble'));
-  s.add(fill([0, 28, 104, 131].map((dx) => rect(x + dx, a - 4, 5, b - a + 8)).join(''), '#c9913f', 0.9), fill([1, 28.6, 104.6, 131].map((dx) => poly([x + dx - 1.4, a - 10], [x + dx - 1.4, a + 3], [x + dx + 2, a + 10], [x + dx + 5.4, a + 3], [x + dx + 5.4, a - 10])).join(''), 'marble', 0.9));
+  s.add(fill([0, 28, 104, 131].map((dx) => rect(x + dx, a - 4, 5, b - a + 4)).join(''), '#c9913f', 0.9), fill([1, 28.6, 104.6, 131].map((dx) => poly([x + dx - 1.4, a - 10], [x + dx - 1.4, a + 3], [x + dx + 2, a + 10], [x + dx + 5.4, a + 3], [x + dx + 5.4, a - 10])).join(''), 'marble', 0.9));
   for (let f = 0; f < 9; f++) { const up = a + 4 + f * 15.4; s.add(bay(x + 7.6, 2, 8, up, 9.6), bay(x + 37.4, 5, 10, up, 9.6), bay(x + 111.6, 2, 8, up, 9.6)); }
-  s.add(`<path d="M${x + 33} ${G - b + 12}Q${x + 35} ${G - b - 3} ${x + 68} ${G - b - 4}Q${x + 101} ${G - b - 3} ${x + 103} ${G - b + 12}" fill="none" stroke="${COAL}" stroke-width="5.4"/><path d="M${x + 33} ${G - b + 12}Q${x + 35} ${G - b - 3} ${x + 68} ${G - b - 4}Q${x + 101} ${G - b - 3} ${x + 103} ${G - b + 12}" fill="none" stroke="${c('marble')}" stroke-width="3"/>`);
+  s.add(`<path d="${arch}" fill="none" stroke="${COAL}" stroke-width="5.4"/><path d="${arch}" fill="none" stroke="${c('marble')}" stroke-width="3"/>`, fill(rect(x + 26.5, b - 17, 8, 4.5) + rect(x + 102.5, b - 17, 8, 4.5), 'marble', 0.9));
   s.add(fill(rect(x - 3, b - 1, w + 6, 4.4), 'trim', 0.9)); for (let f = 0; f < 3; f++) { const up = b + 6 + f * 12.4; s.add(bay(x + 7.6, 2, 8, up, 8), bay(x + 37.4, 5, 10, up, 8), bay(x + 111.6, 2, 8, up, 8)); }
-  s.add(fill(`M${x - 3} ${G - top}h${w + 6}v-6h-13v5h-7v-5h-16l-11 -9l-11 9h-13v5h-10v-5h-15l-11 -9l-11 9h-18v5h-6v-5h-0Z`.replace('v-5h-0Z', 'V' + (G - top) + 'Z'), 'marble', 1));
+  s.add(fill(`M${x - 3} ${G - top}h${w + 6}v-1h-6v-5h-18l-11 -9l-11 9h-15v5h-20v-5h-15l-11 -9l-11 9h-18v5h-6Z`, 'marble', 1));
   s.add(Array.from({ length: 4 }, (_, i) => fill(`M${x + 9 + i * 31} ${G - 4}V${G - 30}Q${x + 9 + i * 31} ${G - 40} ${x + 21.6 + i * 31} ${G - 43}Q${x + 34 + i * 31} ${G - 40} ${x + 34 + i * 31} ${G - 30}V${G - 4}Z`, 'glass') + `<g class="lamps">${raw(`M${x + 9 + i * 31} ${G - 4}V${G - 30}Q${x + 9 + i * 31} ${G - 40} ${x + 21.6 + i * 31} ${G - 43}Q${x + 34 + i * 31} ${G - 40} ${x + 34 + i * 31} ${G - 30}V${G - 4}Z`, '#f7c873', 1.2)}</g>` + line(seg([x + 21.6 + i * 31, 4], [x + 21.6 + i * 31, 42]) + seg([x + 9 + i * 31, 29], [x + 34 + i * 31, 29]), 0.9)).join(''));
   // a violet flag, and a few people who are always up late
-  s.add(line(seg([x + 104, 50], [x + 126, 66]), 1.8), fill(`M${x + 106} ${G - 51}l17 -12.6v-20l-17 12.6Z`, '#6b3fa0', 1), only('dark', '22-4', raw([[37.4, 3], [62.6, 5], [87.8, 2], [50, 7], [111.6, 6], [7.6, 4]].map(([dx, f]) => rect(x + dx, a + 4 + f * 15.4, dx < 30 || dx > 105 ? 8 : 10, 9.6)).join(''), '#ffcb2e', 1), 'g'));
-  s.snow(cap(x - 3, x + w + 3, top + 4, 4), cap(x - 3, x + w + 3, b + 3, 2.4));
+  s.add(line(seg([x + 104, 65], [x + 126, 81]), 1.8), fill(`M${x + 106} ${G - 66.5}l17 -12.4v20l-17 12.4Z`, '#6b3fa0', 1), only('dark', '22-4', raw([[37.4, 3], [62.6, 5], [87.8, 2], [50, 7], [111.6, 6], [7.6, 4]].map(([dx, f]) => rect(x + dx, a + 4 + f * 15.4, dx < 30 || dx > 105 ? 8 : 10, 9.6)).join(''), '#ffcb2e', 1), 'g'));
+  s.snow(...[5, 80].map((dx) => drift([[x + dx, top + 7], [x + dx + 16, top + 7], [x + dx + 27, top + 16], [x + dx + 38, top + 7], [x + dx + 51, top + 7]], 3)), cap(x - 3, x + w + 3, b + 3, 2.4));
 }
 
 /** Numbers 254 to 260: cast iron, with a column between any two of its round-headed windows. */
@@ -38,7 +39,7 @@ function iron(s, x) {
 /** A small house in Chinatown with open galleries and roofs like a pagoda's. */
 function pagoda(s, x, w) {
   const roof = (mid, up, half, high, color = 'steel') => { s.add(fill(`M${mid - half} ${G - up - 3}Q${mid - half * 0.7} ${G - up} ${mid - half * 0.55} ${G - up - high * 0.5}L${mid - half * 0.36} ${G - up - high}H${mid + half * 0.36}L${mid + half * 0.55} ${G - up - high * 0.5}Q${mid + half * 0.7} ${G - up} ${mid + half} ${G - up - 3}L${mid + half - 1} ${G - up + 1}Q${mid} ${G - up + 5} ${mid - half + 1} ${G - up + 1}Z`, color), line([-0.3, -0.1, 0.1, 0.3].map((p) => seg([mid + half * p * 1.5, up + 1], [mid + half * p, up + high - 1])).join(''), 0.7)); s.snow(fill(`M${mid - half * 0.62} ${G - up - high * 0.42}L${mid - half * 0.38} ${G - up - high - 2}H${mid + half * 0.38}L${mid + half * 0.62} ${G - up - high * 0.42}q${-half * 0.3} 4 ${-half * 0.62} 0t${-half * 0.62} 0Z`, 'snow')); };
-  s.add(fill(rect(x, 0, w, 128), 'tan'));
+  s.add(fill(rect(x, 0, w, 124), 'tan'));
   for (const up of [46, 88]) {
     s.add(fill(rect(x + 10, up, w - 20, 30), 'glass'), line(rect(x + 10, up, w - 20, 30), 1), Array.from({ length: 5 }, (_, i) => pane(x + 15 + (i * (w - 26)) / 5, up + 3, (w - 26) / 5 - 5, 20)).join(''), line(seg([x + 10, up + 11], [x + w - 10, up + 11]) + Array.from({ length: 21 }, (_, i) => seg([x + 10 + (i * (w - 20)) / 20, up], [x + 10 + (i * (w - 20)) / 20, up + 11])).join(''), 1.2, 'red'));
     s.add(fill([0, 1, 2, 3].map((i) => rect(x + 9 + (i * (w - 22)) / 3, up, 4, 30)).join(''), 'red', 0.9));
@@ -47,9 +48,9 @@ function pagoda(s, x, w) {
   s.add(fill(rect(x + w / 2 - 21, 140, 42, 26), 'tan'), Array.from({ length: 3 }, (_, i) => pane(x + w / 2 - 16 + i * 11.4, 145, 8, 15)).join('')); roof(x + w / 2, 165, 34, 17); s.add(line(seg([x + w / 2, 182], [x + w / 2, 194]), 1.8), fill(disc(x + w / 2, 194, 2.6), 'yellow', 0.9));
 }
 
-/** A sign that hangs out over the street, read from top to bottom. */
-const hanging = (x, up, marks, color, k = 0.2) => { const size = 100 * k, h = marks.length * size + 6, w = size + 6; return line(seg([x - 6, up + h - 5], [x, up + h - 5]) + seg([x - 6, up + 6], [x, up + 6]), 1.8) + fill(rect(x, up, w, h), color, 1.4) + marks.map((mark, i) => `<g transform="translate(${x + w / 2} ${G - up - h + 3 + size * (i + 0.5)}) scale(${k * 0.94})"><path d="${mark}" fill="#fff6d8"/></g>`).join('') + `<g class="lamps" opacity=".9">${line(rect(x - 1.6, up - 1.6, w + 3.2, h + 3.2), 1.2, '#ffcb2e')}</g>`; };
-const lantern = (x, up, r = 6.4) => fill(`M${x - r} ${G - up}a${r} ${r * 0.86} 0 1 1 ${2 * r} 0a${r} ${r * 0.86} 0 1 1 ${-2 * r} 0Z`, 'red', 1) + line(`M${x - r * 0.45} ${G - up - r * 0.76}q${-r * 0.4} ${r * 0.76} 0 ${r * 1.52}M${x + r * 0.45} ${G - up - r * 0.76}q${r * 0.4} ${r * 0.76} 0 ${r * 1.52}`, 0.6) + fill(rect(x - 2.6, up + r * 0.8, 5.2, 1.8) + rect(x - 2.6, up - r * 0.8 - 1.8, 5.2, 1.8), 'yellow', 0.7) + line(seg([x, up - r * 0.8 - 1.8], [x, up - r * 0.8 - 7]), 1, 'yellow');
+/** A sign that hangs from an iron bar, read from top to bottom. */
+const hanging = (x, up, marks, color, k = 0.2) => { const size = 100 * k, h = marks.length * size + 6, w = size + 6; return line(seg([x - 1, up + h + 6], [x + w + 1, up + h + 6]) + seg([x + 4, up + h + 6], [x + 4, up + h]) + seg([x + w - 4, up + h + 6], [x + w - 4, up + h]), 1.8) + fill(rect(x, up, w, h), color, 1.4) + marks.map((mark, i) => `<g transform="translate(${x + w / 2} ${G - up - h + 3 + size * (i + 0.5)}) scale(${k * 0.94})"><path d="${mark}" fill="#fff6d8"/></g>`).join('') + `<g class="lamps" opacity=".9">${line(rect(x - 1.6, up - 1.6, w + 3.2, h + 3.2), 1.2, '#ffcb2e')}</g>`; };
+const lantern = (x, up, r = 6.4) => fill(`M${x - r} ${G - up}a${r} ${r * 0.86} 0 1 1 ${2 * r} 0a${r} ${r * 0.86} 0 1 1 ${-2 * r} 0Z`, 'red', 1) + line(`M${x - r * 0.45} ${G - up - r * 0.76}q${-r * 0.4} ${r * 0.76} 0 ${r * 1.52}M${x + r * 0.45} ${G - up - r * 0.76}q${r * 0.4} ${r * 0.76} 0 ${r * 1.52}`, 0.6) + fill(rect(x - 2.6, up + r * 0.8, 5.2, 1.8) + rect(x - 2.6, up - r * 0.8 - 1.8, 5.2, 1.8), 'yellow', 0.7) + line(seg([x, up - r * 0.8 - 1.8], [x, up - r * 0.8 - 7]), 1, 'yellow') + line(seg([x, up + r * 0.8 + 1.8], [x, up + 9]), 0.9);
 
 /** A table on the sidewalk, with an umbrella: bags, scarves, hats. */
 const stall = (color, goods) => `<path d="M0 -12V-50" stroke="${COAL}" stroke-width="1.8"/><path d="M-26 -13H26V-10H-26Z" fill="${c('wood')}" stroke="${COAL}" stroke-width="1.1"/><path d="M-22 -10V0M22 -10V0" stroke="${COAL}" stroke-width="1.8"/>${goods}<path d="M-30 -44Q-22 -57 0 -58Q22 -57 30 -44Z" fill="${c(color)}" stroke="${COAL}" stroke-width="1.2" stroke-linejoin="round"/><path d="M-11 -44Q-9 -56 0 -58Q9 -56 11 -44Z" fill="${c('trim')}" stroke="${COAL}" stroke-width="1"/>`;
@@ -83,24 +84,24 @@ function draw() {
   house(s, { x: 974, w: 92, floors: 3, cols: 4, storey: 36, shop: 42, wall: 'ox', lintel: 'stone', sill: 'stone', cornice: 'tar', tanks: [[66, 26, 42]] }); shop(s, { x: 974, w: 92, h: 42, board: 'brown', stripe: 'yellow', text: 'Long Life', size: 13 });
   house(s, { x: 1066, w: 92, floors: 4, cols: 4, storey: 31, shop: 42, wall: 'stone', courses: true, cornice: 'steel' }); shop(s, { x: 1066, w: 92, h: 42, board: 'steel', stripe: 'red', text: 'Ten Roots', size: 13 });
   pagoda(s, 1168, 166); shop(s, { x: 1168, w: 166, h: 42, board: 'red', stripe: 'steel', text: 'Full Moon Dumplings', size: 14, door: 2 });
-  s.add(hanging(979, 62, [NOODLES], 'steel', 0.24), hanging(890, 64, [CAKES], 'red', 0.24), hanging(1071, 62, [TEA], 'ox', 0.24));
+  front.add(hanging(979, 62, [NOODLES], 'steel', 0.24), hanging(890, 64, [CAKES], 'red', 0.24), hanging(1071, 62, [TEA], 'ox', 0.24));
 
   // lanterns over the street
   const wires = [[930, 1066], [1066, 1250]], hang = [];
   for (const [a, b] of wires) { const sag = (p) => 142 - 52 * p * (1 - p); front.add(line(Array.from({ length: 13 }, (_, i) => `${i ? 'L' : 'M'}${a + ((b - a) * i) / 12} ${G - sag(i / 12)}`).join(''), 0.9)); for (let i = 1; i < 6; i++) hang.push([a + ((b - a) * i) / 6, sag(i / 6) - 9]); }
-  front.add(hang.map(([x, up]) => lantern(x, up)).join(''), `<g class="lamps">${raw(hang.map(([x, up]) => disc(x, up, 11)).join(''), '#ffb05a3a')}${raw(hang.map(([x, up]) => `M${x - 6.4} ${G - up}a6.4 5.5 0 1 1 12.8 0a6.4 5.5 0 1 1 -12.8 0Z`).join(''), '#ff7a4a', 1)}</g>`);
+  front.add(fill([930, 1066, 1250].map((x) => disc(x, 142, 2.2)).join(''), 'tar', 0), hang.map(([x, up]) => lantern(x, up)).join(''), `<g class="lamps">${raw(hang.map(([x, up]) => disc(x, up, 11)).join(''), '#ffb05a3a')}${raw(hang.map(([x, up]) => `M${x - 6.4} ${G - up}a6.4 5.5 0 1 1 12.8 0a6.4 5.5 0 1 1 -12.8 0Z`).join(''), '#ff7a4a', 1)}</g>`);
   // the corner: two street signs on one post
   const plate = (x, up, w, text) => fill(rect(x, up, w, 12), '#24704f', 1.1) + words(text, x + w / 2, up + 2.9, 9.6);
   front.add(fill(rect(505, 0, 3.4, 92), 'tar', 0.8), plate(508, 78, 55, 'Canal St'), plate(441, 64, 64, 'Lafayette St'));
   subway(front, 517, 'Canal St', ['6', 'N', 'Q', 'R', 'W', 'J', 'Z'], { w: 86, r: 5.2 });
-  for (const x of [656, 836]) front.add(only('lunar', '', `<g transform="translate(${x} ${G - 60})"><path d="M0 -13L13 0L0 13L-13 0Z" fill="${c('red')}" stroke="${COAL}" stroke-width="1.1"/><path d="${FORTUNE}" transform="scale(.14)" fill="#ffe08a"/></g>`, 'g'));
+  for (const x of [687.3, 835]) front.add(only('lunar', '', `<g transform="translate(${x} ${G - 11.6})"><path d="M0 -9.4L9.4 0L0 9.4L-9.4 0Z" fill="${c('red')}" stroke="${COAL}" stroke-width="1.1"/><path d="${FORTUNE}" transform="scale(.1)" fill="#ffe08a"/></g>`, 'g'));
 
   const confetti = Array.from({ length: 60 }, (_, i) => `M${330 + ((i * 97) % 700)} ${G + 2 + ((i * 31) % 26)}l${(i % 3) + 2} ${(i % 2) * 2 - 1}`).join('');
   const street = fill(rect(-4, -40, 1352, 40), '#8f938b') + fill(rect(-4, -9, 1352, 9), 'path', 1) + `<path d="M0 ${G + 25}H1344" stroke="${c('trim')}" stroke-width="1.8" stroke-dasharray="26 20"/>` + `<g class="if" data-if="snow">${fill(rect(-4, -9, 1352, 10), 'snow', 0)}</g>` + only('lunar !snow', '', `<path d="${confetti}" stroke="${c('red')}" stroke-width="1.8" stroke-linecap="round"/>`, 'g');
-  const seller = (who) => only('warm', '', stay(stander(LOOKS[who], { arm: 'M0.4 -18.4L4.6 -14L8.6 -13' }))) + only('cold', '', stay(stander(LOOKS[who], { coat: true, arm: 'M0.4 -18.4L4.6 -14L8.6 -13' })));
+  const seller = (who, apron) => only('warm', '', stay(stander(LOOKS[who], { apron, arm: 'M0.4 -18.4L4.6 -14L8.6 -13' }))) + only('cold', '', stay(stander(LOOKS[who], { coat: true, apron, arm: 'M0.4 -18.4L4.6 -14L8.6 -13' })));
   return layer(back.done()) + bolts() + layer(s.done() + front.done() + street)
     + only('!storm !snow', '9-19', put(288, -3, stay(stall('red', bags), 1)) + put(326, -3, seller('gold'), true) + put(440, -3, stay(stall('steel', fruit), 1)) + put(402, -3, seller('green')))
-    + only('', '8-20', put(744, -3, seller('blue')))
+    + only('', '8-20', put(744, 0, seller('blue', true)))
     + only('lunar !storm', '10-17', go(-80, 1420, -7, 24, turns(lion, 520, 1.12), { after: 0.42 }) + go(-160, 1340, -8, 24, turns(drummer, 300, 1.1), { after: 0.42 }))
     + only('', '7-18', go(1384, -40, -8, 24, walker('green', { push: true, extra: truck }), { after: 0.2 }))
     + only('', '7-21', go(-40, 1384, -4, 26, walker('red'), { after: 0.3 }) + go(1384, -40, -5, 25, walker('pink'), { after: 0.78 }))

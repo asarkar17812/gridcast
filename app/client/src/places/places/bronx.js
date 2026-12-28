@@ -38,17 +38,18 @@ function aquarium(s, x) {
 }
 
 /** The Lorelei fountain, white marble from 1899. */
+const arm = (d) => line(d, 3.6) + line(d, 1.8, 'marble');
 function lorelei(s, x) {
-  const girl = (dx, flip) => at(x + dx, 13, fill('M-8 0Q-12 -8 -5 -11Q-6 -18 -2 -21Q2 -23 5 -20Q6 -14 4 -9Q10 -6 14 -1Q17 2 20 -3Q19 5 12 4Q4 3 -8 0Z', 'marble', 1) + fill('M-2 -25a3.2 3.2 0 1 1 6.4 0a3.2 3.2 0 1 1 -6.4 0Z', 'marble', 1) + line('M2 -18L9 -13', 1.2), 1, flip);
+  const girl = (dx, flip) => at(x + dx, 13, fill('M-8 0Q-12 -8 -5 -11Q-6 -18 -2 -21Q2 -23 5 -20Q6 -14 4 -9Q10 -6 14 -1Q17 2 20 -3Q19 5 12 4Q4 3 -8 0Z', 'marble', 1) + fill('M-2 -25a3.2 3.2 0 1 1 6.4 0a3.2 3.2 0 1 1 -6.4 0Z', 'marble', 1) + arm('M2 -17L8 -19'), 1, flip);
   s.add(fill(rect(x - 78, 0, 156, 5), 'stone'), fill(`M${x - 68} ${G - 5}V${G - 16}H${x + 68}V${G - 5}Z`, 'marble'), fill(rect(x - 72, 15, 144, 4), 'marble'));
   s.add(girl(-38, -1), girl(38, 1), fill(poly([x - 22, 19], [x - 16, 34], [x - 15, 56], [x + 15, 56], [x + 16, 34], [x + 22, 19]), 'marble'), fill(rect(x - 19, 55, 38, 5), 'marble'), line(rect(x - 9, 32, 18, 17), 0.8));
-  s.add(at(x, 60, fill('M-13 0Q-14 -10 -8 -14Q-8 -24 -3 -28H5Q8 -24 7 -16Q14 -12 14 0Z', 'marble', 1.1) + fill('M-3 -32a4 4 0 1 1 8 0a4 4 0 1 1 -8 0Z', 'marble', 1.1) + fill('M-3 -34Q-9 -30 -8 -18L-4 -20Q-4 -28 0 -36Q-2 -37 -3 -34Z', 'marble', 0.9) + line('M4 -26L12 -28L7 -33M2 -26L9 -18M-6 -12Q2 -8 10 -12', 1.1)));
-  s.snow(cap(x - 73, x - 24, 19, 3), cap(x + 24, x + 73, 19, 3), cap(x - 20, x - 8, 60, 2));
+  s.add(at(x, 60, fill('M-13 0Q-14 -10 -8 -14Q-8 -24 -3 -28H5Q8 -24 7 -16Q14 -12 14 0Z', 'marble', 1.1) + fill('M-3 -32a4 4 0 1 1 8 0a4 4 0 1 1 -8 0Z', 'marble', 1.1) + fill('M-3 -34Q-9 -30 -8 -18L-4 -20Q-4 -28 0 -36Q-2 -37 -3 -34Z', 'marble', 0.9) + arm('M4 -26L11 -27L6 -33M2 -25L8 -18') + line('M-6 -12Q2 -8 10 -12', 1.1)));
+  s.snow(cap(x - 73, x - 24, 19, 3), cap(x + 24, x + 73, 19, 3), cap(x - 19, x - 12, 60, 2), cap(x + 13, x + 19, 60, 2));
 }
-const jets = (part) => `<path d="${[-1, 1].map((side) => `M${776 + side * 46} ${G - 32}q${side * 10 * part} ${-10 * part} ${side * 20 * part} 13M${776 + side * 20} ${G - 38}q${side * 8 * part} -4 ${side * 13 * part} 18`).join('')}" fill="none" stroke="${COAL}" stroke-width="3.6" stroke-linecap="round"/><path d="${[-1, 1].map((side) => `M${776 + side * 46} ${G - 32}q${side * 10 * part} ${-10 * part} ${side * 20 * part} 13M${776 + side * 20} ${G - 38}q${side * 8 * part} -4 ${side * 13 * part} 18`).join('')}" fill="none" stroke="#e4f6fa" stroke-width="2" stroke-linecap="round"/>`;
+const jets = (part) => `<path d="${[-1, 1].map((side) => `M${776 + side * 46} ${G - 32}q${side * 10 * part} ${-10 * part} ${side * 20 * part} 13M${776 + side * 15} ${G - 38}q${side * 8 * part} -4 ${side * 13 * part} 18`).join('')}" fill="none" stroke="${COAL}" stroke-width="3.6" stroke-linecap="round"/><path d="${[-1, 1].map((side) => `M${776 + side * 46} ${G - 32}q${side * 10 * part} ${-10 * part} ${side * 20 * part} 13M${776 + side * 15} ${G - 38}q${side * 8 * part} -4 ${side * 13 * part} 18`).join('')}" fill="none" stroke="#e4f6fa" stroke-width="2" stroke-linecap="round"/>`;
 
 /** A cart with shaved ice, under an umbrella of many colours. */
-const ices = line('M0 -30V-60', 1.8) + ['#cf4a34', '#e2b13c', '#5d8a4a', '#3f6a80', '#b79ad0'].map((color, i) => { const a = -30 + i * 12, top = -74; return fill(`M0 ${top}Q${a * 0.7} ${top + 6} ${a} -58H${a + 12}Q${(a + 12) * 0.7} ${top + 6} 0 ${top}Z`, color, 1); }).join('') + fill('M-24 -8H24V-28H-24Z', 'marble') + fill('M-24 -14H24V-18H-24Z', 'red', 0) + fill('M-27 -28H27V-31H-27Z', 'wood', 1) + ['#cf4a34', '#e2b13c', '#5d8a4a', '#e58fa0', '#3f9aa3'].map((color, i) => fill(`M${-22 + i * 7} -31v-7l1.6 -3h2l1.6 3v7Z`, color, 0.8)).join('') + fill('M16 -31h10v-8h-10z', '#e6f4f6', 1) + fill('M-20 -5a5 5 0 1 1 10 0a5 5 0 1 1 -10 0ZM10 -5a5 5 0 1 1 10 0a5 5 0 1 1 -10 0Z', 'tar', 1.1) + line('M24 -24L34 -27', 2);
+const ices = line('M0 -30V-60', 1.8) + ['#cf4a34', '#e2b13c', '#5d8a4a', '#3f6a80', '#b79ad0'].map((color, i) => { const a = -30 + i * 12, top = -74; return fill(`M0 ${top}Q${a * 0.7} ${top + 6} ${a} -58H${a + 12}Q${(a + 12) * 0.7} ${top + 6} 0 ${top}Z`, color, 1); }).join('') + fill('M-24 -8H24V-28H-24Z', 'marble') + fill('M-24 -14H24V-18H-24Z', 'red', 0) + fill('M-27 -28H27V-31H-27Z', 'wood', 1) + ['#cf4a34', '#e2b13c', '#5d8a4a', '#e58fa0', '#3f9aa3'].map((color, i) => fill(`M${-22 + i * 7} -31v-7l1.6 -3h2l1.6 3v7Z`, color, 0.8)).join('') + fill('M16 -31h10v-8h-10z', '#e6f4f6', 1) + fill('M-20 -5a5 5 0 1 1 10 0a5 5 0 1 1 -10 0ZM10 -5a5 5 0 1 1 10 0a5 5 0 1 1 -10 0Z', 'tar', 1.1) + line('M24 -20L33 -17', 2);
 
 const hydrant = fill('M-5 0V-19H5V0ZM-7 0V-4H7V0ZM5 -10H10V-16H5Z', 'stone') + fill('M-6 -19a6 6 0 0 1 12 0Z', 'red');
 const spray = (long) => { const d = [1, 0.8, 0.58].map((part, i) => `M10 ${-14 + i}q${long * part * 0.45} ${-15 * part - i} ${long * part} ${13 - i}`).join(''); return `<path d="${d}" fill="none" stroke="${COAL}" stroke-width="4.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#e4f6fa" stroke-width="2.6" stroke-linecap="round"/>`; };
@@ -60,7 +61,7 @@ function stadium(s, from, to) {
   for (let i = 0; i < 17; i++) teeth.push(`M${from + tooth * i} ${G - 178}h${tooth}v14q${-tooth / 2} -15 ${-tooth} 0Z`);
   s.add(fill(rect(from, 0, w, 144), 'lime', 0.8, 'haze'), fill(arches.join(''), 'glass', 0, 'haze'), fill(rect(from - 2, 142, w + 4, 5), 'trim', 0.7, 'haze'), fill(rect(from + 5, 147, w - 10, 24), 'blue', 0.7, 'haze'), fill(teeth.join(''), 'marble', 0.7, 'haze'), fill(rect(from - 2, 177, w + 4, 5), 'marble', 0.7, 'haze'),
     fill([0.14, 0.38, 0.62, 0.86].map((part) => rect(from + w * part - 1, 182, 2, 7) + rect(from + w * part - 13, 188, 26, 8)).join(''), 'steel', 0.7, 'haze'));
-  s.snow(fill(rect(from - 2, 182, w + 4, 3), 'snow', 0, 'haze'));
+  s.snow(fill(rect(from - 2, 181, w + 4, 2.4), 'snow', 0.7, 'haze'));
 }
 
 function draw() {
@@ -94,7 +95,7 @@ function draw() {
     + layer(ground)
     + only('light !storm', '7-18', `<div class="at" style="left:985px;top:178px">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="flock" style="animation-delay:-${(i * 0.42 + (i % 2) * 0.2).toFixed(2)}s">${`<div class="at" style="top:${(i * 7) % 19}px">${beasts.bird(i % 3 ? '#e8e6da' : '#8a94a0', 1.25)}</div>`}</div>`).join('')}</div>`)
     + only('summer dry', '11-21', put(1052, -2, stay(ices, 1.05)) + put(1096, -2, stay(stander(LOOKS.gold, { apron: true }), 1.12), true))
-    + only('hot', '9-20', put(850, 0, stay(hydrant, 1.15) + `<div class="one" style="animation-duration:420ms">${stay(spray(74))}</div><div class="two" style="animation-duration:420ms">${stay(spray(66))}</div>`) + go(880, 1010, -4, 62, child('pink'), { way: 'fetch', left: false }) + go(900, 1000, -8, 54, child('gold'), { way: 'fetch', after: 0.5, left: false }))
+    + only('hot', '9-20', put(873, 0, stay(hydrant, 1.15) + `<div class="one" style="animation-duration:420ms">${stay(spray(66))}</div><div class="two" style="animation-duration:420ms">${stay(spray(58))}</div>`) + go(898, 1016, -4, 62, child('pink'), { way: 'fetch', left: false }) + go(912, 1010, -8, 54, child('gold'), { way: 'fetch', after: 0.5, left: false }))
     + only('warm dry', '16-22', put(560, -7, stay(chess('green', 'gold'))))
     + only('', '6-20', go(-40, 1384, -4, 27, walker('blue'), { after: 0.12 }))
     + only('', '8-21', go(1384, -40, -6, 25, walker('green', { dogs: '#e6dcc4' }), { after: 0.52 }))
@@ -105,7 +106,7 @@ function draw() {
 
 export default {
   id: 'bronx', name: 'Grand Concourse', where: 'Joyce Kilmer Park, the Bronx', crop: 332, draw,
-  board: { x: 462, up: 62, w: 265, h: 66 }, small: { x: 486, up: 62, w: 210, h: 82 },
+  board: { x: 426, up: 62, w: 265, h: 66 }, small: { x: 486, up: 62, w: 210, h: 82 },
   text: 'Apartment houses of the 1930s with windows around their corners, a mosaic of fish at one door, and the marble Lorelei fountain.',
   more: 'Pigeons circle above their house on the roof.',
   flock: { x: 900, up: 210, w: 180, h: 95 },

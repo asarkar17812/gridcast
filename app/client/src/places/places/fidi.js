@@ -91,8 +91,8 @@ function draw() {
   { const x = 1234, w = 106; house(s, { x, w, floors: 2, cols: 3, storey: 37, shop: 42, wall: 'tan', lintel: 'ox', sill: 'ox', crown: 'ox', coolers: 0, parapet: 4 }); s.add(fill(`M${x} ${G - 120}v-10h13v-13h13v-13h13v-12h28v12h13v13h13v13h13v10Z`, 'tan'), pane(x + 46, 130, 14, 20)); s.snow(...[[0, 130], [13, 143], [26, 156], [67, 156], [80, 143], [93, 130]].map(([dx, up]) => cap(x + dx, x + dx + 13, up, 2.4)), cap(x + 39, x + 67, 168, 3)); shop(s, { x, w, h: 42, board: 'ox', text: 'Upper Crust', tx: 1299, size: 13 }); }
 
   // the churchyard with its fence
-  front.add(grave(98, 3, 9, 14), grave(116, 3, 8, 11), grave(136, 3, 10, 15), grave(158, 3, 8, 12), grave(178, 3, 9, 13), line(Array.from({ length: 20 }, (_, i) => seg([92 + i * 6.6, 0], [92 + i * 6.6, 20])).join(''), 1) + line(seg([90, 17], [220, 17]) + seg([90, 4], [220, 4]), 1.6));
-  tree(front, 206, 96, { kind: 'maple', seed: 6 });
+  tree(s, 206, 96, { kind: 'maple', seed: 6 });
+  front.add(grave(98, 0, 9, 14), grave(116, 0, 8, 11), grave(136, 0, 10, 15), grave(158, 0, 8, 12), grave(178, 0, 9, 13), line(Array.from({ length: 20 }, (_, i) => seg([92 + i * 6.6, 0], [92 + i * 6.6, 20])).join(''), 1) + line(seg([90, 17], [220, 17]) + seg([90, 4], [220, 4]), 1.6));
   subway(front, 150, 'Wall St', ['4', '5']); lamp(front, 440, 0, 64); lamp(front, 538, 0, 64);
   const cobbles = Array.from({ length: 4 }, (_, row) => Array.from({ length: 56 }, (_, i) => `M${i * 24 + (row % 2) * 12} ${G + 5 + row * 9}q6 -5 12 0`).join('')).join('');
   const street = fill(rect(-4, -40, 1352, 40), '#a8a698') + line(cobbles, 0.6) + `<g class="if" data-if="snow">${fill(rect(-4, -12, 1352, 13), 'snow', 0)}</g>`;

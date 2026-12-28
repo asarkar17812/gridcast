@@ -6,15 +6,15 @@ import { beasts, bolts, chess, drifting, go, layer, LOOKS, only, put, stander, s
 /** The tower of the electric company: a clock on each side, a temple, a stepped roof and a lantern. */
 function edison(s, x) {
   const w = 72, left = x - w / 2;
-  house(s, { x: x - 92, w: 184, floors: 6, cols: 12, storey: 21, shop: 30, wall: 'lime', kind: 'mid', split: false, sill: null, fat: 0.5, coolers: 0, crown: 'trim' });
   s.add(fill(rect(left, 150, w, 78), 'lime'));
-  for (const up of [158, 176]) s.add([0, 1, 2, 3, 4].map((i) => pane(left + 7 + i * 12.4, up, 7, 12)).join(''));
+  s.add([0, 1, 2, 3, 4].map((i) => pane(left + 7 + i * 12.4, 175, 7, 12)).join(''));
   s.add(line(seg([left, 194], [left + w, 194]), 0.8), fill(rect(left - 4, 226, w + 8, 6), 'trim'), clock(x, 210, 13.5));
   for (const side of [-1, 1]) s.add(fill(poly([x + side * 33, 232], [x + side * 31, 249], [x + side * 29, 232]), 'lime', 1));
   s.add(fill(rect(x - 25, 232, 50, 5), 'trim'), raw(rect(x - 21, 237, 42, 24), '#274247', 1.2), `<g class="lamps">${raw(rect(x - 21, 237, 42, 24), '#8fd0d8', 1.2)}</g>`,
     fill([0, 1, 2, 3, 4, 5].map((i) => rect(x - 22 + i * 8, 237, 4, 24)).join(''), 'trim', 1), fill(rect(x - 25, 261, 50, 5), 'trim'), fill([[20, 5], [15, 5], [10, 5]].map(([half, high], i) => rect(x - half, 266 + i * 5, 2 * half, high)).join(''), 'lime', 1),
     fill(rect(x - 5, 281, 10, 9), 'bronze', 1), `<g class="lamps">${raw(disc(x, 287, 15), '#fff3c440')}${raw(rect(x - 5, 281, 10, 9), '#fff0b0', 1)}</g>`, fill(poly([x - 7, 290], [x, 299], [x + 7, 290]), 'bronze', 1));
   s.snow(cap(left - 4, left + w + 4, 232, 3), cap(x - 25, x + 25, 266, 3));
+  house(s, { x: x - 92, w: 184, floors: 6, cols: 12, storey: 21, shop: 30, wall: 'lime', kind: 'mid', split: false, sill: null, fat: 0.5, coolers: 0, crown: 'trim' }); // in front of the tower
 }
 
 /** A narrow house with Moorish arches. */
@@ -24,7 +24,7 @@ function decker(s, x, w) {
   for (let i = 0; i < 4; i++) { const wx = x + 8 + i * ((w - 16) / 4); s.add(`<path class="w" d="M${wx + 1.5} ${G - top - 5}v-10a4.6 4.6 0 0 1 9.2 0v10z"/>`); }
   s.add(fill(rect(x - 1, top + 26, w + 2, 5), 'crate'), fill(poly([x + w / 2 - 13, top + 31], [x + w / 2 - 7, top + 42], [x + w / 2 + 7, top + 42], [x + w / 2 + 13, top + 31]), 'cream'), fill(poly([x + w / 2 - 5, top + 42], [x + w / 2, top + 54], [x + w / 2 + 5, top + 42]), 'crate'));
   s.add(fill(rect(x - 3, 96, w + 6, 4), 'trim'), line(Array.from({ length: 12 }, (_, i) => seg([x + (w * i) / 11, 100], [x + (w * i) / 11, 109])).join('') + seg([x - 2, 109], [x + w + 2, 109]), 1));
-  s.snow(cap(x - 1, x + w + 1, top + 31, 3), cap(x - 3, x + w + 3, 109, 2.5));
+  s.snow(cap(x - 1, x + w + 1, top + 31, 3), cap(x - 3, x + w + 3, 100, 2.5));
 }
 
 const washington = line('M-14 -18L-17 -9L-14 0M-10 -18L-9 -9L-11 0M11 -20L12 -9L11 0M13 -21L20 -16L18 -8', 3.6) + line('M-14 -18L-17 -9L-14 -0.6M-10 -18L-9 -9L-11 -0.6M11 -20L12 -9L11 -0.6M13 -21L20 -16L18 -8', 1.8, 'bronze') + fill('M-17 -25Q-25 -22 -23 -9L-20 -11Q-20 -18 -15 -22Z', 'bronze', 1)
@@ -84,7 +84,7 @@ function draw() {
   s.add(fill(poly([536, 0], [540, 8], [642, 8], [646, 0]), 'stone'), fill(rect(552, 8, 78, 7), 'stone'), fill(poly([561, 15], [564, 58], [618, 58], [621, 15]), 'lime'), fill(rect(557, 58, 68, 6), 'trim'), line(rect(574, 26, 34, 20), 0.8), at(590, 64, washington, 1.12));
   s.snow(cap(557, 625, 64, 3), cap(540, 642, 8, 3));
   tree(s, 420, 128, { kind: 'linden', seed: 14 }); tree(s, 500, 104, { kind: 'maple', seed: 3 }); tree(s, 742, 118, { kind: 'maple', seed: 9 }); tree(s, 668, 92, { kind: 'cherry', seed: 2 });
-  tree(s, 1088, 74, { kind: 'linden' });
+  tree(s, 1088, 74, { kind: 'linden', trunk: 'brown' });
   lamp(front, 530); lamp(front, 650); subway(front, 662, '14 St–Union Sq', ['4', '5', '6', 'L', 'N', 'Q', 'R', 'W'], { w: 102, r: 5.2 });
 
   const tents = [0, 1, 2, 3, 4, 5], ground = fill(rect(-4, -40, 1352, 40), 'path') + line([-12, -24].map((up) => seg([0, up], [1344, up])).join('') + Array.from({ length: 43 }, (_, i) => seg([i * 32 + 8, 0], [i * 32 + 8, -12]) + seg([i * 32 + 24, -12], [i * 32 + 24, -24]) + seg([i * 32 + 8, -24], [i * 32 + 8, -40])).join(''), 0.6) + `<g class="if" data-if="snow">${fill(rect(-4, -14, 1352, 14), 'snow', 0)}</g>`;
@@ -105,7 +105,7 @@ function draw() {
 
 export default {
   id: 'union', name: 'Union Square', where: '14th Street, Manhattan', crop: 530, draw,
-  board: { x: 650, up: 70, w: 265, h: 66 }, small: { x: 700, up: 70, w: 210, h: 82 },
+  board: { x: 650, up: 62, w: 265, h: 66 }, small: { x: 700, up: 62, w: 210, h: 82 },
   text: 'The clock on Con Edison\'s tower shows the hour that you choose.',
   more: 'Farmers sell here by day, and in November and December a red and white holiday market takes over.',
   moments: [['Pumpkins at 10 AM', { clock: 10, month: 10, weather: 'normal' }, 0], ['Holiday market at 5 PM', { clock: 17, month: 12, weather: 'normal' }, 0], ['Thunder in July', { clock: 16, month: 7, weather: 'storm' }], ['Pizza rat at 1 AM', { clock: 1, month: 6, weather: 'normal' }, 600]],
