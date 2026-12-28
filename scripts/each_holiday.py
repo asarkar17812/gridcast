@@ -1,11 +1,13 @@
 """What each holiday and each day off school does to the city's load, and whether the load model should learn them one by one.
 
     python scripts/each_holiday.py download             daily temperatures of 2023 to 2026, into data/research (the rest: holiday_check.py and old_years.py)
-    python scripts/each_holiday.py effects              how far each kind of day lowers load, and how far NYISO's forecast knows it
+    python scripts/each_holiday.py measure              how far each kind of day lowers load, and how far NYISO's forecast knows it
     python scripts/each_holiday.py fit FIRST LAST       the model's parts with each way of marking days, month by month, 2011-01 to 2019-12
     python scripts/each_holiday.py develop              the ways of marking on 2011 to 2014, where one was chosen
     python scripts/each_holiday.py judge                once: the chosen one on 2015 to 2019, by the rule in docs/each_holiday.md
-    python scripts/each_holiday.py recent               the same on 2025 and 2026, years already seen, and Christmas 2026
+    python scripts/each_holiday.py recent               the same on 2025 to November 2026, years already seen
+    python scripts/each_holiday.py christmas            25 December 2026 taken apart, and every Christmas forecast since 2011 (needs the fits of 2024
+                                                        too, and the saved inputs of the practice days in data/live, on the author's computer only)
 
 Results go to data/audit/each_holiday.json: shares and errors, none of NYISO's values. The plan and the results are in docs/each_holiday.md.
 """
@@ -24,6 +26,7 @@ from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from scipy import stats  # noqa: E402
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
 import holiday_check as old  # noqa: E402
@@ -42,7 +45,10 @@ DAY = pd.Timedelta(days=1)
 AUDIT = bronze.ROOT / "data" / "audit" / "each_holiday.json"
 HOME = bronze.ROOT / "data" / "research" / "each_holiday"
 RECORD = HOME / "record.parquet"
-DEVELOPED, HELD_BACK = ("2011-01", "2014-12"), ("2015-01", "2019-12")
+DEVELOPED, HELD_BACK, SEEN = ("2011-01", "2014-12"), ("2015-01", "2019-12"), ("2025-01", "2026-11")
+CHRISTMAS, BLOCKS = pd.Timestamp("2026-12-25"), {"00:00 to 05:00": range(6), "06:00 to 11:00": range(6, 12), "12:00 to 17:00": range(12, 18), "18:00 to 23:00": range(18, 24)}
+CHOSEN, CHOSEN_JUDGED = "own marks", "2015 to 2019, judged once"
+LEAST, BOUNDARY, HARM = 0.02, 2.0, 0.002  # the rule of docs/each_holiday.md
 STORM = ("2012-10-28", "2012-11-15")  # Hurricane Sandy
 
 
@@ -70,6 +76,14 @@ def by_hour(values: pd.Series, name: str) -> pd.DataFrame:
     return values.groupby([day, local.hour]).mean().unstack().rename(columns=lambda h: f"{name} {h}").rename_axis(index=None, columns=None)
 
 
+def warmth(days: pd.DataFrame, wx: pd.DataFrame) -> pd.DataFrame:
+    """The mean of the day's highest and lowest temperature and dew point over the city's stations, and the temperature of the day before."""
+    w = wx.assign(day=pd.to_datetime(wx["day"])).groupby("day")[["max_temp_f", "min_temp_f", "max_dewpoint_f", "min_dewpoint_f"]].mean()
+    w = (w - 32) * 5 / 9
+    temp, dew = (w["max_temp_f"] + w["min_temp_f"]) / 2, (w["max_dewpoint_f"] + w["min_dewpoint_f"]) / 2
+    return days.assign(**{"temp": temp, "dew": dew, "temp before": temp.shift(1, freq="D")})
+
+
 def long_record() -> pd.DataFrame:
     """Built once. Load and forecasts of February 2005 to 2019 as in holiday_check.py, then those of the load model's own table."""
     if RECORD.exists():
@@ -87,15 +101,10 @@ def long_record() -> pd.DataFrame:
     ahead = ahead.sort_values("file_date").drop_duplicates("valid_time", keep="last").set_index("valid_time")["value"]
     x = pd.read_parquet(bronze.SILVER / "load_inputs.parquet")
     parts = [by_hour(load, "load").join(by_hour(ahead.reindex(load.index), "iso")), by_hour(x["load"].where(ls.usable(x)), "load").join(by_hour(x["iso"], "iso"))]
-    out = pd.concat(parts)
-    w = wx.assign(day=pd.to_datetime(wx["day"])).groupby("day")[["max_temp_f", "min_temp_f", "max_dewpoint_f", "min_dewpoint_f"]].mean()
-    w = (w - 32) * 5 / 9
-    out["temp"], out["dew"] = (w["max_temp_f"] + w["min_temp_f"]) / 2, (w["max_dewpoint_f"] + w["min_dewpoint_f"]) / 2
-    out["temp before"] = ((w["max_temp_f"] + w["min_temp_f"]) / 2).shift(1, freq="D")
+    out = warmth(pd.concat(parts), wx)
     HOME.mkdir(parents=True, exist_ok=True)
     out.to_parquet(RECORD)
     return out
-
 
 
 def known_before(moment: pd.Timestamp) -> pd.DataFrame:
@@ -143,7 +152,6 @@ def fit(first: str, last: str, ways: tuple[str, ...] = hk.WAYS) -> None:
     jobs = [(p, w, str(m)) for m in pd.period_range(first, last, freq="M") for w in ways for p in PARTS if p != "boosted trees" or w == "frozen" or w.startswith("strength")]
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         list(pool.map(one_month, sorted(jobs, key=lambda j: j[0] != "boosted trees")))
-
 
 
 def forecast(way: str, first: str, last: str) -> dict[str, pd.DataFrame]:
@@ -213,10 +221,174 @@ def show(out: dict) -> None:
                       + f"   error {e[0]:6.1f} -> {e[1]:6.1f}   high by {v['too high by, MW'][0]:6.1f} -> {v['too high by, MW'][1]:6.1f}" + (f"   t {v['statistic']:.1f}" if "statistic" in v else ""))
 
 
+def judge() -> None:
+    """Once: a mark for each kind on 2015 to 2019."""
+    if CHOSEN_JUDGED in kept():
+        raise SystemExit("judged already")
+    x, new, frozen = inputs("old"), forecast(CHOSEN, *HELD_BACK), forecast("frozen", *HELD_BACK)
+    out = {k: compare(x, new[k], frozen[k]) for k in new}
+    named, plain = out["average"]["named days"], out["average"]["ordinary days"]
+    marks = {"named days cut by 2% or more": named["cut in range loss"][0] >= LEAST, "statistic of 2.0 or more": named["statistic"] >= BOUNDARY,
+             "other days no worse than 0.2%": plain["cut in range loss"][0] >= -HARM}
+    record(CHOSEN_JUDGED, {"passes": all(marks.values()), "marks": marks} | out)
+    print(marks)
+    show({CHOSEN: out})
+
+
+def recent() -> None:
+    """The same on 2025 and January to November 2026, seen before, and the check that the frozen parts made here are the saved forecast."""
+    x, new, frozen = inputs("recent"), forecast(CHOSEN, *SEEN), forecast("frozen", *SEEN)
+    out = {k: compare(x, new[k], frozen[k]) for k in new}
+    saved = pd.concat([pd.read_parquet(bronze.SILVER / f"load_model_{y}.parquet") for y in (2025, 2026)]).set_axis(ls.LEVELS, axis=1).loc[frozen["average"].index]
+    apart = float(np.abs(saved.to_numpy()[:, ls.MIDDLE] - frozen["average"].to_numpy()[:, ls.MIDDLE]).mean())
+    record("2025 to November 2026, seen before", {"carries over": out["average"]["named days"]["cut in range loss"][0] > 0, "mean distance of the middle from the saved frozen forecast, MW": apart} | out)
+    print(f"distance from the saved forecast {apart:.2f} MW")
+    show({CHOSEN: out})
+
+
+# --- how far each kind lowers load, and what NYISO's forecast misses of it --------------------------------------------------------
+
+
+MISSED = "load against NYISO's forecast, %"
+
+
+def interval(each: pd.DataFrame) -> list[float]:
+    """Mean over years of one kind's effect, with a 95% interval from the spread between years."""
+    v = 100 * each.groupby(each.index.year).mean()
+    half = stats.t.ppf(0.975, len(v) - 1) * v.std() / np.sqrt(len(v)) if len(v) > 1 else np.nan
+    return [float(v.mean()), float(v.mean() - half), float(v.mean() + half)]
+
+
+def measured(r: pd.DataFrame) -> dict:
+    hours = range(24)
+    load, ahead = (r[[f"{n} {h}" for h in hours]].set_axis(hours, axis=1) for n in ("load", "iso"))
+    b, each, sunday = hk.effects(r, np.log(load))
+    _, missed, _ = hk.effects(r, np.log(load) - np.log(ahead))
+    step, out = float(100 * sunday.mean()), {}
+    for k in hk.KINDS:
+        if not each["kind"].eq(k).any():
+            continue
+        one = interval(each.loc[each["kind"] == k].drop(columns="kind").mean(axis=1))
+        miss = interval(missed.loc[missed["kind"] == k].drop(columns="kind").mean(axis=1))
+        out[k] = {"days": int(each["kind"].eq(k).sum()), "load, %": one, "share of a Sunday": one[0] / step, MISSED: miss,
+                  "load by hour, %": [round(float(100 * v), 1) for v in b.loc[k]]}
+    return {"a Sunday against a weekday, %": step, "kinds": out}
+
+
+def measure() -> None:
+    r = known_before(pd.Timestamp("2026-12-03"))
+    out = {"2005 to 2019": measured(r[:"2019"]), "2023 to November 2026": measured(r["2023":])}
+    record("how far each kind lowers load", out)
+    for name, m in out.items():
+        print(f"\n{name}: a Sunday {m['a Sunday against a weekday, %']:.1f}%")
+        for k, v in m["kinds"].items():
+            print(f"  {k:36s}{v['days']:4d}  load {v['load, %'][0]:6.1f}% ({v['load, %'][1]:.1f} to {v['load, %'][2]:.1f})  share {v['share of a Sunday']:5.2f}   against NYISO "
+                  f"{v[MISSED][0]:5.1f}% ({v[MISSED][1]:.1f} to {v[MISSED][2]:.1f})")
+
+
+# --- Christmas ------------------------------------------------------------------------------------------------------------------
+
+
+def simple(x: pd.DataFrame) -> pd.DataFrame:
+    """NYISO's forecast, the same with its mean miss of 28 days at that hour, and the stronger simple rule."""
+    late = 0.25 * (x["miss_morning"] - x["miss_28d"])
+    return pd.DataFrame({"NYISO": x["iso"], "NYISO with its mean miss of 28 days": x["iso"] + x["miss_hour_28d"].fillna(0.0),
+                         "stronger simple rule": x["iso"] + x["miss_hour_faded"].fillna(0.0) + late.fillna(0.0)})
+
+
+def errors() -> pd.DataFrame:
+    """How far every forecast of 2011 to 2019 and 2024 to November 2026 was above load, hour by hour."""
+    out = []
+    for years, span in (("old", (DEVELOPED[0], HELD_BACK[1])), ("recent", ("2024-01", SEEN[1]))):
+        x, frozen, own = inputs(years), forecast("frozen", *span)["average"], forecast(CHOSEN, *span)["average"]
+        x = x.loc[frozen.index]
+        x = x[ls.usable(x) & x["iso"].notna()]
+        e = simple(x).assign(**{"frozen Gridcast": frozen[0.5], CHOSEN: own[0.5]}).sub(x["load"], axis=0)
+        out.append(e.assign(day=x["local_day"], before=x["miss_28d"]))
+    return pd.concat(out)
+
+
+def slope(days: pd.DataFrame) -> list[float]:
+    """MW by which NYISO's forecast falls short on a day for each MW it fell short over the 28 days before, with a 95% interval."""
+    days = days.dropna()
+    fit_ = stats.linregress(days["before"], -days["NYISO"])
+    half = stats.t.ppf(0.975, len(days) - 2) * fit_.stderr
+    return [float(fit_.slope), float(fit_.slope - half), float(fit_.slope + half)]
+
+
+LIVE = bronze.ROOT / "data" / "live"
+
+
+def remade(job: tuple[str, str]) -> np.ndarray:
+    """The middle forecast for Christmas 2026 by one way and one part, from the saved training table and inputs."""
+    way, part = job
+    train, now = pd.read_parquet(LIVE / "train_2026-12.parquet"), pd.read_parquet(LIVE / "inputs" / f"{CHRISTMAS:%Y-%m-%d}.parquet")
+    train = train[ls.usable(train)]
+    table = hk.strengths(known_before(pd.Timestamp("2026-12-01"))) if way.startswith("strength") else None
+    return hk.with_kinds(part, way, table, PARTS)(train.drop(columns="load"), train["load"].copy(), now[train.columns.drop("load")].copy())[:, ls.MIDDLE]
+
+
+def falls(later: pd.DataFrame) -> dict[str, float]:
+    """How far load fell on every Christmas against an ordinary day of that month, weekday and weather, in percent."""
+    with old.apart():
+        wx = pd.concat([pd.read_csv(bronze.ROOT / r["path"]) for r in bronze.read_manifest("iem") if r["key"] == "daily/2026"])
+    december = by_hour(later["load"], "load").loc["2026-12-01":"2026-12-26"]
+    r = pd.concat([long_record()[:"2026-11-30"], warmth(december, wx)])
+    r = r[~((r.index >= STORM[0]) & (r.index <= STORM[1]))]
+    _, each, _ = hk.effects(r, np.log(r[[f"load {h}" for h in range(24)]].set_axis(range(24), axis=1)))
+    each = each[each["kind"] == "Christmas Day"].drop(columns="kind").mean(axis=1)
+    return {f"{d:%d %b %Y}": float(100 * v) for d, v in each.items()}
+
+
+def christmas() -> None:
+    """The practice day the question came from, then all earlier Christmases. Means over blocks of hours, so that no load value can be worked out."""
+    now, later = (pd.read_parquet(LIVE / "inputs" / name) for name in (f"{CHRISTMAS:%Y-%m-%d}.parquet", "2026-12-28.main.parquet"))
+    jobs = [(w, p) for w in hk.WAYS for p in load_models.PARTS if p != "boosted trees" or w == "frozen" or w.startswith("strength")]
+    with ProcessPoolExecutor(os.cpu_count()) as pool:
+        done = dict(zip(jobs, pool.map(remade, jobs)))
+    made = simple(now)
+    for way in hk.WAYS:
+        parts = {p: done.get((way, p), done["frozen", p]) for p in load_models.PARTS}
+        made[f"{way}, average"] = np.mean(list(parts.values()), axis=0)
+        for p, q in parts.items():
+            made[f"{way}, {p}"] = q
+    e = made.sub(later.loc[now.index, "load"], axis=0)
+    hour = now["local_hour"].to_numpy()
+    day = {k: {"too high by, MW": float(v.mean()), "mean error, MW": float(v.abs().mean()), "hours too high": int((v > 0).sum())} for k, v in e.items()}
+    for k in ("NYISO", "stronger simple rule", "frozen, average", f"{CHOSEN}, average"):
+        day[k]["too high by, in blocks of hours"] = {b: float(e[k][np.isin(hour, list(h))].mean()) for b, h in BLOCKS.items()}
+
+    past = errors()
+    kind, names = past["day"].map(hk.kinds(pd.DatetimeIndex(past["day"].unique()))), list(past.columns.drop(["day", "before"]))
+    each = past[kind.eq("Christmas Day") | ((past["day"].dt.month == 12) & (past["day"].dt.day == 25))].groupby("day")
+    high, miss = each[names].mean(), each[names].agg(lambda v: v.abs().mean())
+    true = (high.index.dayofweek < 5) & (high.index.day == 25)
+    daily = past.groupby("day")[["NYISO", "frozen Gridcast", "before"]].mean()
+    name, half = hk.kinds(pd.DatetimeIndex(daily.index)), stats.t.ppf(0.975, true.sum() - 1) / np.sqrt(true.sum())
+    lately = daily.loc["2025":, "frozen Gridcast"].abs()
+    record("Christmas", {
+        "25 December 2026, one day": day,
+        "fall of load, %": falls(later),
+        "earlier years, too high by, MW": {f"{d:%d %b %Y}": {k: float(v) for k, v in r.items()} for d, r in high.iterrows()},
+        "25 December on a weekday, 2012 to 2025": {"days": int(true.sum()), "too high by, MW": {k: [float(v.mean()), float(v.mean() - half * v.std()), float(v.mean() + half * v.std())] for k, v in high[true].items()},
+                                                   "mean error, MW": miss[true].mean().to_dict()},
+        "days of 2025 to November 2026 whose mean was as far off, %": float(100 * (lately >= abs(day["frozen, average"]["too high by, MW"])).mean()),
+        "NYISO's miss that carries over from the 28 days before, looked at after the results": {
+            g: {"days": int(m.sum()), "slope": slope(daily[m])} for g, m in {"six big holidays": name.isin(hk.BIG).to_numpy(), "ordinary days": name.eq("").to_numpy()}.items()},
+    })
+    print(json.dumps(kept()["Christmas"], indent=1))
+
+
+def kept() -> dict:
+    return json.loads(AUDIT.read_text(encoding="utf-8")) if AUDIT.exists() else {}
+
+
+COMMANDS = {"download": download, "measure": measure, "develop": develop, "judge": judge, "recent": recent, "christmas": christmas}
+
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["download"]:
-        download()
-    elif sys.argv[1:2] == ["fit"]:
+    if sys.argv[1:2] == ["fit"]:
         fit(*sys.argv[2:4], *([tuple(sys.argv[4].split(","))] if len(sys.argv) > 4 else []))
-    elif sys.argv[1:2] == ["develop"]:
-        develop()
+    elif len(sys.argv) == 2 and sys.argv[1] in COMMANDS:
+        COMMANDS[sys.argv[1]]()
+    else:
+        sys.exit(__doc__)

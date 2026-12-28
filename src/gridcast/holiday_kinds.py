@@ -7,7 +7,7 @@ the model that were compared in docs/each_holiday.md:
 - "own marks": a yes-or-no column for each kind in the linear and the weather-driven part. The boosted trees keep the frozen marks, because
   their leaves hold at least 20 days and no holiday comes that often. "Moved apart" gives a column of its own to the weekday that stands in
   for a holiday on a weekend
-- "two groups": the same with three columns, for the six holidays on which nearly everything closes, for the other federal ones, and for days off school
+- "three marks": the same with three columns, for the six holidays on which nearly everything closes, for the other federal ones, and for days off school
 - "strength": the frozen columns, filled with how far load falls on this kind of day at this hour, measured against an average holiday, and learnt
   from all earlier years since 2005 and not only from the few that the model is fitted to
 """
@@ -185,7 +185,7 @@ def moved(days: pd.DatetimeIndex) -> np.ndarray:
 
 
 THREE = {"big holidays": BIG, "office holidays": OFFICE, "days off school": SCHOOL}
-WAYS = ("frozen", "two groups", "own marks", "own marks moved apart", "strength", "strength and schools")
+WAYS = ("frozen", "three marks", "own marks", "own marks moved apart", "strength", "strength and schools")
 
 
 def with_kinds(part: str, way: str, table: pd.DataFrame | None = None, parts: dict | None = None):
@@ -197,7 +197,7 @@ def with_kinds(part: str, way: str, table: pd.DataFrame | None = None, parts: di
         schools = way.endswith("schools")
         return lambda xt, yt, x: call(filled(xt, table, schools), yt, filled(x, table, schools))
     apart = way.endswith("apart")
-    groups = THREE if way == "two groups" else {k: (k,) for k in KINDS + ((MOVED,) if apart else ())}
+    groups = THREE if way == "three marks" else {k: (k,) for k in KINDS + ((MOVED,) if apart else ())}
 
     def fit_predict(xt, yt, x):
         with _own_columns(groups, apart):
