@@ -13,7 +13,7 @@ official ones or whose ledger holds lines from another system, and a disk withou
 on (storage.py). If data/bronze is empty, --seed FOLDER copies the downloads of the official computer once.
 
 Ends with 0 if all is well, 1 if a run failed or something differs from the official files, 2 if there is nothing or not
-everything to compare or if only the second copy has a problem, and 3 if the inputs agree only up to rounding: the rule for moving the daily run asks for equal inputs.
+everything to compare or if only the second copy has a problem, and 3 if the inputs agree only up to rounding, which the rule for moving the daily run allows.
 """
 import argparse
 import os
@@ -33,7 +33,8 @@ from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.second_copy import files_of  # noqa: E402
 
 LIMIT = 1.0  # MW, mean absolute difference for each day, level and method: the rule in forecasts/README.md
-ROUNDING = 1e-9  # a table that differs by less was computed alike, and is reported as "equal up to rounding", never as equal
+ROUNDING = 1e-9  # the same rule: a table that differs by no more was computed alike, and is reported as "equal up to rounding", never as equal
+SHARED = 7  # days that both runs made, the same rule
 HERE = f"{platform.system()} {platform.machine()}"
 FROZEN = live.OUT / "frozen.json"
 
@@ -148,11 +149,9 @@ def compare(official: Path) -> int:
         return 1
     if not codes or lacking or len(codes) < 3 * (len(mine) - alone):
         return 2
-    if 3 in codes:
-        print("The forecasts agree, but the inputs only up to rounding. The rule for a move says equal, so it is not met as written.")
-        return 3
-    print("Everything compared agrees.")
-    return 0
+    print("Everything compared agrees" + (", the inputs up to rounding, as the rule for a move allows." if 3 in codes else "."))
+    print(f"Shared days: {len(days & {d for d, _ in theirs})}. The rule for a move asks for at least {SHARED}, and for the saved days to be made again (scripts/remake_days.py).")
+    return 3 if 3 in codes else 0
 
 
 # --- a past day ---------------------------------------------------------------

@@ -109,6 +109,8 @@ def test_a_copy_of_the_downloads_that_was_cut_off_starts_again(script, tmp_path,
 @pytest.mark.parametrize("load, change, code, words", [
     (5000.0, 0.0, 0, "inputs equal; training table equal; forecasts within 0.0000 MW, same file byte for byte"),
     (5000.0 + 1e-11, 0.0, 3, "inputs equal up to rounding: load"),
+    (5000.0 + 1e-11, 0.0, 3, "Shared days: 1. The rule for a move asks for at least 7"),
+    (5000.0 + 1e-8, 0.0, 1, "inputs DIFFERENT: load"),
     (5000.1, 0.0, 1, "inputs DIFFERENT: load (72, up to 0.1)"),
     (np.nan, 0.0, 1, "inputs DIFFERENT: load"),
     (5000.0, 0.9, 0, "forecasts within 0.9000 MW;"),
