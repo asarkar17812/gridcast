@@ -1,5 +1,5 @@
 // How far off both forecasts were in each month of the test: Gridcast dotted, the grid operator dashed. Only the misses are
-// shown, because the forecasts contain the operator's data. The red line is what happened, as on the road below.
+// shown, because the operator's forecast isn't republished here. The red line is what happened, as on the road below.
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { G, Line, Path, Rect } from 'react-native-svg';
@@ -69,7 +69,7 @@ export function Monthly({ months: { rows, words, note } }: { months: Scores['mon
         <View style={[styles.words, wide && [styles.wideWords, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
           <T kind="strong">Average miss in each month of 2026</T>
           <View style={wide ? styles.list : styles.pair}>{WHO.toReversed().map(([who, name]) => <Key key={who} who={who} name={name}/>)}</View>
-          <T><T kind="strong">Lower is better:</T> the red line is what really happened. {words}</T>
+          <T><T kind="strong">Lower is better:</T> a forecast on the red line would be exactly right. {words}</T>
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart rows={rows}/></View>
       </View>

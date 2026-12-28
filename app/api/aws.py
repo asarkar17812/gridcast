@@ -1,9 +1,9 @@
 """The app's service on Amazon: two small functions that AWS Lambda runs, and the bucket they read.
 
 `api` answers the app's requests. `refresh` runs once an hour: it copies the public ledger from GitHub into the bucket, so
-that the app shows each new forecast's entry, does the same with the daily scores of 2027, and gathers the city's
-electricity use and weather for the live page. boto3
-comes with Lambda, so nothing has to be installed.
+that the app shows each new forecast's entry, does the same with Gridcast's newest forecasts and with the daily scores of
+2027, and gathers the weather and the city's electricity use for the live page. boto3 comes with Lambda, so nothing has to be
+installed.
 """
 import json
 import os
@@ -36,12 +36,12 @@ def read_new(name):
 
 ROUTES = {
     "/api/examples": lambda: service.examples(read, [item.key for item in bucket.objects.filter(Prefix="examples/")]),
-    "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
+    "/api/live": lambda: service.live(lambda name: read_new(name) if name == service.FORECAST else read(name), datetime.now(timezone.utc)),
     "/api/year": lambda: service.year(read),
     "/api/scores": lambda: service.scores(read),
     "/api/method": lambda: service.method(read),
     "/api/daily": lambda: service.daily(read_new),
-    "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
+    "/api/record": lambda: service.record(lambda name: read_new(name) if name == service.PUBLIC else read(name), datetime.now(timezone.utc)),
 }
 
 
@@ -85,6 +85,19 @@ def refresh_daily():
     return {"scores": copy(service.DAILY, read_new(service.DAILY), new)}
 
 
+def refresh_forecast():
+    new = fetch(city.OWN)
+    days = service.forecasts(new)  # a damaged file stops here, and the copy stays
+    bucket.Object(service.FORECAST).put(Body=new)
+    return {"forecast until": max(days, default=None)}
+
+
+def refresh_public():
+    days = service.public_days(fetch(city.LIST), json.loads(read_new(service.PUBLIC) or b"{}"), lambda name: fetch(city.PUBLIC + name))
+    bucket.Object(service.PUBLIC).put(Body=json.dumps(days).encode())
+    return {"public until": max(days, default=None)}
+
+
 def refresh_city():
     new, problems = city.gather(json.loads(read(service.CITY)) if known(service.CITY) else None, datetime.now(timezone.utc))
     bucket.Object(service.CITY).put(Body=json.dumps(new).encode())
@@ -94,12 +107,13 @@ def refresh_city():
 
 
 def refresh(event, context):
-    """Each of the three runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
+    """Each of the five runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
     done, problems = {}, []
-    for step in (refresh_ledger, refresh_daily, refresh_city):
+    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_daily, refresh_city):
         try:
             done |= step()
         except Exception as error:
+            print(f"{step.__name__}: {type(error).__name__}: {error}")  # Amazon's log shows only that something in the group failed
             problems.append(error)
     if problems:
         raise ExceptionGroup("Not everything is up to date", problems)

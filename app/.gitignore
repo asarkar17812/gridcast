@@ -1,4 +1,6 @@
 
 # What local.py asked for in the last hour
 api/.city.json
+api/.forecast.json
+api/.public.json
 api/.score.jsonl

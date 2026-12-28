@@ -5,9 +5,9 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 
 | Page | What it shows |
 |---|---|
-| Live | What the city uses right now, estimated. How far off Gridcast was in the 2026 test and, from January 2027, on each day. What better forecasts could do, though none of that has happened: the operator does not use Gridcast. What appliances use and cost |
+| Live | Gridcast's forecast for this hour, for today and for tomorrow. How far off Gridcast was in the 2026 test and, from January 2027, on each day. What better forecasts could do, though none of that has happened: the operator does not use Gridcast. What appliances use and cost |
 | How it works | One street with a switch: real averages of past days, or an example forecast with made-up numbers. Then one day of Gridcast, the limits, and a closed part for technical readers |
-| Record | The daily forecasts saved so far, with their check codes |
+| Record | The newest daily forecasts, when each was saved and made public, and a button that checks the public files against their list |
 | About | Who made it, and why |
 
 | Folder | What it is | Made with |
@@ -19,8 +19,8 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 All scores and verdicts are worked out in [`api/service.py`](api/service.py). The client only shows them, and
 carries the examples and the scores with it, so that they show at once, also without a connection.
 
-The app shows no values from NYISO's files, which may not be republished. The scores are our own figures, from
-[`data/audit`](../data/audit), and the city's use is what the U.S. government publishes.
+The app republishes nothing from NYISO's files: not its forecast, nor its figures for the city's use. The forecasts and the
+scores ([`data/audit`](../data/audit)) are Gridcast's own, and the city's use is what the U.S. government publishes.
 
 ## Run it here
 
@@ -34,8 +34,8 @@ cd ../..
 python app/api/local.py
 ```
 
-Open <http://127.0.0.1:8000>. Ctrl+C stops it. The Live page asks the internet for the city's use and weather. Until the app
-is built, the address answers `not found`.
+Open <http://127.0.0.1:8000>. Ctrl+C stops it. The Live and Record pages ask the internet for Gridcast's
+forecasts and the weather. Until the app is built, the address answers `not found`.
 
 **While changing it:** keep `python app/api/local.py` running and, in a second window, run `npm start` in `app/client`. Press
 `w` for the browser. Every saved change shows at once.
@@ -65,21 +65,39 @@ The picture for shared links, `client/public/preview.png`, is not made by any pr
 
 ### The live page
 
-What the city uses right now is not Gridcast's forecast, which contains NYISO's data and stays private. It is a much simpler
-estimate from public data: the average of the same weekday and hour in the last three weeks, adjusted for the temperature now
-and in the last two days. The page explains it beside Gridcast's and the grid operator's forecasts, each with its average miss.
-Where forecasts are compared, yellow is Gridcast's and nothing else.
+The street shows Gridcast's own forecast, which the [daily run](../forecasts/README.md) publishes on the branch
+[`public-forecast`](https://github.com/asarkar17812/gridcast/tree/public-forecast). Today's was made the morning before, so the
+number for this hour is a forecast, not a measurement. Of a day's forecasts the page takes the one of 10:00, whose misses it
+quotes, and the one of 21:00 only if that is missing. The forecast made on the same day is left out.
+
+| When | What the page shows |
+|---|---|
+| Tomorrow's forecast isn't there yet | Today alone, and "Tomorrow's forecast comes at about 10 AM." |
+| It isn't there by 11 AM | "Tomorrow's forecast is late." |
+| Today has no forecast | A rough estimate, which says so |
+
+The rough estimate is the average of the same weekday and hour in the last three weeks, adjusted for the temperature now and in
+the last two days. Its band is white. Yellow is Gridcast's forecast and nothing else.
 
 | Data | From | How new |
 |---|---|---|
+| Gridcast's forecasts for today and tomorrow | [`latest.json`](https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast/latest.json) | Asked every hour. Tomorrow's comes at about 9:40 AM |
 | The city's electricity use | [U.S. Energy Information Administration](https://www.eia.gov/electricity/gridmonitor/) | Each day comes the next morning |
 | Weather in Central Park, forecast by the hour | [National Weather Service](https://www.weather.gov/documentation/services-web-api) | Asked every hour |
 | Temperatures in Central Park, measured | the same service, through [Iowa State University](https://mesonet.agron.iastate.edu/) | Asked every hour |
 
-[`api/city.py`](api/city.py) gathers them. [`api/fit_live.py`](api/fit_live.py) fitted the rule to 2023 to 2025 and tested
+[`api/city.py`](api/city.py) gathers the last three. [`api/fit_live.py`](api/fit_live.py) fitted the rough estimate to 2023 to 2025 and tested
 it on January to November 2026, the months of Gridcast's own test: an average miss of 217 megawatts, against Gridcast's 119.
-Its band, meant to hold 90% of the hours, held 88%, and 82% in summer. That test used measured temperatures. The live page
+Its band, meant to hold 90% of the hours, held 88%, and 82% in summer. That test used measured temperatures. The page
 also relies on forecast ones, so expect it to do worse. And 217 is against the EIA's figures, 119 against NYISO's.
+
+### The record
+
+Each letter is a day: when its forecast was saved, when Gridcast's numbers became public, and the forecast itself, drawn small.
+The service reads the newest seven files of the branch `public-forecast` once each, and refuses one whose checksum isn't in the
+branch's list. The button does the same in the visitor's browser, straight from GitHub and without this app's service
+([`client/src/check.ts`](client/src/check.ts)). It also checks that the lines of both lists fit together. It can't compare the
+public numbers with the full files, which stay private because they hold NYISO's forecast.
 
 ### The year
 
@@ -139,7 +157,7 @@ otherwise write the made-up scores into what the app carries.
 ```
 visitor ── CloudFront ──┬── S3: the website
                         └── /api ── API Gateway ── Lambda ── S3: the data
-                                        hourly ── Lambda ── gathers the public ledger, use and weather
+                                        hourly ── Lambda ── gathers the forecasts, the public ledger, use and weather
 ```
 
 | Service | Its job here |
@@ -178,7 +196,7 @@ python app/api/publish.py
 `aws login` opens the browser, so no key is ever stored in a file you write. It also chooses the region: newer accounts
 allow only one. `terraform apply` asks for the e-mail address for cost warnings, lists everything it would create, and
 does nothing until you type `yes`. `publish.py` then uploads the app, checks that the public address shows it, and prints the
-address. The check leaves out the live estimate, the record and the daily scores. The live estimate appears only after the
+address. The check leaves out the live numbers, the record and the daily scores. The live numbers appear only after the
 first [hourly gathering](#the-hourly-gathering).
 
 - **To update the app,** sign in with `aws login`, then from the project folder run `cd app/client`, `npm ci`,
@@ -193,15 +211,15 @@ first [hourly gathering](#the-hourly-gathering).
   `email = "you@example.com"`. Git ignores that file too.
 - **Keep `domain` and `github` in that file** once you use them (below). Terraform does not ask for them, and an
   `apply` without them removes the address and GitHub's access.
-- **In a copy of this project,** change `LEDGER_URL` and `DAILY_URL` in [`api/aws.py`](api/aws.py), or the record page shows this
-  repository's ledger, and `SITE` in [`client/src/page.ts`](client/src/page.ts), which names gridcastnyc.org.
+- **In a copy of this project,** change `LEDGER_URL` and `DAILY_URL` in [`api/aws.py`](api/aws.py) and `OWN` in
+  [`api/city.py`](api/city.py), or the pages show this repository's record and forecasts, and `SITE` in [`client/src/page.ts`](client/src/page.ts), which names gridcastnyc.org.
 
 ### The hourly gathering
 
-EventBridge Scheduler starts the function `gridcast-refresh` at 40 minutes past every hour, New York time. It writes
-`ledger.jsonl`, `score.jsonl` and `city.json` to the data bucket. If one of the three parts fails, the others still run, the
+EventBridge Scheduler starts the function `gridcast-refresh` at 50 minutes past every hour, New York time. It writes
+`ledger.jsonl`, `forecast.json`, `score.jsonl` and `city.json` to the data bucket. If one of the four parts fails, the others still run, the
 error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger or a list of
-scores on GitHub that does not continue the copy is refused, and the copy stays. **Nobody is told:** `infra` sets up no alarm,
+scores on GitHub that does not continue the copy is refused, and so is a damaged forecast: the copy stays. **Nobody is told:** `infra` sets up no alarm,
 so look at the pages. To stop it, disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
 `terraform apply` turns it on again.
 

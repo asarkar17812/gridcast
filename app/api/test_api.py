@@ -101,10 +101,10 @@ def test_the_scores_are_the_ones_in_the_readme():
         ("Summer, June to August", 197, 196, "No clear difference"),
         ("The 5% of hours expected to be busiest", 317, 325, "No clear difference"),
     ]
-    assert got["summary"] == ("Gridcast missed by 119 megawatts on average, the grid operator by 130. "
-                              "That's 8% less overall, but no clear difference in summer or in the busiest hours.")
+    assert got["summary"] == ("In a test on January to November 2026, Gridcast's misses were on average 8% smaller than the grid operator's and 4% smaller than "
+                              "a simple rule's. There was no clear difference in summer or in the busiest hours.")
     assert got["simple_rule"] == {"verdict": "4% smaller", "interval": "3 to 6%"}
-    assert (got["inside_90"], got["hottest"]) == (89, {"days": 14, "inside_90": 75})
+    assert got["hottest"] == {"days": 14, "inside_90": 75}
 
 
 def test_the_months_show_where_gridcast_was_no_better():
@@ -112,7 +112,7 @@ def test_the_months_show_where_gridcast_was_no_better():
     assert [row["name"] for row in got["rows"]] == ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"]
     assert (got["rows"][0], got["rows"][6]) == ({"name": "January", "gridcast": 95, "operator": 114}, {"name": "July", "gridcast": 233, "operator": 231})
     assert got["words"] == "Gridcast was no better in June and July."
-    assert got["note"].endswith("Over all months that brings its miss from 130 to 129 megawatts.")
+    assert got["note"].endswith("That brings its miss from 130 to 129 megawatts.")
 
 
 def test_the_method_has_the_numbers_of_the_model_notes():
@@ -176,14 +176,31 @@ def known_city(now, degrees=55, weeks=5):
             "expected": {hour: {"degrees": degrees, "sky": "rain", "words": "Rain"} for hour in hours if hour > city.key(now)}}
 
 
+def own(*days, made="10:00", middle=5200):
+    """The file that the daily run publishes, with the same made-up forecast for each hour."""
+    out = []
+    for day in days:
+        begins, ends = service.midnight(day), service.midnight(str(datetime.fromisoformat(day).date() + timedelta(days=1)))
+        starts = [begins + timedelta(hours=h) for h in range(int((ends - begins).total_seconds()) // 3600)]
+        out.append({"day": day, "made": made, "made_at": service.new_york(begins - timedelta(hours=14.5)).isoformat(), "hours": [
+            {"start": f"{at:%Y-%m-%dT%H:%M:%SZ}", "hour": service.new_york(at).hour, "mw": [middle + step for step in (-200, -150, -80, 0, 80, 150, 200)]} for at in starts]})
+    return json.dumps({"updated_at": "2026-12-26T09:41:02-05:00", "unit": "MW", "levels": [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95], "forecasts": out}).encode()
+
+
+def live(now, data=None, forecasts=b""):
+    files = {service.CITY: json.dumps(data or known_city(now)), service.FORECAST: forecasts}
+    return service.live(lambda name: files[name] if name in files else local.read(name), now)
+
+
 @pytest.mark.parametrize("day, lengths", [("2026-12-26", [24, 24]), ("2027-03-13", [24, 23]), ("2027-11-07", [25, 24])])
 def test_the_live_page_has_today_and_tomorrow_whole(day, lengths):
     now = service.midnight(day) + timedelta(hours=12)
-    got = service.live(lambda name: json.dumps(known_city(now)), now)
+    got = live(now, forecasts=own(day, str(datetime.fromisoformat(day).date() + timedelta(days=1))))
+    assert (got["next"], got["rough"], got["until"]) == (None, None, None) and all(day["made"].endswith("at 9:30 AM") for day in got["days"])
     assert [len(day["hours"]) for day in got["days"]] == lengths and got["days"][0]["date"] == day
     starts = [hour["start"] for each in got["days"] for hour in each["hours"]]
     assert [b - a for a, b in zip(starts, starts[1:])] == [3600] * (len(starts) - 1)
-    assert {hour["q50"] for each in got["days"] for hour in each["hours"]} == {5000}  # the same weather, so the same use
+    assert {hour["q50"] for each in got["days"] for hour in each["hours"]} == {5200}  # the forecast's, not the estimate's
     assert got["days"][1]["hours"][0]["words"] == "Rain"
     assert [(each["month"], each["hot"]) for each in got["days"]] == [(int(each["date"][5:7]), False) for each in got["days"]]
 
@@ -191,7 +208,46 @@ def test_the_live_page_has_today_and_tomorrow_whole(day, lengths):
 def test_the_street_is_drawn_hot_from_90_degrees():
     now = service.midnight("2027-07-15") + timedelta(hours=12)
     for degrees, hot in ((89, False), (90, True)):
-        assert [day["hot"] for day in service.live(lambda name: json.dumps(known_city(now, degrees)), now)["days"]] == [hot, hot]
+        assert [day["hot"] for day in live(now, known_city(now, degrees), own("2027-07-15", "2027-07-16"))["days"]] == [hot, hot]
+
+
+def test_without_a_forecast_for_today_a_rough_estimate_says_so():
+    now = service.midnight("2026-12-26") + timedelta(hours=12)
+    got = live(now, forecasts=own("2026-12-27"))
+    assert [(day["made"], day["hours"][0]["q50"]) for day in got["days"]] == [(None, 5000), ("Saturday at 9:30 AM", 5200)]
+    assert "rough estimate" in got["rough"] and "217 megawatts" in got["rough"] and "by 119" in got["rough"] and got["until"] == "Friday, December 25"
+    assert live(now, forecasts=own("2026-12-26"))["rough"] is None
+
+
+def test_tomorrow_is_left_out_until_its_forecast_is_there():
+    for hour, words in ((6, "Tomorrow's forecast comes at about 10 AM."), (12, "Tomorrow's forecast is late.")):
+        got = live(service.midnight("2026-12-26") + timedelta(hours=hour), forecasts=own("2026-12-25", "2026-12-26"))
+        assert [day["date"] for day in got["days"]] == ["2026-12-26"] and got["next"] == words
+        got = live(service.midnight("2026-12-26") + timedelta(hours=hour), forecasts=b"")  # before the first forecast ever
+        assert [day["made"] for day in got["days"]] == [None] and got["next"] == words
+
+
+def test_the_forecast_of_ten_o_clock_comes_before_the_evenings():
+    ten, evening, same_day = own("2026-12-27"), own("2026-12-27", made="21:00", middle=5300), own("2026-12-27", made="06:00", middle=5400)
+    both = json.dumps(json.loads(ten) | {"forecasts": [each for file in (evening, same_day, ten) for each in json.loads(file)["forecasts"]]})
+    middle = lambda file: {hour["q50"] for _, hours in service.forecasts(file).values() for hour in hours.values()}
+    assert (middle(both), middle(evening), middle(same_day)) == ({5200}, {5300}, set())
+
+
+def test_a_very_busy_day_says_how_often_the_band_held():
+    now = service.midnight("2027-07-15") + timedelta(hours=12)
+    assert [live(now, forecasts=own("2027-07-15", "2027-07-16", middle=middle))["days"][0]["busy"] for middle in (8999, 9000)] == [None, 75]
+
+
+@pytest.mark.parametrize("damage", [
+    lambda day: day["hours"].pop(), lambda day: day["hours"].reverse(), lambda day: day["hours"][5].update(start=day["hours"][4]["start"]),
+    lambda day: day["hours"][5]["mw"].reverse(), lambda day: day["hours"][5].update(mw=[float("nan")] * 7), lambda day: day["hours"][5].update(mw=[0.0] * 7)])
+def test_a_damaged_forecast_is_refused(damage):
+    file = json.loads(own("2026-12-26", "2026-12-27"))
+    assert len(service.forecasts(json.dumps(file))) == 2
+    damage(file["forecasts"][1])
+    with pytest.raises(ValueError, match="The forecast for 2026-12-27"):
+        service.forecasts(json.dumps(file))
 
 
 def test_the_live_estimate_moves_with_the_temperature():
@@ -212,9 +268,11 @@ def test_the_live_page_survives_gaps_but_not_a_lost_month():
         del data["measured"][city.key(now - timedelta(hours=hours))]
     for hours in range(14 * 24 - 40, 14 * 24 + 40):  # and nobody published the use of three days
         data["use"].pop(city.key(now - timedelta(hours=hours)), None)
-    assert len(service.live(lambda name: json.dumps(data), now)["days"]) == 2
+    assert len(live(now, data)["days"]) == 1
+    lost = data | {"use": dict(list(data["use"].items())[:24])}
     with pytest.raises(LookupError):
-        service.live(lambda name: json.dumps(data | {"use": dict(list(data["use"].items())[:24])}), now)
+        live(now, lost)
+    assert len(live(now, lost, own("2026-12-26"))["days"]) == 1  # a forecast needs only the weather
 
 
 USE = b"""BA,Date,Hour,Sub-Region,Demand,Local,UTC
@@ -352,21 +410,67 @@ def test_the_daily_scores_start_empty_and_then_show_all_three():
     assert "summer" not in late and "decides nothing" in late
 
 
+def _record(saved):
+    return service.record(lambda name: saved if name == service.LEDGER else b"", NOON)
+
+
 def test_the_record_says_whether_tomorrow_is_in():
-    before = service.record(lambda name: ledger("2026-12-25", "2026-12-26"), NOON)
+    before = _record(ledger("2026-12-25", "2026-12-26"))
     assert before["tomorrow"] == {"title": "Sunday, December 27, 2026", "made": None}
-    after = service.record(lambda name: ledger("2026-12-25", "2026-12-26", "2026-12-27"), NOON)
+    after = _record(ledger("2026-12-25", "2026-12-26", "2026-12-27"))
     assert after["tomorrow"]["made"] == "Dec 26, 9:30 AM"
-    assert after["last"] == "The real forecast for Sunday, December 27 was saved on Saturday at 9:30 AM."
     assert (after["days"], after["missed"], after["broken"], after["newest"][0]["day"]) == (3, 0, None, "2026-12-27")
 
 
 def test_the_record_counts_gaps_and_late_days_and_leaves_out_a_line_still_being_written():
     saved = ledger("2027-01-01", "2027-01-03", "2027-01-04", late=["2027-01-03"]) + b'{"day": "2027-01-05", "set": "ma'
-    got = service.record(lambda name: saved, NOON)
+    got = _record(saved)
     assert (got["days"], got["entries"], got["missed"]) == (3, 3, 2)  # the 2nd is missing and the 3rd came a minute late
-    empty = service.record(lambda name: b"", NOON)
-    assert (empty["days"], empty["last"]) == (0, None)
+    empty = _record(b"")
+    assert (empty["days"], empty["newest"]) == (0, [])
+
+
+def published(*days, wrong=None, at=-14.3):
+    """GitHub's public list and its files, made up. The file of the day `wrong` was changed after its code was listed."""
+    lines, files, before = [], {}, None
+    for day in days:
+        for made in ("10:00", "21:00"):
+            name = f"days/{day}.{made[:2]}.json"
+            saved = json.loads(own(day))
+            files[name] = json.dumps({"levels": saved["levels"], **saved["forecasts"][0], "made": made}).encode()
+            published_at = service.new_york(service.midnight(day) + timedelta(hours=at)).isoformat()
+            line = json.dumps({"day": day, "made": made, "published_at": published_at, "file": name, "file_sha256": hashlib.sha256(files[name]).hexdigest(), "previous_line_sha256": before}).encode()
+            before = hashlib.sha256(line).hexdigest()
+            lines.append(line + b"\n")
+        if day == wrong:
+            files[f"days/{day}.10.json"] += b" "
+    return b"".join(lines), files
+
+
+def test_the_newest_public_forecasts_are_read_once_and_a_changed_one_is_refused():
+    days = [f"2027-01-0{n}" for n in range(1, 10)]
+    listed, files = published(*days)
+    asked = []
+    got = service.public_days(listed, {}, lambda name: asked.append(name) or files[name])
+    assert list(got) == days[-7:] and asked == [f"days/{day}.10.json" for day in days[-7:]]
+    assert len(got["2027-01-09"]["hours"]) == 24 and got["2027-01-09"]["hours"][0][1] == 5200
+    assert service.public_days(listed, got, None) == got  # nothing new, so nothing is asked for
+    listed, files = published(*days, wrong="2027-01-08")
+    with pytest.raises(ValueError, match="days/2027-01-08.10.json is not the one in the public list"):
+        service.public_days(listed, {}, files.get)
+    with pytest.raises(ValueError, match="does not fit"):
+        service.public_days(listed.split(b"\n", 1)[1], {}, files.get)
+
+
+def test_the_record_shows_the_forecasts_that_are_public():
+    saved = ledger("2026-12-25", "2026-12-26", "2026-12-27")
+    listed, files = published("2026-12-26", at=30)
+    late = service.public_days(listed, {}, files.get)
+    listed, files = published("2026-12-27")
+    public = json.dumps(late | service.public_days(listed, {}, files.get)).encode()
+    newest = service.record(lambda name: public if name == service.PUBLIC else saved, NOON)["newest"]
+    assert [entry["public"] and (entry["public"]["when"], entry["public"]["in_time"]) for entry in newest] == [("Dec 26, 9:42 AM", True), ("Dec 27, 6:00 AM", False), None]
+    assert re.fullmatch(r"Peak \d,\d{3} MW, \d+ [AP]M", newest[0]["public"]["peak"])
 
 
 def test_a_changed_line_shows():
@@ -485,16 +589,38 @@ def test_the_daily_scores_are_copied_from_their_first_day_on(aws, monkeypatch):
     assert aws.bucket[service.DAILY] == daily_scores((80, 90, 85))
 
 
-def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch):
+def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch, capsys):
     now = datetime.now(timezone.utc)
-    monkeypatch.setattr(aws, "fetch", lambda address: ledger("2027-01-05") if address == aws.LEDGER_URL else daily_scores((80, 90, 85)))  # the first is not a continuation
+    monkeypatch.setattr(aws, "fetch", lambda address: {aws.LEDGER_URL: ledger("2027-01-05"), city.OWN: b"{", city.LIST: b"{}\n"}.get(address, daily_scores((80, 90, 85))))  # not a continuation, cut off, and not a list
     monkeypatch.setattr(city.gather, "__defaults__", (answers,))
     with pytest.raises(ExceptionGroup) as problems:
         aws.refresh({}, None)
-    assert [type(error) for error in problems.value.exceptions] == [ValueError, OSError]
+    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, OSError]
+    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_city"]
     assert service.CITY in aws.bucket and service.DAILY in aws.bucket  # kept all the same
     aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
-    assert len(json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"]) == 2
+    assert json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"][0]["made"] is None  # a rough estimate, although the bucket has no forecast yet
+
+
+def test_the_newest_forecasts_are_copied_and_a_damaged_file_is_not(aws, monkeypatch):
+    now = datetime.now(timezone.utc)
+    today, tomorrow = (str(service.new_york(now).date() + timedelta(days=n)) for n in (0, 1))
+    monkeypatch.setattr(aws, "fetch", lambda address: own(today, tomorrow) if address == city.OWN else None)
+    assert aws.refresh_forecast() == {"forecast until": tomorrow}
+    aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
+    assert [day["hours"][0]["q50"] for day in json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"]] == [5200, 5200]
+    damaged = own(today, tomorrow).replace(b"5200", b"52")
+    monkeypatch.setattr(aws, "fetch", lambda address: damaged)
+    with pytest.raises(ValueError):
+        aws.refresh_forecast()
+    assert aws.bucket[service.FORECAST] == own(today, tomorrow)
+
+
+def test_the_public_forecasts_are_copied_for_the_record(aws, monkeypatch):
+    listed, files = published("2026-12-25", "2026-12-26")
+    monkeypatch.setattr(aws, "fetch", lambda address: listed if address == city.LIST else files[address.removeprefix(city.PUBLIC)])
+    assert aws.refresh_public() == {"public until": "2026-12-26"}
+    assert [entry["public"]["file"] for entry in json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["newest"] if entry["public"]] == ["days/2026-12-26.10.json", "days/2026-12-25.10.json"]
 
 
 def test_both_functions_get_all_the_code_they_need():

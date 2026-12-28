@@ -2,18 +2,24 @@
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Dimensions } from 'react-native';
 import { execFileSync } from 'node:child_process';
+import { createHash, webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import type { Entry } from '../src/api';
 import About from '../src/app/about';
 import HowItWorks from '../src/app/how-it-works';
 import Live from '../src/app/index';
 import Record from '../src/app/record';
+import { check } from '../src/check';
 import { last } from '../src/street/moment';
 
 const ANSWERS = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
-  ['-c', 'import json, local; print(json.dumps({path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}))'],
+  ['-c', [
+    'import json, local, service',
+    'local.read_public = lambda: b""', // tests don't ask GitHub
+    'print(json.dumps({path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}))'].join('\n')],
   { cwd: path.join(__dirname, '..', '..', 'api'), encoding: 'utf8' }));
 
 /** An answer of the live page, of the same shape as the service's: today's numbers climb by the hour, tomorrow's too. */
@@ -21,13 +27,13 @@ const LIVE = (() => {
   const first = new Date();
   first.setHours(0, 0, 0, 0);
   const day = (n: number) => ({
-    date: `day ${n}`, title: `Day ${n}`, weekday: 'Monday', month: 1, hot: false, sunrise: 7, sunset: 17, peak: 23,
+    date: `day ${n}`, title: `Day ${n}`, weekday: 'Monday', month: 1, hot: false, sunrise: 7, sunset: 17, peak: 23, made: 'Sunday at 9:30 AM', busy: null,
     hours: Array.from({ length: 24 }, (_, clock) => ({
       name: `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`, clock, start: first.getTime() / 1000 + (24 * n + clock) * 3600,
       q05: 4600 + 10 * clock, q25: 4900 + 10 * clock, q50: 5000 + 10 * clock, q75: 5100 + 10 * clock, q95: 5400 + 10 * clock, degrees: 40, sky: 'clouds', words: 'Cloudy',
     })),
   });
-  return { days: [day(0), day(1)], miss: 217, inside: 88, inside_summer: 82, until: 'Day -1' };
+  return { days: [day(0), day(1)], next: null, rough: null, until: null };
 })();
 ANSWERS['/api/live'] = LIVE;
 
@@ -72,9 +78,9 @@ test('a day can be chosen, read hour by hour, and compared with what happened', 
   await measure();
   expect(screen.getByText('Made-up numbers')).toBeOnTheScreen();
   expect(screen.getByText('5 PM, whole city, made-up day', { includeHiddenElements: true })).toBeOnTheScreen(); // the hour stays when the kind of day changes
-  expect(screen.queryByText(/which can't be republished\.$/)).toBeNull();
+  expect(screen.queryByText(/^This day never happened\./)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Why are the numbers made up?' }));
-  expect(screen.getByText(/which can't be republished\.$/)).toBeOnTheScreen();
+  expect(screen.getByText(/^This day never happened\./)).toBeOnTheScreen();
 
   expect(slider()).toHaveAccessibilityValue({ text: '5 PM: forecast about 6,480 megawatts, likely 6,220 to 6,780' });
   await step();
@@ -82,7 +88,7 @@ test('a day can be chosen, read hour by hour, and compared with what happened', 
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Surprise storm' }));
   expect(screen.queryByText(/made-up hours/)).toBeNull();
-  expect(screen.getByText(/75% of the time, not 90%/)).toBeOnTheScreen();
+  expect(screen.getByText(/landed in the band 75% of the time, not 90%/)).toBeOnTheScreen();
   expect(screen.getByText('In 2026 the band held only 75% on such days.', { includeHiddenElements: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Show what happened' }));
   expect(await screen.findByText(/18 of 24 made-up hours landed in the band, where about 22 should/)).toBeOnTheScreen();
@@ -103,7 +109,7 @@ test('the page about how it works says what it needs and where it falls short', 
   await render(<HowItWorks/>);
   await screen.findByText('Where it falls short');
   expect(screen.getByLabelText('One day of Gridcast')).toBeOnTheScreen();
-  for (const limit of ['Hot days', 'Storms', 'A later start', 'Kept private']) expect(screen.getByText(limit)).toBeOnTheScreen();
+  for (const limit of ['Hot days', 'Storms', 'A later start', 'Not shown here']) expect(screen.getByText(limit)).toBeOnTheScreen();
   expect(screen.getByText(/Gridcast's misses were only 4% smaller/)).toBeOnTheScreen();
 });
 
@@ -130,18 +136,18 @@ test('the part for technical readers is closed until somebody opens it, and says
   expect(screen.queryByText('Each model alone')).toBeNull();
 });
 
-test('the main page follows the clock, and says that it is not the forecast', async () => {
+test('the main page follows the clock, and shows the forecast made the day before', async () => {
   await render(<Live/>);
   await screen.findByRole('radio', { name: 'Tomorrow' });
   expect(screen.getByText("New York City's electricity use right now")).toBeOnTheScreen();
   await measure();
   const now = Number(slider().props['aria-valuenow'] ?? slider().props.accessibilityValue.now);
   expect(Math.abs(now - (Date.now() / 1000 - LIVE.days[0].hours[0].start) / 3600 + 0.5)).toBeLessThanOrEqual(0.6);
-  expect(slider()).toHaveAccessibleName('Rough estimate: hour of the day');
-  expect(screen.getByText(/^A rough estimate from public data, not Gridcast's forecast\. That one was closer in tests, but it's private/)).toBeOnTheScreen();
-  expect(screen.getByText("The street above doesn't show Gridcast's forecast")).toBeOnTheScreen();
-  expect(screen.getByText('These are results of the private forecast, not of the street above.')).toBeOnTheScreen();
-  expect(screen.getByText(/the closer to that, the better\. In the test it held 88%, but only 82% in summer/)).toBeOnTheScreen();
+  expect(slider()).toHaveAccessibleName("Gridcast's forecast: hour of the day");
+  expect(screen.getByText("Gridcast's forecast, made yesterday. It isn't a measurement.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'When was this forecast made?' }));
+  expect(screen.getByText(/^Made on Sunday at 9:30 AM, before the day began\./)).toBeOnTheScreen();
+  expect(screen.queryByText(/estimate/i)).toBeNull();
   expect(screen.queryByRole('button', { name: 'Back to now' })).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Tomorrow' }));
   expect(screen.getByText("New York City's electricity use tomorrow")).toBeOnTheScreen();
@@ -149,19 +155,46 @@ test('the main page follows the clock, and says that it is not the forecast', as
   expect(screen.getByText("New York City's electricity use right now")).toBeOnTheScreen();
 });
 
+test('without a forecast for today, the main page shows a rough estimate and calls it nothing else', async () => {
+  const [today, tomorrow] = LIVE.days;
+  ANSWERS['/api/live'] = { days: [{ ...today, made: null }, tomorrow], next: null, rough: 'How it is estimated.', until: 'Day -1' };
+  await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  await measure();
+  expect(slider()).toHaveAccessibleName('Rough estimate: hour of the day');
+  expect(screen.getByText("There's no forecast from Gridcast for today. This is a rough estimate from public data.")).toBeOnTheScreen();
+  expect(screen.getByText(/^How it is estimated\. It rests on/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'All hours as a table' }));
+  expect(screen.getByLabelText('Day 0: rough estimate, in megawatts')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Tomorrow' }));
+  expect(slider()).toHaveAccessibleName("Gridcast's forecast: hour of the day");
+  expect(screen.getByText("Gridcast's forecast, made today.")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Day 1: Gridcast's forecast, in megawatts")).toBeOnTheScreen();
+  ANSWERS['/api/live'] = LIVE;
+});
+
+test('as long as tomorrow has no forecast, the main page says when it comes', async () => {
+  ANSWERS['/api/live'] = { ...LIVE, days: LIVE.days.slice(0, 1), next: "Tomorrow's forecast is late." };
+  await render(<Live/>);
+  await screen.findByText("Tomorrow's forecast is late.");
+  expect(screen.queryByRole('radio')).toBeNull();
+  ANSWERS['/api/live'] = LIVE;
+});
+
 test('the main page says what Gridcast is for, and that it has not happened yet', async () => {
   await render(<Live/>);
   await screen.findByRole('radio', { name: 'Tomorrow' });
   const order = ['What is Gridcast?', 'What it improves', 'How far off is Gridcast?', 'What better forecasts could do', 'For all of New York City', 'For you', 'What electricity costs at home'];
   expect(screen.getAllByRole('heading').map((each) => each.props.children).filter((name) => order.includes(name))).toEqual(order);
-  expect(screen.getByText(/That's 8% less overall, but no clear difference in summer/)).toBeOnTheScreen();
+  expect(screen.getByText(/on average 8% smaller than the grid operator's and 4% smaller than a simple rule's\. There was no clear difference in summer/)).toBeOnTheScreen();
+  expect(screen.getByText(/the yellow band held the real number 75% of the time, not 90%\./)).toBeOnTheScreen();
   expect(screen.getByText(/the operator doesn't use Gridcast/)).toBeOnTheScreen();
 });
 
 test('the months show both misses, also where Gridcast was no better', async () => {
   await render(<Live/>);
   await screen.findByText('Average miss in each month of 2026');
-  expect(screen.getByText(/the red line is what really happened\. Gridcast was no better in June and July\.$/)).toBeOnTheScreen();
+  expect(screen.getByText(/a forecast on the red line would be exactly right\. Gridcast was no better in June and July\.$/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'All months as a table' }));
   const table = within(screen.getByLabelText('Average miss in each month of 2026, in megawatts. Lower is better'));
   for (const text of ['July', '233', '231', 'September', '128', '156']) expect(table.getByText(text)).toBeOnTheScreen();
@@ -228,18 +261,15 @@ test("the app's own example day has the outcomes that the web page's rule draws,
   expect(day.hours.map((hour: { outcome: number }) => hour.outcome)).toEqual(JSON.parse(drawn));
 });
 
-test('the main page names the newest real forecast, and the last one says who is not involved', async () => {
-  const { unmount } = await render(<Live/>);
-  await screen.findByText(new RegExp(ANSWERS['/api/record'].last.replace(/[.]/g, '\\.')));
-  await unmount();
+test('the last page says who is not involved', async () => {
   await render(<About/>);
   expect(screen.getByRole('link', { name: 'ayush.sarkar@nyu.edu' })).toBeOnTheScreen();
   expect(screen.getByText(/NYISO, the grid operator, has no part in Gridcast/)).toBeOnTheScreen();
 });
 
-test('the main page has the scores, and says where Gridcast does not help', async () => {
-  await render(<Live/>);
-  await screen.findByText(/That's 8% less overall, but no clear difference in summer/);
+test('the road shows the misses by kind of hour, also where Gridcast does not help', async () => {
+  await render(<HowItWorks/>);
+  await screen.findByText(/^Average miss by kind of hour/);
   expect(screen.getAllByText('No clear difference')).toHaveLength(2);
 });
 
@@ -265,13 +295,49 @@ test('the record shows the newest entries', async () => {
   await render(<Record/>);
   await screen.findByText(/days saved/);
   expect(screen.getAllByText(ANSWERS['/api/record'].newest[0].title).length).toBeGreaterThan(0);
-  expect(screen.getByText(/ fit together/)).toBeOnTheScreen();
+  expect(screen.getByText(/changing one means changing all later ones/)).toBeOnTheScreen();
+});
+
+test('the record shows public forecasts', async () => {
+  const first = ANSWERS['/api/record'];
+  const hours = Array.from({ length: 24 }, () => [4900, 5000, 5100]);
+  ANSWERS['/api/record'] = { ...first, newest: first.newest.map((entry: object, i: number) => ({ ...entry, public: i ? null : { when: 'Jan 1, 9:40 AM', in_time: true, file: 'a', hours, peak: 'Peak 5,000 MW, 5 PM' } })) };
+  await render(<Record/>);
+  await screen.findByText('Public Jan 1, 9:40 AM');
+  expect(screen.getByText('Peak 5,000 MW, 5 PM')).toBeOnTheScreen();
+  expect(screen.getAllByText('Not public yet')).toHaveLength(first.newest.length - 1);
+  ANSWERS['/api/record'] = first;
+});
+
+test('the check on the website finds a changed file and a changed list', async () => {
+  Object.defineProperty(global, 'crypto', { configurable: true, value: webcrypto });
+  const code = (text: string) => createHash('sha256').update(text).digest('hex');
+  const list = (rows: object[]) => { // made up, and fits together
+    let before: string | null = null;
+    return rows.map((row) => { const line: string = JSON.stringify({ ...row, previous_line_sha256: before }); before = code(line); return `${line}\n`; }).join('');
+  };
+  const days = ['2027-01-01', '2027-01-02'], shown = days.map((day) => ({ day, public: { file: `days/${day}.10.json` } })) as unknown as Entry[];
+  const files: Record<string, string> = {
+    'public-forecast/days/2027-01-01.10.json': 'one', 'public-forecast/days/2027-01-02.10.json': 'two',
+    'main/forecasts/ledger.jsonl': list(days.map((day) => ({ day, forecast_sha256: code(day) }))),
+    'public-forecast/ledger.jsonl': list(days.map((day, i) => ({ day, file: `days/${day}.10.json`, file_sha256: code(['one', 'two'][i]), record_sha256: code(day) }))),
+  };
+  global.fetch = jest.fn(async (url: string) => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(files[url.split('/gridcast/')[1]]) })) as unknown as typeof fetch;
+  const good = await check(shown);
+  expect(good.answer).toBe('All 2 files match the list, and the list fits together.');
+  expect(good.checked['2027-01-02']).toEqual({ good: true, code: code('two') });
+  files['public-forecast/days/2027-01-02.10.json'] = 'too';
+  const bad = await check(shown);
+  expect(bad.answer).toBe("1 of 2 files doesn't match the list.");
+  expect([bad.checked['2027-01-01'].good, bad.checked['2027-01-02'].good]).toEqual([true, false]);
+  files['public-forecast/ledger.jsonl'] = files['public-forecast/ledger.jsonl'].replace('2027-01-01', '2027-01-03');
+  expect((await check(shown)).answer).toBe("Entry 2 of the list doesn't fit the one before it.");
 });
 
 test('without a connection the scores show, and the record says so and tries again', async () => {
   online = false;
   const { unmount } = await render(<Live/>);
-  expect(screen.getByText(/That's 8% less overall, but no clear difference in summer/)).toBeOnTheScreen();
+  expect(screen.getByText(/on average 8% smaller than the grid operator's and 4% smaller than a simple rule's\. There was no clear difference in summer/)).toBeOnTheScreen();
   await unmount();
   await render(<Record/>);
   await screen.findByText(/This didn't load/);

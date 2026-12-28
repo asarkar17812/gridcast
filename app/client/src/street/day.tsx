@@ -9,10 +9,10 @@ import { type Column, Table } from '../parts/table';
 import { PAPER, useWide } from '../theme';
 import type { Kind } from './explore';
 import { Moment, near, useMoment } from './moment';
-import { about, called, mw } from './picture';
+import { about, bandOf, called, mw } from './picture';
 import type { Shown } from './scene';
 
-const WHY = "The real forecasts contain the grid operator's data, which can't be republished.";
+const WHY = "This day never happened. Gridcast's real forecast is on the Live page. The grid operator's isn't republished here.";
 
 /** One hour in words, for a screen reader. */
 const spoken = (hour: Hour, shown: Shown) => `${hour.name}: forecast about ${about(hour.q50)} megawatts, likely ${about(hour.q05)} to ${about(hour.q95)}`
@@ -104,7 +104,7 @@ export function useExample(days: Day[], moment: Moment, still: boolean, look: (a
       lead: 'Then it forecasts the next day. This is an example with made-up numbers.', hours: day.hours, peak: day.peak, skies: day, until, shown, onMove: takeOver,
       when: (at) => `${called(day.hours[near(at, day.hours)])}, whole city, made-up day`, spoken: (each) => spoken(each, shown),
       board: { title: 'Made-up numbers', text: WHY, brief: 'An example day.', ask: 'Why?', asks: 'Why are the numbers made up?' },
-      band: day.busy ? { name: 'Likely', caution: `In 2026 the band held only ${day.busy}% on such days.`, long: `In 2026, the band held only ${day.busy}% of the time on days this busy, not 90%.` } : undefined,
+      band: bandOf(day.busy),
       note: outcome !== 'shown' ? undefined : day.storm ? { hour: 16.2, text: `6 PM: ${day.storm.text.toLowerCase()}` } : { hour: last - 3, text: 'Red: what happened' },
     },
     controls: (
