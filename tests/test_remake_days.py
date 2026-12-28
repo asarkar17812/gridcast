@@ -162,5 +162,5 @@ def test_the_image_cannot_take_in_source_data():
     published = [line for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines() if line.startswith("!data/audit/")]
     named = [line for line in lines if line.startswith(("!data", "!forecasts"))]
     assert [line for line in lines if line and not line.startswith("#")][0] == "*"
-    assert published and named == ["!data/README.md", *published, "!forecasts/README.md", "!forecasts/frozen.json", "!forecasts/ledger.jsonl"]
+    assert published and named == ["!data/README.md", *published, "!forecasts/README.md", "!forecasts/frozen.json", "!forecasts/combined_files.json", "!forecasts/ledger.jsonl"]
     assert not any("*" in line for line in named)

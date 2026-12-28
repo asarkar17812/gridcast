@@ -67,9 +67,11 @@ def test_a_whole_year_gives_the_known_answers_once(year, monkeypatch, capsys):
     with monkeypatch.context() as m:
         m.setattr(cc.os, "replace", lambda *_: 1 / 0)
         with pytest.raises(ZeroDivisionError):
-            cc.score(1)
+            cc.score(1, with_gaps=True)
+    with pytest.raises(SystemExit, match=rf"(?s)lost or damaged.*21:00.*{LOST}.*add --with-gaps"):  # it may still be on the second copy
+        cc.score(1)
     assert capsys.readouterr().out == "" and not (year / "data" / "audit" / "combined_2027.json").exists()  # nothing is shown that is not on disk
-    cc.score(1)
+    cc.score(1, with_gaps=True)
     kept = json.loads((year / "data" / "audit" / "combined_2027.json").read_text())
 
     main = kept["10:00"]
@@ -91,7 +93,8 @@ def test_a_whole_year_gives_the_known_answers_once(year, monkeypatch, capsys):
     s = first["deciding nothing"]["scores"]
     assert "the same-day forecast stays" in first["answer"] and first["days on which the frozen model's forecast stood in"]["days"] == 0
     assert s["evening forecast"]["mae"] - s["same-day forecast"]["mae"] == pytest.approx(20 + 10 / 357, abs=0.1) and s["same-day forecast"]["mae"] == pytest.approx(10, abs=1.5)
-    assert first["deciding nothing"]["hours"] == 357 * 17  # saved at 06:12: from 07:00
+    assert first["deciding nothing"]["hours"] == 357 * 17 == first["hours that began after the line of the forecast of record was public"]  # saved and public at 06:12: from 07:00
+    assert first["cut against the evening forecast on those hours"][1] > 0 and kept["combined forecasts whose files are lost"] == {"21:00": [LOST]}
     assert {"compare_combined.py", "of_record.py", "live_report.py"} <= set(kept["code"])
     with pytest.raises(SystemExit, match="made only once"):
         cc.score(1)
@@ -106,6 +109,13 @@ def test_an_hour_counts_only_after_the_forecast_of_record_was_saved(year, combin
     monkeypatch.setattr(of_record, "choose", late)
     made = cc.same_day(cc.c.START, cc.c.LOOKS[1][0], cc.load_of(1, live_report.check()), (combined, None), 1)
     assert made["deciding nothing"]["hours"] == 357 * 17 - 3  # 07:00, 08:00 and 09:00
+
+
+def test_only_files_whose_line_was_in_time_are_looked_for(year, combined):
+    line = next(line for line in combined if json.loads(line)["day"] == LOST and json.loads(line)["made"] == "21:00")
+    whole = pd.Timestamp("2027-01-01"), pd.Timestamp("2027-12-31")
+    assert cc.lost(*whole, combined) == {"21:00": [LOST]} and cc.lost(whole[0], pd.Timestamp("2027-05-31"), combined) == {}
+    assert cc.lost(*whole, combined | {line: "2027-06-01T00:00:00-04:00"}) == {}
 
 
 def test_no_result_while_github_cannot_be_asked(year, combined, monkeypatch):

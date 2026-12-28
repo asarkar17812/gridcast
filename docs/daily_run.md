@@ -152,7 +152,7 @@ The task *Gridcast mix of three methods* records the [mix](mix_2027.md) for tomo
 - **If the mix is missing, so are all three combined forecasts of that day,** because the later ones build on the first. The frozen model's stand in, and the day counts. So the mix is worth mending on the same day.
 - **No message box and no e-mail.** Trouble is in `data/combined/run.log`.
 - **Its ledger goes to the branch `combined-record`,** never to the main branch. A push that fails is tried again by the next run.
-- **It mends what a sudden stop can leave behind:** a save cut off halfway, a damaged file, or a ledger that does not continue the one on GitHub. That one then takes its place. What was there before is kept under another name, and the log says MENDED.
+- **It mends what a sudden stop can leave behind:** a save cut off halfway, a damaged file, or a ledger that does not continue the one on GitHub. A damaged forecast is made again only while it is due. A ledger is replaced by GitHub's only with `--upload-ledger`, and the log then says MENDED. What was there before is kept under another name.
 - **After losing the disk,** copy its second copy back to `data/combined`. If the ledger on the branch is longer, the next run takes that one.
 
 ```powershell

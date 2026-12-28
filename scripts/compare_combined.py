@@ -5,6 +5,7 @@ The rule was fixed before the first day that counts: docs/combined_2027.md, "How
     python scripts/compare_combined.py --interim           January to April 2027, from 1 May 2027: labelled interim, deciding and keeping nothing
     python scripts/compare_combined.py --score             once, from 1 March 2028, after the final score of the 2027 test (scripts/live_report.py --score)
     python scripts/compare_combined.py --score --second    once, from 1 March 2029, for the evening or the same-day forecast if its first look left it open
+    ... --with-gaps                                        goes on although files of combined forecasts are lost, after the program has listed them
 
     10:00  against the stronger simple rule, 1 January to 31 December 2027
     21:00  against the forecast of 10:00, and against the simple rule made at 21:00
@@ -58,6 +59,16 @@ def choices(days: list[pd.Timestamp], made: str, seen: tuple, decided: bool = Fa
             line = combined_run.frozen(day, made)[1]
             out[day] = {"day": f"{day:%Y-%m-%d}", "made": made, "model": of_record.FROZEN, "forecast_sha256": line["forecast_sha256"], "made_at": line.get("made_at"), "why": f"not settled: {exc}"}
     return out
+
+
+def lost(first: pd.Timestamp, last: pd.Timestamp, public: dict[bytes, str]) -> dict[str, list[str]]:
+    """The combined forecasts whose line was on GitHub in time, but whose file is gone or damaged here. The second copy may still have them."""
+    out: dict[str, set[str]] = {}
+    for line, e in bronze.read_jsonl(combined_run.ledger_path()):
+        day, path = pd.Timestamp(e["day"]), combined_run.file_of(e["day"], e["made"])
+        if first <= day <= last and line in public and pd.Timestamp(public[line]) < combined_run.too_late(day, e["made"]) and not (path.exists() and live.sha(path.read_bytes()) == e["forecast_sha256"]):
+            out.setdefault(e["made"], set()).add(e["day"])
+    return {made: sorted(days) for made, days in out.items()}
 
 
 def levels(chosen: dict[pd.Timestamp, dict], index: pd.DatetimeIndex) -> pd.DataFrame:
@@ -152,6 +163,10 @@ def same_day(first: pd.Timestamp, last: pd.Timestamp, load: pd.Series, seen: tup
     info["saved"] = info["local_day"].map({day: pd.Timestamp(choice["made_at"]).tz_convert("UTC") for day, choice in chosen.items()})
     out, losses, day = ct.measured(info, f, load)
     said = answered(ct.judge, losses, day, losses[ct.RULE], look)
+    theirs = ct.first_public()[0]  # GitHub's times of the frozen model's lines; the combined ones carry theirs
+    since = ct.after(day.map({d: pd.Timestamp(choice["public_at"]) if "public_at" in choice else theirs.get(lines[d][0]) for d, choice in chosen.items()}))
+    said |= {"hours that began after the line of the forecast of record was public": int(since.sum()),
+             "cut against the evening forecast on those hours": ls.gain(losses[ct.TODAY].to_numpy()[since], losses[ct.EVENING].to_numpy()[since], losses.index[since]) if since.any() else None}
     return said | left_out | {ct.NO_NIGHT: len(unmoved), ct.LOST: lost, "deciding nothing": out} | aside(info, losses.index, load, f[ct.TODAY], old, chosen)
 
 
@@ -209,15 +224,19 @@ def load_of(look: int, table: pd.DataFrame) -> pd.Series:
     return pd.concat([load, later[later.index > load.index.max()]])
 
 
-def result(look: int, today: pd.Timestamp, asked: list[str]) -> dict:
+def result(look: int, today: pd.Timestamp, asked: list[str], with_gaps: bool = False) -> dict:
     """The answers. Nothing is printed here."""
     last, begins, weeks = c.LOOKS[look]
     table, (public, problem) = live_report.check(), of_record.uploads()
     decided = today >= begins + live_report.PATIENCE
     if (ce.unread(table) or problem) and not decided:
         raise SystemExit((problem or "GitHub's list of uploads cannot be read in full") + ". Try again later. After 30 days the lists saved with the record decide, as for the final score.")
+    gaps = lost(c.START if look == 2 else live_report.TEST[0], max(last, live_report.TEST[1]), public)
+    if gaps and not with_gaps:
+        raise SystemExit("Nothing is written yet, and no loss was computed. The files of these combined forecasts are lost or damaged:\n" + json.dumps(gaps, indent=1)
+                         + "\nBring back what can be brought back, from the second copy. If nothing more can, add --with-gaps: the frozen model's forecasts then stand in.")
     load, seen = load_of(look, table), (public, None)
-    out = {"look": look, "made_on": f"{today:%Y-%m-%d}", "GitHub's list of uploads could not be read in full, so the lists saved with the record decided": bool(problem)}
+    out = {"look": look, "combined forecasts whose files are lost": gaps, "made_on": f"{today:%Y-%m-%d}", "GitHub's list of uploads could not be read in full, so the lists saved with the record decided": bool(problem)}
     if look == 1:
         days = counting(table, *live_report.TEST)
         out["10:00"] = ten(days, load, seen, decided) if days else {"days": 0, "answer": f"incomplete: 0 days count, {live_report.ENOUGH} are needed"}
@@ -228,7 +247,7 @@ def result(look: int, today: pd.Timestamp, asked: list[str]) -> dict:
     return out | {"versions": {p: live.version(p) for p in ("numpy", "pandas", "scipy")} | {"python": live.platform.python_version()}}
 
 
-def score(look: int) -> None:
+def score(look: int, with_gaps: bool = False) -> None:
     audit, today = bronze.ROOT / "data" / "audit", live.now().tz_localize(None).normalize()
     kept, first = audit / f"combined_{2026 + look}.json", audit / "combined_2027.json"
     if kept.exists():
@@ -243,7 +262,7 @@ def score(look: int) -> None:
             raise SystemExit("Both comparisons ended at the first look, or that look was never made.")
     if problems := c.not_as_fixed():
         raise SystemExit("Nothing is made: " + "; ".join(problems))
-    made = result(look, today, asked)
+    made = result(look, today, asked, with_gaps)
     scripts = [HERE / f"{name}.py" for name in ("compare_combined", "compare_today", "compare_evening", "compare_2027", "live_report")] + [Path(of_record.__file__), Path(combined_run.__file__)]
     made["code"] = {p.name: live.sha(p.read_bytes().replace(b"\r\n", b"\n")) for p in scripts}
     draft = kept.with_suffix(".part")
@@ -258,8 +277,9 @@ if __name__ == "__main__":
     what.add_argument("--interim", action="store_true")
     what.add_argument("--score", action="store_true")
     a.add_argument("--second", action="store_true")
+    a.add_argument("--with-gaps", action="store_true")
     options = a.parse_args()
     if options.interim:
         interim(live.now().tz_localize(None).normalize())
     else:
-        score(2 if options.second else 1)
+        score(2 if options.second else 1, options.with_gaps)
