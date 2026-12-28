@@ -25,6 +25,7 @@
 !data/audit/load_2027.json
 !data/audit/load_days_2026.json
 !data/audit/load_by_day_2026.json
+!data/audit/load_levels_2026.json
 !data/audit/load_frozen.txt
 !data/audit/assimilation.json
 !data/audit/filter_alternatives.json
