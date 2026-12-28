@@ -20,8 +20,8 @@ For each hour, all seven levels $q$ move together. $w$ is the width of the hour'
 
 | Method | In a sentence | Sees NYISO's forecast? |
 |---|---|---|
-| Weather-driven | One of the frozen model's three parts: it learns how far NYISO's forecast is off in which weather | Yes |
-| Neural network | 20 small networks, averaged, learn the same misses for all 24 hours at once | Yes |
+| Weather-driven | One of the frozen model's three parts: it forecasts the load from weather, calendar and the latest load, and moves NYISO's forecast, corrected for its recent misses, part of the way there | Yes |
+| Neural network | 20 small networks, averaged, learn for all 24 hours at once what NYISO's forecast still misses after a correction for its recent misses | Yes |
 | Pretrained time series | Chronos-3 mini, a free model by Amazon, continues the load of the last 22 months, given the weather and days off | No |
 
 On two kinds of day $s$ is the mean of the first two only, because the third [cannot read them](together.md#results-days-that-the-pretrained-model-cannot-read):
