@@ -7,7 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import type { Hour } from '../api';
 import { Steady, T } from '../parts/basics';
 import { Mark } from '../parts/mark';
-import { COAL, PAPER, PLAIN, RED, ROAD, size, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { COAL, DRAWN, PAPER, PLAIN, RED, ROAD, size, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import type { Place } from '../places/all';
 import { inkOn, type Light, lightAt, mix, setAbove, type Skies, topOf, turned } from './light';
 import { between, last, Moment, near, useMoment } from './moment';
@@ -109,7 +109,7 @@ function Reading({ hours, moment, shown, lights, when, band, compared, row, pain
   const value = (level: (typeof LEVELS)[number]) => (at: number) => about(between(hours.map((hour) => hour[level] ?? 0), at));
   const title = useMoment(moment, when), middle = useMoment(moment, value('q50'));
   const lines: [name: string, value: string, of: 'band' | 'outcome' | 'normal'][] = [
-    [band, useMoment(moment, (at) => `${value('q05')(at)} to ${value('q95')(at)}`), 'band'],
+    [band, useMoment(moment, (at) => `${value('q05')(at)}\u00a0to\u00a0${value('q95')(at)}`), 'band'],
     [wide ? 'The city used' : 'Used', useMoment(moment, value('outcome')), 'outcome'],
     [wide ? compared : compared.replace(/ day$/, ''), useMoment(moment, value('baseline')), 'normal'],
   ];
@@ -322,10 +322,10 @@ const styles = StyleSheet.create({
   figures: { fontVariant: ['tabular-nums'] },
   keys: { minWidth: size(212) },
   key: { flexDirection: 'row', gap: 8 },
-  mark: { width: 20, height: 14, borderWidth: 1.5, borderColor: COAL, marginTop: size(3) },
+  mark: { ...DRAWN, width: 20, height: 14, borderWidth: 1.5, borderColor: COAL, marginTop: size(3) },
   within: { position: 'absolute', left: 0, right: 0, top: 4.2, height: 2.6, backgroundColor: COAL },
   thin: { height: 7, borderColor: '#ffffff', marginTop: size(8) },
-  dots: { width: 20, flexDirection: 'row', justifyContent: 'space-between', marginTop: size(9) },
+  dots: { ...DRAWN, width: 20, flexDirection: 'row', justifyContent: 'space-between', marginTop: size(9) },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#ffffff', outlineWidth: 1.4, outlineStyle: 'solid', outlineColor: COAL },
   centre: { alignItems: 'center' },
   right: { alignItems: 'flex-end', paddingRight: 4 },

@@ -15,6 +15,10 @@ const SKY = `(()=>{const [month,hour]=new Date().toLocaleString('en-US',{timeZon
 look=${JSON.stringify(looks)}[parseInt(${JSON.stringify(skies.map((day) => day.map(({ sky, ink }) => looks.indexOf(`${sky} ${ink}`).toString(36)).join('')))}[month-1]?.[hour%24],36)]?.split(' '),
 page=document.documentElement;if(look){page.dataset.sky='';page.style.setProperty('--sky',look[0]);page.style.setProperty('--on-sky',look[1])}})()`;
 
+// The service is asked for a page's answer while the scripts still load. They then find it in the browser.
+const ASK = `(()=>{const name={'/':'live','/how-it-works':'real','/record':'record'}[location.pathname];
+if(name)document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'/api/'+name}))})()`;
+
 /** The frame of every page of the website. Phones do not use it. */
 export default function Html({ children }: PropsWithChildren) {
   const { headNodes, bodyNodes } = useServerDocumentContext();
@@ -39,9 +43,14 @@ export default function Html({ children }: PropsWithChildren) {
           @keyframes come{from{opacity:0}}
           html[data-sky]:not([data-ready]) [data-testid=picture]{background:var(--sky)!important}html[data-sky]:not([data-ready]) [data-testid=head] *{color:var(--on-sky)!important}
           @media(min-width:820px){html:not([data-ready]) #root{visibility:hidden;animation:late 0s 5s forwards}}@keyframes late{to{visibility:visible}}
+          @media(min-width:820px){html:not([data-ready]) body::before{content:"Gridcast";position:fixed;z-index:-1;top:0;left:calc(max(40px,50vw - 600px) + 42px);font:800 1.6875rem/60px Sansita,system-ui,sans-serif;color:var(--ink)}
+          html[data-sky]:not([data-ready]) body:has([data-testid=picture]){background:var(--sky)}html[data-sky]:not([data-ready]) body:has([data-testid=picture])::before{color:var(--on-sky)}}
+          @media(forced-colors:active){:has(>svg:only-child){forced-color-adjust:none}[role=radio]>*,[role=navigation] a{border-color:Canvas!important}
+          :is([role=radio][aria-checked=true],[role=navigation] [aria-current]){forced-color-adjust:none}:is([role=radio][aria-checked=true],[role=navigation] [aria-current]){background:Highlight!important}:is([role=radio][aria-checked=true],[role=navigation] [aria-current]) [dir=auto]{color:HighlightText!important}}
           ${keyframes}
           noscript{display:block;padding:24px;font:16px/1.5 system-ui,sans-serif}noscript a{color:var(--ink)}`}</style>
         <script dangerouslySetInnerHTML={{ __html: SKY }}/>
+        {!process.env.EXPO_PUBLIC_API && <script dangerouslySetInnerHTML={{ __html: ASK }}/>}
         <noscript><style>{'#root{visibility:visible!important}'}</style></noscript>
         {headNodes}
       </head>

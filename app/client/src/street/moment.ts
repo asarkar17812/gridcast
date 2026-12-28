@@ -14,6 +14,7 @@ export class Moment {
   private watchers = new Set<() => void>();
   private frame = 0;
   private goal?: number; // the place that it closes in on
+  private end?: number; // where the path that it follows ends
 
   constructor(at: number) { this.at = at; }
 
@@ -30,13 +31,13 @@ export class Moment {
   stop() {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-    this.goal = undefined;
+    this.goal = this.end = undefined;
   }
 
   get moving() { return this.frame !== 0; }
 
   /** Where it is going, or where it is. */
-  get bound() { return this.goal ?? this.at; }
+  get bound() { return this.goal ?? this.end ?? this.at; }
 
   set(at: number) {
     this.stop();
@@ -77,6 +78,7 @@ export class Moment {
       done?.();
       return;
     }
+    this.end = to;
     let begun: number | undefined;
     const step = (now: number) => {
       begun ??= now;

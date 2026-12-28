@@ -304,7 +304,7 @@ nothing and change no rights ([`infra/publish.tf`](infra/publish.tf)).
 
 ## What is not done
 
-- It has not run on a real phone. The iPhone and Android versions build, and the website was tried at phone size.
-- It hasn't been tried in Safari or with a screen reader.
+- Its author has opened the website on a phone, but nobody has tested it there step by step. The iPhone and Android versions build, and have never run on a phone.
+- Safari itself hasn't been tried, only its engine (WebKitGTK 2.52, on Linux). The one screen reader tried is Orca, on Linux, not VoiceOver, NVDA or TalkBack.
 - The live page knows only the city as a whole. The public data has the state's ten other regions too.
 - It is in no app store. Apple and Google both charge for that.

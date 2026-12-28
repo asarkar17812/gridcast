@@ -6,8 +6,8 @@ import Svg, { Line } from 'react-native-svg';
 
 import { type Daily, type Scores, useApi } from '../api';
 import { PAINTS } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
-import { Inside, Section, Sub, T } from './basics';
+import { DRAWN, PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
+import { Inside, Section, Sub, T, Unseen } from './basics';
 import { Shape } from './daily';
 import { AZURE } from './road';
 
@@ -41,7 +41,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
       <Inside><T>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
       <View role="table" aria-label={`Average miss ${when}, in megawatts. Lower is better`}>
         <View role="row" style={beside && styles.row}>
-          <View role="columnheader" style={styles.hidden}/>
+          <View role="columnheader" style={styles.hidden}><Unseen>Averaged over</Unseen></View>
           <View style={[styles.numbers, styles.heads, words]}>
             {beside && <View style={styles.name}/>}
             {WHO.map(([who, name]) => (
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   line: { paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1.5 },
   middle: { alignItems: 'center' },
   figure: { fontVariant: ['tabular-nums'] },
-  asphalt: { backgroundColor: ROAD, paddingVertical: 10, borderTopWidth: 6, borderColor: PAINTS.stone },
+  asphalt: { ...DRAWN, backgroundColor: ROAD, paddingVertical: 10, borderTopWidth: 6, borderColor: PAINTS.stone },
   wideAsphalt: { flex: 1, borderTopWidth: 3, borderColor: PAPER, justifyContent: 'center' },
   red: { position: 'absolute', top: -10, bottom: -10, left: 0, width: START, backgroundColor: RED, borderColor: '#ffffff', borderRightWidth: 2 },
   road: { position: 'absolute', left: START, right: 13, top: 0, bottom: 0 },

@@ -5,6 +5,9 @@ import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 // is what happened. The street's rough estimate and the averages of past days are white, or PLAIN as a band.
 export const COAL = '#122022', PAPER = '#f7f4e6', ROAD = '#2a3234', YELLOW = '#ffcb2e', GLOW = '#ffeeb3', PALE = '#ffdf7d', RED = '#d3261b', TEAL = '#0b5f6b', PLAIN = '#f1f3ec';
 
+/** A drawing keeps its colours where a browser gives the page its own, as with Windows' high contrast. */
+export const DRAWN = Platform.OS === 'web' && ({ forcedColorAdjust: 'none' } as object);
+
 // The colours around it: concrete by day, asphalt by night.
 const light = {
   page: '#d5d8d1', panel: PAPER, ink: COAL, soft: '#3d4a49', rule: '#8f9992', press: '#c3c8c0', bar: PAPER, mark: GLOW,
