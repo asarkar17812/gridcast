@@ -35,9 +35,10 @@ def test_the_share_that_can_be_foreseen_is_that_of_a_known_process(rho):
         v[t] = rho * v[t - 1] + shock[t]
     out = why.predictable(pd.Series(v, pd.date_range("1950-01-01", periods=len(v))))
     assert out["one day ahead"][0] == pytest.approx(rho**2, abs=0.03)
-    assert out["two days ahead"] == pytest.approx(rho**4, abs=0.03)
-    low, high = sorted(out["one day ahead"][1:])
-    assert low < out["one day ahead"][0] < high
+    assert out["two days ahead"][0] == pytest.approx(rho**4, abs=0.03)
+    for k, true in (("one day ahead", rho**2), ("two days ahead", rho**4)):
+        value, low, high = out[k]
+        assert low < value < high and high - low < 0.1 and low - 0.02 < true < high + 0.02
 
 
 def test_a_planted_late_clock_is_found():
@@ -58,6 +59,17 @@ def test_a_steady_error_keeps_its_worth_in_other_weeks_and_luck_does_not():
     noise = table(rng.normal(0, 100, len(HOURS)))
     out = why.hindsight(noise.assign(month=noise["day"].dt.month, year=noise["day"].dt.year))["24 for each month and year"]
     assert out["in hindsight"] > 1 and out["learnt from the other weeks"] < 0
+
+
+def test_finer_numbers_are_worth_what_they_are_when_known_beforehand():
+    rng, z = np.random.default_rng(6), table(np.nan)
+    z = z.assign(month=z["day"].dt.month, year=z["day"].dt.year)
+    level = z.groupby(["hour", "month", "year"]).ngroup().map(dict(enumerate(rng.normal(0, 50, 24 * 14))))
+    z["miss"] = level + rng.normal(0, 150, len(z))
+    known = why.saved(z["miss"].to_numpy(), level.to_numpy())
+    out = why.hindsight(z)["24 for each month and year"]
+    assert out["learnt from the other weeks"] < known < out["in hindsight"]
+    assert out["if known beforehand"] == pytest.approx(known, abs=0.7)
 
 
 def test_the_faded_misses_know_nothing_after_the_morning_of_the_day_before():

@@ -2,7 +2,7 @@
 
     python scripts/why_simple_works.py download    load and load forecasts of all zones, 2005 to 2020 and 2023 to November 2026, and station temperatures (60 MB)
     python scripts/why_simple_works.py build       one table of loads and forecasts, kept in data/research
-    python scripts/why_simple_works.py score       every figure of the page, in about 20 seconds
+    python scripts/why_simple_works.py score       every figure of the page, in about half a minute
     python scripts/why_simple_works.py chart       the picture on the page (needs matplotlib, which requirements-lock.txt does not hold)
 
 ``score`` also needs data/silver/load_inputs.parquet (build_load_inputs.py). Results go to data/audit/why_simple_works.json: errors
@@ -148,6 +148,8 @@ def arithmetic(x: pd.DataFrame, c: np.ndarray) -> dict:
     share = np.bincount(hour, minlength=24) / len(hour)
     median = np.array([np.median(miss[hour == h]) for h in range(24)])
     left = miss - median[hour]
+    rng = np.random.default_rng(0)  # the same misses with no steady error: whole weeks change their sign by chance
+    by_chance = [np.sqrt(np.mean([np.median(q[hour == h]) ** 2 for h in range(24)])) for q in (left * rng.choice([-1, 1], len(w.hours))[w.week] for _ in range(200))]
     return {
         "hours": len(x), "mean error of NYISO's forecast": float(np.abs(miss).mean()),
         "saved by 24 fixed numbers": figure(miss - c[hour]), "saved by their mean alone": figure(miss - c.mean()),
@@ -155,6 +157,7 @@ def arithmetic(x: pd.DataFrame, c: np.ndarray) -> dict:
         "best 24 numbers in hindsight": figure(left), "best single number in hindsight": figure(miss - np.median(miss)),
         "steady error over spread": float(np.sqrt((median**2).mean()) / left.std()),
         "steady error, MW": float(np.sqrt((median**2).mean())), "spread, MW": float(left.std()),
+        "steady error that chance alone gives, MW: mean and 95th percentile": [float(np.mean(by_chance)), float(np.quantile(by_chance, 0.95))],
     }
 
 
@@ -162,7 +165,9 @@ def arithmetic(x: pd.DataFrame, c: np.ndarray) -> dict:
 
 
 def ageing(x: pd.DataFrame, window: int = 12, oldest: int = 24) -> dict:
-    """What a correction learnt on ``window`` months saves when it is used 0 to ``oldest`` months later. Only months for which every age exists."""
+    """What a correction learnt on ``window`` months saves when it is used 0 to ``oldest`` months later.
+
+    Only months with 36 whole months before them, so that every age is judged on the same months. Of the recent years that leaves 2026."""
     g = x[x["miss"].notna()].assign(period=lambda z: z["day"].dt.to_period("M"))
     months_ = pd.period_range(g["period"].min(), g["period"].max(), freq="M")
     total, count = (g.groupby(["period", "hour"])["miss"].agg(how).unstack().reindex(months_) for how in ("sum", "size"))
@@ -183,7 +188,8 @@ def ageing(x: pd.DataFrame, window: int = 12, oldest: int = 24) -> dict:
     for era, (a, b) in ERAS.items():
         k = t["period"].between(pd.Period(a, "M"), pd.Period(b, "M"))
         s = t[k].groupby(group[k], observed=True)[["hourly", "single", "hours"]].sum()
-        out[era] = {"months": int(t[k]["period"].nunique()), **{kind: (s[kind] / s["hours"]).to_dict() for kind in ("hourly", "single")}}
+        used = sorted(t[k]["period"].unique())
+        out[era] = {"months": len(used), "first and last month": [str(used[0]), str(used[-1])], **{kind: (s[kind] / s["hours"]).to_dict() for kind in ("hourly", "single")}}
     return out
 
 
@@ -199,25 +205,36 @@ def faded(x: pd.DataFrame, half_life: float = 20.0, days: int = 85) -> pd.Series
 # --- memory of the daily miss -------------------------------------------------------
 
 
-def predictable(daily: pd.Series) -> dict:
-    """The share of the variance of a daily series that the best linear rule could foresee from its whole past, one and two days ahead.
+def foreseen(v: np.ndarray) -> tuple[float, float]:
+    """The share of the variance of a series that the best linear rule could foresee from its whole past, one and two steps ahead.
 
-    One day ahead it is Kolmogorov's and Szego's formula, with the mean of the log spectrum taken from the raw periodogram (Davis and
-    Jones 1968: add Euler's constant). Two days ahead adds the first coefficient of the moving average, which is the first cepstral one."""
+    One step ahead it is Kolmogorov's and Szego's formula, with the mean of the log spectrum taken from the raw periodogram (Davis and
+    Jones 1968: add Euler's constant). Two steps ahead adds the first coefficient of the moving average, which is the first cepstral one."""
+    v, n = v - v.mean(), len(v)
+    j = np.arange(1, (n - 1) // 2 + 1)
+    log = np.log(np.abs(np.fft.rfft(v))[j] ** 2 / n) + np.euler_gamma
+    one, first, whole = np.exp(log.mean()), (log * np.cos(2 * np.pi * j / n)).mean(), (v**2).mean()
+    return float(1 - one / whole), float(1 - one * (1 + first**2) / whole)
+
+
+def predictable(daily: pd.Series, order: int = 7, draws: int = 400) -> dict:
+    """``foreseen`` for the daily misses around their mean. The interval is twice the scatter of the same figure on made-up series of the same length and memory."""
     s = daily.reindex(pd.date_range(daily.index.min(), daily.index.max())).interpolate(limit=3).dropna()
     v = s.to_numpy() - s.mean()
     n = len(v)
-    j = np.arange(1, (n - 1) // 2 + 1)
-    log = np.log(np.abs(np.fft.rfft(v))[j] ** 2 / n) + np.euler_gamma
-    one, first, off = np.exp(log.mean()), (log * np.cos(2 * np.pi * j / n)).mean(), np.sqrt(np.pi**2 / 6 / len(j))
-    whole = (v**2).mean()
-    share = lambda k: float(1 - one * np.exp(k * off) / whole)  # noqa: E731
-    return {"days": n, "sd": float(np.sqrt(whole)), "one day ahead": [share(0), share(1.96), share(-1.96)], "two days ahead": float(1 - one * (1 + first**2) / whole)}
+    lags = np.column_stack([v[order - k - 1:n - k - 1] for k in range(order)])
+    a = np.linalg.lstsq(lags, v[order:], rcond=None)[0]
+    shock = np.random.default_rng(0).normal(0, 1, (n + 200, draws))
+    for t in range(order, len(shock)):
+        shock[t] += a @ shock[t - order:t][::-1]
+    off = 1.96 * np.std([foreseen(u) for u in shock[200:].T], axis=0)
+    ends = lambda x, d: [x, float(x - d), float(x + d)]  # noqa: E731
+    return {"days": n, "sd around the mean, MW": float(v.std()), **{k: ends(x, d) for k, x, d in zip(("one day ahead", "two days ahead"), foreseen(v), off)}}
 
 
 def memory(daily: pd.Series) -> dict:
     s = (daily - daily.mean()).reindex(pd.date_range(daily.index.min(), daily.index.max()))
-    lags = (1, 2, 3, 5, 7, 14, 28, 60, 90, 180, 365)
+    lags = (1, 2, 3, 5, 7, 14, 28, 60, 90, 180, 365, 550, 730, 800)
     return {str(k): float((s * s.shift(k)).mean() / (s**2).mean()) for k in lags}
 
 
@@ -241,19 +258,16 @@ def from_past_misses(x: pd.DataFrame, first: str, last: str, folds: int = 8) -> 
         out["as published"].append(np.abs(y).mean())
         out["fitted on the same days"].append(np.abs(y - a @ fit(np.ones(len(y), bool))).mean())
         out["blocks left out"].append(np.mean(np.concatenate([np.abs(y[block == b] - a[block == b] @ fit(block != b)) for b in range(folds)])))
-    out = {k: float(np.mean(v)) for k, v in out.items()}
-    # what the fit on the same days would leave if its numbers had been known beforehand: the usual correction for the numbers fitted
-    out["with the best numbers known, estimated"] = out["fitted on the same days"] * float(np.sqrt(len(keep) / (len(keep) - a.shape[1])))
-    return {"days": len(keep), "past misses known": a.shape[1] - 1} | out
+    return {"days": len(keep), "past misses known": a.shape[1] - 1} | {k: float(np.mean(v)) for k, v in out.items()}
 
 
 # --- 4. when it changes ----------------------------------------------------------------
 
 
-def month_starts(x: pd.DataFrame, span: int = 60) -> dict:
-    """How much the 24 mean misses change over the start of each month, less what is usual for that month."""
-    e, change = by_day(x), {}
-    for year in sorted(x["year"].unique()):
+def change_over_spread(e: pd.DataFrame, span: int = 60) -> tuple[pd.Series, pd.Series, int]:
+    """How much the 24 mean misses change over the start of each month, less what is usual for that month: in MW, and over the spread of the misses."""
+    change = {}
+    for year in sorted(set(e.index.year)):
         for month in range(1, 13):
             at = pd.Timestamp(year, month, 1)
             before, after = (e[(e.index >= a) & (e.index < a + pd.Timedelta(days=span))].dropna() for a in (at - pd.Timedelta(days=span), at))
@@ -262,8 +276,26 @@ def month_starts(x: pd.DataFrame, span: int = 60) -> dict:
     c = pd.DataFrame(change).T
     c = c - c.groupby(level=1).transform("mean")
     size = np.sqrt((c**2).mean(axis=1)).groupby(level=1).mean()
-    noise = pd.Series({m: e[e.index.month.isin([m, (m - 2) % 12 + 1])].std().mean() for m in range(1, 13)})
-    return {"starts": int(len(c)), "change, MW": size.to_dict(), "change over spread": (size / noise).to_dict()}
+    near = lambda m: [(m + k - 1) % 12 + 1 for k in (-2, -1, 0, 1)]  # noqa: E731
+    return size, size / pd.Series({m: e[e.index.month.isin(near(m))].std().mean() for m in range(1, 13)}), len(c)
+
+
+def month_starts(x: pd.DataFrame, draws: int = 40) -> dict:
+    """The change at each month's start, and the same when nothing can change there: 14-day blocks swapped between years at the same time of year."""
+    e, rng, none = by_day(x), np.random.default_rng(0), []
+    size, share, starts = change_over_spread(e)
+    year, block = e.index.year.to_numpy(), (e.index.dayofyear.to_numpy() - 1) // 14
+    for _ in range(draws):
+        z = e.to_numpy().copy()
+        for b in range(27):
+            for y, other in zip(np.unique(year), rng.permutation(np.unique(year))):
+                to, by = np.flatnonzero((year == y) & (block == b)), np.flatnonzero((year == other) & (block == b))
+                n = min(len(to), len(by))
+                z[to[:n]] = e.to_numpy()[by[:n]]
+        none.append(change_over_spread(pd.DataFrame(z, e.index, e.columns))[1])
+    none = pd.DataFrame(none)
+    return {"starts": starts, "change, MW": size.to_dict(), "change over spread": share.to_dict(), "change over spread, blocks swapped between years: mean": none.mean().to_dict(),
+            "change over spread, blocks swapped between years: 95th percentile": none.quantile(0.95).to_dict()}
 
 
 # --- 5. where it comes from ---------------------------------------------------------------
@@ -302,6 +334,7 @@ def all_zones() -> dict:
     at = 60 + int(np.argmin(cost))
     monthly = shift.groupby(shift.index.to_period("M")).median()
     return {"zones": out, "step": {"day": str(shift["2014-06-01":].index[at].date()), "minutes before": float(np.median(near[:at])), "minutes after": float(np.median(near[at:]))},
+            "late again, 10 October 2018 to April 2019, minutes": float(shift["2018-10-10":"2019-04-30"].median()), "2023 to November 2026, minutes": float(shift["2023-01-01":].median()),
             "median zone by month, minutes": {str(k): float(v) for k, v in monthly.items()}}
 
 
@@ -358,7 +391,7 @@ def stand_in(x: pd.DataFrame, t: pd.DataFrame, years: int = 4) -> pd.DataFrame:
         *(up(-now, -k) for k in (0, 8, 14)), *(up(now, k) for k in (14, 18, 22, 26)), up(-before, -12), up(before, 18), up(two, 18), up(now, 18) * up(t["dew"].reindex(days).to_numpy(), 14) / 5,
         np.sin(angle), np.cos(angle), np.sin(2 * angle), np.cos(2 * angle)]).astype(float)
     good, y, out = np.isfinite(a).all(axis=1), load.to_numpy(), np.full(load.shape, np.nan)
-    for year in sorted(set(days.year)):
+    for year in range(days.year.min(), days.year.max() + 1):  # also 1 June 2022, whose model serves January to May 2023
         at = pd.Timestamp(year, 6, 1)
         learn = good & (days < at) & (days >= at - pd.DateOffset(years=years))
         use = good & (days >= at) & (days < at + pd.DateOffset(years=1))
@@ -367,20 +400,34 @@ def stand_in(x: pd.DataFrame, t: pd.DataFrame, years: int = 4) -> pd.DataFrame:
     return pd.DataFrame(out, days, load.columns).dropna()
 
 
+def together(a: np.ndarray, b: np.ndarray) -> list[float]:
+    """Correlation with its 95% interval by Fisher's transform."""
+    c = float(np.corrcoef(a, b)[0, 1])
+    return [c, *(float(np.tanh(np.arctanh(c) + k * 1.96 / np.sqrt(len(a) - 3))) for k in (-1, 1))]
+
+
 def age(x: pd.DataFrame) -> dict:
-    """The mean miss of the stand-in and of NYISO's forecast, each year from June to May, and the line between them."""
-    theirs, ours = by_day(x).dropna().mean(axis=1), stand_in(x, temperatures()).mean(axis=1)
-    t = pd.DataFrame({"NYISO": theirs, "stand-in": ours}).dropna()
-    t["year"], t["summer"] = np.where(t.index.month >= 6, t.index.year, t.index.year - 1), t.index.month.isin(SUMMER)
+    """The mean miss of the stand-in and of NYISO's forecast, by year from June to May and by hour."""
+    theirs, ours = by_day(x).dropna(), stand_in(x, temperatures())
+    days = theirs.index.intersection(ours.index)
+    t = pd.DataFrame({"NYISO": theirs.loc[days].mean(axis=1), "stand-in": ours.loc[days].mean(axis=1)})
+    t["year"], t["summer"] = np.where(days.month >= 6, days.year, days.year - 1), days.month.isin(SUMMER)
     out = {}
     for name, k in (("other months", ~t["summer"]), ("June to August", t["summer"])):
         m = t[k].groupby("year")[["NYISO", "stand-in"]].mean()
-        early, late, calm = m[m.index <= 2018], m[m.index >= 2023], m.drop([2019, 2020])  # 2019 and 2020: the pandemic
-        line = np.polyfit(early["stand-in"], early["NYISO"], 1)
-        out[name] = {"by year from June": {str(y): r.to_dict() for y, r in m.iterrows()}, "correlation": float(m.corr().iloc[0, 1]), "correlation without the pandemic": float(calm.corr().iloc[0, 1]),
-                     "line on 2006 to 2018": {"at no change": float(line[1]), "share passed on": float(line[0]), "correlation": float(early.corr().iloc[0, 1])},
-                     "2024 to 2026": {"foretold by that line": float(np.polyval(line, late["stand-in"]).mean()), "real": float(late["NYISO"].mean())}}
+        calm = m[~m.index.isin([2019, 2020])]  # June 2019 to May 2021: the pandemic
+        out[name] = {"by year from June": {str(y): r.to_dict() for y, r in m.iterrows()}, "correlation without the pandemic": together(calm["NYISO"], calm["stand-in"]), "years": len(calm),
+                     "years with opposite signs": [int(y) for y in calm.index[np.sign(calm["NYISO"]) != np.sign(calm["stand-in"])]]}
+    out["correlation of the 24 mean misses"] = {era: float(np.corrcoef(*(z.loc[days[(days >= a) & (days <= b)]].mean() for z in (theirs, ours)))[0, 1]) for era, (a, b) in ERAS.items()}
     return out
+
+
+def moving(x: pd.DataFrame) -> dict:
+    """How much the yearly mean miss moves, and how much it would if days only hung together from one to the next."""
+    d = by_day(x).dropna().mean(axis=1)
+    year = d.groupby(d.index.year)
+    mean, rho, sd = year.mean().drop(2020), float(d.reindex(pd.date_range(d.index.min(), d.index.max())).autocorr(1)), float(year.std().mean())
+    return {"years": len(mean), "sd of the yearly means without 2020, MW": float(mean.std()), "expected if the steady error stood still, MW": sd * float(np.sqrt((1 + rho) / (1 - rho) / 365)), "correlation from day to day": rho, "sd of the days, MW": sd}
 
 
 def other_explanations(x: pd.DataFrame) -> dict:
@@ -408,11 +455,12 @@ def other_explanations(x: pd.DataFrame) -> dict:
     part = np.select([r["local_hour"].between(10, 15), r["local_hour"].isin([6, 7, 8, 18, 19, 20])], ["midday", "edge"], "")
     noon = r.pivot_table(index="local_day", columns=part, values="miss")
     noon = noon["midday"] - noon["edge"]
-    usual = d["sun"] / d["sun"].groupby(d.index.month).transform("mean")
+    usual = d["sun"] / d["sun"].groupby([d.index.year, d.index.month]).transform("mean")
     out["midday miss less that of morning and evening"] = {"sunniest third of days": float(noon[usual > usual.quantile(2 / 3)].mean()), "dullest third": float(noon[usual < usual.quantile(1 / 3)].mean()),
                                                             **{str(y): float(g.mean()) for y, g in noon[mild].groupby(noon[mild].index.year)}}
     top = r["iso"] >= r["iso"].quantile(0.95)
-    out["5% of hours forecast highest"] = {"mean miss": float(r.loc[top, "miss"].mean()), "by year": r.loc[top].groupby(r.loc[top, "local_day"].dt.year)["miss"].mean().to_dict()}
+    w = Weeks(r.index[top])
+    out["5% of hours forecast highest"] = {"mean miss": w.figure(w.sums(r.loc[top, "miss"].to_numpy()), w.hours)["MW"], "by year": r.loc[top].groupby(r.loc[top, "local_day"].dt.year)["miss"].mean().to_dict()}
     return out
 
 
@@ -420,7 +468,10 @@ def other_explanations(x: pd.DataFrame) -> dict:
 
 
 def hindsight(x: pd.DataFrame) -> dict:
-    """The best numbers in hindsight, and the same with even weeks corrected by odd ones and the reverse, which takes the luck out."""
+    """What 24 numbers and finer sets could save.
+
+    In hindsight they also fit the luck of n days, which adds k / n to what the true numbers V would save. Learnt from every other week they
+    are off by the luck of n / 2 days, which takes 2 k / n away. So V is (2 * hindsight + other weeks) / 3."""
     odd = ((x["day"] - pd.Timestamp("2020-01-06")).dt.days // 7) % 2
     cells = {"24 numbers": ["hour"], "24 for each season": ["hour", "season"], "24 for each season and year": ["hour", "season", "year"], "24 for each month and year": ["hour", "month", "year"]}
     z, out = x.assign(season=x["month"] % 12 // 3), {}
@@ -428,7 +479,8 @@ def hindsight(x: pd.DataFrame) -> dict:
         best = z.groupby(keys)["miss"].transform("median")
         halves = [z[odd == 1 - k].groupby(keys)["miss"].median().rename("c") for k in (0, 1)]
         other = pd.concat([z[odd == k].join(halves[k], on=keys)["c"].fillna(0) for k in (0, 1)]).reindex(z.index)
-        out[name] = {"in hindsight": saved(z["miss"].to_numpy(), best.to_numpy()), "learnt from the other weeks": saved(z["miss"].to_numpy(), other.to_numpy())}
+        known, half = (saved(z["miss"].to_numpy(), c.to_numpy()) for c in (best, other))
+        out[name] = {"in hindsight": known, "learnt from the other weeks": half, "if known beforehand": (2 * known + half) / 3}
     whole_day = z.groupby("day")["miss"].transform("median")
     out["the day's own shift, one number a day"] = {"in hindsight": saved(z["miss"].to_numpy(), whole_day.to_numpy())}
     return out
@@ -462,6 +514,7 @@ def score() -> dict:
     out["month starts"] = month_starts(x)
     out["clock and level"] = all_zones()
     out["age of the model"] = age(x)
+    out["how the steady error moves"] = moving(x)
     out["which hour the figures describe, minutes"] = own_clock()
     out["mean miss by measured temperature, other months"] = by_temperature(x)
     out["mean miss from June to August"] = {str(y): float(g.mean()) for y, g in x[x["summer"]].groupby("year")["miss"]}
