@@ -178,11 +178,7 @@ otherwise write the made-up scores into what the app carries.
 
 ## Put it on Amazon
 
-```
-visitor ── CloudFront ──┬── S3: the website
-                        └── /api ── API Gateway ── Lambda ── S3: the data
-                                        hourly ── Lambda ── gathers the forecasts, the public ledger, use and weather
-```
+<img src="../docs/images/amazon.svg" width="820" alt="How the site runs on Amazon. When someone visits: the visitor's browser asks CloudFront. It takes the pages from the website's S3 bucket, and passes requests to /api on to API Gateway, which asks a Lambda function in Python, which reads the data's S3 bucket. Every hour, at ten to: EventBridge Scheduler starts a second Lambda function. It gathers Gridcast's forecasts, records and scores from GitHub, the city's electricity use from the EIA and the weather from the National Weather Service and Iowa State University, and writes them to the data's bucket.">
 
 | Service | Its job here |
 |---|---|
@@ -241,7 +237,7 @@ first [hourly gathering](#the-hourly-gathering).
 ### The hourly gathering
 
 EventBridge Scheduler starts the function `gridcast-refresh` at 50 minutes past every hour, New York time. It writes
-`ledger.jsonl`, `forecast.json`, `public.json`, `score.jsonl`, `city.json` and `days.json` to the data bucket. If one of the four parts fails, the others still run, the
+`ledger.jsonl`, `forecast.json`, `public.json`, `score.jsonl`, `city.json` and `days.json` to the data bucket. If one of its six parts fails, the others still run, the
 error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger or a list of
 scores on GitHub that does not continue the copy is refused, and so is a damaged forecast: the copy stays. **Nobody is told:** `infra` sets up no alarm,
 so look at the pages. To stop it, disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
