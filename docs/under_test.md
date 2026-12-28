@@ -16,6 +16,7 @@
 | **What it may know** | Nothing after 10:00 the day before | Load up to the hour that starts at 19:00, and the weather bulletin of 19:00 | Load up to the hour that starts at 04:00, and the weather bulletin of 04:00 |
 | **Each saved forecast names** | The checksums of the model code, the timing code, the package list, the download code, its inputs and its training table | The checksums of the five model files, the run program, the forecasts of 10:00, the load files and the bulletins it used | The checksums of the two model files, the run program, the evening forecasts, the load files and the bulletins it used |
 | **Judged by** | [The 2027 test](../forecasts/README.md) | [Its own rule](evening_forecast.md#how-it-will-be-judged) | [Its own rule](today_forecast.md#how-it-will-be-judged) |
+| **Its own levels, public** | On the branch [`public-forecast`](https://github.com/asarkar17812/gridcast/tree/public-forecast), `.10.json` | The same branch, `.21.json` | The same branch, `.06.json` |
 | **Record** | `forecasts/ledger.jsonl` on the main branch | The branch [`evening-record`](https://github.com/asarkar17812/gridcast/tree/evening-record) | The branch [`today-record`](https://github.com/asarkar17812/gridcast/tree/today-record) |
 
 - **A changed model does not count.** A forecast whose ledger line names other model files is left out. A changed model gets a new name and starts its own record.
@@ -36,7 +37,8 @@ The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts
 
 - **The programs around the models:** downloads, the runs, storage, uploads, reports, the time-stamps and the app. They may be repaired, each repair with its date on the page concerned. Every saved forecast holds the checksum of the run program that made it.
 - **The scripts that will score the two later forecasts and the three extra questions.** Each may be repaired until it is first used, with a note and the date on its page. The code that scores the main test, `load_score.py`, is frozen.
-- **The [daily score](../forecasts/README.md#the-daily-score) and the [time-stamps](../forecasts/README.md#a-second-clock).** They decide nothing.
+- **The [daily score](../forecasts/README.md#the-daily-score) and the [time-stamps](../forecasts/README.md#a-second-clock).** They decide nothing. *Added on 27 December 2026, later:* the same holds for the [line of what the city used](../forecasts/README.md#what-the-city-used-drawn-on-the-site), which the site may draw over a past day's
+  forecast of 10:00. It comes from the U.S. Energy Information Administration and not from NYISO's files, which the score uses.
 
 ## How to find this version
 
@@ -56,5 +58,5 @@ python -m pytest tests/test_time_stamps.py tests/test_compare_evening.py tests/t
 
 ## What this does not fix
 
-- **What the forecasts were.** The daily files stay private, because they hold NYISO's values. A checksum fixes a file without showing it.
+- **What the simple rules forecast.** The daily files stay private, because they hold NYISO's values. A checksum fixes a file without showing it. Gridcast's own levels of all three forecasts are [public](../forecasts/README.md#gridcasts-own-forecast-is-public) since 27 December 2026, each with a time-stamped checksum.
 - **That nothing around the models changes.** It may, as written above, and each change is dated.

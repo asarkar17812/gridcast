@@ -26,7 +26,7 @@ data "archive_file" "code" {
   type        = "zip"
   output_path = "${path.module}/.terraform/api.zip"
   dynamic "source" {
-    for_each = ["aws.py", "city.py", "service.py"]
+    for_each = ["aws.py", "city.py", "kinds.py", "real.py", "record.py", "service.py"]
     content {
       filename = source.value
       content  = file("${path.module}/../api/${source.value}")
@@ -37,7 +37,7 @@ data "archive_file" "code" {
 locals {
   functions = { # what each may do, besides reading the data and writing its log
     api     = []
-    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "score.jsonl", "city.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
+    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "forecast.json", "public.json", "score.jsonl", "city.json", "days.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
   }
 }
 
@@ -105,7 +105,7 @@ resource "aws_iam_role_policy" "schedule" {
 
 resource "aws_scheduler_schedule" "refresh" {
   name                         = "gridcast-refresh"
-  schedule_expression          = "cron(40 * * * ? *)"
+  schedule_expression          = "cron(50 * * * ? *)"
   schedule_expression_timezone = "America/New_York"
   flexible_time_window { mode = "OFF" }
   target {
@@ -130,7 +130,7 @@ resource "aws_apigatewayv2_integration" "api" {
 
 resource "aws_apigatewayv2_route" "api" {
   api_id    = aws_apigatewayv2_api.api.id
-  route_key = "GET /api/{name}"
+  route_key = "GET /api/{name+}" # the plus: also with more than one part, such as /api/days/2026
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 

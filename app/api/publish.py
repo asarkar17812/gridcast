@@ -21,7 +21,7 @@ from pathlib import Path
 import local
 import service
 
-CODE = ["aws.py", "city.py", "service.py"]  # what the two functions run. For their first time, app/infra/api.tf names them too
+CODE = ["aws.py", "city.py", "kinds.py", "real.py", "record.py", "service.py"]  # what the two functions run. For their first time, app/infra/api.tf names them too
 FOREVER = ["_expo/static", "assets"]  # Expo puts a fingerprint in the names of these files, so they never change
 
 
@@ -29,7 +29,7 @@ def lay_out(folder):
     """Copy everything into `folder`, under the names it gets on Amazon."""
     shutil.copytree(local.WEBSITE, folder / "website")
     (folder / "website/+not-found.html").rename(folder / "website/not-found.html")  # a plus can be read as a space
-    for name in [*local.example_names(), service.YEAR, service.SCORES, service.HOTTEST, *service.EARLIER.values(), service.ADDS]:
+    for name in [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.EARLIER.values(), service.ADDS]:
         file = folder / "data" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(local.read(name))
@@ -52,8 +52,6 @@ def upload(folder, target, *options):
 def publish(folder, place):
     website, data = f"s3://{place['website']}", f"s3://{place['data']}"
     upload(folder / "data", data)
-    aws("s3", "sync", folder / "data/examples", f"{data}/examples", "--size-only", "--delete")  # days no longer shown
-
     for name in ("gridcast-api", "gridcast-refresh"):
         aws("lambda", "update-function-code", "--function-name", name, "--zip-file", f"fileb://{folder / 'code.zip'}")
         aws("lambda", "wait", "function-updated", "--function-name", name)
@@ -80,7 +78,7 @@ def outdated(folder, address):
     expected = {
         "/": (folder / "website/index.html").read_bytes(),
         **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("how-it-works", "record", "about")},
-        **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/examples", "/api/year", "/api/scores", "/api/method")},
+        **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/year", "/api/scores", "/api/method", "/api/letters/2026-07")},
     }
     return [path for path, answer in expected.items() if get(address + path) != answer]
 

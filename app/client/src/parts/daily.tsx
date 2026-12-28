@@ -93,9 +93,9 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
   const without = days.filter((day) => day.gridcast === null);
   const words = (
     <Inside style={styles.words}>
-      <Sub>2027, day by day</Sub>
+      <Sub>The 2027 test, day by day</Sub>
       <T style={styles.line}>{said}</T>
-      {far && <T style={styles.line}>The operator's forecast is fixed about two hours earlier, with less information. The fair comparison is the simple rule, which corrects that forecast at the same time as Gridcast.</T>}
+      {far && <T style={styles.line}>The fairer comparison is the simple rule. The operator's forecast is fixed about two and a half hours before Gridcast's, with less information.</T>}
     </Inside>
   );
   if (!far) return words;

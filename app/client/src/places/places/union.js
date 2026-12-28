@@ -1,5 +1,6 @@
 // Union Square: lofts on its west side, Washington on his horse, the market, and Con Edison's clock tower behind 14th Street.
-import { at, awning, c, cap, clock, disc, escape, far, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, tree, woods, words } from '../draw.js';
+import { at, awning, c, cap, clock, disc, escape, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, tree, woods, words } from '../draw.js';
+import { backs, towers } from '../behind.js';
 import { beasts, bolts, chess, drifting, go, layer, LOOKS, only, put, stander, stay, walker, weather } from '../life.js';
 
 /** The tower of the electric company: a clock on each side, a temple, a stepped roof and a lantern. */
@@ -58,7 +59,9 @@ function booth(x, i) {
 
 function draw() {
   const back = sheet(), s = sheet(), front = sheet();
-  back.add(far([[0, 60, 236], [330, 50, 150], [390, 44, 196], [440, 60, 164], [505, 40, 214], [560, 56, 178], [640, 40, 206], [690, 60, 236], [760, 46, 252], [812, 60, 214], [1130, 50, 244], [1186, 60, 218], [1290, 60, 250]]));
+  back.add(towers([[60, 40, 256, 'mast'], [172, 40, 236, 'steps'], [352, 36, 212, 'plain'], [462, 40, 232, 'steps'], [610, 34, 240, 'mast'], [660, 50, 206, 'plain'], [764, 34, 238, 'steps'], [872, 40, 226, 'plain'], [940, 40, 236, 'steps'], [1080, 40, 240, 'plain'], [1216, 40, 246, 'mast']], { farther: true }));
+  back.add(towers([[0, 56, 238, 'steps'], [196, 50, 214, 'tank'], [336, 44, 166, 'tank'], ['metlife', 416, 258], [452, 44, 178, 'steps'], ['empire', 560, 298], [620, 46, 186, 'plain'], [676, 40, 216, 'mast'], [722, 46, 188, 'steps'], ['zeckendorf', 838, 214], [1130, 46, 240, 'steps'], [1186, 50, 218, 'tank'], [1290, 54, 244, 'peak']], { low: 100 }));
+  backs(back, 346, 770, 5, { low: 104, high: 146 }); backs(back, 768, 920, 12, { low: 84, high: 124 });
   edison(back, 1010);
   woods(back, 350, 780, 0, 84, 6, 'linden');
 

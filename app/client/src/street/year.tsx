@@ -1,40 +1,28 @@
 // Past days on the street: what the city used on average weekdays, by month and weather. Real numbers.
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { Hour, Month, Typical, Year } from '../api';
 import { Out, Quiet, T } from '../parts/basics';
-import { Days } from '../parts/days';
-import { Months } from '../parts/months';
 import { type Column, Table } from '../parts/table';
-import { PAPER, useScreenKnown, useWide } from '../theme';
-import type { Kind as Choice } from './explore';
-import type { Skies, Weather } from './light';
-import { Moment, near, newYork, useMoment } from './moment';
+import { type Kind, weather } from './choice';
+import type { Side } from './explore';
+import type { Skies } from './light';
+import { Moment, near, useMoment } from './moment';
 import { about, called, mw } from './picture';
 
 const NEVER = new Moment(0);
-const KINDS = [['normal', 'Normal'], ['hot', 'Hot'], ['stormy', 'Stormy'], ['snowy', 'Snowy']] as const;
-type Kind = Typical['kind'];
-
-/** What such a day may look like. The picture has to choose, because an average day has no weather. */
-function weather(kind: Kind, month: number, clock: number): Weather {
-  if (kind === 'snowy') return 'snow';
-  if (kind !== 'stormy') return 'clear';
-  return month > 3 && month < 11 && clock > 14 && clock < 19 ? 'storm' : 'rain';
-}
-
 const nameOf = (clock: number) => `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`;
-type Shown = Skies & { date: string; name: string; hours: Hour[]; typical?: Typical };
+export type Averaged = Skies & { hours: Hour[]; typical: Typical };
 
-/** The four kinds of day in one month. Those that it hardly ever has carry no numbers. */
-const daysOf = ({ month, sunrise, sunset, kinds }: Month): Shown[] => KINDS.map(([kind, name]) => {
-  const typical = kinds.find((each) => each.kind === kind), normal = kinds[0], { q50, q05, q95, q25 = q50, q75 = q50 } = typical ?? normal;
+/** The average day of one kind as the street shows it. */
+export const averaged = ({ month, sunrise, sunset, kinds }: Month, kind: Kind): Averaged => {
+  const typical = kinds.find((each) => each.kind === kind)!, { q50, q05, q95, q25 = q50, q75 = q50 } = typical;
   return {
-    date: kind, name, month, sunrise, sunset, hot: kind === 'hot', snow: kind === 'snowy', typical,
-    hours: q50.map((middle, clock) => ({ name: nameOf(clock), clock, q05: q05[clock], q25: q25[clock], q50: middle, q75: q75[clock], q95: q95[clock], baseline: normal.q50[clock], sky: weather(kind, month, clock) })),
+    month, sunrise, sunset, hot: kind === 'hot', snow: kind === 'snowy', typical,
+    hours: q50.map((middle, clock) => ({ name: nameOf(clock), clock, q05: q05[clock], q25: q25[clock], q50: middle, q75: q75[clock], q95: q95[clock], baseline: kinds[0].q50[clock], sky: weather(kind, month, clock) })),
   };
-});
+};
 
 const columns = (compared: boolean): Column[] => [
   ['Hour', (hour) => hour.name, 0.9],
@@ -42,38 +30,23 @@ const columns = (compared: boolean): Column[] => [
   ['Band', (hour) => `${mw(hour.q05)} to ${mw(hour.q95)}`, 1.7],
   ...(compared ? [['Normal day', (hour) => mw(hour.baseline!), 1.2] satisfies Column] : []),
 ];
+const SEEN = [{ outcome: false, normal: false }, { outcome: false, normal: true }];
 
-/** Average weekdays of the past. The website's page is written in advance, with July. Then it turns to the reader's month. */
-export function usePast({ months, busiest, night, since, until }: Year, moment: Moment, still: boolean): Choice {
-  const wide = useWide(), known = useScreenKnown();
-  const [season] = useState(() => new Moment(known ? newYork().month - 1 : 6)); // the place on the month's slider, counted from January
-  const [wish, setWish] = useState<Kind>('normal'); // stays while the months change, also through one that has no such day
+/** The chosen average of past weekdays, and what the reader can do with it. */
+export function usePast({ busiest, night, since, until }: Year, day: Averaged, moment: Moment): Side {
   const [table, setTable] = useState(false), [which, setWhich] = useState(false);
-  useEffect(() => { season.still = still; }, [season, still]);
-  useEffect(() => () => season.stop(), [season]);
-  useEffect(() => { if (known) season.set(newYork().month - 1); }, [known, season]);
-  const all = useMemo(() => months.map(daysOf), [months]);
-  const place = useMoment(season, (at) => near(at, months)), days = all[place], month = months[place];
-  const day = days.find(({ date, typical }) => date === wish && typical) ?? days[0], typical = day.typical!, normal = typical.kind === 'normal';
-  const hour = useMoment(moment, (at) => near(at, day.hours));
-  const shown = useMemo(() => ({ outcome: false, operator: !normal }), [normal]);
+  const { typical, hours } = day, normal = typical.kind === 'normal', hour = useMoment(moment, (at) => near(at, hours));
   const band = typical.all ? { name: 'From', long: `The band runs from the lowest to the highest of these ${typical.days} days.` }
     : { name: 'Mostly', long: '9 times out of 10, real use was in the band.' };
   return {
     picture: {
-      lead: typical.lead, hours: day.hours, peak: typical.peak, skies: day, until: NEVER, shown, plain: true, band, dashed: 'Normal day', onMove: () => {}, bare: !known,
-      when: (at) => `${called(day.hours[near(at, day.hours)])}, whole city, average of ${typical.days} days`,
+      lead: typical.lead, hours, peak: typical.peak, skies: day, until: NEVER, shown: SEEN[+!normal], plain: true, band, onMove: () => {},
+      when: (at) => `${called(hours[near(at, hours)])}, whole city, average of ${typical.days} days`,
       spoken: (each) => `${each.name}: about ${about(each.q50)} megawatts on average, ${band.name.toLowerCase()} ${about(each.q05)} to ${about(each.q95)}${normal ? '' : `, normal day ${about(each.baseline!)}`}`,
-      board: { title: 'Real averages', text: 'What the city used on past weekdays, from U.S. government data. The street is only a drawing.', brief: 'Past weekdays.', ask: 'Source?', asks: 'Source of the numbers?' },
+      board: { title: 'Real averages', text: 'What the city used on past weekdays, from U.S. government data.', brief: 'Past weekdays.', ask: 'Source?', asks: 'Source of the numbers?' },
     },
-    full: <Months months={months} moment={season} onMove={() => {}}/>,
-    controls: (
-      <>
-        <Days label="Weather" days={days} day={day} onDay={(next) => setWish(next.date as Kind)} off={({ typical: has }) => !has}/>
-        <T aria-live="polite" color={PAPER} style={[styles.words, wide && styles.wordsWide]}>{typical.note}</T>
-        <T kind="small" color={PAPER}>{month.missing}</T>
-      </>
-    ),
+    words: typical.note,
+    none: (month, kind) => `Since ${since}, ${month} had fewer than two ${kind} weekdays`,
     asks: (
       <>
         <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
@@ -82,18 +55,14 @@ export function usePast({ months, busiest, night, since, until }: Year, moment: 
     ),
     below: (
       <>
-        {which && <T style={styles.text}>Hot days reached 90°F. Stormy days stayed below that and had at least half an inch of rain and no snow. Snowy days had at least a tenth of an inch of snow. All other days are normal ones. Weekends and federal holidays are left out, because the city uses less electricity then.</T>}
-        {table && <Table title={`${typical.title}, in megawatts`} columns={columns(!normal)} rows={day.hours} at={hour}/>}
+        {which && <T style={styles.text}>All weekdays of their kind since {since}. Weekends and federal holidays are left out, because the city uses less electricity then.</T>}
+        {table && <Table title={`${typical.title}, in megawatts`} columns={columns(!normal)} rows={hours} at={hour}/>}
       </>
     ),
     facts: <T>{busiest} {night}</T>,
     notes: <T kind="small">Electricity: <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. Energy Information Administration</Out>, {since} to {until}. Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>,
-    leave: () => season.stop(),
+    leave: () => {},
   };
 }
 
-const styles = StyleSheet.create({
-  words: { minHeight: 50, maxWidth: 1100 },
-  wordsWide: { minHeight: 26 },
-  text: { maxWidth: 600 },
-});
+const styles = StyleSheet.create({ text: { maxWidth: 600 } });

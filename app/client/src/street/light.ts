@@ -16,7 +16,6 @@ export type Skies = {
   month: number; sunrise: number; sunset: number; hours: { clock: number; sky?: Weather }[];
   hot?: boolean; // 90 degrees or more
   snow?: boolean; // it lies on the roofs from the first hour on. Otherwise it gathers while it falls
-  storm?: { clock: number } | null; // on one example day, once the reader has asked what happened
 };
 
 const SKIES = {
@@ -32,8 +31,6 @@ const SKIES = {
   coldSunrise: { sky: '#b3b1c2', low: '#f0c3a4', far: '#8d8ca2', on: '#dccbcd', ink: COAL },
   coldLate: { sky: '#c2ced4', low: '#f3dfba', far: '#9babb3', on: '#ece6e0', ink: COAL },
   coldSunset: { sky: '#9a9ab6', low: '#f0ad8a', far: '#727390', on: '#cbb9c1', ink: COAL },
-  heavy: { sky: '#93a594', low: '#dcd7a4', far: '#73877a', on: '#cfd2bd', ink: COAL },
-  storm: { sky: '#46554f', low: '#66766e', far: '#33413c', on: '#7f8d86', ink: PAPER, falls: 'rain', bolts: true, clouds: ['#5a6a63', '#3b4944'] },
 } satisfies Record<string, Light>;
 
 const parts = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
@@ -69,12 +66,9 @@ function hazy(light: Light): Light {
   return made;
 }
 
-/** The light in one hour of a day. A storm shows only once the reader has asked what happened. */
-export function lightAt({ month, sunrise, sunset, storm, hot, hours }: Skies, at: number, happened = false): Light {
+/** The light in one hour of a day. */
+export function lightAt({ month, sunrise, sunset, hot, hours }: Skies, at: number): Light {
   const { clock, sky = 'clear' } = hours[at];
-  const since = storm && happened ? clock - storm.clock : -9;
-  if (since === -1) return SKIES.heavy;
-  if (since >= 0 && since < 3) return SKIES.storm;
   const winter = month > 10 || month < 3;
   const name = clock < sunrise - 1 || clock > sunset + 1 ? 'night'
     : clock < sunrise ? 'dawn'

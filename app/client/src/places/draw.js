@@ -1,6 +1,7 @@
 // The pen: outlines for houses, trees and small things. Lengths are units of a drawing that is 1344 wide. The street is at
 // zero, and `up` counts from there.
 import { COAL, paint } from './light.js';
+import { ROUTES } from './signs.js';
 
 export const WIDE = 1344, G = 440, HIGH = 474; // the street's place from the top, and the height of a drawing
 export const P = { brick: '#b8472c', ox: '#8c3b30', brown: '#80503a', tan: '#e0b06a', lime: '#e3d3ab', cream: '#efe2c0', stone: '#dedccb', marble: '#f3f1e6', trim: '#f1e8d0', steel: '#2d6b55', wood: '#93613d', tar: '#454a46', glass: '#294044',
@@ -212,15 +213,21 @@ export function bench(s, x, foot = 0, w = 44) {
 
 /** The colours of the subway's lines, and which letters are dark: from the MTA's open data (data.ny.gov, MTA Colors), December 2026. */
 const LINES = [['ACE', '#0062cf'], ['BDFM', '#eb6800'], ['G', '#799534'], ['JZ', '#8e5c33'], ['L', '#7c858c'], ['NQRW', '#f6bc26', COAL], ['123', '#d82233'], ['456', '#009952'], ['7', '#9a38a1']];
-/** The round sign of one line, and beside it the bare letter, which shows instead after mount(…, { letters: 'plain' }). */
-export function bullet(route, x, up, r = 5.8) {
-  const island = route === 'SIR', [, color, ink = '#ffffff'] = island ? ['', '#08179c'] : LINES.find(([routes]) => routes.includes(route)), low = up - r * (island ? 0.32 : 0.52), size = r * (island ? 0.96 : 1.52);
-  return `<g class="round">${raw(disc(x, up, r), color, island ? 0.9 : 0)}${words(route, x, low, size, 'bold', ink)}</g><g class="bare">${words(route, x, low, size + (island ? 3 : 0))}</g>`;
+const thin = (value) => +value.toFixed(4);
+/** The round sign of one line around zero, and with it the bare letter, which shows instead after mount(…, { letters: 'plain' }). */
+export function roundel(route, r = 5.8, edge = 0) {
+  const island = route === 'SIR', [, color, ink = '#ffffff'] = island ? ['', '#08179c'] : LINES.find(([routes]) => routes.includes(route)), tall = r * (island ? 0.67 : 1.06);
+  const letter = (high, fill) => `<path d="${ROUTES[route]}" transform="scale(${thin(high / 100)})" fill="${fill}"/>`, rim = island ? 0.9 : edge;
+  return `<g class="round"><circle r="${r}" fill="${color}"${rim ? ` stroke="${COAL}" stroke-width="${rim}"` : ''}/>${letter(tall, ink)}</g><g class="bare">${letter(tall + (island ? 2 : 0), edge ? COAL : '#f7f4e6')}</g>`;
 }
+/** What has to stay round. A wide screen shows the drawing wider than it is high, so this part is made as much narrower, around its own middle. */
+export const even = (x, up, inner) => `<g transform="translate(${n(x)} ${n(G - up)})"><g class="even">${inner}</g></g>`;
+/** Several in a row around a middle. */
+export const bullets = (routes, x, up, r = 5.8, gap = r * 2 + 1) => even(x, up, routes.map((route, i) => `<g transform="translate(${n((i - (routes.length - 1) / 2) * gap)})">${roundel(route, r)}</g>`).join(''));
 /** A station's black sign: its name, and the lines that stop there by day. `x` is the middle, `up` the lower edge. */
 export function station(x, up, w, name, routes, { size = 11, r = 5.8, gap = r * 2 + 1 } = {}) {
-  const h = size * 0.78 + r * 2 + 8.4;
-  return raw(rect(x - w / 2, up, w, h), COAL, 1) + raw(rect(x - w / 2 + 0.6, up + h - 2.4, w - 1.2, 1.1), '#f7f4e6') + words(name, x, up + r * 2 + 4.2, size) + routes.map((route, i) => bullet(route, x + (i - (routes.length - 1) / 2) * gap, up + r + 1.8, r)).join('');
+  const room = 2.4, letters = size * 0.7, h = r * 2 + letters + room * 3 + 2.4; // the same room below the circles, above them, and above the name
+  return raw(rect(x - w / 2, up, w, h), COAL, 1) + raw(rect(x - w / 2 + 0.6, up + h - 2.4, w - 1.2, 1.1), '#f7f4e6') + words(name, x, up + r * 2 + room * 2, size) + bullets(routes, x, up + r + room, r, gap);
 }
 
 /** The way down to the subway, with the station's sign between two lamps. */
@@ -231,10 +238,7 @@ export function subway(s, x, name, routes, { w = 58, size, r } = {}) {
 }
 
 /** A round clock that shows the chosen hour. */
-export const clock = (x, up, r) => `<circle cx="${n(x)}" cy="${n(G - up)}" r="${n(r)}" fill="${c('marble')}" stroke="${COAL}" stroke-width="1.4"/><circle class="lamps" cx="${n(x)}" cy="${n(G - up)}" r="${n(r)}" fill="#ffeeb3" stroke="${COAL}" stroke-width="1.4"/>${line(Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return `M${n(x + Math.sin(a) * r * 0.74)} ${n(G - up - Math.cos(a) * r * 0.74)}L${n(x + Math.sin(a) * r * 0.86)} ${n(G - up - Math.cos(a) * r * 0.86)}`; }).join(''), 0.9)}<g transform="translate(${n(x)} ${n(G - up)})"><path class="hh" d="M0 ${n(r * 0.1)}V${n(-r * 0.5)}" stroke="${COAL}" stroke-width="${n(r * 0.17)}" stroke-linecap="round"/><path class="mm" d="M0 ${n(r * 0.1)}V${n(-r * 0.74)}" stroke="${COAL}" stroke-width="${n(r * 0.11)}" stroke-linecap="round"/></g>`;
-
-/** Buildings far away, in one colour. */
-export const far = (list) => `<path d="${list.map(([x, w, h]) => rect(x, 0, w, h)).join('')}" fill="var(--far)"/>`;
+export const clock = (x, up, r) => even(x, up, `<circle r="${n(r)}" fill="${c('marble')}" stroke="${COAL}" stroke-width="1.4"/><circle class="lamps" r="${n(r)}" fill="#ffeeb3" stroke="${COAL}" stroke-width="1.4"/>${line(Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return `M${n(Math.sin(a) * r * 0.74)} ${n(-Math.cos(a) * r * 0.74)}L${n(Math.sin(a) * r * 0.86)} ${n(-Math.cos(a) * r * 0.86)}`; }).join(''), 0.9)}<path class="hh" d="M0 ${n(r * 0.1)}V${n(-r * 0.5)}" stroke="${COAL}" stroke-width="${n(r * 0.17)}" stroke-linecap="round"/><path class="mm" d="M0 ${n(r * 0.1)}V${n(-r * 0.74)}" stroke="${COAL}" stroke-width="${n(r * 0.11)}" stroke-linecap="round"/>`);
 
 /** Columns in a row, each with a foot and a head. */
 export function columns(s, { x, w, up, h, count, wide = 7, color = 'marble', order = 'corinthian', edge = 1, kind }) {

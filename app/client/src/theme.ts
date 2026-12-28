@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
 // The colours of the drawing, the same by day and by night. On a chart yellow is Gridcast's forecast and nothing else, and red
-// is what happened. The live estimate and the averages of past days are white.
+// is what happened. The street's rough estimate and the averages of past days are white.
 export const COAL = '#122022', PAPER = '#f7f4e6', ROAD = '#2a3234', YELLOW = '#ffcb2e', GLOW = '#ffeeb3', PALE = '#ffdf7d', RED = '#d3261b', TEAL = '#0b5f6b';
 
 export type Tones = { inner: string; outer: string }; // of a band
@@ -16,14 +16,31 @@ const dark: typeof light = {
   page: '#182224', panel: '#263234', ink: PAPER, soft: '#b9c3bd', rule: '#5b6968', press: '#334144', bar: '#101819', mark: '#4d451f',
 };
 
+// The houses on the record page, by day and by night. Their windows are the same in both.
+const day = {
+  cold: '#c2ced4', cool: '#c2dfd3', mild: '#9dd0dc', warm: '#f6cf9f', far: '#a3bcc2', onsky: COAL,
+  ox: '#8c3b30', brown: '#80503a', brick: '#a9432c', steel: '#2d6b55', wood: '#93613d', tar: '#454a46', stone: '#dedccb', leaf: '#5d8a4a', fence: '#8f9992',
+};
+const night: typeof day = {
+  cold: '#1c3a3d', cool: '#17383a', mild: '#12312f', warm: '#33403a', far: '#0c2423', onsky: PAPER,
+  ox: '#5e3029', brown: '#553c30', brick: '#70352a', steel: '#27564a', wood: '#5f4632', tar: '#2c3230', stone: '#a9b0a2', leaf: '#39583a', fence: '#5b6968',
+};
+
 /** In the website's pages the colours have names, so that the right ones show before any script has run: see app/+html.tsx. */
-const named = Object.fromEntries(Object.keys(light).map((name) => [name, `var(--${name})`])) as typeof light;
-const css = (colors: typeof light) => `:root{${Object.entries(colors).map(([name, color]) => `--${name}:${color}`).join(';')}}`;
-export const colorNames = `${css(light)}@media(prefers-color-scheme:dark){${css(dark)}}`;
+const names = <Colors extends object>(colors: Colors) => Object.fromEntries(Object.keys(colors).map((name) => [name, `var(--${name})`])) as Colors;
+const named = names(light), namedWalls = names(day);
+const css = (colors: object) => `:root{${Object.entries(colors).map(([name, color]) => `--${name}:${color}`).join(';')}}`;
+export const colorNames = `${css({ ...light, ...day })}@media(prefers-color-scheme:dark){${css({ ...dark, ...night })}}`;
 
 export function useColors() {
   const scheme = useColorScheme();
   return Platform.OS === 'web' ? named : scheme === 'dark' ? dark : light;
+}
+
+export type Walls = typeof day;
+export function useWalls() {
+  const scheme = useColorScheme();
+  return Platform.OS === 'web' ? namedWalls : scheme === 'dark' ? night : day;
 }
 
 /** The website's pages are written in advance, for no screen in particular. Only then is the visitor's screen known. */

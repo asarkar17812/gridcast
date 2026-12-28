@@ -1,0 +1,3356 @@
+{
+ "note": "A test on past days, not forecasts saved in advance: the load model's test of 2026, day by day. Mean miss of the middle forecast in MW over each day's usable hours, for the model (gridcast), NYISO's forecast as published (operator) and the stronger simple rule (simple_rule), and the number of hours inside the model's 90% range. A day with fewer than 12 usable hours has no means. Made by scripts/load_by_day.py from the forecasts of scripts/load_check.py.",
+ "year": 2026,
+ "days": [
+  {
+   "day": "2026-01-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 57.77,
+    "operator": 99.62,
+    "simple_rule": 67.92
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 102.04,
+    "operator": 199.49,
+    "simple_rule": 143.58
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 31.02,
+    "operator": 90.49,
+    "simple_rule": 33.84
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 95.48,
+    "operator": 39.35,
+    "simple_rule": 83.48
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 69.59,
+    "operator": 44.05,
+    "simple_rule": 68.98
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 54.19,
+    "operator": 28.07,
+    "simple_rule": 60.91
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 56.88,
+    "operator": 51.7,
+    "simple_rule": 68.88
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 156.29,
+    "operator": 119.99,
+    "simple_rule": 175.94
+   },
+   "hours_in_90": 5
+  },
+  {
+   "day": "2026-01-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 40.14,
+    "operator": 41.25,
+    "simple_rule": 46.27
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 79.54,
+    "operator": 94.03,
+    "simple_rule": 77.77
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-01-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 39.03,
+    "operator": 73.29,
+    "simple_rule": 43.11
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 100.83,
+    "operator": 156.13,
+    "simple_rule": 110.65
+   },
+   "hours_in_90": 13
+  },
+  {
+   "day": "2026-01-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 75.3,
+    "operator": 64.01,
+    "simple_rule": 92.75
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-01-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 90.07,
+    "operator": 44.63,
+    "simple_rule": 108.76
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 92.62,
+    "operator": 80.35,
+    "simple_rule": 91.7
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 236.43,
+    "operator": 299.93,
+    "simple_rule": 274.02
+   },
+   "hours_in_90": 3
+  },
+  {
+   "day": "2026-01-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 86.7,
+    "operator": 146.08,
+    "simple_rule": 77.96
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-01-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 58.97,
+    "operator": 118.62,
+    "simple_rule": 64.17
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 59.95,
+    "operator": 120.38,
+    "simple_rule": 66.99
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 40.47,
+    "operator": 156.25,
+    "simple_rule": 82.41
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 62.94,
+    "operator": 126.75,
+    "simple_rule": 65.06
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 172.92,
+    "operator": 106.1,
+    "simple_rule": 189.67
+   },
+   "hours_in_90": 7
+  },
+  {
+   "day": "2026-01-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 63.24,
+    "operator": 59.26,
+    "simple_rule": 58.91
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 278.25,
+    "operator": 389.7,
+    "simple_rule": 349.19
+   },
+   "hours_in_90": 13
+  },
+  {
+   "day": "2026-01-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 192.67,
+    "operator": 344.98,
+    "simple_rule": 200.95
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-01-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 188.97,
+    "operator": 125.89,
+    "simple_rule": 203.47
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-01-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 96.62,
+    "operator": 51.63,
+    "simple_rule": 92.55
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 45.13,
+    "operator": 143.05,
+    "simple_rule": 66.12
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 47.8,
+    "operator": 130.63,
+    "simple_rule": 49.98
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 68.9,
+    "operator": 180.9,
+    "simple_rule": 87.83
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-01-31",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 109.19,
+    "operator": 230.04,
+    "simple_rule": 132.47
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 165.79,
+    "operator": 320.52,
+    "simple_rule": 180.77
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 112.25,
+    "operator": 79.95,
+    "simple_rule": 140.56
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-02-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 123.6,
+    "operator": 78.08,
+    "simple_rule": 143.5
+   },
+   "hours_in_90": 17
+  },
+  {
+   "day": "2026-02-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 64.08,
+    "operator": 48.0,
+    "simple_rule": 56.28
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 119.99,
+    "operator": 79.59,
+    "simple_rule": 111.67
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-02-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 127.85,
+    "operator": 62.28,
+    "simple_rule": 117.28
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 191.4,
+    "operator": 299.62,
+    "simple_rule": 251.98
+   },
+   "hours_in_90": 18
+  },
+  {
+   "day": "2026-02-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 304.55,
+    "operator": 438.33,
+    "simple_rule": 342.45
+   },
+   "hours_in_90": 9
+  },
+  {
+   "day": "2026-02-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 51.8,
+    "operator": 99.21,
+    "simple_rule": 87.7
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 73.45,
+    "operator": 46.06,
+    "simple_rule": 101.07
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-02-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 37.89,
+    "operator": 47.55,
+    "simple_rule": 47.18
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 32.82,
+    "operator": 59.02,
+    "simple_rule": 38.25
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 58.1,
+    "operator": 50.44,
+    "simple_rule": 70.69
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-02-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 205.56,
+    "operator": 153.68,
+    "simple_rule": 238.01
+   },
+   "hours_in_90": 10
+  },
+  {
+   "day": "2026-02-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 185.02,
+    "operator": 143.3,
+    "simple_rule": 202.13
+   },
+   "hours_in_90": 12
+  },
+  {
+   "day": "2026-02-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 160.16,
+    "operator": 184.48,
+    "simple_rule": 156.83
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-02-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 117.93,
+    "operator": 58.23,
+    "simple_rule": 147.18
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-02-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 40.73,
+    "operator": 37.88,
+    "simple_rule": 59.75
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-02-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 71.09,
+    "operator": 77.36,
+    "simple_rule": 68.92
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-02-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 106.82,
+    "operator": 140.02,
+    "simple_rule": 87.29
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-02-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 52.41,
+    "operator": 43.93,
+    "simple_rule": 73.87
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-02-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 147.88,
+    "operator": 198.04,
+    "simple_rule": 151.38
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-02-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 267.99,
+    "operator": 237.93,
+    "simple_rule": 261.56
+   },
+   "hours_in_90": 5
+  },
+  {
+   "day": "2026-02-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 141.28,
+    "operator": 55.76,
+    "simple_rule": 133.19
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-02-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 95.75,
+    "operator": 121.26,
+    "simple_rule": 88.58
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-02-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 130.53,
+    "operator": 93.2,
+    "simple_rule": 139.33
+   },
+   "hours_in_90": 13
+  },
+  {
+   "day": "2026-02-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 101.35,
+    "operator": 63.46,
+    "simple_rule": 108.1
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-02-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 107.62,
+    "operator": 102.78,
+    "simple_rule": 116.42
+   },
+   "hours_in_90": 17
+  },
+  {
+   "day": "2026-03-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 157.74,
+    "operator": 87.28,
+    "simple_rule": 143.18
+   },
+   "hours_in_90": 15
+  },
+  {
+   "day": "2026-03-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 49.65,
+    "operator": 63.5,
+    "simple_rule": 47.95
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 145.22,
+    "operator": 176.32,
+    "simple_rule": 142.95
+   },
+   "hours_in_90": 13
+  },
+  {
+   "day": "2026-03-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 46.04,
+    "operator": 52.98,
+    "simple_rule": 51.91
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 68.79,
+    "operator": 80.54,
+    "simple_rule": 71.39
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-03-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 138.27,
+    "operator": 159.66,
+    "simple_rule": 131.66
+   },
+   "hours_in_90": 17
+  },
+  {
+   "day": "2026-03-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 29.34,
+    "operator": 55.27,
+    "simple_rule": 35.85
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-08",
+   "hours": 23,
+   "mean_miss_mw": {
+    "gridcast": 39.5,
+    "operator": 48.73,
+    "simple_rule": 48.89
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-03-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 124.35,
+    "operator": 101.99,
+    "simple_rule": 159.36
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-03-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 65.44,
+    "operator": 69.54,
+    "simple_rule": 75.59
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-03-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 50.0,
+    "operator": 56.85,
+    "simple_rule": 55.46
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 157.77,
+    "operator": 167.2,
+    "simple_rule": 157.98
+   },
+   "hours_in_90": 10
+  },
+  {
+   "day": "2026-03-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 111.01,
+    "operator": 136.77,
+    "simple_rule": 106.87
+   },
+   "hours_in_90": 16
+  },
+  {
+   "day": "2026-03-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 34.27,
+    "operator": 51.07,
+    "simple_rule": 42.43
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 102.75,
+    "operator": 106.99,
+    "simple_rule": 102.6
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-03-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 77.22,
+    "operator": 70.94,
+    "simple_rule": 51.8
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 56.21,
+    "operator": 83.5,
+    "simple_rule": 59.88
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 109.37,
+    "operator": 185.06,
+    "simple_rule": 125.06
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-03-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 98.96,
+    "operator": 151.34,
+    "simple_rule": 93.97
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-03-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 133.28,
+    "operator": 99.66,
+    "simple_rule": 168.04
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-03-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 62.9,
+    "operator": 46.26,
+    "simple_rule": 80.98
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-03-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 60.5,
+    "operator": 58.94,
+    "simple_rule": 72.04
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-03-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 187.64,
+    "operator": 208.5,
+    "simple_rule": 182.4
+   },
+   "hours_in_90": 9
+  },
+  {
+   "day": "2026-03-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 71.16,
+    "operator": 112.41,
+    "simple_rule": 64.39
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-03-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 49.02,
+    "operator": 17.98,
+    "simple_rule": 69.81
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 40.87,
+    "operator": 38.74,
+    "simple_rule": 51.29
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 131.86,
+    "operator": 103.41,
+    "simple_rule": 153.5
+   },
+   "hours_in_90": 12
+  },
+  {
+   "day": "2026-03-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 43.12,
+    "operator": 86.52,
+    "simple_rule": 74.88
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 40.38,
+    "operator": 74.08,
+    "simple_rule": 41.96
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 65.99,
+    "operator": 32.72,
+    "simple_rule": 73.74
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-03-31",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 44.03,
+    "operator": 54.05,
+    "simple_rule": 48.27
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 76.98,
+    "operator": 101.35,
+    "simple_rule": 83.82
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-04-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 30.13,
+    "operator": 51.37,
+    "simple_rule": 31.6
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 56.75,
+    "operator": 93.82,
+    "simple_rule": 61.98
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-04-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 47.94,
+    "operator": 77.65,
+    "simple_rule": 44.55
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 59.81,
+    "operator": 83.6,
+    "simple_rule": 57.07
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 81.54,
+    "operator": 34.43,
+    "simple_rule": 96.51
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-04-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 107.95,
+    "operator": 71.91,
+    "simple_rule": 102.75
+   },
+   "hours_in_90": 16
+  },
+  {
+   "day": "2026-04-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 52.67,
+    "operator": 85.32,
+    "simple_rule": 71.4
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 35.52,
+    "operator": 36.18,
+    "simple_rule": 31.6
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 66.43,
+    "operator": 47.59,
+    "simple_rule": 66.1
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-04-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 26.54,
+    "operator": 17.46,
+    "simple_rule": 31.07
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 24.95,
+    "operator": 24.44,
+    "simple_rule": 26.56
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 75.6,
+    "operator": 101.96,
+    "simple_rule": 80.73
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-04-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 235.23,
+    "operator": 293.53,
+    "simple_rule": 258.25
+   },
+   "hours_in_90": 13
+  },
+  {
+   "day": "2026-04-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 317.93,
+    "operator": 405.68,
+    "simple_rule": 355.02
+   },
+   "hours_in_90": 6
+  },
+  {
+   "day": "2026-04-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 265.31,
+    "operator": 378.1,
+    "simple_rule": 260.21
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-04-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 167.37,
+    "operator": 259.59,
+    "simple_rule": 170.43
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-04-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 59.76,
+    "operator": 62.27,
+    "simple_rule": 72.48
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 165.7,
+    "operator": 115.58,
+    "simple_rule": 194.48
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-04-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 169.59,
+    "operator": 141.73,
+    "simple_rule": 180.07
+   },
+   "hours_in_90": 11
+  },
+  {
+   "day": "2026-04-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 58.26,
+    "operator": 29.31,
+    "simple_rule": 51.72
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 62.49,
+    "operator": 54.59,
+    "simple_rule": 72.59
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 68.42,
+    "operator": 103.47,
+    "simple_rule": 60.42
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 42.79,
+    "operator": 64.61,
+    "simple_rule": 39.98
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 44.03,
+    "operator": 88.79,
+    "simple_rule": 40.4
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 56.28,
+    "operator": 45.79,
+    "simple_rule": 57.01
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-04-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 30.22,
+    "operator": 16.9,
+    "simple_rule": 46.0
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 38.24,
+    "operator": 53.52,
+    "simple_rule": 39.12
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-04-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 57.89,
+    "operator": 27.43,
+    "simple_rule": 62.1
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-04-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 48.98,
+    "operator": 78.48,
+    "simple_rule": 51.64
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 35.76,
+    "operator": 36.51,
+    "simple_rule": 41.83
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 53.55,
+    "operator": 106.35,
+    "simple_rule": 57.53
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 97.22,
+    "operator": 164.83,
+    "simple_rule": 94.05
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-05-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 31.12,
+    "operator": 63.46,
+    "simple_rule": 26.73
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 55.93,
+    "operator": 43.08,
+    "simple_rule": 53.28
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 62.82,
+    "operator": 74.64,
+    "simple_rule": 64.92
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 40.74,
+    "operator": 51.79,
+    "simple_rule": 46.03
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 45.07,
+    "operator": 35.13,
+    "simple_rule": 51.95
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 58.79,
+    "operator": 96.46,
+    "simple_rule": 58.81
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 48.66,
+    "operator": 87.29,
+    "simple_rule": 51.69
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-05-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 59.02,
+    "operator": 60.49,
+    "simple_rule": 61.52
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-05-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 22.38,
+    "operator": 40.77,
+    "simple_rule": 25.88
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 41.88,
+    "operator": 55.75,
+    "simple_rule": 43.21
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 62.17,
+    "operator": 27.91,
+    "simple_rule": 71.79
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 47.79,
+    "operator": 31.35,
+    "simple_rule": 59.76
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-05-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 45.36,
+    "operator": 37.07,
+    "simple_rule": 44.11
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 68.8,
+    "operator": 74.79,
+    "simple_rule": 69.76
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 506.26,
+    "operator": 573.12,
+    "simple_rule": 501.41
+   },
+   "hours_in_90": 2
+  },
+  {
+   "day": "2026-05-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 80.85,
+    "operator": 162.48,
+    "simple_rule": 78.59
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 218.11,
+    "operator": 325.49,
+    "simple_rule": 234.59
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-05-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 126.64,
+    "operator": 91.92,
+    "simple_rule": 148.54
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 179.56,
+    "operator": 157.58,
+    "simple_rule": 221.56
+   },
+   "hours_in_90": 8
+  },
+  {
+   "day": "2026-05-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 109.69,
+    "operator": 77.48,
+    "simple_rule": 134.48
+   },
+   "hours_in_90": 16
+  },
+  {
+   "day": "2026-05-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 61.87,
+    "operator": 56.05,
+    "simple_rule": 68.71
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 148.14,
+    "operator": 72.62,
+    "simple_rule": 126.66
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-05-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 119.98,
+    "operator": 57.17,
+    "simple_rule": 92.3
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 97.99,
+    "operator": 94.96,
+    "simple_rule": 94.84
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-05-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 97.7,
+    "operator": 141.24,
+    "simple_rule": 106.36
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-05-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 101.9,
+    "operator": 170.42,
+    "simple_rule": 107.87
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-05-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 127.06,
+    "operator": 105.04,
+    "simple_rule": 137.21
+   },
+   "hours_in_90": 16
+  },
+  {
+   "day": "2026-05-31",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 93.25,
+    "operator": 107.94,
+    "simple_rule": 96.39
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-06-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 168.28,
+    "operator": 189.71,
+    "simple_rule": 156.43
+   },
+   "hours_in_90": 9
+  },
+  {
+   "day": "2026-06-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 46.86,
+    "operator": 53.5,
+    "simple_rule": 59.03
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 306.55,
+    "operator": 345.26,
+    "simple_rule": 298.06
+   },
+   "hours_in_90": 0
+  },
+  {
+   "day": "2026-06-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 69.21,
+    "operator": 178.19,
+    "simple_rule": 66.91
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 115.81,
+    "operator": 142.23,
+    "simple_rule": 124.34
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-06-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 224.95,
+    "operator": 307.12,
+    "simple_rule": 237.36
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-06-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 205.86,
+    "operator": 180.18,
+    "simple_rule": 196.69
+   },
+   "hours_in_90": 18
+  },
+  {
+   "day": "2026-06-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 99.75,
+    "operator": 106.24,
+    "simple_rule": 103.24
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 76.68,
+    "operator": 50.02,
+    "simple_rule": 91.5
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 306.63,
+    "operator": 353.06,
+    "simple_rule": 293.53
+   },
+   "hours_in_90": 13
+  },
+  {
+   "day": "2026-06-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 241.81,
+    "operator": 355.64,
+    "simple_rule": 259.3
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-06-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 247.72,
+    "operator": 170.43,
+    "simple_rule": 230.22
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-06-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 141.45,
+    "operator": 102.37,
+    "simple_rule": 165.63
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 300.31,
+    "operator": 323.73,
+    "simple_rule": 281.71
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-06-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 204.74,
+    "operator": 176.18,
+    "simple_rule": 252.14
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-06-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 171.54,
+    "operator": 154.58,
+    "simple_rule": 221.34
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-06-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 101.43,
+    "operator": 93.8,
+    "simple_rule": 84.9
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 178.76,
+    "operator": 155.93,
+    "simple_rule": 177.29
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 134.14,
+    "operator": 98.18,
+    "simple_rule": 150.63
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 48.15,
+    "operator": 43.74,
+    "simple_rule": 52.7
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 106.49,
+    "operator": 146.65,
+    "simple_rule": 98.39
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 162.0,
+    "operator": 230.21,
+    "simple_rule": 160.43
+   },
+   "hours_in_90": 16
+  },
+  {
+   "day": "2026-06-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 356.4,
+    "operator": 277.84,
+    "simple_rule": 359.35
+   },
+   "hours_in_90": 11
+  },
+  {
+   "day": "2026-06-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 60.07,
+    "operator": 53.38,
+    "simple_rule": 61.13
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 129.86,
+    "operator": 173.65,
+    "simple_rule": 133.56
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 149.93,
+    "operator": 69.67,
+    "simple_rule": 152.1
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 129.01,
+    "operator": 134.25,
+    "simple_rule": 122.79
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 77.91,
+    "operator": 57.02,
+    "simple_rule": 84.26
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-06-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 228.78,
+    "operator": 255.12,
+    "simple_rule": 238.54
+   },
+   "hours_in_90": 17
+  },
+  {
+   "day": "2026-06-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 148.24,
+    "operator": 184.37,
+    "simple_rule": 142.75
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 222.19,
+    "operator": 229.23,
+    "simple_rule": 223.81
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-07-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 509.41,
+    "operator": 527.84,
+    "simple_rule": 518.14
+   },
+   "hours_in_90": 11
+  },
+  {
+   "day": "2026-07-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 584.46,
+    "operator": 442.76,
+    "simple_rule": 633.22
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-07-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 400.29,
+    "operator": 364.91,
+    "simple_rule": 375.83
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-07-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 136.41,
+    "operator": 104.97,
+    "simple_rule": 147.63
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 207.41,
+    "operator": 223.1,
+    "simple_rule": 203.97
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 587.29,
+    "operator": 551.75,
+    "simple_rule": 595.23
+   },
+   "hours_in_90": 0
+  },
+  {
+   "day": "2026-07-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 242.17,
+    "operator": 220.71,
+    "simple_rule": 296.4
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 275.23,
+    "operator": 298.65,
+    "simple_rule": 248.26
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-07-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 348.72,
+    "operator": 251.01,
+    "simple_rule": 308.36
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-07-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 158.91,
+    "operator": 187.6,
+    "simple_rule": 143.42
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 37.34,
+    "operator": 39.58,
+    "simple_rule": 52.55
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 142.68,
+    "operator": 168.74,
+    "simple_rule": 175.3
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 166.37,
+    "operator": 119.23,
+    "simple_rule": 131.55
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 445.03,
+    "operator": 396.66,
+    "simple_rule": 398.38
+   },
+   "hours_in_90": 17
+  },
+  {
+   "day": "2026-07-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 636.0,
+    "operator": 653.05,
+    "simple_rule": 623.23
+   },
+   "hours_in_90": 0
+  },
+  {
+   "day": "2026-07-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 116.73,
+    "operator": 110.64,
+    "simple_rule": 144.05
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 237.74,
+    "operator": 264.51,
+    "simple_rule": 200.31
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-07-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 125.3,
+    "operator": 105.67,
+    "simple_rule": 116.51
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 119.43,
+    "operator": 98.28,
+    "simple_rule": 157.88
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 114.04,
+    "operator": 125.27,
+    "simple_rule": 91.48
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 197.33,
+    "operator": 177.31,
+    "simple_rule": 178.89
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 24.63,
+    "operator": 58.0,
+    "simple_rule": 45.88
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 166.4,
+    "operator": 191.56,
+    "simple_rule": 153.55
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 138.99,
+    "operator": 153.39,
+    "simple_rule": 112.77
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-07-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 179.9,
+    "operator": 143.13,
+    "simple_rule": 208.11
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-07-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 232.86,
+    "operator": 259.87,
+    "simple_rule": 285.26
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-07-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 108.61,
+    "operator": 89.37,
+    "simple_rule": 134.19
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 194.9,
+    "operator": 174.66,
+    "simple_rule": 218.17
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-07-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 99.02,
+    "operator": 110.89,
+    "simple_rule": 92.82
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-07-31",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 66.63,
+    "operator": 86.76,
+    "simple_rule": 64.48
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 104.64,
+    "operator": 91.69,
+    "simple_rule": 121.73
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 224.55,
+    "operator": 226.3,
+    "simple_rule": 251.34
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-08-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 160.76,
+    "operator": 162.73,
+    "simple_rule": 154.91
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 212.63,
+    "operator": 217.24,
+    "simple_rule": 244.31
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-08-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 288.45,
+    "operator": 269.1,
+    "simple_rule": 325.29
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 243.5,
+    "operator": 309.2,
+    "simple_rule": 286.37
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 317.33,
+    "operator": 366.84,
+    "simple_rule": 329.47
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 448.39,
+    "operator": 399.8,
+    "simple_rule": 468.87
+   },
+   "hours_in_90": 18
+  },
+  {
+   "day": "2026-08-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 79.93,
+    "operator": 126.82,
+    "simple_rule": 68.61
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 354.64,
+    "operator": 353.35,
+    "simple_rule": 301.16
+   },
+   "hours_in_90": 18
+  },
+  {
+   "day": "2026-08-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 413.29,
+    "operator": 443.13,
+    "simple_rule": 398.51
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-08-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 79.68,
+    "operator": 151.25,
+    "simple_rule": 70.28
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 189.57,
+    "operator": 174.34,
+    "simple_rule": 238.32
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 150.13,
+    "operator": 166.64,
+    "simple_rule": 175.19
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 64.92,
+    "operator": 55.42,
+    "simple_rule": 73.65
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 147.81,
+    "operator": 154.29,
+    "simple_rule": 142.83
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 360.02,
+    "operator": 303.86,
+    "simple_rule": 303.7
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-08-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 131.56,
+    "operator": 129.98,
+    "simple_rule": 97.77
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 106.79,
+    "operator": 117.06,
+    "simple_rule": 66.49
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 209.51,
+    "operator": 215.11,
+    "simple_rule": 218.06
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 271.02,
+    "operator": 306.41,
+    "simple_rule": 261.29
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-08-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 121.87,
+    "operator": 99.01,
+    "simple_rule": 173.97
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 83.12,
+    "operator": 111.75,
+    "simple_rule": 138.03
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 108.2,
+    "operator": 138.76,
+    "simple_rule": 162.35
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 62.49,
+    "operator": 53.35,
+    "simple_rule": 47.78
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 82.51,
+    "operator": 81.74,
+    "simple_rule": 75.24
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 266.41,
+    "operator": 242.47,
+    "simple_rule": 224.34
+   },
+   "hours_in_90": 17
+  },
+  {
+   "day": "2026-08-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 275.46,
+    "operator": 236.73,
+    "simple_rule": 219.71
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-08-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 68.84,
+    "operator": 107.45,
+    "simple_rule": 46.91
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 112.3,
+    "operator": 117.49,
+    "simple_rule": 165.43
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-08-31",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 171.08,
+    "operator": 138.87,
+    "simple_rule": 125.78
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 195.63,
+    "operator": 203.82,
+    "simple_rule": 173.23
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-09-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 393.44,
+    "operator": 403.17,
+    "simple_rule": 387.68
+   },
+   "hours_in_90": 10
+  },
+  {
+   "day": "2026-09-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 159.16,
+    "operator": 202.58,
+    "simple_rule": 148.26
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 343.45,
+    "operator": 315.48,
+    "simple_rule": 397.58
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-09-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 128.81,
+    "operator": 154.35,
+    "simple_rule": 105.44
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 214.25,
+    "operator": 207.34,
+    "simple_rule": 193.94
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-09-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 177.18,
+    "operator": 181.5,
+    "simple_rule": 186.6
+   },
+   "hours_in_90": 17
+  },
+  {
+   "day": "2026-09-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 98.94,
+    "operator": 119.97,
+    "simple_rule": 132.03
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 113.65,
+    "operator": 113.97,
+    "simple_rule": 111.39
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 93.5,
+    "operator": 80.52,
+    "simple_rule": 102.72
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 135.72,
+    "operator": 128.05,
+    "simple_rule": 155.39
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 122.69,
+    "operator": 141.04,
+    "simple_rule": 125.17
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 114.86,
+    "operator": 135.41,
+    "simple_rule": 132.69
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 76.76,
+    "operator": 97.93,
+    "simple_rule": 93.12
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 44.77,
+    "operator": 43.81,
+    "simple_rule": 45.58
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 57.79,
+    "operator": 61.25,
+    "simple_rule": 61.05
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 305.14,
+    "operator": 365.38,
+    "simple_rule": 352.68
+   },
+   "hours_in_90": 16
+  },
+  {
+   "day": "2026-09-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 294.52,
+    "operator": 368.85,
+    "simple_rule": 306.23
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-09-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 86.48,
+    "operator": 151.69,
+    "simple_rule": 62.12
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 44.0,
+    "operator": 106.3,
+    "simple_rule": 42.77
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 56.81,
+    "operator": 64.08,
+    "simple_rule": 66.3
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 27.77,
+    "operator": 28.42,
+    "simple_rule": 32.29
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 41.42,
+    "operator": 37.85,
+    "simple_rule": 41.21
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 24.93,
+    "operator": 33.22,
+    "simple_rule": 26.48
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 27.3,
+    "operator": 44.54,
+    "simple_rule": 29.71
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 72.23,
+    "operator": 106.7,
+    "simple_rule": 82.01
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 53.84,
+    "operator": 86.2,
+    "simple_rule": 66.57
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-09-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 180.68,
+    "operator": 149.2,
+    "simple_rule": 175.92
+   },
+   "hours_in_90": 10
+  },
+  {
+   "day": "2026-09-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 75.69,
+    "operator": 76.66,
+    "simple_rule": 74.17
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-09-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 72.57,
+    "operator": 44.61,
+    "simple_rule": 50.08
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-01",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 36.13,
+    "operator": 68.23,
+    "simple_rule": 65.57
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 117.91,
+    "operator": 203.32,
+    "simple_rule": 184.42
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 53.3,
+    "operator": 33.43,
+    "simple_rule": 45.19
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 84.2,
+    "operator": 79.85,
+    "simple_rule": 74.46
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 42.23,
+    "operator": 46.95,
+    "simple_rule": 42.14
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 32.7,
+    "operator": 71.93,
+    "simple_rule": 57.29
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 59.18,
+    "operator": 108.06,
+    "simple_rule": 79.07
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-10-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 29.45,
+    "operator": 76.41,
+    "simple_rule": 44.07
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 82.49,
+    "operator": 130.94,
+    "simple_rule": 102.11
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 21.93,
+    "operator": 67.13,
+    "simple_rule": 29.28
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 73.97,
+    "operator": 68.57,
+    "simple_rule": 66.54
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-10-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 203.24,
+    "operator": 189.56,
+    "simple_rule": 220.08
+   },
+   "hours_in_90": 11
+  },
+  {
+   "day": "2026-10-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 69.06,
+    "operator": 54.14,
+    "simple_rule": 51.67
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 163.69,
+    "operator": 101.14,
+    "simple_rule": 124.43
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-10-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 59.44,
+    "operator": 70.39,
+    "simple_rule": 69.99
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 58.22,
+    "operator": 92.51,
+    "simple_rule": 91.93
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 35.63,
+    "operator": 44.2,
+    "simple_rule": 32.87
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 39.04,
+    "operator": 53.75,
+    "simple_rule": 39.62
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 69.74,
+    "operator": 102.66,
+    "simple_rule": 80.34
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-10-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 46.17,
+    "operator": 80.86,
+    "simple_rule": 42.49
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 29.12,
+    "operator": 57.78,
+    "simple_rule": 26.11
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 77.39,
+    "operator": 124.25,
+    "simple_rule": 78.23
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-10-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 30.95,
+    "operator": 72.52,
+    "simple_rule": 30.08
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 50.36,
+    "operator": 105.63,
+    "simple_rule": 49.06
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 76.36,
+    "operator": 129.25,
+    "simple_rule": 71.57
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 34.72,
+    "operator": 80.24,
+    "simple_rule": 32.41
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 14.84,
+    "operator": 38.15,
+    "simple_rule": 16.56
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 28.77,
+    "operator": 27.24,
+    "simple_rule": 30.11
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 30.98,
+    "operator": 62.43,
+    "simple_rule": 29.29
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-10-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 46.06,
+    "operator": 63.1,
+    "simple_rule": 47.73
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-10-31",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 42.12,
+    "operator": 83.76,
+    "simple_rule": 41.29
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-01",
+   "hours": 25,
+   "mean_miss_mw": {
+    "gridcast": 30.64,
+    "operator": 69.91,
+    "simple_rule": 30.29
+   },
+   "hours_in_90": 25
+  },
+  {
+   "day": "2026-11-02",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 75.35,
+    "operator": 37.05,
+    "simple_rule": 84.37
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-03",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 81.59,
+    "operator": 56.8,
+    "simple_rule": 83.71
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-11-04",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 40.49,
+    "operator": 47.04,
+    "simple_rule": 42.23
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-05",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 31.44,
+    "operator": 49.13,
+    "simple_rule": 39.76
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-06",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 90.14,
+    "operator": 119.19,
+    "simple_rule": 88.55
+   },
+   "hours_in_90": 22
+  },
+  {
+   "day": "2026-11-07",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 49.6,
+    "operator": 73.47,
+    "simple_rule": 48.0
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-08",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 70.75,
+    "operator": 30.34,
+    "simple_rule": 83.91
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-09",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 44.32,
+    "operator": 35.28,
+    "simple_rule": 50.83
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-10",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 31.43,
+    "operator": 20.7,
+    "simple_rule": 38.83
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-11",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 29.18,
+    "operator": 31.2,
+    "simple_rule": 31.64
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-12",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 42.46,
+    "operator": 81.07,
+    "simple_rule": 51.54
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-13",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 51.32,
+    "operator": 86.06,
+    "simple_rule": 55.34
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-14",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 33.35,
+    "operator": 63.46,
+    "simple_rule": 35.43
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-15",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 37.01,
+    "operator": 32.09,
+    "simple_rule": 40.5
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-16",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 76.05,
+    "operator": 41.07,
+    "simple_rule": 77.09
+   },
+   "hours_in_90": 23
+  },
+  {
+   "day": "2026-11-17",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 39.49,
+    "operator": 31.25,
+    "simple_rule": 38.36
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-18",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 25.42,
+    "operator": 42.32,
+    "simple_rule": 28.01
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-19",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 25.53,
+    "operator": 55.25,
+    "simple_rule": 27.94
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-20",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 37.91,
+    "operator": 66.46,
+    "simple_rule": 38.15
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-21",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 45.46,
+    "operator": 15.07,
+    "simple_rule": 51.2
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-22",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 49.69,
+    "operator": 40.71,
+    "simple_rule": 50.62
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-23",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 88.32,
+    "operator": 54.36,
+    "simple_rule": 98.38
+   },
+   "hours_in_90": 20
+  },
+  {
+   "day": "2026-11-24",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 39.81,
+    "operator": 55.09,
+    "simple_rule": 46.03
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-11-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 114.01,
+    "operator": 155.47,
+    "simple_rule": 133.22
+   },
+   "hours_in_90": 14
+  },
+  {
+   "day": "2026-11-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 101.93,
+    "operator": 159.42,
+    "simple_rule": 99.59
+   },
+   "hours_in_90": 21
+  },
+  {
+   "day": "2026-11-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 48.58,
+    "operator": 55.8,
+    "simple_rule": 41.7
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 64.18,
+    "operator": 68.5,
+    "simple_rule": 63.59
+   },
+   "hours_in_90": 19
+  },
+  {
+   "day": "2026-11-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 36.03,
+    "operator": 53.18,
+    "simple_rule": 40.06
+   },
+   "hours_in_90": 24
+  },
+  {
+   "day": "2026-11-30",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 70.09,
+    "operator": 111.26,
+    "simple_rule": 60.31
+   },
+   "hours_in_90": 24
+  }
+ ],
+ "all": {
+  "days": 334,
+  "hours": 8016,
+  "mean_miss_mw": {
+   "gridcast": 119.35,
+   "operator": 129.89,
+   "simple_rule": 124.8
+  },
+  "hours_in_90": 7110
+ }
+}

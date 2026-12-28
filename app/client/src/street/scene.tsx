@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Path, Rect, Text } from 'react-native-svg';
 import type { Hour } from '../api';
 import { face } from '../fonts';
 import type { Place } from '../places/all';
-import { COAL, PAPER, RED, ROAD, TEAL, type Tones, YELLOW } from '../theme';
+import { COAL, PAPER, RED, ROAD, type Tones, YELLOW } from '../theme';
 import { Fade } from './fade';
 import { type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
@@ -76,12 +76,24 @@ const Behind = memo(({ at, drawn, light }: { at: Frame; drawn?: Street; light: L
       {[1, 2, 3].map((n) => <Rect key={n} y={haze + (n - 1) * step} width={width} height={street - haze - (n - 1) * step} fill={mix(light.sky, light.low, n / 3)}/>)}
       {light.clouds && <Path d={clouds(width, narrow ? top * 1.02 : top - 24, 5, narrow)} fill={light.clouds[0]}/>}
       {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
-      {at.marks.map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={0.55}/>)}
+      {at.marks.map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={drawn ? 0.55 : 0.3}/>)}
       {drawn && <Path d={drawn.far} fill={light.far}/>}
       {drawn && <Shapes shapes={drawn.walls} light={light}/>}
     </Sheet>
   );
 });
+
+/** Between the houses of a place the lines of the scale pass in front of the far towers, so that they can be followed. */
+function gaps({ marks, reading, width, street, y, town }: Frame, { skyline }: Place) {
+  const { left, x, y: high } = town!, step = 24 * x;
+  return marks.map((mw) => {
+    const up = (street - y(mw)) / high, from = mw > 6000 ? reading : 0;
+    return skyline.map((roof, i) => {
+      const a = Math.max(from, i * step - left * x), b = Math.min(width, (i + 1) * step - left * x);
+      return roof + 3 < up && b > a ? `M${a.toFixed(1)} ${y(mw).toFixed(1)}H${b.toFixed(1)}` : '';
+    }).join('');
+  }).join('');
+}
 
 /** What the trees look like in each month: the colour of their leaves, whether they are only the last ones, and whether they fall. */
 const TREES: Record<number, { leaf: Paint; few?: boolean; falls?: 'blossom' | 'amber' | 'rust' }> = {
@@ -221,13 +233,13 @@ const Middle = memo(({ at, hours, thin }: { at: Frame; hours: Hour[]; thin: bool
   <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={(at.narrow ? 2.6 : 3.4) * (thin ? 0.6 : 1)} strokeLinejoin="round" strokeLinecap="round"/>
 ));
 
-/** What the forecast is compared with. */
-const Dashed = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
-  const { narrow } = at, dashes = narrow ? '7 6' : '11 9', d = line(at, hours, 'baseline');
+/** What the day is compared with. White dots, because a blue dashed line is the grid operator's everywhere else. */
+const Dotted = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
+  const { narrow } = at, dots = narrow ? '0 8' : '0 11', d = line(at, hours, 'baseline');
   return (
     <>
-      <Path d={d} fill="none" stroke="#ffffff" strokeWidth={narrow ? 5 : 7} strokeDasharray={dashes}/>
-      <Path d={d} fill="none" stroke={TEAL} strokeWidth={narrow ? 3 : 4} strokeDasharray={dashes}/>
+      <Path d={d} fill="none" stroke={COAL} strokeWidth={narrow ? 6 : 8} strokeDasharray={dots} strokeLinecap="round"/>
+      <Path d={d} fill="none" stroke="#ffffff" strokeWidth={narrow ? 3.4 : 4.8} strokeDasharray={dots} strokeLinecap="round"/>
     </>
   );
 });
@@ -278,7 +290,7 @@ function Mark({ paint, ...marked }: Marked & { paint: Tones }) {
   );
 }
 
-export type Shown = { outcome: boolean; operator: boolean };
+export type Shown = { outcome: boolean; normal: boolean }; // what happened, and a normal day beside another kind
 
 /** What the billboard stands on. */
 const legs = ({ x, y, w, h }: Frame['sign'], long: number) => [0, 1, 2, 3, 4].map((i) => {
@@ -300,14 +312,16 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
   const drawn = useMemo(() => (place === null ? build(plan, width, street, sy) : undefined), [place, plan, width, street, sy]);
   const shares = useMemo(() => homes(skies, hours, shown.outcome), [skies, hours, shown.outcome]);
   const heat = useMemo(() => drawn?.heat ?? (place && at.town ? shimmer(at, place) : undefined), [drawn, place, at]);
+  const lines = useMemo(() => (place && at.town ? gaps(at, place) : undefined), [place, at]);
   const light = (hour: number) => lights[Math.min(hour, last)];
-  const { month, hot = false } = skies, falls = TREES[month]?.falls, mark = `${width} ${month} ${hot} ${skies.snow} ${skies.sunrise} ${skies.sunset} ${skies.hours.map(({ sky }) => sky?.[0]).join('')} ${shown.outcome && !!skies.storm}`;
+  const { month, hot = false } = skies, falls = TREES[month]?.falls, mark = `${width} ${month} ${hot} ${skies.snow} ${skies.sunrise} ${skies.sunset} ${skies.hours.map(({ sky }) => sky?.[0]).join('')}`;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
       <Turn mark={mark} still={still}><Glide moment={moment} last={last} light={light}>{(now) => <Behind at={at} drawn={drawn} light={now}/>}</Glide></Turn>
       {drawn && <LitWindows at={at} drawn={drawn} hours={hours} shares={shares} moment={moment} light={light}/>}
       {drawn && <Iron at={at} drawn={drawn}/>}
       {place && at.town && <Drawing at={at} place={place} skies={skies} lights={soft} moment={moment} homes={shares} still={still} here={here} time={time}/>}
+      {lines && <Ride of={place!.id} width={width} still={still || !here}><Glide moment={moment} last={last} light={light}>{(now) => <Sheet at={at}><Path d={lines} fill="none" stroke={now.ink} opacity={0.36}/></Sheet>}</Glide></Ride>}
       {!bare && <Sheet at={at}><Plumb at={at} hours={hours} moment={moment} light={light}/></Sheet>}
       {drawn && <Turn mark={mark} still={still} over>
         <Glide moment={moment} last={last} light={light}>{(now) => <Before at={at} drawn={drawn} light={now} month={month} hot={hot}/>}</Glide>
@@ -327,9 +341,9 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
         <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>
       </Sheet></Ride>}
       {!bare && <Sheet at={at}><Band at={at} hours={hours} paint={paint}/></Sheet>}
-      <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
+      <Fade on={shown.normal}><Sheet at={at}><Dotted at={at} hours={hours}/></Sheet></Fade>
       <Sheet at={at}>
-        {!bare && <Middle at={at} hours={hours} thin={shown.operator}/>}
+        {!bare && <Middle at={at} hours={hours} thin={shown.normal}/>}
         <Rect y={street} width={width} height={height - street} fill={ROAD}/>
         {hours.map((_, i) => {
           const from = i ? at.x(i) - cell / 2 : 0, to = i < last ? at.x(i) + cell / 2 : width;

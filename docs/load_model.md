@@ -84,6 +84,8 @@ First run `backfill_nyiso.py`, `backfill_weather.py` and `run_baselines.py`, as 
 .venv\Scripts\python scripts/build_load_inputs.py
 .venv\Scripts\python scripts/load_check.py --year 2026
 .venv\Scripts\python scripts/load_days.py --year 2026   # the table under "When to trust it"
+.venv\Scripts\python scripts/load_by_day.py --year 2026 # the same test day by day, in data/audit/load_by_day_2026.json
+.venv\Scripts\python scripts/load_levels.py --year 2026 # the model's own 5%, 50% and 95% levels of each hour, in data/audit/load_levels_2026.json
 ```
 
 Checksums from the moment of freezing are in `data/audit/load_frozen.txt`. Some were taken with Windows line endings, which git does not keep, so in a fresh copy they differ although the content is the same. `forecasts/frozen.json` holds checksums that ignore line endings, and the daily run and `scripts/live_report.py` use those. After the first score `load_score.py` and `load_check.py` changed, only in how intervals are calculated (weeks now run Monday to Sunday) and in a comment; every forecast and error stayed the same. Their earlier versions were not kept, so that rests on the author's word, as does the order of freezing and scoring on 24 December 2026. The 2027 record exists because of this.

@@ -1,5 +1,6 @@
 // St. George on Staten Island: houses on the hill, Borough Hall with its clock, and the ferry on the Upper Bay.
-import { at, bench, c, cap, clock, disc, far, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, station, tree, woods, words } from '../draw.js';
+import { at, bench, c, cap, clock, disc, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, station, tree, woods, words } from '../draw.js';
+import { towers } from '../behind.js';
 import { beasts, bolts, drifting, go, layer, only, put, stay, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
 
@@ -66,7 +67,8 @@ const liberty = fill('M-15 0L-13 -9H13L15 0Z', 'stone', 0.9, 'far') + fill('M-7 
 function draw() {
   const back = sheet(), s = sheet(), quay = sheet();
   // Lower Manhattan, five miles away
-  back.add(`<path d="${[[1010, 20, 46], [1032, 16, 70], [1050, 22, 58], [1074, 14, 92], [1090, 20, 76], [1112, 16, 104], [1130, 18, 82], [1150, 16, 66], [1168, 24, 88], [1194, 16, 60], [1212, 20, 74], [1234, 14, 50], [1250, 26, 42], [1278, 16, 34], [1296, 60, 26]].map(([x, w, h]) => rect(x, 14, w, h)).join('')}${`M1083 ${G - 104}L1106 ${G - 104}L1100 ${G - 150}L1094 ${G - 178}L1089 ${G - 150}Z`}" fill="var(--far)"/>`);
+  back.add(towers([[816, 14, 40, 'plain'], [834, 12, 52, 'steps'], [850, 14, 46, 'plain'], [868, 12, 70, 'peak'], [884, 14, 50, 'plain'], [960, 14, 48, 'plain'], [980, 12, 62, 'steps'], ['empire', 1008, 116], [1024, 14, 84, 'plain'], [1064, 14, 98, 'mast'], [1106, 16, 104, 'plain'], [1132, 12, 118, 'steps'], [1160, 14, 108, 'plain'], [1186, 14, 96, 'mast'], [1230, 16, 78, 'plain'], [1262, 16, 58, 'steps'], [1284, 18, 48, 'plain'], [1308, 16, 56, 'steps'], [1328, 20, 44, 'plain']], { farther: true }),
+    towers([[1016, 20, 62, 'steps'], [1038, 16, 84, 'plain'], [1056, 20, 74, 'tank'], ['trade', 1096, 180], [1078, 14, 100, 'plain'], [1116, 16, 112, 'steps'], [1134, 16, 94, 'plain'], ['pine', 1158, 128], [1172, 20, 100, 'plain'], [1196, 14, 74, 'steps'], [1212, 18, 88, 'mast'], [1234, 14, 64, 'plain'], [1250, 24, 54, 'steps'], [1278, 16, 46, 'plain'], [1296, 60, 36, 'plain']], { low: 24 }));
   back.add(at(918, 18, liberty, 1.1), fill(`M880 ${G - 14}Q896 ${G - 22} 918 ${G - 21}T960 ${G - 14}Z`, 'grass', 0.9, 'far'));
   const bay = `M790 ${G - 16}H1350V${G + 40}H790Z`;
   back.add(`<path d="${bay}" fill="var(--water)" stroke="${COAL}" stroke-width="1.2"/>`);

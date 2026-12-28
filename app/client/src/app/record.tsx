@@ -1,103 +1,111 @@
-import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
+import Svg from 'react-native-svg';
 
 import { type Saved, useApi } from '../api';
+import { check, type Result } from '../check';
 import { page } from '../page';
-import { Button, Inside, Out, Screen, Section, T, Waiting } from '../parts/basics';
-import { Letters } from '../parts/letters';
-import { Mailbox } from '../street/mailbox';
-import { COAL, useRoom, useWide } from '../theme';
+import { Button, CELL, closing, COMES, GRID, Inside, Out, Quiet, Screen, Section, T, Waiting } from '../parts/basics';
+import { Compare } from '../parts/compare';
+import { LittleBox } from '../parts/masonry';
+import { Views } from '../parts/views';
+import { useStill } from '../street/moment';
+import { useTextScale, useWalls, useWide } from '../theme';
 
 const TAB = 'Record of saved forecasts | Gridcast';
-export const generateMetadata = () => page('/record', TAB, 'Each Gridcast forecast is saved before its day begins. See when each was made, and check the record yourself.');
-const TITLE = 'Each forecast is saved before its day begins';
+export const generateMetadata = () => page('/record', TAB, "See Gridcast's forecasts by week, month and year, how far off they were, and check the files yourself.");
+const TITLE = "Gridcast's record, day by day";
 
-const LEDGER = 'https://raw.githubusercontent.com/asarkar17812/gridcast/main/forecasts/ledger.jsonl';
+const GITHUB = 'https://github.com/asarkar17812/gridcast', web = Platform.OS === 'web';
 
-/** Reads the record from GitHub, not from this app's service, and works every code out again. */
-async function check() {
-  const lines = (await (await fetch(LEDGER, { cache: 'no-store' })).text()).split('\n').slice(0, -1);
-  let before: string | null = null;
-  for (const [i, line] of lines.entries()) {
-    if (JSON.parse(line).previous_line_sha256 !== before) return `Entry ${i + 1} doesn't fit the one before it.`;
-    const code = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(line));
-    before = Array.from(new Uint8Array(code), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-  return `Your browser read ${lines.length} entries from GitHub, usually two a day. They all fit together.`;
-}
-
-/** Only on the website: phones have no such code calculator built in. */
-function Check() {
-  const [answer, setAnswer] = useState('');
-  const run = () => {
-    setAnswer('Checking.');
-    check().then(setAnswer, () => setAnswer("GitHub didn't answer. Try again later."));
-  };
+/** What was changed later, if anything: the reader's own browser works it out. */
+function Unchanged({ data, result: { answer, how }, run }: { data: Saved; result: Result; run: () => void }) {
+  const wide = useWide(), [more, setMore] = useState(false), rest = useRef<ViewInstance>(null), still = useStill(), open = data.newest.filter((letter) => letter.public).length;
   return (
-    <View style={styles.check}>
-      <Button label="Check the entries yourself" onPress={run}/>
-      <T aria-live="polite">{answer}</T>
-    </View>
+    <Inside style={styles.codes}>
+      <Section>Was anything changed later?</Section>
+      <T style={styles.line}>Each forecast is a public file, and a public list holds its check code, worked out from the whole file. Change one digit, and they no longer match.</T>
+      {data.broken && <T kind="strong">Entry {data.broken} of the list of full files doesn't fit the one before it. One of them was changed or damaged.</T>}
+      {web && open > 0 && ( // phones have no such code calculator built in
+        <View style={styles.check}>
+          <Button label={open === 1 ? 'Check the newest file' : `Check the newest ${open} files`} onPress={run}/>
+          <View aria-live="polite">{answer !== '' && <T kind="strong">{answer}</T>}{how && <T>{how}</T>}</View>
+        </View>
+      )}
+      <Quiet label={more ? 'Show less' : 'How the check works, and what it can’t show'} aria-expanded={more} onPress={() => (more ? closing(rest.current, still, () => setMore(false)) : setMore(true))}/>
+      {more && (
+        <View ref={rest} style={[styles.more, wide && styles.wideMore, COMES]}>
+          <View style={[styles.text, wide && styles.half]}>
+            <T>Each entry of the list also holds the code of the one before, so changing one means changing all later ones. Two outside services stamp the list, so a rewritten one would carry a later time.</T>
+            <T>The full files also hold the grid operator's forecast and stay private, so nobody else can check that the public numbers match them. The times above come from the author's computer. GitHub keeps its own.</T>
+          </View>
+          <View style={wide && styles.half}>
+            <Out href={`${GITHUB}/tree/public-forecast`}>Public files and codes</Out>
+            <Out href={`${GITHUB}/tree/time-stamps`}>Time stamps</Out>
+            <Out href={`${GITHUB}/blob/main/forecasts/ledger.jsonl`}>Codes of the full files</Out>
+            <Out href={`${GITHUB}/activity`}>GitHub's times</Out>
+          </View>
+        </View>
+      )}
+    </Inside>
   );
 }
 
 export default function Record() {
-  const wide = useWide();
-  const beside = useRoom(700); // the mailbox stands beside the letters
+  const wide = useWide(), walls = useWalls(), large = useTextScale() >= 1.3;
   const { data, failed, retry } = useApi<Saved>('record');
+  const [result, setResult] = useState<Result>({ answer: '', checked: {} });
   const title = <T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T>;
   if (!data) return <Screen path="/record" tab={TAB}><Inside style={styles.top}>{title}<Waiting failed={failed} retry={retry}/></Inside></Screen>;
   const { tomorrow } = data;
-  const mailbox = (
-    <Mailbox full={tomorrow.made !== null}>
-      <View>
-        <T kind={wide ? 'large' : 'phoneLarge'} color={COAL}>{data.days} {data.days === 1 ? 'day' : 'days'} saved.</T>
-        <T kind={wide ? 'large' : 'phoneLarge'} color={COAL}>{data.missed || 'None'} missed.</T>
-      </View>
-      <T color={COAL}>{tomorrow.made ? "Tomorrow's is included." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."}</T>
-    </Mailbox>
-  );
-  const letters = <Letters entries={data.newest}/>;
-  const codes = (
-    <View style={[styles.text, !beside && styles.narrowText]}>
-      <Section>What the codes are for</Section>
-      <T>The forecasts stay private, because they contain the grid operator's data. If one is shown later, its public code tells whether a digit was changed. It can't tell whether the forecast was any good.</T>
-      <T>{data.broken
-        ? `Entry ${data.broken} doesn't fit the one before it. One of them was changed or damaged.`
-        : `Each entry holds the code of the one before, so changing an old one means changing all later ones.${Platform.OS === 'web' ? '' : ` All ${data.entries} fit together.`}`}</T>
-      {Platform.OS === 'web' && <Check/>}
-      <T>The times come from the author's computer.</T>
-      <Out href="https://github.com/asarkar17812/gridcast/activity">See GitHub's own times</Out>
-    </View>
-  );
-  const test = (
-    <View style={[styles.text, !beside && styles.narrowText]}>
-      <Section>The 2027 test</Section>
-      <T>The test covers all of 2027. December 2026 is practice. The final score comes once, on or after March 1, 2028.</T>
-      <Out href="https://github.com/asarkar17812/gridcast/blob/main/forecasts/README.md">Read the rules</Out>
-    </View>
-  );
+  const run = () => {
+    setResult({ answer: 'Checking.', checked: {} });
+    check(data.newest.filter((letter) => letter.public)).then(setResult, () => setResult({ answer: "GitHub didn't answer. Try again later.", checked: {} }));
+  };
   return (
     <Screen path="/record" tab={TAB}>
-      <Inside style={styles.top}>
-        {title}
-        {beside ? (
-          <View style={[styles.corner, wide && styles.wideCorner]}>
-            <View style={{ width: wide ? 360 : 270, gap: 44 }}>{mailbox}{test}</View>
-            <View style={styles.letters}>{letters}{codes}</View>
+      <Views data={data} checked={result.checked} top={(tested) => (
+        <Inside style={styles.top}>
+          {title}
+          <View style={web && GRID}>
+            {(web || tested) && (
+              <View style={[styles.tested, web && CELL, web && !tested && styles.gone]}>
+                <T kind={wide ? 'large' : 'unit'}>These forecasts weren't saved in advance.</T>
+                <T>These days were forecast in December 2026, after they were over.</T>
+              </View>
+            )}
+            {(web || !tested) && (
+              <View style={[styles.saved, wide && styles.wideSaved, large && styles.high, web && CELL, web && tested && styles.gone]}>
+                <Svg width={wide ? 86 : 64} height={wide ? 125 : 93} viewBox="0 0 72 105" aria-hidden><LittleBox full={tomorrow.made !== null} walls={walls}/></Svg>
+                <View style={styles.words}>
+                  <T kind={wide ? 'large' : 'unit'}>{data.days} {data.days === 1 ? 'day' : 'days'} saved in advance, {data.missed ? `${data.missed} ${data.missed === 1 ? 'day' : 'days'} skipped` : 'none skipped'}</T>
+                  <T>{tomorrow.made ? "Tomorrow's is included." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."} All of 2027 is a test against a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules</Out></T>
+                </View>
+              </View>
+            )}
           </View>
-        ) : <>{mailbox}{letters}{codes}{test}</>}
-      </Inside>
+        </Inside>
+      )}/>
+      <View style={styles.next}><Compare/></View>
+      <Unchanged data={data} result={result} run={run}/>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { paddingTop: 4, paddingBottom: 48, gap: 20 },
-  corner: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
-  wideCorner: { gap: 56 },
-  letters: { flex: 1, gap: 30 },
-  text: { gap: 10, maxWidth: 600 },
-  narrowText: { marginTop: 20 },
+  top: { paddingTop: 4, paddingBottom: 22, gap: 16 },
+  tested: { gap: 6, justifyContent: 'center', maxWidth: 720 },
+  gone: { visibility: 'hidden' } as object, // keeps its place, so that the buttons below stay under the reader's finger
+  saved: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  wideSaved: { gap: 24 },
+  high: { alignItems: 'flex-start' },
+  words: { flex: 1, gap: 6, maxWidth: 720 },
+  next: { paddingTop: 48 },
+  codes: { gap: 10, paddingBottom: 56 },
+  line: { maxWidth: 720 },
+  text: { gap: 10 },
   check: { gap: 8, alignItems: 'flex-start' },
+  more: { gap: 14 },
+  wideMore: { flexDirection: 'row', gap: 56 },
+  half: { flex: 1 },
 });

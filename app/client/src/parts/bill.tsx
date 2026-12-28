@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Year } from '../api';
 import { PAINTS, rect } from '../street/plan';
-import { COAL, PALE, PAPER, size, TEAL, useRoom, useWide, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, size, TEAL, useRoom, useWide } from '../theme';
 import { Inside, Out, T } from './basics';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
@@ -97,7 +97,7 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
   const paper = (
     <View style={two ? styles.widePaper : wide && styles.onePaper}>
       <View role="table" aria-label="What appliances use and cost" style={[styles.paper, wide && styles.roomy]}>
-        <View role="row" style={[styles.row, styles.head]}>
+        <View role="row" style={[styles.row, !beside && styles.wrap, styles.head]}>
           {beside && <View style={[wide ? styles.wideIcon : styles.icon, styles.none]} aria-hidden/>}
           {HEADS.map(([name, key], i) => (beside || i ? <T key={key} role="columnheader" kind="smallStrong" color={COAL} style={i ? [styles.number, [styles.use, styles.day, styles.month][i - 1], wide && (i === 1 ? styles.wideUse : styles.wideCost), !beside && styles.below] : styles.name}>{name}</T> : null))}
         </View>
@@ -106,7 +106,7 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
           return (
             <View key={row.key} style={styles.line} role="row">
               {!beside && name}
-              <View style={styles.row} role="presentation">
+              <View style={[styles.row, !beside && styles.wrap]} role="presentation">
                 {beside && <View style={wide ? styles.wideIcon : styles.icon}><Svg width="100%" height="100%" viewBox="0 0 48 46" aria-hidden>{DRAWN[row.key]}</Svg></View>}
                 {beside && name}
                 <View role="cell" style={[styles.use, wide && styles.wideUse, !beside && styles.below]}>
@@ -167,14 +167,15 @@ const styles = StyleSheet.create({
   none: { height: 0 },
   name: { flex: 1, minWidth: 0 },
   whole: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
-  use: { width: size(74) },
+  use: { width: size(76) },
   wideUse: { width: size(200), flexDirection: 'row', alignItems: 'center', gap: 10 },
   room: { flex: 1, height: 14 },
-  bar: { height: 14, minWidth: 3, backgroundColor: YELLOW, borderWidth: 1.5, borderColor: COAL },
+  bar: { height: 14, minWidth: 3, backgroundColor: TEAL, borderWidth: 1.5, borderColor: COAL },
   kwh: { width: size(82) },
-  day: { width: size(48) },
+  day: { width: size(52) },
   month: { width: size(56) },
   wideCost: { width: size(76) },
-  below: { flexGrow: 1 },
+  wrap: { flexWrap: 'wrap' },
+  below: { flexGrow: 1, flexShrink: 0 },
   number: { textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

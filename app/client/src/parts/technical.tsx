@@ -7,7 +7,8 @@ import Svg, { Line } from 'react-native-svg';
 
 import { type Method, useApi } from '../api';
 import { COAL, PAPER, ROAD, useColors, useRoom, useTextScale, YELLOW } from '../theme';
-import { Button, Inside, Out, Part, Quiet, Sub, T, toTop, Unseen } from './basics';
+import { useStill } from '../street/moment';
+import { Button, COMES, Inside, Out, Part, Quiet, Sub, T, toTop, toView, Unseen } from './basics';
 import { Switch } from './days';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
@@ -190,17 +191,12 @@ const parts: Column<Method['parts'][number]>[] = [['Forecast', ({ name }) => nam
 const JUMPS = ['Inputs', 'Models', 'Test', 'Years', 'Ranges', 'Each model', 'Each part', '2027 rules', 'Code'];
 
 function Details({ method, hide }: { method: Method; hide: () => void }) {
-  const wide = useTwo();
+  const wide = useTwo(), still = useStill();
   const rows = useRef<(ViewInstance | null)[]>([]), jump = (i: number) => (row: ViewInstance | null) => { rows.current[i] = row; };
   const all = method.held[0], busiest = method.held.at(-1)!, [first, low, high] = method.first_rule;
-  const go = (i: number) => {
-    const row = rows.current[i] as unknown as HTMLElement;
-    row.scrollIntoView();
-    row.focus({ preventScroll: true });
-  };
   return (
     <View style={styles.details}>
-      {Platform.OS === 'web' && <View role="group" aria-label="Go to" style={styles.jumps}>{JUMPS.map((name, i) => <Quiet key={name} label={name} kind="strong" onPress={() => go(i)}/>)}</View>}
+      {Platform.OS === 'web' && <View role="group" aria-label="Go to" style={styles.jumps}>{JUMPS.map((name, i) => <Quiet key={name} label={name} kind="strong" onPress={() => toView(rows.current[i], still)}/>)}</View>}
       <Row jump={jump(0)} title="Target and inputs"><Facts facts={FORECAST}/></Row>
       <View style={styles.whole}>
         <Row jump={jump(1)} title="Three models, one average" text="All three are fitted again every month, on all days from February 2023 to two days before the month."/>
@@ -221,16 +217,17 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
         <Table title="Hours inside each range in 2026" about="The closer to the percentage above the column, the better." columns={held} rows={method.held}/>
       </Row>
       <Row jump={jump(5)} title="Each model alone" text="The average was chosen, narrowly, for its range loss in 2024 and 2025. Alone, the weather-driven model had a smaller average miss in 2024 and 2026, but switching to it now would mean choosing on the test. Most of the skill is the operator's: in 2025 a plain model without its forecast missed by 50% more than the operator did.">
-        <Table title="Average miss in megawatts" about="Lower is better. The operator's forecast is fixed about two hours earlier, with less information." columns={parts} rows={method.parts} at={method.parts.length - 1}/>
+        <Table title="Average miss in megawatts" about="Lower is better. The operator's forecast is fixed about two and a half hours earlier, with less information." columns={parts} rows={method.parts} at={method.parts.length - 1}/>
       </Row>
-      <Row jump={jump(6)} title="What each part adds" text={<>In 2025 and 2026 Gridcast missed by {megawatts(method.adds.whole)} less than the operator, partly because it runs about two hours later. About half of that is a fixed correction: the operator's forecast has a steady error for each hour of the day. Past misses, the operator's other forecasts and the boosted trees add too little to be sure of. 2025 was used to build the model. In 2026 alone the gain was {megawatts(method.adds.tested)}. In June to August of both years it was {megawatts(method.adds.summers)}. <Out href={`${CODE}/docs/what_each_part_adds.md`} inline>Study of the parts</Out></>}>
+      <Row jump={jump(6)} title="What each part adds" text={<>In 2025 and 2026 Gridcast missed by {megawatts(method.adds.whole)} less than the operator, partly because it runs about two and a half hours later. About half of that is a fixed correction: the operator's forecast has a steady error for each hour of the day. Past misses, the operator's other forecasts and the boosted trees add too little to be sure of. 2025 was used to build the model. In 2026 alone the gain was {megawatts(method.adds.tested)}. In June to August of both years it was {megawatts(method.adds.summers)}. <Out href={`${CODE}/docs/what_each_part_adds.md`} inline>Study of the parts</Out></>}>
         <Adds adds={method.adds}/>
       </Row>
       <Row jump={jump(7)} title="The 2027 test" text="The model, its packages and these rules were fixed in December 2026."><Facts facts={TEST}/></Row>
-      <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. The daily forecasts can't be shown, because they contain the operator's data.">
+      <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. So is each of Gridcast's own hourly forecasts since late December 2026. The operator's isn't republished.">
         <View style={wide && styles.links}>
           <Out href={`${CODE}/docs/load_model.md`}>Model notes and limits</Out>
           <Out href="https://github.com/asarkar17812/gridcast/tree/main/src/gridcast/load_models">Code of the three models</Out>
+          <Out href="https://github.com/asarkar17812/gridcast/tree/public-forecast">The hourly forecasts</Out>
           <Out href={`${CODE}/docs/reproduce.md`}>Commands to run it again</Out>
           <Out href={`${CODE}/forecasts/README.md`}>Rules of the 2027 test</Out>
           <Out href={`${CODE}/docs/under_test.md`}>Exactly what is fixed for 2027</Out>
@@ -244,7 +241,7 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
 
 export function Technical({ path }: { path: string }) {
   const [open, setOpen] = useState(false), { data } = useApi<Method>('method');
-  const button = useRef<ViewInstance>(null), follows = useRef(false);
+  const still = useStill(), button = useRef<ViewInstance>(null), follows = useRef(false);
   const called = useLocalSearchParams()['#'] === 'technical' && usePathname() === path, shown = open && data !== undefined;
   useEffect(() => {
     if (called) setOpen(true);
@@ -255,11 +252,10 @@ export function Technical({ path }: { path: string }) {
     if (follows.current) toTop(`${path}#technical`);
     follows.current = false;
   }, [shown, path]);
-  const hide = () => {
+  const hide = () => toTop(`${path}#technical`, still ? 'fade' : 'glide', () => { // it closes when the reader is back at its top, so that the page doesn't jump
     setOpen(false);
     button.current?.focus();
-    toTop(`${path}#technical`);
-  };
+  });
   return (
     <Part path={path} name="technical" title="For technical readers">
       <Inside style={styles.all}>

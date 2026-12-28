@@ -1,13 +1,13 @@
 // The street, the chart above it, and the slider below the hours.
 import { usePathname } from 'expo-router';
-import { type ReactNode, type Ref, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type DimensionValue, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
+import { type ComponentProps, type Ref, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type DimensionValue, type KeyDownEvent, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { Hour } from '../api';
-import { Quiet, T } from '../parts/basics';
+import { CELL, GRID, COMES, Quiet, T } from '../parts/basics';
 import { Mark } from '../parts/mark';
-import { COAL, FORECAST, PAPER, PLAIN, RED, ROAD, size, TEAL, type Tones, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { COAL, FORECAST, PAPER, PLAIN, RED, ROAD, size, type Tones, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import type { Place } from '../places/all';
 import { inkOn, type Light, lightAt, mix, setAbove, type Skies, topOf, turned } from './light';
 import { between, last, Moment, near, useMoment } from './moment';
@@ -23,24 +23,28 @@ export const about = (value: number) => mw(Math.round(value / 10) * 10);
 export const called = ({ clock, name }: Pick<Hour, 'clock' | 'name'>) => (clock === 12 ? 'Noon' : name);
 
 const BALANCED = Platform.OS === 'web' && ({ textWrap: 'balance' } as object); // no line with a single word
-const SOFTLY = Platform.OS === 'web' && ({ transition: 'opacity 380ms' } as object);
+/** The sky behind words that something else would cross. Its edge is soft, like haze, so that it cuts nothing in two. */
+const clear = (color: string) => ({ backgroundColor: color, paddingHorizontal: 4, borderRadius: 6, boxShadow: `0 0 7px 4px ${color}` });
+const SOFTLY = Platform.OS === 'web' && ({ transition: 'opacity 380ms' } as object), QUICKLY = Platform.OS === 'web' && ({ transition: 'opacity 120ms' } as object);
 const LEVELS = ['q05', 'q25', 'q50', 'q75', 'q95', 'baseline', 'outcome'] as const;
 
-/** Another day's numbers don't jump into place: the line and its band move there. */
-function useMorph(hours: Hour[], still: boolean) {
+/** Another day's numbers don't jump into place: the line and its band move there. The first real ones stand there at once. */
+function useMorph(hours: Hour[], still: boolean, bare: boolean) {
   const [shown, setShown] = useState(hours);
-  const seen = useRef(hours), from = useRef(hours);
+  const seen = useRef(hours), from = useRef(hours), began = useRef(!bare);
   useEffect(() => {
+    const first = !began.current;
+    began.current = !bare;
     if (hours === seen.current) return undefined;
     seen.current = hours;
     const start = from.current, way = new Moment(0);
-    way.still = still || start.length !== hours.length;
+    way.still = still || first || start.length !== hours.length;
     const watch = way.subscribe(() => setShown(from.current = way.at >= 1 ? hours : hours.map((hour, i) => ({
       ...hour, ...Object.fromEntries(LEVELS.filter((level) => hour[level] !== undefined).map((level) => [level, between([start[i][level] ?? hour[level]!, hour[level]!], way.at)])),
     }))));
     way.glide(1, 550);
     return () => { way.stop(); watch(); };
-  }, [hours, still]);
+  }, [hours, still, bare]);
   return shown.length === hours.length ? shown : hours;
 }
 
@@ -88,21 +92,22 @@ function blend(lights: Light[], at: number, of: (light: Light) => string) {
 const useDry = (moment: Moment, lights: Light[]) => useMoment(moment, (at) => (
   [Math.floor(at), Math.ceil(at)].some((hour) => lights[hour]?.falls) ? blend(lights, at, ({ sky }) => sky) : ''));
 
-const Key = ({ of, paint: { inner, outer } }: { of: 'band' | 'outcome' | 'operator'; paint: Tones }) => (
-  <View style={[styles.key, of === 'band' ? [styles.band, { backgroundColor: inner, borderColor: outer }] : [styles.thin, { backgroundColor: of === 'outcome' ? RED : TEAL }]]}/>
+const Key = ({ of, paint: { inner, outer } }: { of: 'band' | 'outcome' | 'normal'; paint: Tones }) => (of === 'normal'
+  ? <View style={styles.dots}>{[0, 1, 2].map((i) => <View key={i} style={styles.dot}/>)}</View>
+  : <View style={[styles.key, of === 'band' ? [styles.band, { backgroundColor: inner, borderColor: outer }] : [styles.thin, { backgroundColor: RED }]]}/>
 );
 
 /** The chosen moment in numbers. The slider says the same to a screen reader. */
-function Reading({ hours, moment, shown, lights, when, band, dashed, row, paint }: { row: boolean; paint: Tones; hours: Hour[]; moment: Moment; shown: Shown; lights: Light[]; when: (at: number) => string; band: Band; dashed: string }) {
+function Reading({ hours, moment, shown, lights, when, band, compared, row, paint }: { row: boolean; paint: Tones; hours: Hour[]; moment: Moment; shown: Shown; lights: Light[]; when: (at: number) => string; band: Band; compared: string }) {
   const wide = useWide();
   const known = useScreenKnown(), small = useWindowDimensions().width < 360 && known;
   const ink = useInk(moment, lights), dry = useDry(moment, lights);
   const value = (level: (typeof LEVELS)[number]) => (at: number) => about(between(hours.map((hour) => hour[level] ?? 0), at));
   const title = useMoment(moment, when), middle = useMoment(moment, value('q50'));
-  const lines: [name: string, value: string, of: 'band' | 'outcome' | 'operator'][] = [
+  const lines: [name: string, value: string, of: 'band' | 'outcome' | 'normal'][] = [
     [band.name, useMoment(moment, (at) => `${value('q05')(at)} to ${value('q95')(at)}`), 'band'],
     ['What happened', useMoment(moment, value('outcome')), 'outcome'],
-    [dashed, useMoment(moment, value('baseline')), 'operator'],
+    [compared, useMoment(moment, value('baseline')), 'normal'],
   ];
   const figure = <T kind={wide ? 'huge' : small ? 'phoneLarge' : 'phoneHuge'} color={ink} style={styles.figures}>{middle}<T kind="unit" color={ink}>{' MW'}</T></T>;
   const keys = lines.filter(([, , of]) => of === 'band' || shown[of]).map(([name, text, of]) => (
@@ -112,7 +117,6 @@ function Reading({ hours, moment, shown, lights, when, band, dashed, row, paint 
     <View aria-hidden style={wide && !row && dry !== '' && { backgroundColor: dry }}>
       <T kind={wide ? 'strong' : 'smallStrong'} color={ink}>{title}</T>
       {wide && !row ? <>{figure}{keys}</> : <View style={[styles.beside, row && styles.row]}>{figure}<View>{keys}</View></View>}
-      {!wide && band.caution && <T kind="small" color={ink}>{band.caution}</T>}
     </View>
   );
 }
@@ -143,7 +147,7 @@ function useBoxes({ at, place: town, hours, shown, peak, scale, texts: { band, n
     const of = [hours, shown, peak, scale, band, note, at.width, at.street, at.top], before = last.current?.of.every((each, i) => each === of[i]) ? last.current.boxes : undefined; // only the place is another one: what can stay stays
     const stood = (text: string) => [before?.note, before?.band, ...before?.marks ?? []].find((each) => each && !each.lost && each.text === text);
     const { narrow, width, x, y, street, plan, marks } = at, sx = width / plan.base;
-    const levels = (['q05', 'q95', ...(shown.outcome ? ['outcome'] as const : []), ...(shown.operator ? ['baseline'] as const : [])] as const);
+    const levels = (['q05', 'q95', ...(shown.outcome ? ['outcome'] as const : []), ...(shown.normal ? ['baseline'] as const : [])] as const);
     const chart = hours.map((hour) => { const all = levels.map((level) => y(hour[level]!)); return [Math.min(...all), Math.max(...all)]; });
     const still: Box[] = [
       ...(town && at.town ? [...town.skyline.map((up, i) => ({ x: i * 24, up: 0, w: 24, h: up + 4 })), ...(town.flock ? [town.flock] : [])].map(({ x: from, up, w, h }) => (
@@ -208,33 +212,43 @@ function useBoxes({ at, place: town, hours, shown, peak, scale, texts: { band, n
 type Words = Box & { text: string; crowded?: boolean; lost?: boolean; right?: boolean };
 type Boxes = { marks: Words[]; note?: Words; band?: Words };
 /** Words beside the chart. Where something passes behind them, they stand on a piece of sky. */
-function Label({ place: { x, y, w, h, text, crowded, lost, right }, of, still, kind, at, hours, moment, ink, back }: { place: Words; of?: string; still: boolean; kind: 'small' | 'smallStrong' | 'body'; at: Frame; hours: Hour[]; moment: Moment; ink: string; back: { dry: string; sky: string } }) {
+function Label({ place: { x, y, w, h, text, crowded, lost, right }, gone, of, still, kind, at, hours, moment, ink, back }: { place: Words; gone?: boolean; of?: string; still: boolean; kind: 'small' | 'smallStrong' | 'body'; at: Frame; hours: Hour[]; moment: Moment; ink: string; back: { dry: string; sky: string } }) {
   const crossed = useMoment(moment, (now) => at.x(now) > x - 3 && at.x(now) < x + w + 3 && y + h > at.y(between(hours.map((hour) => hour.q50), now)));
   return (
-    <Ride of={of} x={x} y={y} width={at.width} still={still}><View style={[styles.free, right ? styles.right : styles.centre, { left: x, top: y, width: w }, lost && styles.unseen, !still && SOFTLY]}>
-      <T kind={kind} color={ink} style={[styles.middle, BALANCED, (crowded || crossed || back.dry !== '') && { backgroundColor: back.dry || back.sky, paddingHorizontal: 4 }]}>{text}</T>
+    <Ride of={of} x={x} y={y} width={at.width} still={still}><View style={[styles.free, right ? styles.right : styles.centre, { left: x, top: y, width: w }, (lost || gone) && styles.unseen, !still && (gone ? QUICKLY : [SOFTLY, gone === false && COMES])]}>
+      <T kind={kind} color={ink} style={[styles.middle, BALANCED, (crowded || crossed || back.dry !== '') && clear(back.dry || back.sky)]}>{text}</T>
     </View></Ride>
   );
 }
 
-function Labels({ at, place, still, hours, peak, moment, lights, shown, note, band }: { at: Frame; place?: Place | null; still: boolean; hours: Hour[]; peak: number; moment: Moment; lights: Light[]; shown: Shown; note?: Note; band: Band }) {
+function Labels({ at, place, still, moves, hours, peak, moment, lights, shown, note, band }: { at: Frame; place?: Place | null; still: boolean; moves: boolean; hours: Hour[]; peak: number; moment: Moment; lights: Light[]; shown: Shown; note?: Note; band: Band }) {
   const scale = useTextScale();
   const hour = useMoment(moment, (now) => near(now, hours));
   const { narrow, x } = at, ink = useInk(moment, lights), dry = useDry(moment, lights), sky = useMoment(moment, (now) => blend(lights, now, (light) => light.sky));
   const every = !narrow ? 3 : scale < 1.5 ? 6 : 12, apart = (narrow ? 46 : 60) * scale, foot = at.street + at.strip + 4;
   const texts = useMemo(() => ({ band: narrow ? band.short : band.long, note }), [narrow, band.short, band.long, note]);
   const boxes = useBoxes({ at, place, hours, shown, peak, scale, texts }), meaning = boxes.band && !boxes.band.lost && (!boxes.band.crowded || (narrow && !boxes.note)) ? boxes.band : undefined;
-  const words = (box: Words, kind: 'small' | 'smallStrong' | 'body') => <Label key={box.text} place={box} of={place?.id} still={still} kind={kind} at={at} hours={hours} moment={moment} ink={ink} back={{ dry, sky }}/>;
+  // While the band moves to another day, the words beside it are gone, and come again where it leaves them room.
+  const held = useRef({ meaning, note: boxes.note });
+  if (!moves) held.current = { meaning, note: boxes.note };
+  const beside = held.current;
+  const words = (box: Words, kind: 'small' | 'smallStrong' | 'body', gone?: boolean) => <Label key={box.text} place={box} gone={gone} of={place?.id} still={still} kind={kind} at={at} hours={hours} moment={moment} ink={ink} back={{ dry, sky }}/>;
   return (
     <View aria-hidden style={StyleSheet.absoluteFill} pointerEvents="none">
       {boxes.marks.map((mark) => words(mark, 'small'))}
-      {meaning && words(meaning, narrow ? 'small' : 'body')}
-      {boxes.note && !boxes.note.lost && words(boxes.note, 'smallStrong')}
+      {beside.meaning && words(beside.meaning, narrow ? 'small' : 'body', moves)}
+      {beside.note && !beside.note.lost && words(beside.note, 'smallStrong', moves)}
       {hours.map((each, i) => each.clock % every === 0 && each.clock !== hours[i - 1]?.clock && Math.abs(x(i) - x(hour)) > apart
         && <Name key={i} x={Math.max(x(i), 26 * scale)} y={foot}>{called(each)}</Name>)}
       <ChosenHour at={at} hours={hours} moment={moment} y={foot}/>
     </View>
   );
+}
+
+/** Words above the chart, with room for the longest of those that may come there, so that the chart stays where it is. */
+function Steady({ all, ...rest }: { all?: string[] } & ComponentProps<typeof T>) {
+  if (!all || Platform.OS !== 'web') return <T {...rest}/>;
+  return <View style={GRID}>{all.map((text) => <T key={text} {...rest} aria-hidden role="none" style={[rest.style, CELL, styles.hidden]}>{text}</T>)}<T {...rest} style={[rest.style, CELL]}/></View>;
 }
 
 /** The slider below the hours. Its thumb is the sun by day and the moon by night. */
@@ -259,7 +273,7 @@ function Billboard({ at, board }: { at: Frame; board: Board }) {
   if (whole) return <View style={[styles.sign, styles.wholeSign, { left: x + 16, top: y + 4, width: w - 24, height: h - 8 }]}>{title}<T kind="small" color={COAL}>{board.text}</T></View>;
   const place = open ? { left: x, bottom: at.height - y - h, width: wide ? Math.max(w, 330) : at.width - 2 * x } : { left: x, top: y, width: w, height: h };
   return (
-    <View style={[styles.sign, styles.smallSign, flat && styles.flatSign, open && styles.openSign, { paddingHorizontal: wide ? 12 : 10 }, place]}>
+    <View {...(open && Platform.OS === 'web' ? { onKeyDown: (event: KeyDownEvent) => { if (event.nativeEvent.key === 'Escape') setOpen(false); } } : {})} style={[styles.sign, styles.smallSign, flat && styles.flatSign, open && styles.openSign, { paddingHorizontal: wide ? 12 : 10 }, place]}>
       {title}
       {open && <T kind="small" color={COAL} aria-live="polite">{board.text}</T>}
       <View style={open ? styles.openShort : flat ? undefined : w > 230 ? styles.short : styles.corner}>{!open && !flat && w > 230 && <T kind="small" color={COAL}>{board.brief}</T>}<Quiet label={open ? 'Close' : board.ask} aria-label={open ? undefined : board.asks} kind="small" color={COAL} aria-expanded={open} onPress={() => setOpen(!open)}/></View>
@@ -282,8 +296,12 @@ const tall = (wide: boolean, window: number, below = wide ? 176 : 196, least = w
 
 /** What the band is called beside its numbers, and what it means, with little room and with more. Without the short
     words, a picture that has no room for the long ones does without. */
-export type Band = { name: string; short?: string; long: string; caution?: string }; // a caution stands below the numbers where the picture has little room
+export type Band = { name: string; short?: string; long: string };
 const LIKELY: Band = { name: 'Likely', short: '9 times out of 10, the real number should land in the band', long: '9 times out of 10, the real number should land in the band.' };
+/** On days this busy, the band held less often than it should: so many percent of the time. A phone has no room for that on the
+    picture, so there it stands below. */
+export const cautionOf = (busy: number | null) => (busy ? `In 2026, the band held only ${busy}% of the time on days this busy, not 90%.` : '');
+export const bandOf = (busy: number | null) => (busy ? { name: 'Likely', long: cautionOf(busy) } : undefined);
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);
@@ -296,14 +314,19 @@ function useLinger(now: boolean) {
   return now || was;
 }
 
+/** How many megawatts the picture shows, for the highest value on it. On cool days it ends lower, so that the band stands above
+    the roofs. On the hottest ones it ends higher, so that the band stays below the numbers over it. */
+export const topFor = (highest: number, least = 10000) => Math.max(least, Math.ceil(highest * 0.0096) * 100);
+
 type Note = { hour: number; text: string }; // words beside the curve, at some hour. A phone has no room for them
 export type Board = { title: string; text: string; brief: string; ask: string; asks: string }; // the billboard: with room for its words, and else with a few of them and a question that opens it, as seen and in full
 
 export type PictureProps = {
-  path: string; title: string; lead?: string; hours: Hour[]; peak: number; skies: Skies; moment: Moment; until: Moment; shown: Shown; still: boolean;
+  path: string; title: string; lead?: string; titles?: string[]; leads?: string[]; // the longest that may stand there
+  hours: Hour[]; peak: number; skies: Skies; moment: Moment; until: Moment; shown: Shown; still: boolean;
   when: (at: number) => string; spoken: (hour: Hour) => string; onMove: () => void; board: Board; note?: Note;
   plain?: boolean; // not a forecast of Gridcast's
-  band?: Band; dashed?: string; // what the band and the dashed line stand for
+  band?: Band; compared?: string; // what the band and the dotted line stand for
   brief?: boolean; // the heading is short, so that on a wide screen the numbers fit beside it
   below?: number; least?: number; // points of the window to leave for what stands around the picture, and how low it may get
   slider?: Ref<ViewInstance>;
@@ -312,7 +335,7 @@ export type PictureProps = {
   most?: number; // megawatts at the top of the picture
 };
 
-export function Picture({ path, title, lead, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, plain = false, band = LIKELY, dashed = 'Grid operator', brief = false, below, least, slider, bare = false, time, most = 10000 }: PictureProps) {
+export function Picture({ path, title, lead, titles, leads, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, plain = false, band = LIKELY, compared = 'Normal day', brief = false, below, least, slider, bare = false, time, most = 10000 }: PictureProps) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const here = usePathname() === path, moves = useLinger(here);
@@ -320,12 +343,12 @@ export function Picture({ path, title, lead, hours, peak, skies, moment, until, 
   const roomy = scale < 1.3, row = useRoom(least === undefined ? 1160 : 1040) && brief, inside = wide && roomy && !row && least === undefined; // otherwise the numbers stand above the chart, not in it
   const [box, setBox] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
-  const now = useMorph(hours, still), count = now.length, paint = usePaint(plain, still);
+  const now = useMorph(hours, still, bare), count = now.length, paint = usePaint(plain, still);
   const at = useMemo(() => (box && head !== undefined
     ? frame(box.width, box.height, head + (wide ? 40 : 20), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, inside ? Math.max(box.width * 0.36, gutter + 360 * scale) : 0, scale, most, place) : undefined), [box, head, count, wide, scale, inside, gutter, most, place]);
-  const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i, shown.outcome)), [skies, shown.outcome]), lights = useSoft(drawn, still);
+  const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky));
-  const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} dashed={dashed} row={row} paint={paint}/>;
+  const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint}/>;
   const hand = useHand(at, now, moment, onMove);
   useFront(path, moment, here);
   useLayoutEffect(() => (here ? () => { last.clock = hours[near(moment.bound, hours)].clock; } : undefined), [here, hours, moment]);
@@ -337,14 +360,14 @@ export function Picture({ path, title, lead, hours, peak, skies, moment, until, 
       <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
         {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
-          <T kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide && styles.narrowTitle}>{title}</T>
-          {lead && <T kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</T>}
+          <Steady all={titles} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide && styles.narrowTitle}>{title}</Steady>
+          {lead && <Steady all={leads} kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</Steady>}
           {!roomy && !bare && <T kind="strong" color={ink}>{board.title}. {board.text}</T>}
         </View>
         {!inside && <View style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>}
       </View>
       <View style={[styles.air, wide && styles.wideAir, least !== undefined && (row || !wide) && styles.briefAir, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
-      {at && !bare && <Labels at={at} place={place} still={still || !moves} hours={hours} peak={peak} moment={moment} lights={lights} shown={shown} note={note} band={band}/>}
+      {at && !bare && <Labels at={at} place={place} still={still || !moves} moves={now !== hours} hours={hours} peak={peak} moment={moment} lights={lights} shown={shown} note={note} band={band}/>}
       {at && inside && !bare && <View pointerEvents="none" style={[styles.reading, { left: gutter, top: at.top - 8, maxWidth: at.reading - gutter - 12 }]}>{reading}</View>}
       {at && roomy && !bare && place !== undefined && <Ride of={place?.id} x={at.sign.x} y={at.sign.y} width={at.width} still={still || !moves} open><Billboard key={board.title} at={at} board={board}/></Ride>}
       <View style={[styles.pause, { right: Math.max(4, gutter - 11) }]}><Pause color={ink}/></View>
@@ -377,6 +400,9 @@ const styles = StyleSheet.create({
   key: { width: 20, height: 14, borderWidth: 1.5, borderColor: COAL },
   band: { borderTopWidth: 4, borderBottomWidth: 4, outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: COAL },
   thin: { height: 7, borderColor: '#ffffff' },
+  dots: { width: 20, flexDirection: 'row', justifyContent: 'space-between' },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#ffffff', outlineWidth: 1.4, outlineStyle: 'solid', outlineColor: COAL },
+  hidden: { visibility: 'hidden' } as object,
   centre: { alignItems: 'center' },
   right: { alignItems: 'flex-end', paddingRight: 4 },
   middle: { textAlign: 'center' },

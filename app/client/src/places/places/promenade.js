@@ -1,5 +1,6 @@
 // The Brooklyn Heights Promenade: a walk above the harbor, with Lower Manhattan and the Brooklyn Bridge across the East River.
-import { at, bench, c, disc, dice, far, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, tree } from '../draw.js';
+import { at, bench, c, disc, dice, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, tree } from '../draw.js';
+import { span, towers } from '../behind.js';
 import { beasts, bolts, drifting, go, layer, LOOKS, only, put, runner, stander, stay, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
 
@@ -82,8 +83,9 @@ const liberty = fill('M-12 0L-10 -8H10L12 0Z', 'stone', 0.8, F) + fill('M-5 -8L-
 
 function draw() {
   const back = sheet(), s = sheet(), front = sheet(), roll = dice(9);
-  // beyond the bridge, far uptown
-  back.add(far([[930, 24, 84], [960, 16, 100], [984, 30, 78], [1020, 18, 96], [1066, 30, 82], [1104, 20, 104], [1132, 28, 86], [1168, 20, 94], [1244, 30, 88], [1282, 18, 80]]), `<path d="${rect(1044, 0, 18, 106)}${rect(1048, 104, 10, 18)}${rect(1052, 120, 2.4, 20)}" fill="var(--far)"/>`);
+  // the cranes of the harbor, more of downtown, and Midtown far beyond the bridges
+  back.add(towers([['crane', 118, 112], ['crane', 162, 104], ['crane', 206, 112], [236, 26, 74, 'plain'], [348, 22, 158, 'steps'], [392, 26, 178, 'plain'], [440, 22, 196, 'mast'], [488, 26, 186, 'plain'], [566, 24, 204, 'steps'], [694, 26, 196, 'plain'], [736, 20, 210, 'mast'], [770, 26, 162, 'steps'], [812, 26, 132, 'plain'], [846, 20, 112, 'steps'],
+    [938, 20, 100, 'steps'], [962, 16, 112, 'plain'], ['empire', 1010, 158], [1030, 18, 108, 'steps'], ['vanderbilt', 1064, 146], ['chrysler', 1090, 146], [1104, 18, 116, 'plain'], [1126, 16, 126, 'steps'], ['citi', 1156, 134], ['park432', 1180, 150], [1240, 18, 112, 'plain'], [1262, 18, 98, 'steps'], [1286, 20, 104, 'plain']], { farther: true }), span(1002, 1176, 122, 76, { farther: false, out: 110 }));
   back.add(fill(`M-8 ${G - SHORE + 6}V${G - 58}Q40 ${G - 68} 96 ${G - 60}T210 ${G - 57}T300 ${G - SHORE}V${G - SHORE + 6}Z`, 'grass', 0.9, F), at(312, SHORE, liberty, 1));
   skyline(back);
   const river = `<path d="M-8 ${G - SHORE}H1352V${G}H-8Z" fill="var(--water)" stroke="${COAL}" stroke-width="1.2"/>`;

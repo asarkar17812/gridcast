@@ -24,6 +24,8 @@
 !data/audit/load_2026.json
 !data/audit/load_2027.json
 !data/audit/load_days_2026.json
+!data/audit/load_by_day_2026.json
+!data/audit/load_levels_2026.json
 !data/audit/load_frozen.txt
 !data/audit/assimilation.json
 !data/audit/filter_alternatives.json
@@ -47,6 +49,8 @@
 !data/audit/extreme_days.json
 !data/audit/evening_hourly.json
 !data/audit/what_each_part_adds.json
+!data/audit/disagreement.json
+!data/audit/why_simple_works.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
 !data/audit/compare_mix_2027.json

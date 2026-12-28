@@ -4,7 +4,7 @@ The daily forecast is made by a Windows task ([test rules](../forecasts/README.m
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
 The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00 and 21:00 and logs to `data/live/run.log`.
-To pause it, or one of the six tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
+To pause it, or one of the seven tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
 `Enable-ScheduledTask` starts it again.
 
 ## Who notices what
@@ -145,6 +145,24 @@ $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (N
 Register-ScheduledTask -TaskName 'Gridcast daily score' -Action $run -Trigger $times -Settings $rules
 ```
 
+## The public forecasts
+
+The task *Gridcast public forecast* publishes [Gridcast's own levels](../forecasts/README.md#gridcasts-own-forecast-is-public) of each saved forecast. It runs some minutes after every try of the three forecast tasks: at 09:40, 10:40, 13:10 and 17:10 for the forecast of 10:00, at 21:25, 22:25 and 23:25 for the evening forecast, and at
+06:20, 06:50, 07:20, 08:20 and 09:20 for the same-day forecast. It keeps its files under `data/public`, has its own lock, log and ledger, and uploads to the branch `public-forecast`.
+
+- **Only seven named columns leave a saved file.** NYISO's forecast, the simple rules and the load are never copied.
+- **A forecast is published once** and never replaced, here or on the branch. A forecast whose file is not the one its record names is not published, and the log says so.
+- **No message box and no e-mail.** Trouble is in `data/public/run.log`. A forecast that is not published counts as before.
+- **After losing the disk,** copy its second copy back to `data/public`, or take the files from the branch.
+- *Repaired on 27 December 2026:* the second copy kept its first `latest.json` and the log said at each run that the file differed. That file is a view of the newest forecasts and no record, so the copy now takes the newer one. The published files and the forecasts in the copy were right throughout.
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\public_forecast.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"
+$times = '6:20', '6:50', '7:20', '8:20', '9:20', '9:40', '10:40', '13:10', '17:10', '21:25', '22:25', '23:25' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast public forecast' -Action $run -Trigger $times -Settings $rules
+```
+
 ## The time-stamps
 
 The task *Gridcast time-stamps* gives each record a [second clock](../forecasts/README.md#a-second-clock). After the runs of the other tasks it sends the checksum of each record's newest line to two public time-stamp authorities, keeps their signed replies under `data/stamps` and uploads them to the branch `time-stamps`. It runs at
@@ -196,7 +214,7 @@ Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Tr
 
 The second line sets plain clock times. Without its last part Windows stores them with today's distance from UTC, and every run moves by an hour when the clocks change.
 
-The other six tasks are set up separately: the commands for the first NYISO files, the daily score and the time-stamps are above, and those
+The other seven tasks are set up separately: the commands for the first NYISO files, the daily score, the public forecasts and the time-stamps are above, and those
 for the evening and same-day forecasts and the mix are on their pages.
 
 On another computer or system the rules for moving the daily run apply first.

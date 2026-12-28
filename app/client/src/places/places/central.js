@@ -1,5 +1,6 @@
 // The Lake in Central Park, with Bow Bridge, and the towers of Central Park West behind the trees.
-import { at, bench, c, cap, crown, disc, far, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, tree, woods } from '../draw.js';
+import { at, bench, c, cap, crown, disc, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, tree, woods } from '../draw.js';
+import { towers } from '../behind.js';
 import { beasts, bolts, drifting, go, layer, only, put, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
 
@@ -64,6 +65,9 @@ const turtle = `<svg class="own" width="1" height="1"><path d="M8 -4Q13 -8 14 -4
 
 function draw() {
   const sky = sheet(), s = sheet(), front = sheet();
+  // to the south the slender towers of 57th Street, then more of the West Side
+  sky.add(towers([[60, 34, 222, 'plain'], [322, 40, 214, 'plain'], [412, 34, 196, 'steps'], [640, 40, 212, 'mast'], [724, 34, 194, 'plain'], [846, 40, 214, 'steps'], [1116, 40, 202, 'steps'], [1196, 34, 212, 'plain']], { farther: true }),
+    towers([['steinway', 20, 268], ['central', 142, 298], ['park432', 178, 262], [306, 30, 180, 'tank'], [420, 34, 168, 'plain'], [690, 40, 178, 'steps'], [770, 38, 188, 'plain'], [822, 34, 172, 'tank'], [904, 34, 196, 'plain'], [1132, 36, 176, 'tank']], { low: 130 }));
   majestic(sky, 26, false, 'tan'); dakota(sky, 172);
   house(sky, { ...far2, x: 334, w: 92, floors: 8, cols: 7, storey: 15.4, shop: 18, wall: 'stone', fat: 0.44 }); sky.add(F(poly([336, 149], [343, 166], [417, 166], [424, 149]), 'steel'));
   sanRemo(sky, 448);
