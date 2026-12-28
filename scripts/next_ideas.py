@@ -678,7 +678,7 @@ def faults() -> dict:
     return out
 
 
-def with_news() -> dict:
+def with_news(asked: list[str]) -> dict:
     """The recent days once more, closer to what runs: the weather news of the evening and of the night moves every side by the
     published weights, and the weather corrections of 10:00 are added. The weights were fitted for today's way, not for the others."""
     import evening_hourly
@@ -688,15 +688,16 @@ def with_news() -> dict:
     x, w, out = world("recent")[0], evening_hourly.world(), {}
     for made_at, name in FRESH.items():
         e, form, sides = evenings("recent", made_at), kept()["choose"][name]["chosen"], {}
-        if form:
+        if name in asked:
             sides[name] = with_fresh("recent", made_at, tuple(kept()["choose"][name]["fading weights, on all three years"]) if form == "fading weights" else None)
         size = np.clip(w["news"].fillna(0).clip(-3, 3)[list(evening_gains.WEATHER)] @ np.array(list(evening_gains.WEATHER.values())), -1, 1)
         if made_at == 6:
             size = size + np.clip(w["since"].fillna(0).clip(-3, 3) @ np.array([today.WEIGHTS[c] for c in w["since"]]), -today.CAP, today.CAP)
         size, fixed = size.reindex(x.index).fillna(0).to_numpy(), w["corrections"].reindex(x.index).fillna(0).to_numpy()
         moved = {n: f + (size * (f["0.95"] - f["0.05"]).to_numpy() / 4)[:, None] + fixed for n, f in (sides | {n: e[n] for n in RIVALS.values()}).items()}
-        out[f"the mix {name}"] = {"against today's way": compared("recent", moved["mix, moved"], moved["Gridcast"], made_at)}
-        if form:
+        if f"the mix {name}" in asked:
+            out[f"the mix {name}"] = {"against today's way": compared("recent", moved["mix, moved"], moved["Gridcast"], made_at)}
+        if name in asked:
             out[name] = {n: compared("recent", moved[name], moved[rival], made_at) for n, rival in RIVALS.items()}
     return out
 
@@ -776,8 +777,8 @@ if __name__ == "__main__":
     elif what == ["faults"]:
         record("faulty load", faults())
         report(kept()["faulty load"])
-    elif what == ["news"]:
-        record("recent days with the evening's weather news", with_news())
+    elif what[:1] == ["news"]:
+        once("recent days with the evening's weather news", with_news(what[1:] or [f"the mix {n}" for n in FRESH.values()] + [n for n in FRESH.values() if kept()["choose"][n]["chosen"]]))
         report(kept()["recent days with the evening's weather news"])
     elif what == ["networks", "judge"]:
         networks([kept()["choose"]["taught on all zones"]["chosen"]], [str(m) for m in pd.period_range("2005-01", "2008-12", freq="M")], [az.CITY], "first")
