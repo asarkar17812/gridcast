@@ -1,0 +1,8 @@
+# Python 3.12, only for scripts/to_amazon.py, in an environment of its own. Neither for the daily run nor for the mix.
+boto3==1.45.8
+botocore==1.45.8
+jmespath==1.1.0
+python-dateutil==4.0.0
+s3transfer==0.19.5
+tzdata==2026.6
+urllib3==2.8.1
