@@ -44,7 +44,8 @@ flow*, not achievable profit: wear, fees, outages, the battery's cost and more a
   Past electricity use and prices are NYISO's final figures, and how soon they appeared is assumed.
 - **Recorded in advance.** The main forecast is saved before each day begins (since 24 December 2026). Its
   checksum, a fingerprint of the file, is uploaded here (since 25 December) and
-  [time-stamped by two public authorities](forecasts/README.md#a-second-clock) (since 27 December).
+  [time-stamped by two public authorities](forecasts/README.md#a-second-clock) (since 27 December). Gridcast's own numbers are
+  [public](forecasts/README.md#gridcasts-own-forecast-is-public) too, once each forecast is saved (since 27 December).
 - **The test that counts is 2027.** Nothing outside this repository proves that the model was frozen before it
   was scored on 2026. So it [stays frozen](docs/under_test.md) through 2027, under
   [rules fixed beforehand](forecasts/README.md). From January, a

@@ -33,7 +33,8 @@ from gridcast.upload import Git  # noqa: E402
 
 AUTHORITIES = {"digicert": "http://timestamp.digicert.com", "sectigo": "http://timestamp.sectigo.com"}  # each is asked for every line
 RECORDS = {"daily": lambda: live.OUT / "ledger.jsonl", "evening": evening_run.ledger_path, "today": today_run.ledger_path,
-           "score": lambda: bronze.ROOT / "data" / "score" / "ledger.jsonl", "mix": lambda: bronze.ROOT / "data" / "mix" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl"}
+           "score": lambda: bronze.ROOT / "data" / "score" / "ledger.jsonl", "mix": lambda: bronze.ROOT / "data" / "mix" / "ledger.jsonl",
+           "public": lambda: bronze.ROOT / "data" / "public" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl"}
 # What decides how the forecasts of 2027 are judged: the rules as written, and the code that applies them.
 RULES = ("forecasts/README.md", "forecasts/frozen.json", "src/gridcast/load_score.py", "src/gridcast/arrival.py", "scripts/live_report.py", "scripts/daily_score.py",
          "docs/evening_forecast.md", "docs/today_forecast.md", "docs/mild_day_2027.md", "docs/v2_2027_rule.md",
