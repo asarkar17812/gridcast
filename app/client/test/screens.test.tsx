@@ -83,7 +83,7 @@ test('a real day can be read hour by hour, compared with what happened, and scor
   await fireEvent.press(screen.getByRole('button', { name: 'How was this forecast made?' }));
   expect(screen.getByText(/^Run in December 2026, after the day was over/)).toBeOnTheScreen();
 
-  expect(slider()).toHaveAccessibleName('Made afterward: hour of the day');
+  expect(slider()).toHaveAccessibleName('Tested later: hour of the day');
   await fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
   expect(slider()).toHaveAccessibilityValue({ text: '4 PM: forecast about 10,380 megawatts, likely 9,790 to 11,040' });
   expect(screen.queryByText(/hours landed in the yellow band/)).toBeNull();

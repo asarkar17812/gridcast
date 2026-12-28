@@ -84,7 +84,7 @@ export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boo
     picture: {
       lead: leadOf(day), hours, peak: day.peak, skies: shown, until, shown: seen[+happened], onMove: takeOver,
       when: (at) => `${called(hours[near(at, hours)])}, whole city, ${day.title.split(', ')[1]}`, spoken: (each) => spoken(each, happened),
-      board: { title: day.score ? 'Made afterward' : 'Saved in advance', text: day.made, brief: day.score ? 'A test.' : 'Practice.', ask: 'How?', asks: 'How was this forecast made?' },
+      board: { title: day.score ? 'Tested later' : 'Saved in advance', text: day.made, brief: day.score ? 'In December 2026.' : 'Practice.', ask: 'How?', asks: 'How was this forecast made?' },
       band: bandOf(day.busy), note: outcome === 'shown' ? { hour: last - 3, text: 'Red: what happened' } : undefined,
     },
     button: <Button onRoad label={happened ? 'Hide what happened' : 'Show what happened'} onPress={reveal}/>,
