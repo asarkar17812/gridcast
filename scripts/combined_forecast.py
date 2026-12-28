@@ -25,6 +25,8 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
 from gridcast import combined_run, evening_run, evening_upload, live  # noqa: E402
+from gridcast.ingestion import bronze  # noqa: E402
+from gridcast.upload import Git  # noqa: E402
 
 BRANCH = "combined-record"
 NOTE = b"""# Gridcast: the record of its combined forecast
@@ -40,14 +42,30 @@ What the lines mean, and how the forecast is judged, is on the main branch in `d
 def log(text: str) -> None:
     """A log that cannot be written must not keep a forecast from being uploaded."""
     line = f"{live.now():%Y-%m-%d %H:%M:%S}  {text}"
-    if sys.stdout is not None:  # None when started without a console
-        print(line)
+    try:
+        if sys.stdout is not None:  # None when started without a console
+            print(line)
+    except (OSError, ValueError):  # a screen that is closed or a full disk behind it
+        pass
     try:
         combined_run.home().mkdir(parents=True, exist_ok=True)
         with (combined_run.home() / "run.log").open("a", encoding="utf-8") as f:
             f.write(line + "\n")
     except OSError:
         pass
+
+
+def public_ledger(remote: str = "origin") -> bytes | None:
+    """The ledger as it is on GitHub, empty if the branch is not there yet, None if GitHub cannot be asked now."""
+    git, tracked = Git(bronze.ROOT), f"refs/remotes/{remote}/{BRANCH}"
+    try:
+        if not git.line("ls-remote", "--heads", remote, f"refs/heads/{BRANCH}"):
+            return b""
+        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{BRANCH}:{tracked}")
+        return git("cat-file", "blob", f"{tracked}:{evening_upload.NAME}") if evening_upload.NAME in git.line("ls-tree", "--name-only", tracked).split() else b""
+    except Exception as exc:
+        log(f"GitHub's copy of the ledger could not be read: {exc!r}")
+        return None
 
 
 def fix_files() -> dict:
@@ -93,7 +111,12 @@ def main(arguments: list[str] | None = None) -> int:
         print(json.dumps(apart, indent=1))
         return int(any(isinstance(v, str) or v > 0.01 for v in apart.values()))
     try:
-        new, failed = combined_run.run()
+        notes: list[str] = []
+        try:
+            new, failed = combined_run.run(public=public_ledger() if options.upload_ledger else None, notes=notes)
+        finally:
+            for note in notes:
+                log(f"MENDED: {note}")
         for entry in new:
             log(f"saved {entry['day']} of {entry['made']}" + (f", without: {', '.join(entry['missing'])}" if entry["missing"] else ""))
         for name, exc in failed.items():

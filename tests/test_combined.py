@@ -17,18 +17,19 @@ import combined_forecast  # noqa: E402
 from test_evening import DAY, TODAY, evening_of  # noqa: E402, F401
 from test_live import at  # noqa: E402
 from test_today import morning_of  # noqa: E402, F401
+from test_upload import place  # noqa: E402, F401
 
 TEN, EVENING, SIX = of_record.HOURS
 TEXT, REPOSITORY = f"{DAY:%Y-%m-%d}", Path(__file__).resolve().parents[1]
 MIX = {"mix_model.py": "a", "config.json": "b"}
 TODAYS = {"mild days": mild_day.WEIGHTS, "rain, snow and sun": dict.fromkeys(rain_snow_sun.WEIGHTS, 0.0), "weather news": evening_gains.WEATHER, "same day": today.WEIGHTS, "known": evening_gains.KNOWN,
-          "gains": {str(h): list(row) for h, row in enumerate(evening_gains.GAINS)}, "range": {"21:00": 1.0, "06:00": 1.0}}
+          "gains": {str(h): list(row) for h, row in enumerate(evening_gains.GAINS)}}
 
 
-def mix_of(day, add=0.0, **line):
-    """A saved mix for ``day``: the frozen model's forecast of 10:00, ``add`` MW higher."""
+def mix_of(day, **line):
+    """A saved mix for ``day``: the frozen model's forecast of 10:00, made of two parts that are 30 MW lower and a third that is 60 MW higher."""
     saved, entry = evening_run.saved_forecast(day)
-    q = pd.DataFrame({f"mix_q{round(level * 100):02d}": saved[f"model_q{round(level * 100):02d}"] + add for level in LEVELS}, index=saved.index)
+    q = pd.DataFrame({f"{part}_q{round(level * 100):02d}": saved[f"model_q{round(level * 100):02d}"] + add for part, add in (("mix", 0), ("weather", -40), ("network", -20), ("series", 60)) for level in LEVELS}, index=saved.index)
     path = combined_run.mix_home() / "forecasts" / f"{day:%Y-%m-%d}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(q.rename_axis("valid_time_utc").to_csv(lineterminator="\n").encode())
@@ -75,25 +76,38 @@ def test_with_todays_numbers_and_todays_average_it_is_todays_forecast(ready, mon
         assert np.abs(mine["combined_q50"] - evening_run.saved_forecast(DAY)[0]["model_q50"].reindex(mine.index)).min() > 1  # so it is not simply the forecast of 10:00
 
 
-def test_the_range_is_narrowed_once_at_each_hour(ready):
-    chain()
-    width = {made: (t := combined_run.saved(DAY, made)[0])["combined_q95"].to_numpy() - t["combined_q05"].to_numpy() for made in of_record.HOURS}
-    factor = combined.NUMBERS["range"]
-    np.testing.assert_allclose(width[EVENING], width[TEN] * factor["21:00"], atol=0.03)
-    np.testing.assert_allclose(width[SIX], width[TEN][6:] * factor["06:00"], atol=0.03)  # of the range before the evening's factor
+def test_the_great_holidays_are_the_days_themselves_and_the_weekdays_they_are_observed_on():
+    days = pd.Series(pd.date_range("2026-12-01", "2027-12-31"))
+    assert days[combined.great_holiday(days)].dt.strftime("%m-%d").tolist() == ["12-25", "01-01", "07-04", "07-05", "11-25", "12-24", "12-25", "12-31"]  # 4 July 2027 is a Sunday; Christmas 2027 and New Year 2028 are Saturdays
+    assert not combined.great_holiday(pd.Series(pd.to_datetime(["2026-11-19", "2026-11-27", "2027-05-31", "2027-07-06"]))).any()
+    from pandas.tseries.holiday import USFederalHolidayCalendar
+    every = pd.Series(pd.date_range("2011-01-01", "2030-12-31"))
+    observed = every[every.isin(USFederalHolidayCalendar().holidays("2010-12-01", "2031-01-31"))]
+    great = observed[((observed.dt.month == 1) & (observed.dt.day < 3)) | (observed.dt.month == 12) | (observed.dt.month == 7) | ((observed.dt.month == 11) & (observed.dt.day > 21))]
+    assert combined.great_holiday(great).all() and not combined.great_holiday(observed.drop(great.index)).any()
 
 
-def test_the_factor_leaves_the_middle_and_can_be_undone():
-    q = np.array([[1.0, 2, 3, 5, 6, 8, 11]])
-    assert combined.times(q, 0.5).tolist() == [[3.0, 3.5, 4.0, 5.0, 5.5, 6.5, 8.0]]
-    np.testing.assert_allclose(combined.before_factor(combined.times(q, 0.84), {"range": {"21:00": 0.84}}), q)
+def test_on_days_the_pretrained_model_cannot_read_the_two_other_parts_are_used():
+    x = pd.DataFrame({"local_day": pd.to_datetime(["2027-01-12"] * 2 + ["2027-01-13"] * 2 + ["2027-07-05"] * 2), "temp": [1.0, 2, 3, None, 20, 21]})
+    mix, weather, network = (np.full((6, 7), v) for v in (100.0, 80.0, 90.0))
+    assert combined.start(x, mix, weather, network)[:, 0].tolist() == [100, 100, 85, 85, 85, 85]
+
+
+def test_the_run_uses_them_and_says_so(ready, monkeypatch):
+    monkeypatch.setattr(combined, "great_holiday", lambda days: pd.Series(True, index=days.index))
+    entry = combined_run.run(at("2027-01-11 10:20"))[0][0]
+    lower = middle(TEN)
+    assert entry["starts_from"] == "the mix without its pretrained model"
+    monkeypatch.setattr(combined, "great_holiday", lambda days: pd.Series(False, index=days.index))
+    q = combined_run.forecast(DAY, TEN, entry)["combined_q50"].to_numpy()
+    np.testing.assert_allclose(q - lower, 30, atol=0.02)
 
 
 def test_the_numbers_have_every_term_and_stay_small():
     n = combined.NUMBERS
     assert set(n["mild days"]) == set(mild_day.WEIGHTS) and set(n["rain, snow and sun"]) == set(rain_snow_sun.WEIGHTS) and set(n["weather news"]) == set(evening_gains.WEATHER) and set(n["same day"]) == set(today.WEIGHTS)
     assert n["known"] == evening_gains.KNOWN and sorted(n["gains"], key=int) == [str(h) for h in range(24)] and {len(v) for v in n["gains"].values()} == {1 + len(n["known"])}
-    assert np.abs(np.array(list(n["gains"].values()))).max() < 1 and all(0.7 < v < 1 for v in n["range"].values())
+    assert np.abs(np.array(list(n["gains"].values()))).max() < 1
 
 
 def test_the_forecast_of_six_is_refused_for_earlier_hours():
@@ -120,7 +134,7 @@ def test_each_forecast_is_made_once_from_saved_files_and_nothing_else_is_touched
 def test_every_saved_forecast_comes_out_again_and_a_lost_file_is_named(ready, monkeypatch):
     chain()
     assert combined_run.again() == {f"{TEXT} {made}": 0.0 for made in of_record.HOURS}
-    monkeypatch.setattr(combined, "NUMBERS", combined.NUMBERS | {"range": {"21:00": 0.9, "06:00": 0.9}})
+    monkeypatch.setattr(combined, "NUMBERS", combined.NUMBERS | {"gains": {h: [2 * v for v in row] for h, row in combined.NUMBERS["gains"].items()}, "same day": {k: 2 * v for k, v in combined.NUMBERS["same day"].items()}})
     apart = combined_run.again()
     assert apart[f"{TEXT} {TEN}"] == 0 and apart[f"{TEXT} {EVENING}"] > 1 and apart[f"{TEXT} {SIX}"] > 1
     next((evening_run.home() / "load").rglob("*.csv")).write_bytes(b"damaged")
@@ -186,6 +200,28 @@ def test_a_save_that_was_cut_off_is_completed(ready):
     assert combined_run.run(at("2027-01-11 21:50")) == ([], {}) and path.exists() and len(combined_run.ledger()) == 3
 
 
+def test_a_damaged_forecast_is_made_again_while_it_is_due_and_the_damaged_one_is_kept(ready):
+    combined_run.run(at("2027-01-11 10:20"))
+    path = combined_run.file_of(TEXT, TEN)
+    good = path.read_bytes()
+    path.write_bytes(b"x")
+    new, failed = combined_run.run(at("2027-01-11 10:50"))
+    assert len(new) == 1 and not failed and path.read_bytes() == good and path.with_name(f"{path.name}.1.aside").read_bytes() == b"x"
+    assert of_record.choose(TEXT, TEN, NEXT_DAY, seen_at(h10="2027-01-11T16:00:00Z"))["model"] == "combined"
+
+
+def test_a_ledger_that_does_not_continue_the_public_one_is_put_right(ready):
+    combined_run.run(at("2027-01-11 10:20"))
+    public, path, notes = combined_run.ledger_path().read_bytes(), combined_run.ledger_path(), []
+    assert combined_run.run(at("2027-01-11 10:50"), public, notes) == ([], {}) and combined_run.run(at("2027-01-11 10:50"), b"", notes) == ([], {}) and notes == []
+    path.write_bytes(public[:-40])  # damaged after its upload
+    assert combined_run.run(at("2027-01-11 10:50"), public, notes) == ([], {}) and path.read_bytes() == public and "did not continue" in notes[0]
+    assert (path.parent / "ledger.jsonl.1.aside").read_bytes() == public[:-40]
+    path.unlink()  # a folder restored without it
+    combined_run.run(at("2027-01-11 21:20"), public, notes)
+    assert path.read_bytes().startswith(public) and [e["made"] for e in combined_run.ledger()] == [TEN, EVENING]
+
+
 # --- the forecast of record -----------------------------------------------------------
 
 
@@ -230,7 +266,7 @@ def test_a_damaged_record_is_not_of_record(ready, harm, words):
     if harm == "file":
         combined_run.file_of(TEXT, TEN).write_bytes(b"x")
     elif harm == "code":
-        (live.OUT / "combined_files.json").write_text(json.dumps({"combined": {}, "mix": MIX}))
+        (live.OUT / "combined_files.json").write_text(json.dumps({"combined": {}, "mix": MIX, "earlier": [{"x": "y"}]}))
     else:
         first = json.loads(lines[0]) | {"missing": ["x"]}
         combined_run.ledger_path().write_bytes(b"".join([json.dumps(first).encode() + b"\n", *lines[1:]]))
@@ -248,6 +284,36 @@ def test_a_file_without_all_its_hours_is_not_of_record(ready):
     assert "lacks hours" in of_record.choose(TEXT, TEN, NEXT_DAY, seen_at(h10="2027-01-11T15:21:00Z"))["why"]
 
 
+def test_a_repaired_list_of_files_keeps_the_days_made_before(ready):
+    chain()
+    (live.OUT / "combined_files.json").write_text(json.dumps({"combined": {"combined.py": "repaired"}, "mix": MIX, "earlier": [combined_run.model_checksums()]}))
+    assert of_record.choose(TEXT, TEN, NEXT_DAY, seen_at(h10="2027-01-11T15:21:00Z"))["model"] == "combined"
+
+
+def test_a_past_answer_cannot_change_because_something_is_missing_here(ready, monkeypatch):
+    chain()
+    late, path = seen_at(h10="2027-01-12T09:00:00Z")[0], combined_run.ledger_path()
+    with pytest.raises(of_record.NotKnownYet, match="gaps"):  # dated late by a list that may have lost an earlier push
+        of_record.choose(TEXT, TEN, NEXT_DAY, (late, "gaps"))
+    with pytest.raises(of_record.NotKnownYet, match="not on GitHub yet"):  # GitHub's list is a little behind
+        of_record.choose(TEXT, TEN, at("2027-01-12 00:20")(), ({}, None))
+    assert of_record.choose(TEXT, TEN, at("2027-01-12 01:20")(), ({}, None))["why"] == "its line never reached GitHub"
+    path.unlink()
+    with pytest.raises(of_record.NotKnownYet, match="missing in the ledger here"):
+        of_record.choose(TEXT, TEN, NEXT_DAY, (late, None))
+
+
+def test_the_list_of_uploads_must_reach_back_to_the_start(ready, monkeypatch):
+    push = {"id": 1, "timestamp": "2027-01-11T15:21:00Z", "activity_type": "push", "after": "a"}
+    monkeypatch.setattr(of_record.evening_upload, "first_seen", lambda **k: ({b"x": push["timestamp"]}, None))
+    monkeypatch.setattr(of_record.evening_upload, "listed", lambda **k: [push])
+    assert "does not reach back" in of_record.uploads()[1]
+    monkeypatch.setattr(of_record.evening_upload, "saved", lambda place: [push | {"activity_type": "branch_creation"}])
+    assert of_record.uploads()[1] is None
+    monkeypatch.setattr(of_record.evening_upload, "first_seen", lambda **k: 1 / 0)
+    assert "could not be read" in of_record.uploads()[1]
+
+
 def test_with_neither_there_is_none(ready):
     choice = of_record.choose("2027-01-20", TEN, pd.Timestamp("2027-01-21", tz=EASTERN), ({}, None))
     assert choice["model"] is None and choice["why"] == "there is no combined forecast"
@@ -263,14 +329,24 @@ def test_the_two_days_when_the_clocks_change():
 
 
 def test_the_program_says_how_it_went(ready, monkeypatch, tmp_path_factory):
+    run = combined_run.run
     monkeypatch.setattr(live, "now", at("2027-01-11 10:20"))
-    monkeypatch.setattr(combined_run.run, "__defaults__", (live.now,))
+    monkeypatch.setattr(combined_run, "run", lambda **k: run(live.now, **k))
+    monkeypatch.setattr(combined_forecast, "public_ledger", lambda: None)
     asked, copy = [], tmp_path_factory.mktemp("copy")
     monkeypatch.setattr(combined_forecast.evening_upload, "ledger", lambda **k: asked.append(k["branch"]))
     monkeypatch.setattr(combined_forecast.evening_upload, "keep", lambda **k: asked.append(k["place"]))
     assert combined_forecast.main(["--upload-ledger", "--copy-to", str(copy)]) == 0 and asked == ["combined-record", combined_run.home()]
     assert (copy / "forecasts" / f"{TEXT}.10.csv").exists() and f"saved {TEXT} of 10:00" in (combined_run.home() / "run.log").read_text()
     assert combined_forecast.main([]) == 0 and "nothing is due" in (combined_run.home() / "run.log").read_text() and combined_forecast.main(["--again"]) == 0
+
+    class Closed:
+        def write(self, text):
+            raise OSError("no space left")
+
+    with monkeypatch.context() as m:
+        m.setattr(sys, "stdout", Closed())
+        assert combined_forecast.main(["--upload-ledger"]) == 0 and asked[-2] == "combined-record"  # a screen that fails stops no upload
     monkeypatch.setattr(combined_forecast.evening_upload, "ledger", lambda **k: 1 / 0)
     assert combined_forecast.main(["--upload-ledger"]) == 2
     (combined_run.mix_home() / "ledger.jsonl").unlink()
@@ -283,3 +359,18 @@ def test_the_files_of_this_repository_are_the_fixed_ones(monkeypatch):
     assert fixed["combined"] == combined_run.model_checksums()
     mix = combined_forecast.fix_files.__globals__["HERE"] / "mix_forecast.py"
     assert all(sha in mix.read_text(encoding="utf-8") for sha in fixed["mix"].values()) and len(fixed["mix"]) == 4
+
+
+def test_the_public_ledger_is_read_from_its_branch(place, monkeypatch):  # noqa: F811
+    here, there = place
+    monkeypatch.setattr(bronze, "ROOT", here)
+    assert combined_forecast.public_ledger() == b""  # the branch is not there yet
+    path = combined_run.ledger_path()
+    path.parent.mkdir(parents=True)
+    combined_forecast.evening_upload.ledger(here, branch=combined_forecast.BRANCH, path=path, note=combined_forecast.NOTE)
+    assert combined_forecast.public_ledger() == b""  # only its first page
+    path.write_bytes(b"one\ntwo\n")
+    assert "2 combined ledger lines" in combined_forecast.evening_upload.ledger(here, branch=combined_forecast.BRANCH, path=path, note=combined_forecast.NOTE)
+    assert combined_forecast.public_ledger() == b"one\ntwo\n"
+    monkeypatch.setattr(bronze, "ROOT", here / "nowhere")
+    assert combined_forecast.public_ledger() is None

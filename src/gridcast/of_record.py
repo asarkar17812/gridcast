@@ -7,10 +7,13 @@ record if
 - that line was on GitHub in time, by the time GitHub gives the upload and not by the author's clock: before the day begins
   for the forecasts of 10:00 and 21:00, before 10:00 on the day for the one of 06:00.
 
-Otherwise the frozen model's forecast of the same hour is. Whether a day counts in the test is not decided here: it follows from the
+Otherwise the frozen model's forecast of the same hour is, and it says why. Nothing is guessed: while GitHub's list cannot be read, or does not
+show the whole record, or shows a line that is missing here, there is no answer. Whether a day counts in the test is not decided here: it follows from the
 frozen model's file alone, as it did before there was a combined forecast. So the choice can neither add a day nor drop one.
 """
 from __future__ import annotations
+
+import json
 
 import pandas as pd
 
@@ -21,6 +24,7 @@ from gridcast.timeutil import EASTERN
 
 COMBINED, FROZEN = "combined", "frozen"
 BRANCH = "combined-record"
+LAG = pd.Timedelta(hours=1)  # GitHub's list can be a little behind: so long after the last moment a line that is not on it may still appear
 HOURS = (combined_run.TEN, combined_run.EVENING, combined_run.SIX)
 
 
@@ -29,8 +33,16 @@ class NotKnownYet(RuntimeError):
 
 
 def uploads() -> tuple[dict[bytes, str], str | None]:
-    """GitHub's time of the first push that held each line of the combined ledger, and what went wrong if it could not be asked."""
-    return evening_upload.first_seen(branch=BRANCH, place=combined_run.home())
+    """GitHub's time of the first push that held each line of the combined ledger, and why its list cannot settle a line that is late
+    or missing on it: it could not be read, or it does not reach back to the start of the branch."""
+    try:
+        seen, problem = evening_upload.first_seen(branch=BRANCH, place=combined_run.home())
+        pushes = [*evening_upload.saved(combined_run.home()), *([] if problem else evening_upload.listed(branch=BRANCH))]
+    except Exception as exc:  # git that does not answer in time, say
+        return {}, f"the uploads to {BRANCH} could not be read ({exc!r})"
+    if not problem and pushes and not any(u["activity_type"] == "branch_creation" for u in pushes):
+        problem = f"GitHub's list of the uploads to {BRANCH} does not reach back to its start"
+    return seen, problem
 
 
 def hours_of(day: pd.Timestamp, made: str) -> pd.DatetimeIndex:
@@ -60,20 +72,30 @@ def choose(day: str | pd.Timestamp, made: str, now: pd.Timestamp | None = None, 
             why.append("its file is missing or is not the one its record names")
         elif not _whole(pd.read_csv(path, index_col=0, parse_dates=True), day, made):
             why.append("its file lacks hours or levels")
-        elif entry["model_sha256"] != combined_run.fixed()["combined"]:
+        elif entry["model_sha256"] not in combined_run.versions():
             why.append("it was made by other files than those fixed for 2027")
         elif i + 1 < len(lines) and lines[i + 1][1]["previous_line_sha256"] != live.sha(line):
             why.append("its line in the record was changed")
         elif (when := public.get(line)) is not None and pd.Timestamp(when) < end:
             return {"day": text, "made": made, "model": COMBINED, "file": path.name, "forecast_sha256": entry["forecast_sha256"], "made_at": entry["made_at"], "public_at": str(when)}
-        elif when is None and problem:
+        elif problem:  # a line dated late by a list with gaps may have been there earlier
             raise NotKnownYet(problem)
-        elif when is None and now < end:
+        elif when is None and now < end + LAG:
             raise NotKnownYet("its line is not on GitHub yet")
         else:
             why.append("its line reached GitHub too late" if when is not None else "its line never reached GitHub")
     if now < end:
         raise NotKnownYet("the combined forecast can still come")
+    here = {line for line, _ in lines}
+    for line in public.keys() - here:
+        try:
+            other = json.loads(line)
+        except ValueError:
+            continue
+        if (other.get("day"), other.get("made")) == (text, made):
+            raise NotKnownYet("GitHub has a line for this forecast that is missing in the ledger here")
+    if problem and not why:
+        raise NotKnownYet(problem)
     out = {"day": text, "made": made, "model": None, "file": None, "forecast_sha256": None, "made_at": None, "why": why[0] if why else "there is no combined forecast"}
     found = combined_run.frozen(day, made)
     if found is not None:
