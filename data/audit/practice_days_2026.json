@@ -1,0 +1,32 @@
+{
+ "note": "Practice days, which do not count in the 2027 test: the forecast of 10:00 as it was saved before each day from 25 to 31 December 2026. For each day the usable hours and the mean miss of the middle forecast in MW, for the frozen model (gridcast), NYISO's forecast as published (operator) and the stronger simple rule (simple_rule), worked out as the daily score of 2027 is. A day with fewer than 12 usable hours has no means. These days enter no average and no question of the test. Made by scripts/practice_score.py.",
+ "days": [
+  {
+   "day": "2026-12-25",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 112.99,
+    "operator": 74.92,
+    "simple_rule": 101.67
+   }
+  },
+  {
+   "day": "2026-12-26",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 34.27,
+    "operator": 54.3,
+    "simple_rule": 41.01
+   }
+  },
+  {
+   "day": "2026-12-27",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 23.46,
+    "operator": 30.63,
+    "simple_rule": 20.03
+   }
+  }
+ ]
+}
