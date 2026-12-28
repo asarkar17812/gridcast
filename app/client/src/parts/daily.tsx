@@ -5,7 +5,7 @@ import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 import type { Daily as Data, DailyDay } from '../api';
 import { PAINTS } from '../street/plan';
-import { COAL, PAPER, RED, ROAD, TEAL, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
+import { COAL, DRAWN, PAPER, RED, ROAD, TEAL, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Quiet, Sub, T } from './basics';
 import { type Column, Table } from './table';
 
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   close: { gap: 6 },
   chip: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   little: { width: 28 },
-  road: { backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
+  road: { ...DRAWN, backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
   wideRoad: { flex: 1, borderTopWidth: 3, borderColor: PAPER },
   told: { position: 'absolute', top: 10, right: 10 },
   scale: { position: 'absolute', left: 0, textAlign: 'right' },

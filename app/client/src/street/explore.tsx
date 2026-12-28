@@ -2,7 +2,7 @@
 // days. The reader goes to and fro between them, and the month, the weather and the hour stay.
 import { usePathname } from 'expo-router';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type ViewInstance } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 
 import type { Real, Year } from '../api';
 import { backToTop, Button, Inside, Quiet, Section, T, upTo } from '../parts/basics';
@@ -30,7 +30,7 @@ export type Side = {
 const KINDS = WEATHER.map(([name, words]) => ({ name, words })), COLUMNS = ['28%', '21%', '26%', '25%'] as const; // as wide as their words need on a phone
 
 export function Explore({ path, title, year, real }: { path: string; title: string; year: Year; real: Real }) {
-  const wide = useWide(), still = useStill(), known = useScreenKnown(), here = usePathname() === path, four = useRoom(350);
+  const wide = useWide(), still = useStill(), known = useScreenKnown(), low = useWindowDimensions().height < 500, here = usePathname() === path, four = useRoom(350);
   const [side, setSide] = useState<'gridcast' | 'past'>('gridcast'), back = useRef<ViewInstance>(null), number = useRef<ViewInstance>(null);
   const [moment] = useState(() => new Moment(year.months[6].kinds[0].peak));
   useEffect(() => { moment.still = still; }, [moment, still]);
@@ -45,7 +45,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const choice = useChoice(names, has, known, still), { season, month, wish, kind, went } = choice;
   const ofPast = months[month].kinds.some((each) => each.kind === wish) ? wish : 'normal';
   const day = real.months[month].days.find((each) => each.kind === kind) ?? real.months.flatMap(({ days }) => days).at(-1)!; // only before December's first day is over
-  const forecast = useReal(real, useMemo(() => onStreet(day, month), [day, month]), moment, still, () => (wide ? backToTop(path, still ? 'fade' : 'glide', 40) : upTo(number.current, still))), average = usePast(year, useMemo(() => averaged(months[month], ofPast), [months, month, ofPast]), moment);
+  const forecast = useReal(real, useMemo(() => onStreet(day, month), [day, month]), moment, still, () => (wide && !low ? backToTop(path, still ? 'fade' : 'glide', 40) : upTo(number.current, still))), average = usePast(year, useMemo(() => averaged(months[month], ofPast), [months, month, ofPast]), moment);
   const now = side === 'past' ? average : forecast, all = real.kinds[kind];
   const most = useMemo(() => topFor(Math.max(...real.months.flatMap(({ days }) => days.flatMap(({ levels, used }) => [...levels.map(([,, q95]) => q95), ...used])))), [real]); // the same for all days, so that they can be compared
   const leads = useMemo(() => [...real.months.flatMap(({ days }) => days.map(leadOf)), ...months.flatMap(({ kinds }) => kinds.map(({ lead }) => lead))].sort((a, b) => b.length - a.length).slice(0, 3), [real, months]);

@@ -102,7 +102,7 @@ agrees with the [earlier study of rain, snow and sun](four_ideas.md), whose term
 
 ## Limits
 
-- The windows follow a calendar of travel. A window made from the days on which people really have guests could look different, but no such data was found for the city.
+- The windows follow a calendar of travel. A window made from the days on which people really have guests could look different. No data on guests was used here.
 - Seven years of the judged period are old, and before 31 January 2005 load is a scaled sum of the city and Long Island.
 - Many effects are shown here, and with this many some look sure by chance. Only the rule for the forecast was fixed as a test.
 - A second calculation, written apart from the study's scoring code, gave the same windows, losses and statistics. The frozen model made again for 2003 to 2008 matched the forecasts saved by an [earlier study](extreme_days.md). Spoiling every later bulletin changed no forecast.

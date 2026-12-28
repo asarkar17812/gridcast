@@ -3,7 +3,7 @@ import { type ReactNode, type Ref, useImperativeHandle, useRef } from 'react';
 import { type AccessibilityActionEvent, type GestureResponderEvent, type KeyDownEvent, Platform, StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { COAL, PAPER, ROAD } from '../theme';
+import { COAL, DRAWN, PAPER, ROAD } from '../theme';
 import { type Moment, near, useMoment } from './moment';
 
 export const THUMB = 52;
@@ -54,7 +54,8 @@ type Slider<Stop> = {
 
 /** What every slider does, whatever it looks like: `hand` goes on all that can be dragged, `thumb` on the part that moves. */
 export function useSlider<Stop>({ place, stops, moment, label, spoken, onMove, page, ref, reach = THUMB }: Slider<Stop> & { reach?: number }) {
-  const now = useMoment(moment, (value) => value), stop = near(now, stops), last = stops.length - 1;
+  const now = useMoment(moment, (value) => value), last = stops.length - 1;
+  const stop = near(moment.bound, stops); // a screen reader says where it goes, not each stop on the way
   const own = useRef<ViewInstance>(null);
   useImperativeHandle(ref, () => own.current!, []);
   const hand = useHand(place, stops, moment, onMove, reach, () => own.current?.focus()); // the arrow keys go on from where a finger or a mouse left it
@@ -76,7 +77,7 @@ export function useSlider<Stop>({ place, stops, moment, label, spoken, onMove, p
     now, hand, thumb: {
       ref: own, accessible: true, role: 'slider', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': last, 'aria-valuenow': stop, 'aria-valuetext': spoken(stops[stop]),
       accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
-      onAccessibilityAction: (event: AccessibilityActionEvent) => go(stop + (event.nativeEvent.actionName === 'increment' ? 1 : -1)),
+      onAccessibilityAction: (event: AccessibilityActionEvent) => go(near(moment.bound, stops) + (event.nativeEvent.actionName === 'increment' ? 1 : -1)),
       ...keys,
     } as const,
   };
@@ -103,7 +104,7 @@ export function Rail<Stop>({ marked, style, children, ...slider }: Slider<Stop> 
 }
 
 const styles = StyleSheet.create({
-  rail: { height: THUMB, backgroundColor: ROAD },
+  rail: { ...DRAWN, height: THUMB, backgroundColor: ROAD },
   track: { position: 'absolute', top: THUMB / 2 - 2, height: 4, borderRadius: 2, backgroundColor: '#8f9992' },
   tick: { position: 'absolute', top: THUMB / 2 - 7, width: 2, height: 14, backgroundColor: '#8f9992' },
   thumb: { position: 'absolute', top: 0, width: THUMB, height: THUMB, borderRadius: THUMB / 2 },

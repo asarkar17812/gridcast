@@ -6,7 +6,7 @@ import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { type Method, useApi } from '../api';
-import { COAL, PAPER, ROAD, useColors, useRoom, useTextScale, YELLOW } from '../theme';
+import { COAL, DRAWN, PAPER, ROAD, useColors, useRoom, useTextScale, YELLOW } from '../theme';
 import { useStill } from '../street/moment';
 import { Button, COMES, Inside, Out, Part, Quiet, Sub, T, toTop, toView, Unseen } from './basics';
 import { Switch } from './days';
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   whole: { gap: 18 },
   pair: { flexDirection: 'row', gap: 72 },
   half: { flex: 1 },
-  map: { backgroundColor: ROAD, paddingHorizontal: 28, paddingVertical: 24 },
+  map: { ...DRAWN, backgroundColor: ROAD, paddingHorizontal: 28, paddingVertical: 24 },
   mapNarrow: { paddingHorizontal: 14, paddingTop: 18, paddingBottom: 0 },
   words: { flex: 1, gap: 6, paddingBottom: 20 },
   across: { flexDirection: 'row', alignItems: 'baseline', gap: 14, paddingBottom: 0 },
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   begins: { top: 2 },
   both: { bottom: 8, left: 25, width: 29 },
   meet: { position: 'absolute', top: 1, left: 0, width: 53, height: 18, borderRadius: 9, borderWidth: 3, borderColor: COAL, zIndex: 1 },
-  cuts: { backgroundColor: ROAD, padding: 16, gap: 12 },
+  cuts: { ...DRAWN, backgroundColor: ROAD, padding: 16, gap: 12 },
   hidden: { position: 'absolute' },
   lane: { flexDirection: 'row', alignItems: 'stretch', gap: 18 },
   stacked: { paddingTop: 8 },

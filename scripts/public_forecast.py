@@ -30,11 +30,11 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
-from gridcast import evening_run, evening_upload, live, today_run  # noqa: E402
+from gridcast import evening_run, live, today_run  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
-from gridcast.upload import Git  # noqa: E402
+from gridcast.upload import Git, clear_old_lock  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # The hour a forecast is made at, as it is named in a file: what it is called, and the only columns that are ever copied.
@@ -174,7 +174,7 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
     branch's first page, ``once`` further files that are added once and never replaced, and ``what`` the word for a file of ``days``."""
     place = folder or home()
     git, tracked = Git(root or bronze.ROOT), f"refs/remotes/{remote}/{branch}"
-    evening_upload._clear_old_lock(git, remote, branch)
+    clear_old_lock(git, remote, branch)
     parent, there = None, {}
     if git.line("ls-remote", "--heads", remote, f"refs/heads/{branch}"):
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")

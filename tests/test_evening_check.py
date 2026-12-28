@@ -96,7 +96,7 @@ def test_the_advice_fits_the_trouble(tmp_path, capsys):
     assert "changes nothing" not in said and "forecast_tomorrow.py --upload-ledger" in said
 
 
-@pytest.mark.parametrize("time, words", [("11:23", "again at 13:00 and 17:00 and 21:00."), ("17:40", "again at 21:00."), ("21:58", "look now")])
+@pytest.mark.parametrize("time, words", [("11:23", "again at 13:00, 17:00, 21:00, 22:05, 22:50, 23:40."), ("21:58", "again at 22:05, 22:50, 23:40."), ("22:50", "again at 23:40."), ("23:41", "look now")])
 def test_the_advice_names_only_tries_that_are_still_to_come(time, words, tmp_path, capsys):
     path = tmp_path / "ledger.jsonl"
     path.write_bytes(ledger())
@@ -107,8 +107,8 @@ def test_the_advice_names_only_tries_that_are_still_to_come(time, words, tmp_pat
 def test_the_later_tries_are_those_of_the_daily_task():
     page = (ROOT / "docs" / "daily_run.md").read_text(encoding="utf-8")
     command = page[:page.index("-TaskName 'Gridcast daily load forecast' -Action")]
-    times = re.findall(r"'(\d+):(\d+)'", command[command.rindex("$times = "):command.rindex(" | ForEach-Object")])
-    assert [int(h) for h, _ in times if int(h) >= check.DUE] == list(check.LATER)
+    times = re.findall(r"'(\d+:\d+)'", command[command.rindex("$times = "):command.rindex(" | ForEach-Object")])
+    assert tuple(t for t in times if int(t.split(":")[0]) >= check.DUE) == check.LATER
 
 
 @pytest.mark.parametrize("season", ["2027-02-09", "2027-07-09"])

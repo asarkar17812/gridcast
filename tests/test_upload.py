@@ -1,6 +1,8 @@
 """The remote here is a second repository on the same disk."""
+import os
 import shutil
 import subprocess
+import time
 
 import pytest
 
@@ -103,3 +105,34 @@ def test_an_unreachable_remote_is_an_error_and_the_next_run_catches_up(place):
     add_line(here, "three")
     away.rename(there)
     assert upload.ledger(here) == "2 ledger lines uploaded" and uploaded(there) == b"one\ntwo\nthree\n"
+
+
+def test_a_lock_that_a_killed_git_left_behind_does_not_stop_later_uploads(place):
+    here, there = place
+    add_line(here)
+    upload.ledger(here)
+    lock = here / ".git" / "refs" / "remotes" / "origin" / "main.lock"
+    lock.write_bytes(b"")  # git was killed while it wrote where the uploaded version stands
+    add_line(here, "three")
+    assert "uploaded" in upload.ledger(here)  # nothing new to fetch yet, but from now on there is
+    add_line(here, "four")
+    with pytest.raises(RuntimeError, match="File exists"):
+        upload.ledger(here)
+    assert lock.exists()  # a lock this fresh may be another upload's, so it is left alone
+    old = time.time() - 700
+    os.utime(lock, (old, old))
+    assert "uploaded" in upload.ledger(here) and not lock.exists() and uploaded(there) == b"one\ntwo\nthree\nfour\n"
+
+
+@pytest.mark.parametrize("left", ["refs/heads/main.lock", "index.lock"])
+def test_an_upload_is_reported_as_done_even_if_the_local_branch_cannot_follow(place, left):
+    here, there = place
+    (here / ".git" / left).write_bytes(b"")
+    add_line(here)
+    assert upload.ledger(here).startswith("1 ledger line uploaded; the local main was not brought along")
+    add_line(here, "three")
+    assert "1 ledger line uploaded" in upload.ledger(here) and uploaded(there) == b"one\ntwo\nthree\n"
+
+
+def test_git_forces_everything_it_writes_to_the_disk(place):
+    assert upload.Git(place[0]).line("config", "core.fsync") == "all"

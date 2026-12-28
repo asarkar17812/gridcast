@@ -26,10 +26,10 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
-from gridcast import evening_run, evening_upload, live, today_run  # noqa: E402
+from gridcast import evening_run, live, today_run  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
-from gridcast.upload import Git  # noqa: E402
+from gridcast.upload import Git, clear_old_lock  # noqa: E402
 
 AUTHORITIES = {"digicert": "http://timestamp.digicert.com", "sectigo": "http://timestamp.sectigo.com"}  # each is asked for every line
 RECORDS = {"daily": lambda: live.OUT / "ledger.jsonl", "evening": evening_run.ledger_path, "today": today_run.ledger_path,
@@ -222,7 +222,7 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
     """Push new stamps and the longer list to their own branch. Returns what was done, or None if there was nothing new.
     Nothing there is ever replaced: a stamp that differs from the uploaded one, or a list that does not continue it, is refused."""
     git, tracked = Git(root or bronze.ROOT), f"refs/remotes/{remote}/{branch}"
-    evening_upload._clear_old_lock(git, remote, branch)
+    clear_old_lock(git, remote, branch)
     parent, there = None, {}
     if git.line("ls-remote", "--heads", remote, f"refs/heads/{branch}"):
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")

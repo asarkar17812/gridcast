@@ -51,9 +51,10 @@ function useArrival(arrives: boolean) {
   return { screen, style: Platform.OS !== 'web' && { opacity: way } };
 }
 
+const inSight = () => [...document.querySelectorAll('main')].find((each) => getComputedStyle(each).visibility !== 'hidden');
 /** Gives the keyboard to the screen in sight. It gets no ring, because nobody chose it with the keyboard. */
 function focusScreen() {
-  const main = [...document.querySelectorAll('main')].find((each) => getComputedStyle(each).visibility !== 'hidden');
+  const main = inSight();
   if (!main) return;
   main.tabIndex = -1;
   main.focus({ preventScroll: true });
@@ -74,13 +75,27 @@ function useKeys() {
   }, []);
 }
 
-/** Whoever followed a link with the keyboard goes on from the new screen, not from one that has gone. */
+const held = new WeakMap<Element, HTMLElement>(); // what had the keyboard last on each screen
+/** Whoever followed a link with the keyboard goes on from the new screen, not from one that has gone. Back leads to the link again. */
 function useFocus({ to, from }: Walk) {
+  const returns = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const hold = ({ target }: FocusEvent) => { const main = (target as Element).closest('main'); if (main && main !== target) held.set(main, target as HTMLElement); };
+    const back = () => { returns.current = true; }, on = () => { returns.current = false; };
+    window.addEventListener('focusin', hold);
+    window.addEventListener('popstate', back);
+    window.addEventListener('click', on, true);
+    return () => { window.removeEventListener('focusin', hold); window.removeEventListener('popstate', back); window.removeEventListener('click', on, true); };
+  }, []);
   useEffect(() => {
     if (Platform.OS !== 'web' || from !== undefined) return;
     const now = document.activeElement;
     if (now && now !== document.body && getComputedStyle(now).visibility !== 'hidden') return;
-    if (document.documentElement.dataset.ready && !toPart(window.location.hash.slice(1))) focusScreen();
+    const main = inSight(), was = returns.current && main ? held.get(main) : undefined;
+    returns.current = false;
+    if (was?.isConnected) was.focus({ preventScroll: true });
+    else if (document.documentElement.dataset.ready && !toPart(window.location.hash.slice(1))) focusScreen();
   }, [to, from]);
 }
 

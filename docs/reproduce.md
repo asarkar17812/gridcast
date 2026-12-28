@@ -29,8 +29,8 @@ slow: about 340 MB in some 6,000 small requests to NYISO, NOAA, Open-Meteo and t
 limit request rates; see [data/README.md](../data/README.md).
 
 Open-Meteo also limits the requests of a day. If `backfill_weather.py` stops with error 429, go on with the other commands:
-what the load model needs is there by then. Only `skill_check.py` and `four_ideas.py` need the rest, so run it again the next
-day. It keeps what it has.
+what the load model needs is there by then. Of the commands below only `skill_check.py` needs the rest, and so do some of the
+[studies](README.md#studies-on-past-years). Run it again the next day: it keeps what it has.
 
 | Command (prefix with `.venv\Scripts\python`) | What it does |
 |---|---|
