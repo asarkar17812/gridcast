@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   largeLabel: { gap: 8, minHeight: 48 },
   tag: { padding: 4, backgroundColor: PAPER, borderWidth: 1.4, borderColor: COAL },
   room: { height: 0, opacity: 0 }, // as wide as the bold name, so that nothing moves aside when it is chosen
-  switch: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 2 },
+  switch: { flexDirection: 'row', alignSelf: 'stretch', marginVertical: 2 },
   option: { flex: 1, minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, userSelect: 'none' },
   next: { marginLeft: -2 },
   optionWide: { flexGrow: 0, flexBasis: 'auto', paddingHorizontal: 22 },

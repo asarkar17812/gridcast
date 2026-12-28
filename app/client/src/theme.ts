@@ -61,11 +61,33 @@ export function useRoom(points: number) {
 /** Room for two columns? */
 export const useWide = () => useRoom(820);
 
-/** The distance of text from the window's edge. On a very large display everything stands in the middle. */
-export const gutterOf = (width: number, wide: boolean) => (wide ? Math.max(40, (width - 1280) / 2 + 40) : 16);
-export function useGutter() {
+/** The width of a browser's scroll bar, which takes its room from the page. On phones and most Macs it lies on top: 0. */
+const measured = new Map<number, number>(); // by the browser's zoom, which changes it
+function barOf() {
+  const zoom = window.devicePixelRatio;
+  if (!measured.has(zoom)) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;top:-99px;width:60px;height:60px;overflow:scroll';
+    document.body.append(box);
+    measured.set(zoom, box.offsetWidth - box.clientWidth);
+    box.remove();
+  }
+  return measured.get(zoom)!;
+}
+export const useBar = () => (useScreenKnown() && Platform.OS === 'web' ? barOf() : 0);
+
+/** The width of a page: of the window, without the scroll bar. */
+export function usePage() {
   const { width } = useWindowDimensions();
-  return gutterOf(width, useWide());
+  return width - useBar();
+}
+
+/** The distance of text from the page's edge. On a very large display everything stands in the middle, and `useMargin` is beside it. */
+export const gutterOf = (width: number, wide: boolean) => (wide ? Math.max(40, (width - 1280) / 2 + 40) : 16);
+export const useGutter = () => gutterOf(usePage(), useWide());
+export function useMargin() {
+  const page = usePage();
+  return useScreenKnown() ? Math.max(0, (page - 1280) / 2) : 0;
 }
 
 /** Text grows with the reader's own setting: phones do that by themselves, browsers only for sizes in rem. */

@@ -1,12 +1,12 @@
 // The slider for the month, below the one for the hour and as wide. Each month has a color of its season. The frame around one of them
 // is the thumb, like the frame around the hour in the strip under the street. The names can be tapped too.
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import type { Month } from '../api';
 import { type Moment, near } from '../street/moment';
 import { PAINTS } from '../street/plan';
 import { SIDEWAYS, useSlider } from '../street/rail';
-import { COAL, PAPER, ROAD, size, useGutter, useScreenKnown, useTextScale, useWide } from '../theme';
+import { COAL, PAPER, ROAD, size, useGutter, usePage, useScreenKnown, useTextScale, useWide } from '../theme';
 import { T } from './basics';
 
 const COLORS = ['#e9f1f2', '#e9f1f2', '#d8ddc4', PAINTS.blossom, PAINTS.fresh, '#7fae5b', '#7fae5b', '#7fae5b', '#c9b95a', PAINTS.amber, '#cf8a5e', '#e9f1f2'];
@@ -17,7 +17,7 @@ export function Months(props: Props) {
 }
 
 function Strip({ months, moment, onMove }: Props) {
-  const wide = useWide(), scale = useTextScale(), edge = useGutter(), { width } = useWindowDimensions();
+  const wide = useWide(), scale = useTextScale(), edge = useGutter(), width = usePage();
   const count = months.length, cell = (width - 2 * edge) / count, month = (at: number) => edge + (at + 0.5) * cell;
   const place = { width, edge, x: month, hourAt: (x: number) => Math.max(0, Math.min((x - edge) / cell - 0.5, count - 1)) };
   const { now, hand, thumb } = useSlider({ place, stops: months, moment, label: 'Month', spoken: ({ name }) => name, onMove, page: 3, reach: cell });

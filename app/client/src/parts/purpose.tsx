@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PAINTS, rect } from '../street/plan';
-import { COAL, PALE, PAPER, TEAL, useColors, useWide, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, TEAL, useColors, useGutter, usePage, useScreenKnown, useWide, YELLOW } from '../theme';
 import { Inside, Out, Sub, T } from './basics';
+import { Corner } from './shop';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
 /** Each stands on the same floor, 44 units down, like the appliances on the receipt. */
@@ -93,16 +94,24 @@ function Row({ name, points }: { name: string; points: Point[] }) {
   );
 }
 
-/** What Gridcast is, before its scores. */
+const BAND = <T><T kind="strong">The yellow band.</T> Nobody can know tomorrow's use exactly. The line is Gridcast's forecast, and the band is the range where the real number is likely to be. It's wider when a day is harder to forecast.</T>;
+
+/** What Gridcast is, before its scores. Wide, the words on the band are below the band. */
 export function What() {
-  const wide = useWide();
+  const wide = useWide(), known = useScreenKnown(), page = usePage(), gutter = useGutter();
   return (
-    <Inside style={styles.what}>
-      <View style={[styles.both, wide && [styles.two, styles.level]]}>
-        <T kind={wide ? 'lead' : 'body'} style={[styles.line, wide && styles.half]}>A computer model that forecasts how much electricity New York City will use in each hour of the next day. It makes a new forecast every morning.</T>
+    <Inside>
+      <T kind={wide ? 'lead' : 'body'} style={wide ? styles.lead : styles.line}>Gridcast is a computer model. Every morning it forecasts how much electricity New York City will use in each hour of the next day.</T>
+      <View style={wide ? styles.wideCorner : styles.corner}><Corner room={known ? page - 2 * gutter : 358}/></View>
+      <View style={wide ? styles.two : styles.both}>
         <View style={[styles.words, wide && styles.half]}>
-          <Sub>What it tries to improve</Sub>
-          <T>The state grid operator's forecast, which helps decide which power plants run tomorrow. Gridcast corrects it with weather forecasts and the latest electricity use.</T>
+          {!wide && BAND}
+          <T><T kind="strong">Why forecast electricity?</T> At every moment, power plants have to supply as much as people use. So the state's grid operator, NYISO, makes its own forecast each day and uses it to plan which plants will run the next day.</T>
+          <T><T kind="strong">How it works.</T> Gridcast starts from the operator's public forecast and tries to improve it. It has learned from past days when that forecast tends to be too high or too low. It also uses weather forecasts, the calendar and the city's latest electricity use.</T>
+        </View>
+        <View style={[styles.words, wide && styles.half]}>
+          {wide && BAND}
+          <T><T kind="strong">Not an official forecast.</T> This is a student's project. The grid operator has no part in it and doesn't use it. Gridcast covers the city as a whole, so it can't tell you about your neighborhood or building. It doesn't predict outages either.</T>
         </View>
       </View>
     </Inside>
@@ -125,14 +134,15 @@ export function Purpose() {
 }
 
 const styles = StyleSheet.create({
-  what: { gap: 8 },
+  lead: { width: '42%', maxWidth: 430 }, // beside it the forecast flies
+  wideCorner: { marginTop: -56, marginBottom: 10 },
+  corner: { marginTop: 8, marginBottom: 6, maxWidth: 600 },
   both: { gap: 14 },
   all: { gap: 24 },
   wideAll: { gap: 28 },
   two: { flexDirection: 'row', gap: 72 },
-  level: { alignItems: 'baseline' },
   half: { flex: 1 },
-  words: { gap: 10, maxWidth: 600 },
+  words: { gap: 14, maxWidth: 600 },
   line: { maxWidth: 600 },
   row: { gap: 10 },
   three: { flexDirection: 'row', gap: 40 },

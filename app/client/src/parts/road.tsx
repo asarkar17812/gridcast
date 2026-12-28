@@ -1,12 +1,12 @@
 // How far off both forecasts were, as a distance on the road: the red line is what happened, and each rider stops as far
 // from it as that forecast missed on average. The scale starts at the line.
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import type { Scores } from '../api';
 import { LOOKS, Rider } from '../street/people';
 import { PAINTS, rect } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { PAPER, RED, ROAD, useColors, useMargin, usePage, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import { T, Unseen } from './basics';
 
 type Group = Scores['groups'][number];
@@ -70,12 +70,11 @@ export function Road({ groups }: { groups: Group[] }) {
   const scale = useTextScale();
   const most = Math.ceil(Math.max(...groups.flatMap((group) => [group.operator_mw, group.gridcast_mw])) / 50) * 50;
   const label = scale < BIG;
-  const { width } = useWindowDimensions(), window = useScreenKnown() ? width : 0;
-  const margin = Math.max(0, (window - 1280) / 2); // beside the text, on a very wide screen
-  const crossing = wide ? 64 : 26, room = window - (wide ? 370 + margin : 0) - crossing - 12;
+  const page = usePage(), width = useScreenKnown() ? page : 0, margin = useMargin();
+  const crossing = wide ? 64 : 26, room = width - (wide ? 370 + margin : 0) - crossing - 12;
   // The first riders have their names beside them, which need a place on the road too.
   const named = room - (wide ? LONG.wide + 134 * scale : LONG.narrow + 116 * scale), farthest = Math.max(groups[0].gridcast_mw, groups[0].operator_mw) / most;
-  const end = Math.max(wide ? 128 + margin : 72, window && label ? room - named / farthest : 0);
+  const end = Math.max(wide ? 128 + margin : 72, width && label ? room - named / farthest : 0);
   const ticks = Array.from({ length: Math.floor(most / 100) + 1 }, (_, i) => i * 100);
   const lines = (
     <View aria-hidden style={[StyleSheet.absoluteFill, { left: crossing + 12, right: end }]}>

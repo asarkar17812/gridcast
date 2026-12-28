@@ -1,11 +1,11 @@
 // The 2027 test, day by day. As on the road below it, the red line is what happened: the closer to it, the better.
 import { useState } from 'react';
-import { type GestureResponderEvent, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 import type { Daily as Data, DailyDay } from '../api';
 import { PAINTS } from '../street/plan';
-import { COAL, PAPER, RED, ROAD, TEAL, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { COAL, PAPER, RED, ROAD, TEAL, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Quiet, Sub, T } from './basics';
 import { type Column, Table } from './table';
 
@@ -88,7 +88,7 @@ const columns: Column<DailyDay & { name: string }>[] = [
 
 export function Daily({ data: { words: said, so_far: far, days } }: { data: Data }) {
   const wide = useWide(), colors = useColors(), many = newestOf(wide);
-  const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
+  const margin = useMargin();
   const [table, setTable] = useState(false);
   const without = days.filter((day) => day.gridcast === null);
   const words = (
