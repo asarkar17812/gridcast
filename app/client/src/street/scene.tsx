@@ -76,12 +76,24 @@ const Behind = memo(({ at, drawn, light }: { at: Frame; drawn?: Street; light: L
       {[1, 2, 3].map((n) => <Rect key={n} y={haze + (n - 1) * step} width={width} height={street - haze - (n - 1) * step} fill={mix(light.sky, light.low, n / 3)}/>)}
       {light.clouds && <Path d={clouds(width, narrow ? top * 1.02 : top - 24, 5, narrow)} fill={light.clouds[0]}/>}
       {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
-      {at.marks.map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={0.55}/>)}
+      {at.marks.map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={drawn ? 0.55 : 0.3}/>)}
       {drawn && <Path d={drawn.far} fill={light.far}/>}
       {drawn && <Shapes shapes={drawn.walls} light={light}/>}
     </Sheet>
   );
 });
+
+/** Between the houses of a place the lines of the scale pass in front of the far towers, so that they can be followed. */
+function gaps({ marks, reading, width, street, y, town }: Frame, { skyline }: Place) {
+  const { left, x, y: high } = town!, step = 24 * x;
+  return marks.map((mw) => {
+    const up = (street - y(mw)) / high, from = mw > 6000 ? reading : 0;
+    return skyline.map((roof, i) => {
+      const a = Math.max(from, i * step - left * x), b = Math.min(width, (i + 1) * step - left * x);
+      return roof + 3 < up && b > a ? `M${a.toFixed(1)} ${y(mw).toFixed(1)}H${b.toFixed(1)}` : '';
+    }).join('');
+  }).join('');
+}
 
 /** What the trees look like in each month: the colour of their leaves, whether they are only the last ones, and whether they fall. */
 const TREES: Record<number, { leaf: Paint; few?: boolean; falls?: 'blossom' | 'amber' | 'rust' }> = {
@@ -300,6 +312,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
   const drawn = useMemo(() => (place === null ? build(plan, width, street, sy) : undefined), [place, plan, width, street, sy]);
   const shares = useMemo(() => homes(skies, hours, shown.outcome), [skies, hours, shown.outcome]);
   const heat = useMemo(() => drawn?.heat ?? (place && at.town ? shimmer(at, place) : undefined), [drawn, place, at]);
+  const lines = useMemo(() => (place && at.town ? gaps(at, place) : undefined), [place, at]);
   const light = (hour: number) => lights[Math.min(hour, last)];
   const { month, hot = false } = skies, falls = TREES[month]?.falls, mark = `${width} ${month} ${hot} ${skies.snow} ${skies.sunrise} ${skies.sunset} ${skies.hours.map(({ sky }) => sky?.[0]).join('')} ${shown.outcome && !!skies.storm}`;
   return (
@@ -308,6 +321,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
       {drawn && <LitWindows at={at} drawn={drawn} hours={hours} shares={shares} moment={moment} light={light}/>}
       {drawn && <Iron at={at} drawn={drawn}/>}
       {place && at.town && <Drawing at={at} place={place} skies={skies} lights={soft} moment={moment} homes={shares} still={still} here={here} time={time}/>}
+      {lines && <Ride of={place!.id} width={width} still={still || !here}><Glide moment={moment} last={last} light={light}>{(now) => <Sheet at={at}><Path d={lines} fill="none" stroke={now.ink} opacity={0.36}/></Sheet>}</Glide></Ride>}
       {!bare && <Sheet at={at}><Plumb at={at} hours={hours} moment={moment} light={light}/></Sheet>}
       {drawn && <Turn mark={mark} still={still} over>
         <Glide moment={moment} last={last} light={light}>{(now) => <Before at={at} drawn={drawn} light={now} month={month} hot={hot}/>}</Glide>

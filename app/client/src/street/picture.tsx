@@ -23,6 +23,8 @@ export const about = (value: number) => mw(Math.round(value / 10) * 10);
 export const called = ({ clock, name }: Pick<Hour, 'clock' | 'name'>) => (clock === 12 ? 'Noon' : name);
 
 const BALANCED = Platform.OS === 'web' && ({ textWrap: 'balance' } as object); // no line with a single word
+/** The sky behind words that something else would cross. Its edge is soft, like haze, so that it cuts nothing in two. */
+const clear = (color: string) => ({ backgroundColor: color, paddingHorizontal: 4, borderRadius: 6, boxShadow: `0 0 7px 4px ${color}` });
 const SOFTLY = Platform.OS === 'web' && ({ transition: 'opacity 380ms' } as object);
 const LEVELS = ['q05', 'q25', 'q50', 'q75', 'q95', 'baseline', 'outcome'] as const;
 
@@ -212,7 +214,7 @@ function Label({ place: { x, y, w, h, text, crowded, lost, right }, of, still, k
   const crossed = useMoment(moment, (now) => at.x(now) > x - 3 && at.x(now) < x + w + 3 && y + h > at.y(between(hours.map((hour) => hour.q50), now)));
   return (
     <Ride of={of} x={x} y={y} width={at.width} still={still}><View style={[styles.free, right ? styles.right : styles.centre, { left: x, top: y, width: w }, lost && styles.unseen, !still && SOFTLY]}>
-      <T kind={kind} color={ink} style={[styles.middle, BALANCED, (crowded || crossed || back.dry !== '') && { backgroundColor: back.dry || back.sky, paddingHorizontal: 4 }]}>{text}</T>
+      <T kind={kind} color={ink} style={[styles.middle, BALANCED, (crowded || crossed || back.dry !== '') && clear(back.dry || back.sky)]}>{text}</T>
     </View></Ride>
   );
 }

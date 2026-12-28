@@ -1,5 +1,6 @@
 // Prospect Park West at Grand Army Plaza: row houses, the Soldiers' and Sailors' Arch, and a meadow of the park.
-import { at, bench, c, cap, disc, drift, far, fill, G, house, lamp, line, P, pane, poly, rect, seg, sheet, shop, stoop, subway, tree, woods } from '../draw.js';
+import { at, bench, c, cap, disc, drift, fill, G, house, lamp, line, P, pane, poly, rect, seg, sheet, shop, stoop, subway, tree, woods } from '../draw.js';
+import { backs, towers } from '../behind.js';
 import { beasts, biker, child, drifting, free, go, layer, only, picnic, put, stay, walker, weather, bolts } from '../life.js';
 
 const horse = (lift) => fill('M-11 -13Q-13 -20 -5 -20H4L9 -31L12 -33L18 -28L16 -25.6L12 -25.6L8 -13Z', 'bronze', 1) + line(`M-9 -13L-11 0M-6 -13L-5 0M4 -13L4 0M7 -13L${lift ? '14 -10L13 -4' : '9 0'}M-12 -18Q-18 -16 -17 -7M9 -31Q5 -26 4 -20`, 1.6);
@@ -41,7 +42,9 @@ function tower(s, x, up, r, h, wall) {
 const HILL = [[884, 0], [960, 8], [1040, 30], [1120, 54], [1200, 72], [1290, 80], [1344, 80]];
 function draw() {
   const back = sheet(), s = sheet(), front = sheet();
-  back.add(far([[0, 60, 170], [90, 40, 208], [180, 60, 186], [300, 44, 224], [380, 60, 196], [470, 50, 180], [560, 40, 128], [600, 60, 96], [700, 50, 120], [770, 40, 90]]));
+  back.add(towers([[50, 40, 214, 'steps'], [140, 40, 222, 'plain'], [318, 40, 214, 'plain'], [412, 30, 246, 'mast'], [500, 40, 220, 'steps'], [574, 36, 200, 'plain'], [742, 40, 178, 'steps'], [806, 44, 160, 'plain']], { farther: true }));
+  back.add(towers([[0, 60, 204, 'tank'], [94, 40, 210, 'steps'], [190, 50, 206, 'plain'], [294, 40, 184, 'tank'], ['savings', 372, 260], [414, 44, 194, 'steps'], [468, 34, 230, 'mast'], [512, 46, 176, 'tank'], [566, 44, 190, 'plain'], [702, 46, 158, 'tank'], [760, 40, 146, 'plain']], { low: 96 }));
+  backs(back, 298, 612, 7, { low: 92, high: 138 });
   woods(back, 560, 900, 0, 62, 4); woods(back, 880, 1370, 34, 96, 9, 'linden');
   tree(back, 1244, 176, { kind: 'maple', foot: 74, seed: 31 }); tree(back, 1064, 150, { kind: 'linden', foot: 34, seed: 8 });
 

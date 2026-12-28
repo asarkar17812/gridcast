@@ -7,7 +7,7 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 |---|---|
 | Live | Gridcast's forecast for this hour, for today and for tomorrow. How far off Gridcast was in the 2026 test and, from January 2027, on each day. What better forecasts could do, though none of that has happened: the operator does not use Gridcast. What appliances use and cost |
 | How it works | One street with a switch: real averages of past days, or an example forecast with made-up numbers. Then one day of Gridcast, the limits, and a closed part for technical readers |
-| Record | The newest daily forecasts, when each was saved and made public, and a button that checks the public files against their list |
+| Record | The newest daily forecasts, when each was saved and made public, and a button that checks the public files against their list. Then the average misses of Gridcast, the simple rule and the operator in the 2026 test, and in 2027 as scores come in |
 | About | Who made it, and why |
 
 | Folder | What it is | Made with |
@@ -121,12 +121,14 @@ less movement, and another button pauses it. The browser remembers the last plac
 
 The drawings are in [`client/src/places`](client/src/places), which [`all.js`](client/src/places/all.js) lists: plain
 outlines, without pictures or packages. A browser fetches the one it shows and then the next. The phone apps, and a browser
-that can't fetch a drawing, show a street without a name.
+that can't fetch a drawing, show a street without a name. The hazy towers behind each street are in
+[`behind.js`](client/src/places/behind.js). Many are real landmarks, but they stand only roughly where they should.
 
 The subway signs show the lines that stop there on weekdays, from the [MTA's open data](https://data.ny.gov/d/39hk-dx4f) of
 December 2026. The coloured circles are the MTA's trademarks. To draw plain letters instead, pass `{ letters: 'plain' }` to
 `mount` where [`client/src/street/town.web.tsx`](client/src/street/town.web.tsx) calls it.
-The Chinese characters on Canal Street are outlines from Noto Sans TC, under the SIL Open Font License. The shops are invented.
+The letters in the circles are outlines from Overpass, and the Chinese characters on Canal Street are from Noto Sans TC, both
+under the SIL Open Font License. The shops are invented.
 
 ### How far off both forecasts were
 

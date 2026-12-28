@@ -388,6 +388,7 @@ def scores(read):
     groups = [{
         "name": name,
         "operator_mw": round(operator[key][OPERATOR]["mae"]),
+        "simple_mw": round(simple[key][SIMPLE]["mae"]),
         "gridcast_mw": round(operator[key][GRIDCAST]["mae"]),
         **_change(operator[key][GRIDCAST]["mae_gain"]),
     } for key, name in GROUPS]

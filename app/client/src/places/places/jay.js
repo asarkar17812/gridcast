@@ -1,5 +1,6 @@
 // Downtown Brooklyn: 370 Jay Street above its subway station, the old fire headquarters, and MetroTech Commons.
-import { at, awning, bullet, c, cap, clock, columns, disc, far, fill, G, house, lamp, line, pane, pediment, poly, raw, rect, seg, sheet, shop, steps, tree, words } from '../draw.js';
+import { at, awning, bullets, c, cap, clock, columns, disc, fill, G, house, lamp, line, pane, pediment, poly, raw, rect, seg, sheet, shop, steps, tree, words } from '../draw.js';
+import { backs, span, towers } from '../behind.js';
 import { beasts, biker, bolts, chess, drifting, go, layer, LOOKS, only, put, stander, stay, turns, walker, weather } from '../life.js';
 import { COAL, paint } from '../light.js';
 
@@ -8,9 +9,9 @@ function jay(s, x) {
   const w = 306, foot = 38, floors = 11, cols = 17, cell = (w - 10) / cols, row = 13.2, top = foot + floors * row + 5;
   s.add(fill(rect(x, 0, w, foot), 'glass'), `<g class="lamps">${raw(rect(x, 0, w, foot), '#ffe3a0', 1.2)}</g>`);
   // the way down to the trains
-  for (const [px, side] of [[x + 52, 1], [x + 206, 1]]) s.add(fill(rect(px, 0, 56, 15), 'tar', 0), fill([0, 1, 2, 3].map((i) => rect(px + 3 + i * 10 * side, 9.4 - i * 3, 50 - i * 10, 3)).join(''), 'stone', 0), line(Array.from({ length: 9 }, (_, i) => seg([px + 3 + i * 6.3, 0], [px + 3 + i * 6.3, 15])).join('') + seg([px, 15.6], [px + 56, 15.6]), 1.5, 'steel'), line(seg([px, 15.6], [px + 56, 15.6]), 2.4, 'steel'));
+  for (const [px, side] of [[x + 52, 1], [x + 198, 1]]) s.add(fill(rect(px, 0, 56, 15), 'tar', 0), fill([0, 1, 2, 3].map((i) => rect(px + 3 + i * 10 * side, 9.4 - i * 3, 50 - i * 10, 3)).join(''), 'stone', 0), line(Array.from({ length: 9 }, (_, i) => seg([px + 3 + i * 6.3, 0], [px + 3 + i * 6.3, 15])).join('') + seg([px, 15.6], [px + 56, 15.6]), 1.5, 'steel'), line(seg([px, 15.6], [px + 56, 15.6]), 2.4, 'steel'));
   s.add(fill(Array.from({ length: 8 }, (_, i) => rect(x + (i * (w - 11)) / 7, 0, 11, foot)).join(''), 'marble', 1.1));
-  s.add(raw(rect(x + 34, 22, 118, 13), COAL), words('Jay St-MetroTech', x + 100, 25.2, 11), ...['A', 'C', 'F', 'R'].map((route, i) => bullet(route, x + 206 + i * 14, 28.4)));
+  s.add(raw(rect(x + 72, 20.5, 162, 15.2), COAL, 1), raw(rect(x + 72.6, 33.6, 160.8, 1.1), '#f7f4e6'), words('Jay St-MetroTech', x + 127, 23.3, 11), bullets(['A', 'C', 'F', 'R'], x + 204.5, 27.1, 5.2, 12)); // one sign over the middle of the hall
   s.add(fill(rect(x, foot, w, top - foot), 'marble'), line(Array.from({ length: floors }, (_, f) => seg([x, foot + (f + 0.06) * row + 1], [x + w, foot + (f + 0.06) * row + 1])).join(''), 0.35));
   for (let f = 0; f < floors; f++) for (let i = 0; i < cols; i++) s.add(pane(x + 5 + i * cell + cell * 0.2, foot + 4.4 + f * row, cell * 0.6, row * 0.58));
   s.add(fill(rect(x - 1.5, top - 1, w + 3, 3.4), 'tar', 1), fill(rect(x + 110, top + 2, 86, 11), 'stone', 1));
@@ -64,7 +65,9 @@ const robot = (pose) => { const b = (color) => paint(color, 'body'); return `<pa
 
 function draw() {
   const back = sheet(), s = sheet(), front = sheet(), F = 'mid';
-  back.add(far([[330, 40, 200], [470, 44, 176], [530, 36, 226], [580, 60, 190], [650, 34, 236], [696, 50, 174], [790, 36, 214], [890, 44, 186], [944, 40, 226], [1064, 40, 200], [1110, 60, 170], [1190, 44, 236], [1250, 60, 186], [1316, 40, 220]]));
+  back.add(span(282, 584, 196, 92), towers([[486, 30, 176, 'plain'], [668, 34, 214, 'steps'], [826, 36, 232, 'mast'], [980, 40, 220, 'plain'], [1080, 34, 224, 'steps'], [1230, 36, 236, 'mast']], { farther: true }));
+  back.add(towers([[334, 36, 202, 'tank'], [440, 36, 168, 'steps'], [626, 36, 184, 'tank'], [670, 40, 208, 'mast'], [716, 34, 180, 'plain'], [796, 40, 212, 'steps'], [848, 38, 180, 'tank'], [892, 42, 190, 'plain'], [942, 40, 226, 'steps'], [1066, 40, 200, 'plain'], [1112, 54, 176, 'tank'], [1176, 46, 230, 'slant'], [1240, 50, 188, 'steps'], [1304, 44, 214, 'plain']], { low: 90 }));
+  backs(back, 436, 760, 10, { low: 86, high: 126 });
   // the Brooklyn Tower, slender and dark
   const tall = [[60, 0, 120], [48, 120, 66], [36, 186, 58], [22, 244, 40]];
   for (const [w, up, h] of tall) back.add(fill(rect(762 - w / 2, up, w, h), '#4c4540', 1, F), line(Array.from({ length: Math.round(w / 6) - 1 }, (_, i) => seg([762 - w / 2 + (i + 1) * (w / Math.round(w / 6)), up], [762 - w / 2 + (i + 1) * (w / Math.round(w / 6)), up + h])).join(''), 0.8, '#b08a5a'), Array.from({ length: Math.floor(h / 13) }, (_, i) => pane(762 - w / 2 + 4 + ((i * 11) % Math.max(4, w - 12)), up + 5 + i * 13, 5, 6, 'far')).join(''));

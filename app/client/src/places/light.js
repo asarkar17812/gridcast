@@ -15,7 +15,7 @@ const LEAVES = { // four kinds of tree, from April to October. In November the l
 
 // Every colour in a drawing is a name in the style sheet. When the light turns, only the names get new values.
 const used = new Map();
-/** A colour that takes the light. `kind` far: it stands in the haze. body: somebody who can still be seen at night. */
+/** A colour that takes the light. `kind` far: it stands in the haze. haze: farther back in it. body: somebody who can still be seen at night. */
 export function paint(color, kind = 'wall') {
   const name = `--${kind}-${color.replace('#', '')}`;
   used.set(name, [color, kind]);
@@ -27,13 +27,19 @@ const leafOf = (color, month) => LEAVES[color][month] ?? LEAVES[color].else;
 /** All of them in this light. While another month comes, the leaves still have a share of the colour that they had `before`. */
 export function colors({ month, before = month, share = 1 }, light) {
   const all = { '--sky': light.sky, '--far': light.far, '--lamps': light.lamps.toFixed(2) };
+  // The haze: what is farther away has more of the sky in it.
+  all['--farther'] = mix(light.far, light.sky, 0.55);
+  all['--far-mark'] = mix(light.far, light.sky, 0.42);
+  all['--far-lit'] = mix(light.far, '#ffcb2e', 0.55);
+  all['--far-top'] = mix(light.far, '#fff3d0', 0.22);
+  all['--farther-top'] = mix(all['--farther'], '#fff3d0', 0.13);
   all['--water'] = mix(lit('#6fa3a0', light.on), light.sky, 0.32);
   all['--wave'] = mix(all['--water'], light.moon > 0.5 ? '#9fc4be' : '#ffffff', light.moon > 0.5 ? 0.28 : 0.5);
   all['--deep'] = mix(all['--water'], '#0d2b2e', 0.3);
   for (const [name, [color, kind]] of used) {
     const leaf = kind === 'leaf' || kind === 'shade' ? mix(leafOf(color, before), leafOf(color, month), share) : color, own = kind === 'shade' ? mix(leaf, '#16302a', 0.2) : leaf;
     const now = lit(own, light.on);
-    all[name] = kind === 'far' ? mix(now, light.far, 0.42) : kind === 'body' ? mix(now, own, 0.4 * light.moon) : now;
+    all[name] = kind === 'far' ? mix(now, light.far, 0.42) : kind === 'haze' ? mix(now, light.far, 0.66) : kind === 'body' ? mix(now, own, 0.4 * light.moon) : now;
   }
   return all;
 }

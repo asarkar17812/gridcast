@@ -1,5 +1,6 @@
 // Canal Street at Lafayette Street: an iron front from 1857, a tall tower of golden brick, and the shops of Chinatown.
-import { at, awning, c, cap, columns, disc, escape, far, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, words } from '../draw.js';
+import { at, awning, c, cap, columns, disc, escape, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, words } from '../draw.js';
+import { backs, towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, stander, stay, steam, turns, walker, weather } from '../life.js';
 import { COAL, paint } from '../light.js';
 import { CAKES, FORTUNE, NOODLES, TEA } from '../signs.js';
@@ -68,7 +69,9 @@ const drummer = (pose) => stander(LOOKS.blue, { coat: true, arm: pose ? 'M0.4 -1
 
 function draw() {
   const back = sheet(), s = sheet(), front = sheet();
-  back.add(far([[150, 40, 206], [200, 56, 170], [270, 40, 226], [330, 60, 214], [420, 44, 232], [526, 34, 188], [566, 28, 236], [598, 46, 160], [660, 40, 206], [708, 62, 178], [786, 36, 232], [830, 56, 160], [900, 44, 214], [1000, 60, 196], [1110, 50, 226], [1180, 60, 178], [1300, 60, 210]]));
+  back.add(towers([[176, 34, 232, 'mast'], [300, 40, 236, 'steps'], [474, 36, 236, 'plain'], ['spruce', 636, 262], ['trade', 798, 318], ['leonard', 868, 258], [946, 40, 226, 'steps'], [1060, 40, 236, 'mast'], [1230, 40, 218, 'plain']], { farther: true }));
+  back.add(towers([[150, 40, 208, 'tank'], [204, 48, 204, 'steps'], [262, 40, 226, 'plain'], [334, 52, 214, 'tank'], [420, 44, 230, 'steps'], [478, 26, 188, 'plain'], ['municipal', 560, 226], [614, 34, 178, 'tank'], ['woolworth', 712, 258], [752, 42, 184, 'steps'], [808, 40, 166, 'tank'], [856, 40, 198, 'plain'], [904, 44, 210, 'steps'], [1000, 56, 204, 'plain'], [1112, 46, 224, 'steps'], [1180, 50, 186, 'tank'], [1300, 44, 214, 'plain']], { low: 92 }));
+  backs(back, 472, 890, 2, { low: 88, high: 134 });
   tower(s, 8);
   const top = house(s, { x: 150, w: 92, floors: 4, cols: 4, storey: 33, shop: 42, wall: 'brick', lintel: 'trim', cornice: 'steel', tanks: [[24, 26, 42]] }); escape(s, { left: 166, right: 226, floors: 4, storey: 33, shop: 42, top }); shop(s, { x: 150, w: 92, h: 42, board: 'ox', stripe: 'yellow', text: 'Gold Standard', size: 12 });
   iron(s, 250); shop(s, { x: 250, w: 76, h: 40, board: 'steel', stripe: 'steel', door: 1 }); shop(s, { x: 326, w: 76, h: 40, board: 'blue', stripe: 'blue', text: 'Hello Hello', size: 12, door: 0 }); shop(s, { x: 402, w: 74, h: 40, board: 'red', stripe: 'red', door: 1 });
