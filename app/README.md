@@ -201,6 +201,8 @@ otherwise write the made-up scores into what the app carries.
 | API Gateway | Gives the service an address, and refuses more than about 10 requests a second |
 | CloudFront | Gives everything one secure address, with copies near the visitor |
 | EventBridge Scheduler | Starts the [hourly gathering](#the-hourly-gathering) |
+| CloudWatch | Keeps the logs for 14 days, and watches whether the hourly gathering works |
+| SNS | Sends an e-mail [if it stays broken](#the-hourly-gathering) |
 | Budgets | Sends an e-mail when the whole account's month passes $2.50, or is expected to pass $5. It warns, it does not stop anything |
 
 **Cost:** expected under $1 a month with few visitors, without an address of your own. That is an estimate from Amazon's
@@ -228,9 +230,10 @@ python app/api/publish.py
 ```
 
 `aws login` opens the browser, so no key is ever stored in a file you write. It also chooses the region: newer accounts
-allow only one. `terraform apply` asks for the e-mail address for cost warnings, lists everything it would create, and
-does nothing until you type `yes`. `publish.py` then uploads the app, checks that the public address shows it, and prints the
-address. The check leaves out the live numbers, the record and the daily scores. The live numbers appear only after the
+allow only one. `terraform apply` asks for the e-mail address for cost warnings and the alarm, lists everything it would
+create, and does nothing until you type `yes`. Amazon then mails you a link: click it within two days, or the alarm reaches
+nobody. `publish.py` then uploads the app, checks that the public address shows it, and prints the address. The check leaves
+out the live numbers, the record and the daily scores. The live numbers appear only after the
 first [hourly gathering](#the-hourly-gathering).
 
 - **To update the app,** sign in with `aws login`, then from the project folder run `cd app/client`, `npm ci`,
@@ -266,7 +269,9 @@ eight files to the data bucket:
 
 - **If one part fails,** the others still run. The error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14
   days, and Amazon tries again.
-- **Nobody is told:** `infra` sets up no alarm, so look at the pages.
+- **If it stays broken,** Amazon sends an e-mail after three clock hours in which no run worked, and another when one works again
+  ([`infra/alarm.tf`](infra/alarm.tf)). A single bad hour stays silent. The alarm does not notice a forecast that never reached
+  GitHub: the [evening check](../docs/daily_run.md#who-notices-what) looks for that.
 - **What is refused:** a ledger or a list of scores on GitHub that does not continue the copy, and a damaged forecast. The copy
   then stays.
 - **To take the dashed and the dotted line off the record page,** disable the
