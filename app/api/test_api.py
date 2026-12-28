@@ -488,19 +488,47 @@ def test_the_home_table_adds_up():
     assert home["coolers"] == "1,900" and "2.3 million" in home["city"]
 
 
+def _daily(scores, day="2027-01-20"):
+    return service.daily(lambda name: scores, service.midnight(day) + timedelta(hours=12))
+
+
 def test_the_daily_scores_start_empty_and_then_show_all_three():
-    before = service.daily(lambda name: b"")
-    assert before["so_far"] is None and not before["days"] and "It starts on January 1" in before["words"]
-    first = service.daily(lambda name: daily_scores((81.23, 95.4, 88.01)))
-    assert first["so_far"] == {"gridcast": 81, "operator": 95, "simple_rule": 88, "days": 1}
-    assert first["words"].startswith("This covers one day so far, which says little about the year and nothing about summer. The score is unfinished and decides nothing.")
-    mixed = service.daily(lambda name: daily_scores((80, 90, 85), "not on GitHub before the day began", None, (100, 90, 95)) + b'{"day": "2027-01-05"')  # one still being written
-    assert mixed["so_far"] == {"gridcast": 90, "operator": 90, "simple_rule": 90, "days": 2}
-    assert [(day["title"], day["counts"], day["why"], day["gridcast"]) for day in mixed["days"]] == [
-        ("Fri, Jan 1", True, None, 80), ("Sat, Jan 2", False, "not on GitHub before the day began", None), ("Sun, Jan 3", True, None, None), ("Mon, Jan 4", True, None, 100)]
-    assert service.daily(lambda name: daily_scores("no forecast was saved"))["so_far"] is None
-    late = service.daily(lambda name: daily_scores(*[(80, 90, 85)] * 9).replace(b"2027-01-", b"2027-06-"))["words"]
-    assert "summer" not in late and "decides nothing" in late
+    before = _daily(b"")
+    assert before["so_far"] is None and not before["days"] and before["words"].startswith("It runs from January 1 to December 31, 2027.")
+    first = _daily(daily_scores((81.23, 95.4, 88.01)))
+    assert first["so_far"] is None and first["days"][0]["operator"] == 95  # an average needs ten scored days
+    assert first["words"].startswith("So far one day is scored. That says little about a year and nothing about summer. The score is unfinished and decides nothing.")
+    mixed = _daily(daily_scores(*[(80, 90, 85)] * 8, "not on GitHub before the day began", None, (100, 90, 95), (120, 90, 125)) + b'{"day": "2027-01-13"')  # one still being written
+    assert mixed["so_far"] == {"gridcast": 86, "operator": 90, "simple_rule": 90, "days": 10}
+    assert [(day["title"], day["counts"], day["why"], day["gridcast"]) for day in mixed["days"][7:11]] == [
+        ("Fri, Jan 8", True, None, 80), ("Sat, Jan 9", False, "not on GitHub before the day began", None), ("Sun, Jan 10", True, None, None), ("Mon, Jan 11", True, None, 100)]
+    june, july = (_daily(daily_scores(*[(80, 90, 85)] * 9).replace(b"2027-01-", f"2027-{month}-".encode()), f"2027-{month}-20")["words"] for month in ("06", "07"))
+    assert "nothing about summer" in june and "summer" not in july and "decides nothing" in july  # a few days in June are no summer
+    assert before["result"] is None and first["result"] == "The result comes once, on or after March\u00a01, 2028."
+
+
+@pytest.mark.parametrize("day, scored, title, words", [
+    ("2026-12-31", 0, "The 2027 test starts on January 1", "It runs from January 1 to December 31, 2027."),
+    ("2027-01-01", 0, "The 2027 test has begun", "It runs from January 1 to December 31, 2027."),
+    ("2027-01-02", 1, "The 2027 test: 1 day scored so far", "So far one day is scored."),
+    ("2027-01-12", 11, "The 2027 test: 11 days scored so far", "So far 11 days are scored."),
+    ("2027-12-31", 28, "The 2027 test: 28 days scored so far", "So far 28 days are scored."),
+    ("2028-01-01", 28, "The test year is over, with 28 days scored", "The year is over, with 28 days scored."),
+])
+def test_the_words_about_the_test_are_right_on_any_day(day, scored, title, words):
+    now, scores = service.midnight(day) + timedelta(hours=12), [(80, 90, 85)] * scored
+    said = service.daily(lambda name: daily_scores(*scores), now)["words"]
+    top = record.record(in_2027(scores, max(scored, 1), now), now)["test"]
+    assert (top["title"].replace("\u00a0", " "), said.replace("\u00a0", " ")[:len(words)]) == (title, words)
+    assert ("practice" in top["note"]) == (day < "2027") and ("March\u00a01, 2028" in top["note"]) == (day > "2027")
+    assert day < "2028" or "so far" not in (top["title"] + said).lower()
+
+
+def test_the_record_ends_with_the_test():
+    now = datetime(2028, 1, 3, 17, tzinfo=timezone.utc)
+    names = ["2027-12-30", "2027-12-31", "2028-01-01", "2028-01-02", "2028-01-03"]
+    got = record.record(lambda name: ledger(*names) if name == service.LEDGER else local.read(name), now)
+    assert got["last"] == "2027-12-31" and (got["days"], got["entries"]) == (2, 5)
 
 
 def _record(saved):
@@ -518,7 +546,7 @@ def test_the_record_says_whether_tomorrow_is_in():
 def test_the_record_counts_gaps_and_late_days_and_leaves_out_a_line_still_being_written():
     saved = ledger("2027-01-01", "2027-01-03", "2027-01-04", late=["2027-01-03"]) + b'{"day": "2027-01-05", "set": "ma'
     got = _record(saved)
-    assert (got["days"], got["entries"], got["missed"]) == (3, 3, 2)  # the 2nd is missing and the 3rd came a minute late
+    assert (got["days"], got["entries"], got["missed"]) == (2, 3, 2)  # the 2nd is missing and the 3rd came a minute late
     empty = _record(b"")
     assert (empty["days"], empty["newest"]) == (0, [])
 
@@ -742,7 +770,7 @@ def test_the_daily_scores_are_copied_from_their_first_day_on(aws, monkeypatch):
     assert aws.refresh_daily() == {"scores": 0} and service.DAILY not in aws.bucket
     monkeypatch.setattr(aws, "fetch", lambda address: daily_scores((80, 90, 85)) if address == aws.DAILY_URL else None)
     assert aws.refresh_daily() == {"scores": 1}
-    assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"]["gridcast"] == 80
+    assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["days"][0]["gridcast"] == 80
     monkeypatch.setattr(aws, "fetch", lambda address: daily_scores((79, 90, 85), (80, 90, 85)))
     with pytest.raises(ValueError, match="so the copy stays"):
         aws.refresh_daily()

@@ -251,7 +251,7 @@ function useLinger(now: boolean) {
 export const topFor = (highest: number, least = 10000) => Math.max(least, Math.ceil(highest * 0.0096) * 100);
 
 export type PictureProps = {
-  path: string; title: string; lead?: string; titles?: string[]; leads?: string[]; // the longest that may stand there
+  path: string; title: string; start?: string; lead?: string; titles?: string[]; leads?: string[]; // the longest that may stand there
   hours: Hour[]; skies: Skies; moment: Moment; until: Moment; shown: Shown; still: boolean;
   when: (at: number) => string; spoken: (hour: Hour) => string; onMove: () => void;
   label: string; // what the slider moves through, for a screen reader
@@ -263,7 +263,7 @@ export type PictureProps = {
   most?: number; // megawatts at the top of the picture
 };
 
-export function Picture({ path, title, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, band = 'Likely', compared = 'Normal day', slider, number, bare = false, time, most = 10000 }: PictureProps) {
+export function Picture({ path, title, start, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, band = 'Likely', compared = 'Normal day', slider, number, bare = false, time, most = 10000 }: PictureProps) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const here = usePathname() === path, moves = useLinger(here);
@@ -289,7 +289,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
       <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, dry !== '' && ringed(dry), { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
         {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
-          <Steady all={titles} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && styles.lowerTitle}>{title}</Steady>
+          <Steady all={titles} start={start} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && styles.lowerTitle}>{title}</Steady>
           {lead && <Steady all={leads} kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</Steady>}
         </View>
         <View ref={number} style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>

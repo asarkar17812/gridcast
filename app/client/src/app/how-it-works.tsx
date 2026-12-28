@@ -12,13 +12,14 @@ import { useWide } from '../theme';
 const PATH = '/how-it-works';
 const TITLE = 'How Gridcast works';
 const TAB = 'How Gridcast works, and where it falls short';
-export const generateMetadata = () => page(PATH, TAB, 'Every morning, Gridcast forecasts how much electricity New York City will use in each hour of the next day. What moves the city\'s use through the year, how the forecast is made, and where it falls short.');
+export const generateMetadata = () => page(PATH, TAB, 'Pick a month and the weather to see a test forecast for a real day of 2026, and what New York City then used. Also how the forecast is made, step by step.',
+  'preview-how.png', "A drawn corner shop called Gridcast. In its windows are the grid operator's forecast, a weather forecast, a calendar and an electricity meter. From its roof somebody lets a yellow band fly over tomorrow's houses.");
 
 const DAY: [string, string][] = [
   ['About 7:30 AM', "New York's grid operator publishes its own forecast for the next day."],
   ['By about 10 AM', "Three models build on that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, shown on the Live page."],
-  ['Before midnight', "The forecast and its check code are public, so anyone can see later whether it was changed. The Record page has them all."],
-  ['After the forecast day', 'The real numbers come in. Starting in 2027, each day gets a score.'],
+  ['Before midnight', "The forecast and its check code are public, so anyone can see later whether it was changed. The Record page shows them day by day."],
+  ['After the forecast day', 'The real numbers come in. The days of 2027 are scored, usually the next morning.'],
 ];
 
 /** What it can't do, each with the number that shows it. */
@@ -26,7 +27,6 @@ const limits = (scores?: Scores): [string, string][] => [
   ['Hot days', `In 2026 Gridcast wasn't clearly better than the operator in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time. It aims for 90%.` : ''}`],
   ['Thunderstorms', "When a thunderstorm breaks the heat, the city uses less than both forecasts expect. That accounted for about a tenth of Gridcast's misses in summer 2026."],
   ['A later start', `Part of its lead over the operator comes from running about two and a half hours later, with more information.${scores ? ` Against the simple rule, made at the same time, its misses were only ${scores.simple_rule.verdict}.` : ''}`],
-  ['Not shown here', "The hourly forecasts of the grid operator and the simple rule. This page only says how far off they were on average."],
 ];
 
 export default function HowItWorks() {
@@ -48,12 +48,12 @@ export default function HowItWorks() {
       </Inside>
       <Inside style={[styles.part, wide && styles.widePart]}>
         <Section>Where it falls short</Section>
-        <View style={wide && styles.grid}>
-          {limits(scores.data).map(([name, text], i) => (
-            <View key={name} style={[styles.limit, wide && [styles.wideLimit, i % 2 === 0 && styles.leftLimit]]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
+        <View style={wide && styles.three}>
+          {limits(scores.data).map(([name, text]) => (
+            <View key={name} style={[styles.limit, wide && styles.half]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
           ))}
         </View>
-        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses compared with the grid operator's, with the likely range in parentheses. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
+        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses compared with the grid operator's. The range in parentheses allows for chance. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
       </Inside>
       {scores.data && <Road groups={scores.data.groups}/>}
       <Inside style={styles.last}>
@@ -77,9 +77,7 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   kinds: { paddingBottom: 12, gap: 8, maxWidth: 600 },
   last: { paddingTop: 14, paddingBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 26 },
+  three: { flexDirection: 'row', gap: 44 },
   limit: { gap: 8, marginBottom: 14 },
-  wideLimit: { width: '50%', marginBottom: 0, paddingLeft: 36 },
-  leftLimit: { paddingLeft: 0, paddingRight: 36 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34 },
 });

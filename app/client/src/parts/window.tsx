@@ -125,7 +125,7 @@ export const KINDS: Record<DayKind, { name: string; short: string; days: string;
 export function told({ title, kinds, state, score, trial, why }: Line) {
   const kind = kinds.map((each) => `${KINDS[each].name}. `).join('');
   const far = score ?? trial;
-  return `${title}. ${kind}${trial ? `${why} ` : ''}${far ? `Gridcast ${far.gridcast} megawatts off, simple rule ${far.simple_rule}, grid operator ${far.operator}` : why ?? (state === 'wait' ? 'Not over yet.' : 'No score.')}`;
+  return `${title}. ${kind}${trial ? `${why} ` : ''}${far ? `Gridcast ${far.gridcast} megawatts off, simple rule ${far.simple_rule}, grid operator ${far.operator}` : why ?? (state === 'wait' ? 'No score yet.' : 'No score.')}`;
 }
 
 /** "5 PM", "Dec 27" and "rain 0.23 in" stay on one line. */

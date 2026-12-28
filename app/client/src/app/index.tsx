@@ -7,6 +7,7 @@ import { page } from '../page';
 import { Accuracy } from '../parts/accuracy';
 import { Inside, Out, Part, Quiet, Screen, Steady, T, toTop, Waiting } from '../parts/basics';
 import { Bill } from '../parts/bill';
+import { Change, Fades } from '../parts/change';
 import { Curb, Switch } from '../parts/days';
 import { Purpose, What } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
@@ -15,12 +16,13 @@ import { Moment, near, newYork, useMoment, useStill } from '../street/moment';
 import { about, called, cautionOf, mw, Picture, topFor } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
-const TITLE = "New York City's electricity use right now";
+const START = "New York City's electricity use ", TITLE = `${START}right now`; // only its end changes
 const FORECAST = "Gridcast's forecast, made yesterday. It isn't a measurement.", NEXT = "Gridcast's forecast, made today.";
 const ROUGH = "There's no forecast from Gridcast for today. This is a rough estimate from public data.";
-const titleOf = (day: 'today' | 'tomorrow') => `New York City's electricity use ${day}`, TITLES = [TITLE, titleOf('today'), titleOf('tomorrow')];
-const TAB = "Gridcast: New York City's electricity use right now";
-export const generateMetadata = () => page('/', TAB, "Gridcast's forecast of how much electricity New York City uses in each hour of today and tomorrow. Also: how far off its forecasts are, what better ones could do, and what appliances cost at home.");
+const titleOf = (day: 'today' | 'tomorrow') => `${START}${day}`, TITLES = [TITLE, titleOf('today'), titleOf('tomorrow')];
+const TAB = "Gridcast forecasts New York City's electricity use";
+export const generateMetadata = () => page('/', TAB, 'How much electricity the city is likely to use in each hour of today and tomorrow, drawn over a New York street. A new forecast comes every morning.',
+  'preview-live.png', "Lower Manhattan and the Brooklyn Bridge, drawn from midnight to midnight, each hour in its own light. Above them a yellow band: Gridcast's forecast of the city's electricity use for September 18, 2026, made afterward in a test.");
 
 const NEVER = new Moment(0), SHOWN = { outcome: false, normal: false };
 /** The day and the place on its scale at this moment. A number belongs to the middle of its hour. */
@@ -74,10 +76,10 @@ function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data:
   const leads = days.some(({ made }) => !made) ? [FORECAST, NEXT, ROUGH] : [FORECAST, NEXT];
   const said = ({ date, made, hours, peak: top, busy }: LiveDay) => `${date === now.day.date ? 'Today' : 'Tomorrow'}'s ${made ? 'forecast' : 'estimate'} for the whole city is highest around ${called(hours[top]).replace('Noon', 'noon')}, at about ${about(hours[top].q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${made && busy ? ` ${cautionOf(busy)}` : ''}`;
   const time = clockOf(now.day.hours, seconds);
-  const back = !here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>;
+  const back = <Fades on={!here}><Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/></Fades>;
   return (
     <>
-      <Picture path="/" title={here ? TITLE : titleOf(today ? 'today' : 'tomorrow')} titles={TITLES} leads={leads} slider={slider}
+      <Picture path="/" title={here ? TITLE : titleOf(today ? 'today' : 'tomorrow')} titles={TITLES} start={START} leads={leads} slider={slider}
         lead={!day.made ? ROUGH : today ? FORECAST : NEXT} plain={!day.made}
         hours={day.hours} skies={day} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
         when={(at) => { const each = day.hours[near(at, day.hours)]; return `${here && Math.abs(at - now.at) < 0.02 ? time : called(each)}, ${weather(each)}`; }}
@@ -100,10 +102,10 @@ function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data:
           <View style={wide && styles.half}><Place/></View>
         </View>
       </Curb>
-      {(table || rough) && <Inside style={styles.below}>
+      <Change mark={table ? 'table' : ''}>{(table || rough) && <Inside style={styles.below}>
         {table && <Table title={`${day.title}: ${day.made ? "Gridcast's forecast" : 'rough estimate'}, in megawatts`} columns={columns(room, day.made ? 'Forecast' : 'Estimate')} rows={day.hours} at={hour}/>}
         {rough && <T style={styles.text}>Today's rough estimate averages the last three {now.day.weekday}s and adjusts for temperature. It uses <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. government figures</Out> for the city, which run to {until}. {rough}</T>}
-      </Inside>}
+      </Inside>}</Change>
     </>
   );
 }

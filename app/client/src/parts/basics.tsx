@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type Scrol
 import { type Face, face } from '../fonts';
 import { PAINTS } from '../street/plan';
 import { COAL, PAPER, RED, ROAD, size, useColors, useWide } from '../theme';
+import { Words } from './change';
 import { moveTo } from './glide';
 
 const KINDS = { // size, line height, typeface
@@ -73,12 +74,25 @@ function inPage(view: ViewInstance | null) {
   return node && main ? { node, main } : undefined;
 }
 
-/** The same for anything on the website that has no address of its own. */
-export function toView(view: ViewInstance | null, still: boolean, done?: () => void) {
+/** The same for anything on the website that has no address of its own. The page stays if it is already `inSight` and that is enough. */
+export function toView(view: ViewInstance | null, still: boolean, inSight = false) {
   const at = inPage(view);
-  if (!at) return done?.();
-  moveTo(at.main, () => at.node.getBoundingClientRect().top - at.main.getBoundingClientRect().top + at.main.scrollTop, still ? 'fade' : 'glide', done);
-  return at.node.focus({ preventScroll: true });
+  if (!at) return;
+  const down = () => at.node.getBoundingClientRect().top - at.main.getBoundingClientRect().top;
+  if (!inSight || down() < 0) moveTo(at.main, () => down() + at.main.scrollTop, still ? 'fade' : 'glide');
+  at.node.focus({ preventScroll: true });
+}
+
+/** Keeps something in its place in the window while what stands above it grows. What this returns is for when it has grown. */
+export function hold(view: ViewInstance | null) {
+  const at = inPage(view);
+  if (!at) return () => {};
+  const { node, main } = at, { top } = node.getBoundingClientRect(), { overflowAnchor: own } = main.style;
+  main.style.overflowAnchor = 'none'; // some browsers do it by themselves, and then it would happen twice
+  return () => {
+    main.scrollTop += node.getBoundingClientRect().top - top;
+    requestAnimationFrame(() => requestAnimationFrame(() => { main.style.overflowAnchor = own; }));
+  };
 }
 
 /** On a phone, the page moves until this stands at its top, with what is below it. The keyboard stays where it is. */
@@ -88,13 +102,15 @@ export function upTo(view: ViewInstance | null, still: boolean) {
 }
 
 /** Moves the page just so far that something lies in it whole, if it doesn't yet. */
-export function intoView(view: ViewInstance | null, still: boolean) {
+export function intoView(view: ViewInstance | null, still: boolean, begun = false) {
   const at = inPage(view);
   if (!at) return;
   const place = () => {
     const page = at.main.getBoundingClientRect(), own = at.node.getBoundingClientRect(), below = own.bottom + 12 - page.bottom, above = own.top - 12 - page.top;
     return at.main.scrollTop + (above < 0 ? above : Math.max(0, Math.min(below, above)));
   };
+  const down = at.node.getBoundingClientRect().top - at.main.getBoundingClientRect().top;
+  if (begun && down >= 0 && down < at.main.clientHeight * 0.75) return;
   const goal = place(); // where it stands now: on the way, the page moves with it
   if (Math.abs(goal - at.main.scrollTop) > 1) moveTo(at.main, () => goal, still ? 'fade' : 'glide');
 }
@@ -155,31 +171,37 @@ export function Inside({ style, children }: { style?: StyleProp<ViewStyle>; chil
   return <View style={[styles.inside, wide && styles.wideInside, style]}>{children}</View>;
 }
 
-/** On the dark street it is a light sign, elsewhere a dark one. A quieter one is only outlined. */
-export function Button({ label, onPress, onRoad, outlined, ...rest }: { label: string; onPress: () => void; onRoad?: boolean; outlined?: boolean; 'aria-expanded'?: boolean; ref?: Ref<ViewInstance> }) {
+/** On the dark street it is a light sign, elsewhere a dark one. A quieter one is only outlined. It is as wide as the longest of `all` that it may say. */
+export function Button({ label, all, onPress, onRoad, outlined, ...rest }: { label: string; all?: string[]; onPress: () => void; onRoad?: boolean; outlined?: boolean; 'aria-expanded'?: boolean; ref?: Ref<ViewInstance> }) {
   const colors = useColors();
   return (
     <Pressable role="button" onPress={onPress} {...rest}
       style={({ pressed }) => [styles.button, { backgroundColor: onRoad ? PAPER : colors.ink, opacity: pressed ? 0.85 : 1 }, outlined && [styles.outlined, { borderColor: colors.ink }]]}>
-      <T kind="strong" color={onRoad ? COAL : outlined ? colors.ink : colors.page}>{label}</T>
+      <Steady all={all} kind="strong" color={onRoad ? COAL : outlined ? colors.ink : colors.page} style={styles.middle}>{label}</Steady>
     </Pressable>
   );
 }
 
 /** Things laid over each other on the website, so that the place is as high as the highest of them and nothing below moves. */
+/** Two short texts, beside each other where there is room. */
+export function Pair({ children }: { children: [ReactNode, ReactNode] }) {
+  const wide = useWide();
+  return <View style={wide ? styles.pair : styles.couple}>{children.map((text, i) => <View key={i} style={[styles.couple, wide && styles.half]}>{text}</View>)}</View>;
+}
+
 export const GRID = { display: 'grid' } as object, CELL = { gridArea: '1 / 1' } as object;
 
 /** Words with room for the longest of those that may take their place, so that nothing below moves. */
-export function Steady({ all, ...rest }: { all?: string[] } & ComponentProps<typeof T>) {
+export function Steady({ all, start, ...rest }: { all?: string[]; start?: string } & ComponentProps<typeof T>) {
   if (!all || Platform.OS !== 'web') return <T {...rest}/>;
-  return <View style={GRID}>{all.map((text) => <T key={text} {...rest} aria-hidden aria-live={undefined} role="none" style={[rest.style, CELL, styles.hidden]}>{text}</T>)}<T {...rest} style={[rest.style, CELL]}/></View>;
+  return <View style={GRID}>{all.map((text) => <T key={text} {...rest} aria-hidden aria-live={undefined} role="none" style={[rest.style, CELL, styles.hidden]}>{text}</T>)}<View style={CELL}>{start ? <T {...rest}>{start}<Words inline mark={String(rest.children)}>{String(rest.children).slice(start.length)}</Words></T> : <Words mark={String(rest.children)}><T {...rest}/></Words>}</View></View>;
 }
 
 /** What a button opens fades in, on the website. */
 export const COMES = Platform.OS === 'web' && ({ animation: 'come 220ms ease-out' } as object);
 
 /** Words for a screen reader alone. */
-export const Unseen = ({ children }: { children: string }) => <T style={styles.unseen}>{children}</T>;
+export const Unseen = ({ children, ...rest }: TextProps & { children: string }) => <T {...rest} style={styles.unseen}>{children}</T>;
 
 /** A button that looks like a link: for what shows or hides something smaller. */
 export function Quiet({ label, onPress, color, kind, style, ...rest }: { label: string; onPress: () => void; color?: string; kind?: Kind; 'aria-expanded'?: boolean; 'aria-label'?: string; style?: StyleProp<ViewStyle> }) {
@@ -215,6 +237,9 @@ const styles = StyleSheet.create({
   scrolls: Platform.OS === 'web' ? ({ overflowY: 'scroll' } as object) : {}, // also on a short page, so that all are equally wide
   screen: { width: '100%', flexGrow: 1 },
   hidden: { visibility: 'hidden' } as object,
+  pair: { flexDirection: 'row', gap: 72 },
+  couple: { gap: 10 },
+  half: { flex: 1 },
   inside: { width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 16 },
   wideInside: { paddingHorizontal: 40 },
   block: { marginTop: 28, paddingTop: 8 },
@@ -225,6 +250,7 @@ const styles = StyleSheet.create({
   sign: { alignSelf: 'flex-start', margin: 2, backgroundColor: PAINTS.steel, borderWidth: 2, borderColor: PAPER, outlineWidth: 2, outlineStyle: 'solid', outlineColor: COAL, paddingHorizontal: 14, paddingVertical: 7 },
   wideSign: { paddingHorizontal: 18, paddingVertical: 9 },
   button: { minHeight: 50, paddingHorizontal: 24, paddingVertical: 11, borderBottomWidth: 5, borderColor: RED, alignItems: 'center', justifyContent: 'center' },
+  middle: { textAlign: 'center' },
   outlined: { backgroundColor: 'transparent', borderWidth: 2, borderBottomWidth: 2 },
   quiet: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', userSelect: 'none' },
   link: { textDecorationLine: 'underline', ...(Platform.OS === 'web' && { whiteSpace: 'normal' } as object) }, // or a space at the end of a line would be underlined too

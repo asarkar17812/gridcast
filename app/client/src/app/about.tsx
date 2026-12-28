@@ -6,9 +6,10 @@ import { LitWindow, Stone, Wall } from '../street/home';
 import { COAL, useColors, useWide } from '../theme';
 
 const MAIL = 'mailto:ayush.sarkar@nyu.edu';
-const TAB = 'About | Gridcast';
-const LEAD = "Gridcast tests whether the public forecast of New York City's electricity use can be improved, and by how much.";
-export const generateMetadata = () => page('/about', TAB, LEAD);
+const TAB = 'About Gridcast: who makes it, and why';
+const LEAD = "Gridcast tests whether the grid operator's public forecast of New York City's electricity use can be improved, and by how much.";
+export const generateMetadata = () => page('/about', TAB, `${LEAD} The grid operator has no part in it.`,
+  'preview-about.png', "A lit window in a brick wall at night. Inside are a desk lamp, a laptop, a coffee, books, and a drawing of the forecast on the wall.");
 
 export default function About() {
   const colors = useColors();
@@ -34,7 +35,7 @@ export default function About() {
         <View style={[styles.answer, wide && styles.wideAnswer]}>
           <View style={styles.text}>
             <Section>Does it work?</Section>
-            <T>A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026. A public test runs all through 2027.</T>
+            <T>A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026. A public test covers all of 2027. Its result comes once, on or after March{'\u00a0'}1, 2028.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>
               <Go href="/#accuracy">How far off is Gridcast?</Go>

@@ -109,7 +109,7 @@ test('the page about how it works says what it needs and where it falls short', 
   await render(<HowItWorks/>);
   await screen.findByText('Where it falls short');
   expect(screen.getByLabelText('One day of Gridcast')).toBeOnTheScreen();
-  for (const limit of ['Hot days', 'Thunderstorms', 'A later start', 'Not shown here']) expect(screen.getByText(limit)).toBeOnTheScreen();
+  for (const limit of ['Hot days', 'Thunderstorms', 'A later start']) expect(screen.getByText(limit)).toBeOnTheScreen();
   expect(screen.getByText(/Against the simple rule, made at the same time, its misses were only 4% smaller\./)).toBeOnTheScreen();
 });
 
@@ -289,17 +289,18 @@ test('the road shows the misses by kind of hour, also where Gridcast does not he
   expect(screen.getAllByText('No clear difference')).toHaveLength(2);
 });
 
-test('the scores of 2027 show each day, also one without a score, and say that nothing is decided', async () => {
+test('the scores of 2027 show each day, also one without a score, and get no average before there are ten', async () => {
   const day = (n: number, rest: object) => ({ day: `2027-01-0${n}`, title: `Day, Jan ${n}`, counts: true, gridcast: null, operator: null, simple_rule: null, ...rest });
   const first = ANSWERS['/api/daily'];
   ANSWERS['/api/daily'] = { // made-up
-    words: 'This covers one day so far. It decides nothing.', so_far: { gridcast: 80, operator: 95, simple_rule: 88, days: 1 },
+    words: 'This covers one day so far. It decides nothing.', so_far: null,
     days: [day(1, { gridcast: 80, operator: 95, simple_rule: 88 }), day(2, { counts: false, why: 'not on GitHub before the day began' }), day(3, { why: 'only 4 usable hours' })],
   };
   await render(<Live/>);
   await screen.findByText(/decides nothing/);
-  expect(screen.getByText(/^Average miss so far, in megawatts\. Lower is better\.$/)).toBeOnTheScreen();
-  expect(screen.getByText('× marks a day without a score.')).toBeOnTheScreen();
+  expect(screen.getByText(/^Average miss on each day, in megawatts\. Lower is better\.$/)).toBeOnTheScreen();
+  expect(screen.getByText('An average needs 10 scored days. × marks a day without a score.')).toBeOnTheScreen();
+  expect(screen.queryByText('80')).toBeNull(); // the chart has names, but no figures
   await fireEvent.press(screen.getByRole('button', { name: 'All days as a table' }));
   expect(screen.getAllByText('Not counted')).toHaveLength(3);
   expect(screen.getAllByText('No score')).toHaveLength(3);
@@ -309,7 +310,7 @@ test('the scores of 2027 show each day, also one without a score, and say that n
 
 test('the record opens on the newest week, and says what was saved in advance', async () => {
   await render(<Record/>);
-  await screen.findByText(/forecasts? saved in advance/);
+  await screen.findByText(/forecasts? (was|were) saved in advance/);
   const { newest } = ANSWERS['/api/record'], pile = within(screen.getByLabelText('Saved forecasts, newest first'));
   for (const { title } of newest) expect(pile.getByText(title)).toBeOnTheScreen();
   expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
@@ -326,7 +327,7 @@ test('a letter shows the public forecast, how far off it was, and what the city 
   await screen.findByText(/ Public Jan 1, 9:40 AM\.$/);
   for (const text of ['Forecast peak: 5,000\u00a0MW at 5\u00a0PM', '81\u00a0MW off', 'Grid operator, NYISO', 'Simple rule']) expect(screen.getAllByText(text).length).toBeGreaterThan(0);
   expect(screen.getByLabelText('Average miss in megawatts: Gridcast 81, Simple rule 88, Grid operator 95. Lower is better')).toBeOnTheScreen();
-  expect(screen.getByText(/^The dashed line is the forecast of NYISO, New York's grid operator\./)).toBeOnTheScreen();
+  expect(screen.getByText(/^The dashed line is the forecast of NYISO, New York's grid operator, not Gridcast's\.$/)).toBeOnTheScreen();
   expect(within(screen.getByLabelText('Saved forecasts, newest first')).getByLabelText('Sudden surge')).toBeOnTheScreen();
   expect(screen.getByText(/^The red line is what the city used, from the U\.S\. Energy Information Administration\..* can differ\.$/)).toBeOnTheScreen();
   ANSWERS['/api/record'] = first;
@@ -344,7 +345,7 @@ const found = () => screen.getAllByRole('button').map((each) => String(each.prop
 test('a year can be searched for its worst days, and as easily for its best', async () => {
   await opened('Year');
   await screen.findByText('334 days of 2026, tested afterward');
-  expect(screen.queryByText(/forecasts? saved in advance/)).toBeNull(); // what stands above says that these weren't
+  expect(screen.queryByText(/forecasts? (was|were) saved in advance/)).toBeNull(); // what stands above says that these weren't
   await fireEvent.press(screen.getByRole('radio', { name: 'Worst days' }));
   expect(screen.getByText('Worst days of 2026')).toBeOnTheScreen();
   expect(found().map((name) => name.split('.')[0])).toEqual(ranked.slice(0, 7).map(({ title }) => title));
@@ -369,7 +370,7 @@ test('the days of one kind stand together, with three averages, their number and
   expect(found()[0]).toContain(`Gridcast ${Math.max(...stormy.map(({ score }) => score!.gridcast))} megawatts off`);
   await fireEvent.press(screen.getByRole('button', { name: found()[0] }));
   expect(await screen.findAllByText(`${Math.max(...stormy.map(({ score }) => score!.gridcast))}\u00a0MW off`)).toHaveLength(2); // in its row, and in the letter below it
-  expect(screen.getAllByText("These forecasts weren't saved in advance.")).toHaveLength(2); // above the days, and beside the comparison
+  expect(screen.getAllByText('Most of 2026 was tested afterward')).toHaveLength(1);
 });
 
 test('a month shows each day as a window, and a letter for the chosen one', async () => {
@@ -397,9 +398,9 @@ test('the days of 2027 are shown as unfinished, and get no average before there 
   ANSWERS['/api/days/2027'] = { year: 2027, days, all: { days: 3, miss: null }, months: Array.from({ length: 12 }, (_, i) => ({ over: false, ...none, days: i ? 0 : 3 })), kinds: Object.fromEntries(Object.keys(ANSWERS['/api/days/2026'].kinds).map((kind) => [kind, none])) };
   await opened('Year');
   expect(await screen.findByText('3 days scored in 2027 so far')).toBeOnTheScreen();
-  expect(screen.getByText('An average appears at 10 days.')).toBeOnTheScreen();
-  expect(screen.getByText('The test runs until December 31, 2027. These figures are unfinished and decide nothing.')).toBeOnTheScreen();
-  expect(screen.getByText(/forecasts? saved in advance/)).toBeOnTheScreen();
+  expect(screen.getByText('An average needs 10 scored days.')).toBeOnTheScreen();
+  expect(screen.getByText('These scores are unfinished and decide nothing.')).toBeOnTheScreen();
+  expect(screen.getByText(/forecasts? (was|were) saved in advance/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Worst days' }));
   expect(screen.getByText('Worst days of 2027 so far')).toBeOnTheScreen();
   expect(screen.getByText(/can't show which forecast is better\.$/)).toBeOnTheScreen();
@@ -415,13 +416,13 @@ test('the record compares the three forecasts in the test on 2026, and in 2027 o
   await screen.findByText('How the forecasts compare in 2026');
   expect(screen.getByText(/The test was run in December 2026, on days already past\.$/)).toBeOnTheScreen();
   expect(figures('Average miss from January to November 2026, in megawatts. Lower is better')).toEqual(tested);
-  expect(screen.queryByText('2027 so far')).toBeNull();
+  expect(screen.queryByText('The 2027 test')).toBeNull();
   await view.unmount();
-  ANSWERS['/api/daily'] = { words: 'This covers two days so far. It decides nothing.', so_far: { gridcast: 80, operator: 95, simple_rule: 88, days: 2 }, days: [] }; // made-up
+  ANSWERS['/api/daily'] = { words: 'This covers 12 days so far. It decides nothing.', so_far: { gridcast: 80, operator: 95, simple_rule: 88, days: 12 }, days: [] }; // made-up
   await render(<Record/>);
-  await screen.findByText('2027 so far');
+  await screen.findByText('The 2027 test');
   expect(screen.getByText(/decides nothing/)).toBeOnTheScreen();
-  expect(figures('Average miss so far in 2027, in megawatts. Lower is better')).toEqual(['80', '88', '95']);
+  expect(figures('Average miss in the 2027 test, in megawatts. Lower is better')).toEqual(['80', '88', '95']);
   expect(figures('Average miss from January to November 2026, in megawatts. Lower is better')).toEqual(tested);
   ANSWERS['/api/daily'] = first;
 });
@@ -460,5 +461,5 @@ test('without a connection the scores show, and the record says so and tries aga
   await screen.findByText(/This didn't load/);
   online = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-  await waitFor(() => expect(screen.getByText(/forecasts? saved in advance/)).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByText(/forecasts? (was|were) saved in advance/)).toBeOnTheScreen());
 });
