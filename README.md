@@ -30,6 +30,10 @@ operator's and what the city really used.
 
 <img src="docs/images/misses_2026.svg" width="820" alt="Chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026. Each forecast is a house, and a lower one is better. In brackets: 95% intervals. All hours: Gridcast 119, simple rule 125, grid operator 130. Gridcast's misses: −4% (−6 to −3%) against the simple rule, −8% (−13 to −4%) against the grid operator. Outside summer: Gridcast 90, simple rule 97, grid operator 104. Gridcast's misses: −7% (−9 to −5%) against the simple rule, −14% (−19 to −8%) against the grid operator. Summer: Gridcast 196, simple rule 199, grid operator 197. Gridcast's misses: −1% (−4 to +1%) against the simple rule, 0% (−5 to +3%) against the grid operator. Busiest hours: Gridcast 325, simple rule 315, grid operator 317. Gridcast's misses: +3% (−2 to +10%) against the simple rule, +2% (−5 to +9%) against the grid operator.">
 
+These numbers are for the model finished on December 24, 2026. From January 1, 2027, [a newer one](docs/combined_2027.md)
+makes the forecasts, and the older one steps in when it fails. In 2025 and 2026 the newer one missed by 101 megawatts, the older
+one by 111. But its parts were picked on those years, so less is likely on new days.
+
 The brackets show how uncertain each result is. They leave out [how years differ](docs/load_model.md#results), and are
 slightly too narrow.
 
@@ -68,7 +72,8 @@ I've also wanted more exposure to actual logistics and end-to-end software, rath
 | Part | How |
 |---|---|
 | [Data collection](data/README.md) | pandas, with each file's publication time |
-| [Tomorrow's forecast](docs/load_model.md), scored above | Average of [three models](src/gridcast/load_models): ridge regression, boosted trees (LightGBM) and a weather-driven one |
+| [Tomorrow's forecast from 2027 on](docs/combined_2027.md) | Average of a weather-driven model, a neural network and a pretrained time-series model, with corrections for weather and recent use |
+| [The older forecast](docs/load_model.md), scored above | Average of [three models](src/gridcast/load_models): ridge regression, boosted trees (LightGBM) and a weather-driven one |
 | [Evening, same-day and noon forecasts](docs/README.md#how-the-forecasts-work) | Each corrects the one before |
 | [Another forecast, by data assimilation](docs/data_assimilation.md) | Kalman filter with MCMC. Weaker in 2025 |
 | [Battery simulation](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours) | Linear and dynamic programming |

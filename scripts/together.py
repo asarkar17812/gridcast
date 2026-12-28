@@ -5,6 +5,7 @@
     python scripts/together.py make old       in Gridcast's environment: its three parts on 2011 to 2019, month by month
     python scripts/together.py                the test, by the rule on the page
     python scripts/together.py fit            the fixed numbers of the new forecasts, written to src/gridcast/combined.json
+    python scripts/together.py rules          the new forecasts against the simple rules of the same hours, and how likely 2027 is to show it
     python scripts/together.py keep FOLDER    the new forecasts of January 2025 to November 2026 as tables, for studies that build on them
 
 It needs what scripts/evening_hourly.py needs, the forecasts kept from docs/other_methods.md in data/research/other_methods
@@ -37,6 +38,7 @@ import four_ideas  # noqa: E402
 import old_years  # noqa: E402
 import same_day  # noqa: E402
 import structure  # noqa: E402
+import compare_2027  # noqa: E402
 from compare_2027 import TOGETHER_MILD, statistic  # noqa: E402
 from gridcast import combined, evening, evening_gains, mild_day, rain_snow_sun, today  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
@@ -539,6 +541,55 @@ def keep(folder: Path) -> None:
         q[w.x["local_day"] >= "2025-01-01"].set_axis([str(level) for level in ls.LEVELS], axis=1).to_parquet(folder / f"recent_{hour:02d}.parquet")
 
 
+def rules() -> None:
+    """The questions of docs/combined_2027.md on 2025 and 2026, with the numbers learnt month by month, and the chance that 2027 answers them with yes."""
+    w = recent_world()
+    w.now_later = later(w, w.base, "now", corrections=w.now["both"] - w.base)
+    q, (at_21, at_10), late = monthly_numbers(w), all_cases.rule_at_21(w.x), w.rows & (w.x["local_hour"] > MORNING)
+    pairs = {"10:00, against the simple rule": (q[10], at_10, w.rows), "21:00, A, against 10:00": (q[EVENING], q[10], w.rows), "21:00, B, against the simple rule of 21:00": (q[EVENING], at_21, w.rows),
+             "06:00, A, against 21:00": (q[MORNING], q[EVENING], late), "06:00, B, against the simple rule of 06:00": (q[MORNING], same_day.simple_rule(w.x, at_10, MORNING), late)}
+    frozen = {"10:00, against the simple rule": compare(w.x, w.base, at_10, w.rows), "21:00, B, against the simple rule of 21:00": compare(w.x, w.now_later[EVENING], at_21, w.rows),
+              "06:00, B, against the simple rule of 06:00": compare(w.x, w.now_later[MORNING], pairs["06:00, B, against the simple rule of 06:00"][1], late)}
+    out = {"new": {n: compare(w.x, *v) for n, v in pairs.items()}, "the frozen model's": frozen, "chance of a yes": {n: chance(w.x, *v, n.startswith("10:00")) for n, v in pairs.items()}}
+    record({"the questions of 2027 on 2025 and 2026": out})
+    for part in ("new", "the frozen model's"):
+        print(part)
+        for name, r in out[part].items():
+            line(name, r)
+            print(f"      mean error cut {r['mean error cut'][0]:+.1%} ({r['mean error cut'][1]:+.1%} to {r['mean error cut'][2]:+.1%});", "; ".join(f"{n} {v[0]:+.1%} ({v[1]:+.1%} to {v[2]:+.1%})" for n, v in r["cases"].items()))
+    print(json.dumps(tidy(out["chance of a yes"]), indent=1))
+
+
+def chance(x: pd.DataFrame, new: pd.DataFrame, old: pd.DataFrame, rows: pd.Series, main_question: bool, draws: int = 4000) -> dict:
+    """How often one made-up 2027 gives a yes if nothing, half or all of the gain seen here is real: weeks drawn in blocks of 4 and of 13, the lower and
+    the higher chance. The main question asks for a lower mean error and a lower range loss, each with the interval of resampled weeks above zero."""
+    x = x[rows]
+    y, week = x["load"].to_numpy(), x["local_day"].dt.to_period("W-SUN").to_numpy()
+    sums = lambda v: pd.Series(v).groupby(week).sum().to_numpy()[1:-1]  # noqa: E731  whole weeks only
+    losses = [(sums(ls.pinball(y, a)), sums(ls.pinball(y, b))) for a, b in [(new.loc[x.index].to_numpy(), old.loc[x.index].to_numpy())]]
+    if main_question:
+        losses.append(tuple(sums(np.abs(f.loc[x.index].to_numpy()[:, ls.MIDDLE] - y)) for f in (new, old)))
+    out, weeks = {"seen, on whole weeks": [compare_2027.cut(a, b) for a, b in losses]}, 53 if main_question else compare_2027.LOOKS[1][2]
+    pick = np.random.default_rng(1).integers(0, weeks, (1000, weeks))
+    count = np.stack([np.bincount(p, minlength=weeks) for p in pick]).astype(float)  # how often each week is drawn
+    for part, name in ((0.0, "nothing"), (0.5, "half of what was seen"), (1.0, "all that was seen")):
+        found = []
+        for block in (4, 13):
+            n, yes = len(losses[0][0]), np.ones(draws, dtype=bool)
+            starts = np.random.default_rng(0).integers(0, n, (draws, -(-weeks // block)))
+            year = (starts[..., None] + np.arange(block)).reshape(draws, -1)[:, :weeks] % n
+            for a, b in losses:
+                a = a + (1 - part) * compare_2027.cut(a, b) * b
+                if main_question:  # the interval's lower end above zero: the 2.5% point of the summed difference is
+                    yes &= np.quantile((b - a)[year] @ count.T, 0.025, axis=1) > 0
+                else:
+                    d = (a - b)[year]
+                    yes &= -d.sum(1) / (TOGETHER_MILD * np.sqrt(weeks / (weeks - 1) * ((d - d.mean(1, keepdims=True)) ** 2).sum(1))) >= compare_2027.first_boundary(weeks)
+            found.append(float(yes.mean()))
+        out[name] = sorted(found)
+    return out
+
+
 def record(more: dict) -> None:
     old = json.loads(AUDIT.read_text(encoding="utf-8")) if AUDIT.exists() else {}
     AUDIT.write_text(json.dumps(old | tidy(more), indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -549,6 +600,8 @@ if __name__ == "__main__":
         make(sys.argv[2])
     elif sys.argv[1:] == ["fit"]:
         fit()
+    elif sys.argv[1:] == ["rules"]:
+        rules()
     elif sys.argv[1:2] == ["keep"]:
         keep(Path(sys.argv[2]))
     elif not sys.argv[1:]:
