@@ -6,7 +6,7 @@ Gridcast forecasts how much electricity New York City will use in each hour of t
 It starts from the forecast that the grid operator (NYISO) publishes, learns how it tends to miss, and corrects
 it. A separate part tests whether better price forecasts earn more for a simulated battery.
 
-<a href="https://gridcastnyc.org"><img src="app/client/public/preview.png" width="820" alt="Drawing of a New York street at night, with a made-up hourly forecast of electricity use above the roofs."></a>
+<a href="https://gridcastnyc.org"><img src="app/client/public/preview.png" width="820" alt="The skyline of Manhattan at sunset, drawn, under a yellow band: a test forecast of the city's electricity use for each hour of June 15, 2026."></a>
 
 **See it at [gridcastnyc.org](https://gridcastnyc.org):** its forecast for this hour, for today and for tomorrow, how
 it did in 2026, and the record of its daily forecasts. NYISO's own forecast is not shown.
@@ -15,16 +15,15 @@ The models are in Python, with pandas, SciPy and LightGBM, the app in React Nati
 
 ## Results
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/load_error_2026_dark.svg">
-  <img src="docs/images/load_error_2026.svg" width="600" alt="Bar chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026, with the change and its 95% interval. All hours: grid operator 130, Gridcast 119 (−8%, −13 to −4%). Outside summer: grid operator 104, Gridcast 90 (−14%, −19 to −8%). Summer: grid operator 197, Gridcast 196 (0%, −5 to +3%). Busiest hours: grid operator 317, Gridcast 325 (+2%, −5 to +9%).">
-</picture>
+<img src="docs/images/misses_2026.svg" width="820" alt="Chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026. Each forecast is a house, and a lower one is better. In brackets: 95% intervals. All hours: Gridcast 119, simple rule 125, grid operator 130. Gridcast's misses: −4% (−6 to −3%) against the simple rule, −8% (−13 to −4%) against the grid operator. Outside summer: Gridcast 90, simple rule 97, grid operator 104. Gridcast's misses: −7% (−9 to −5%) against the simple rule, −14% (−19 to −8%) against the grid operator. Summer: Gridcast 196, simple rule 199, grid operator 197. Gridcast's misses: −1% (−4 to +1%) against the simple rule, 0% (−5 to +3%) against the grid operator. Busiest hours: Gridcast 325, simple rule 315, grid operator 317. Gridcast's misses: +3% (−2 to +10%) against the simple rule, +2% (−5 to +9%) against the grid operator.">
 
 - **Its misses were 8% smaller than the grid operator's** (4 to 13%), and the operator was already within
   about 2% of actual use on average. Gridcast runs about two and a half hours later, with slightly newer
-  data. Against a simple fix of the operator's forecast, its misses were 4% smaller (3 to 6%). In 2025 and
-  2026, about half of the gain on the operator was a
-  [fixed correction for each hour of the day](docs/what_each_part_adds.md).
+  data. The fairer opponent is a simple rule, made at the same time: the operator's forecast, corrected for its
+  recent misses. Against it, Gridcast's were 4% smaller (3 to 6%).
+- **About half of the gain on the operator is simple too.** In 2025 and 2026 it came from a
+  [fixed correction for each hour of the day](docs/what_each_part_adds.md), because the operator's forecast was
+  [about 1% too low](docs/why_simple_works.md) outside summer.
 - **It helps outside summer (14% smaller). In summer no gain could be shown.** When the city uses the most
   electricity it did no better, and possibly worse.
 - **It says how sure it is.** Ranges meant to hold the real figure 90% of the time did so 89% of the time,
@@ -66,9 +65,9 @@ Every page in `docs/`, with its answer: [index](docs/README.md).
 | Later forecasts | Two more, not in the results above: from 21:00 the evening before and 06:00 on the day. Each corrects the one before by the latest misses and newer weather. Their public records count from 2027 | [Evening](docs/evening_forecast.md), [same day](docs/today_forecast.md) |
 | Bayesian filter | Another next-day forecast, not in the results above: a Kalman filter with parameters sampled by MCMC. Weaker than the main one in 2025 | [docs/data_assimilation.md](docs/data_assimilation.md) |
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [Rules and results](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours), [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
-| Daily run | Forecasts, backs up and uploads checksums on a schedule | [docs/daily_run.md](docs/daily_run.md) |
+| Daily run | Forecasts, backs up, and publishes Gridcast's numbers and the checksums, on a schedule | [docs/daily_run.md](docs/daily_run.md) |
 | App | The website, and phone versions (in no app store). Its service is Python on AWS Lambda, set up with Terraform | [app/README.md](app/README.md), [first web page](demo/README.md) |
-| Tests | Almost 900, all offline, run by GitHub on every pull request | [tests/](tests) |
+| Tests | About 950, all offline, run by GitHub on every pull request | [tests/](tests) |
 
 ## Run it yourself
 

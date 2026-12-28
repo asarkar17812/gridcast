@@ -56,10 +56,11 @@ limit request rates; see [data/README.md](../data/README.md).
 | `scripts/mix_forecast.py` | Records tomorrow's [mix with two other methods](mix_2027.md), after the main forecast is saved. Needs an environment of its own |
 | `scripts/daily_score.py` | From January 2027, writes the [score of each day](../forecasts/README.md#the-daily-score) once the city's use is known |
 | `scripts/capture_nyiso.py` | Keeps the [first versions](daily_run.md#first-versions-of-other-nyiso-files) of NYISO files that the daily forecast does not save |
+| `scripts/public_forecast.py` | Publishes [Gridcast's own levels](../forecasts/README.md#gridcasts-own-forecast-is-public) of each saved forecast, and nothing of NYISO's |
 | `scripts/time_stamps.py` | Has two public authorities [time-stamp](../forecasts/README.md#a-second-clock) the newest line of each record. Decides nothing |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far |
 
-The first seven run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
+The first eight run as Windows tasks on the author's computer, which must be on and signed in. [Alerts, copies and
 recovery](daily_run.md) has their hours, and how to set them up, pause them and recover.
 
 To make your own forecasts, first run `backfill_nyiso.py`, `backfill_weather.py`, `run_baselines.py` and
