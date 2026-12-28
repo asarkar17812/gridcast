@@ -2,6 +2,7 @@
 import { at, awning, c, cap, columns, disc, drift, escape, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, words } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, stander, stay, steam, turns, walker, weather } from '../life.js';
+import { curb, roof, shadow, signal } from '../things.js';
 import { COAL, paint } from '../light.js';
 import { CAKES, FORTUNE, NOODLES, TEA } from '../signs.js';
 
@@ -32,7 +33,8 @@ function iron(s, x) {
     columns(s, { x: x + 6 - cell / 2, w: w - 12 + cell, up: up + 3, h: 19, count: bays + 1, wide: 4.4, color: 'marble', edge: 0.8 });
   }
   const top = shopHigh + 4 * (storey + 3.4);
-  s.add(fill(rect(x - 3, top - 1, w + 6, 6), 'trim'), fill(Array.from({ length: 21 }, (_, i) => rect(x + 2 + i * 10.7, top + 4, 4, 6)).join(''), 'trim', 0.8), fill(rect(x - 6, top + 9, w + 12, 5), 'trim'));
+  s.add(fill(rect(x - 3, top - 1, w + 6, 6), 'trim'), fill(Array.from({ length: 21 }, (_, i) => rect(x + 2 + i * 10.7, top + 4, 4, 6)).join(''), 'trim', 0.8), fill(rect(x - 6, top + 9, w + 12, 5), 'trim'), shadow(rect(x + w - 5, shopHigh, 5, top - shopHigh) + rect(x, top - 7, w, 6)));
+  roof(s, 'hatch', x + 26, top + 14); roof(s, 'cooler', x + 128, top + 14); roof(s, 'vents', x + 184, top + 14);
   s.snow(cap(x - 6, x + w + 6, top + 14, 5));
 }
 
@@ -74,16 +76,17 @@ function draw() {
   back.add(towers([[150, 40, 208, 'tank'], [204, 48, 204, 'steps'], [262, 40, 226, 'plain'], [334, 52, 214, 'tank'], [420, 44, 230, 'steps'], [478, 26, 188, 'plain'], ['municipal', 560, 226], [614, 34, 178, 'tank'], ['woolworth', 712, 258], [752, 42, 184, 'steps'], [808, 40, 166, 'tank'], [856, 40, 198, 'plain'], [904, 44, 210, 'steps'], [1000, 56, 204, 'plain'], [1112, 46, 224, 'steps'], [1180, 50, 186, 'tank'], [1300, 44, 214, 'plain']], { low: 92 }));
   backs(back, 472, 890, 2, { low: 88, high: 134 });
   tower(s, 8);
-  const top = house(s, { x: 150, w: 92, floors: 4, cols: 4, storey: 33, shop: 42, wall: 'brick', lintel: 'trim', cornice: 'steel', tanks: [[24, 26, 42]] }); escape(s, { left: 166, right: 226, floors: 4, storey: 33, shop: 42, top }); shop(s, { x: 150, w: 92, h: 42, board: 'ox', stripe: 'yellow', text: 'Gold Standard', size: 12 });
-  iron(s, 250); shop(s, { x: 250, w: 76, h: 40, board: 'steel', stripe: 'steel', door: 1 }); shop(s, { x: 326, w: 76, h: 40, board: 'blue', stripe: 'blue', text: 'Hello Hello', size: 12, door: 0 }); shop(s, { x: 402, w: 74, h: 40, board: 'red', stripe: 'red', door: 1 });
+  const top = house(s, { x: 150, w: 92, floors: 4, cols: 4, storey: 33, shop: 42, wall: 'brick', lintel: 'trim', cornice: 'steel', tanks: [[24, 26, 42]], roof: [['washing', 42]] }); escape(s, { left: 166, right: 226, floors: 4, storey: 33, shop: 42, top }); shop(s, { x: 150, w: 92, h: 42, board: 'ox', stripe: 'yellow', text: 'Gold Standard', size: 12, sells: 'jewels' });
+  iron(s, 250); shop(s, { x: 250, w: 76, h: 40, board: 'steel', stripe: 'steel', door: 1, sells: 'bags' }); shop(s, { x: 326, w: 76, h: 40, board: 'blue', stripe: 'blue', text: 'Hello Hello', size: 12, door: 0, sells: 'phones' }); shop(s, { x: 402, w: 74, h: 40, board: 'red', stripe: 'red', door: 1, sells: 'cloth' });
   // low shops, one floor high
   s.add(fill(rect(612, 0, 268, 52), 'stone'), fill(rect(608, 50, 276, 5), 'steel'));
-  shop(s, { x: 614, w: 92, h: 48, board: 'steel', stripe: 'steel', text: 'Lucky Fruit', size: 13, crates: true, door: 2 }); shop(s, { x: 706, w: 86, h: 48, board: 'blue', stripe: 'blue', text: 'Big Catch', size: 13, door: 0 }); shop(s, { x: 792, w: 86, h: 48, board: 'red', stripe: 'yellow', text: 'Slow Steep', size: 13, door: 1 });
+  shop(s, { x: 614, w: 92, h: 48, board: 'steel', stripe: 'steel', text: 'Lucky Fruit', size: 13, crates: true, door: 2, sells: 'fruit' }); shop(s, { x: 706, w: 86, h: 48, board: 'blue', stripe: 'blue', text: 'Big Catch', size: 13, door: 0, sells: 'fish' }); shop(s, { x: 792, w: 86, h: 48, board: 'red', stripe: 'yellow', text: 'Slow Steep', size: 13, door: 1, sells: 'teapots' });
+  roof(s, 'vents', 640, 55); roof(s, 'cooler', 728, 55); roof(s, 'hatch', 838, 55);
   s.snow(cap(608, 884, 55, 5));
-  { const t = house(s, { x: 886, w: 88, floors: 4, cols: 3, storey: 34, shop: 42, wall: 'tan', lintel: 'brick', sill: 'brick', cornice: 'wood' }); escape(s, { left: 900, right: 960, floors: 4, storey: 34, shop: 42, top: t }); } shop(s, { x: 886, w: 88, h: 42, board: 'red', stripe: 'red', text: 'Golden Bun', size: 13 });
-  house(s, { x: 974, w: 92, floors: 3, cols: 4, storey: 36, shop: 42, wall: 'ox', lintel: 'stone', sill: 'stone', cornice: 'tar', tanks: [[66, 26, 42]] }); shop(s, { x: 974, w: 92, h: 42, board: 'brown', stripe: 'yellow', text: 'Long Life', size: 13 });
-  house(s, { x: 1066, w: 92, floors: 4, cols: 4, storey: 31, shop: 42, wall: 'stone', courses: true, cornice: 'steel' }); shop(s, { x: 1066, w: 92, h: 42, board: 'steel', stripe: 'red', text: 'Ten Roots', size: 13 });
-  pagoda(s, 1168, 166); shop(s, { x: 1168, w: 166, h: 42, board: 'red', stripe: 'steel', text: 'Full Moon Dumplings', size: 14, door: 2 });
+  { const t = house(s, { x: 886, w: 88, floors: 4, cols: 3, storey: 34, shop: 42, wall: 'tan', lintel: 'brick', sill: 'brick', cornice: 'wood', roof: [['chimney', 8], ['aerial', 34]] }); escape(s, { left: 900, right: 960, floors: 4, storey: 34, shop: 42, top: t }); } shop(s, { x: 886, w: 88, h: 42, board: 'red', stripe: 'red', text: 'Golden Bun', size: 13, sells: 'bread' });
+  house(s, { x: 974, w: 92, floors: 3, cols: 4, storey: 36, shop: 42, wall: 'ox', lintel: 'stone', sill: 'stone', cornice: 'tar', tanks: [[70, 26, 42]], roof: [['garden', 4]] }); shop(s, { x: 974, w: 92, h: 42, board: 'brown', stripe: 'yellow', text: 'Long Life', size: 13, sells: 'bowls' });
+  house(s, { x: 1066, w: 92, floors: 4, cols: 4, storey: 31, shop: 42, wall: 'stone', courses: true, cornice: 'steel', roof: [['solar', 14]] }); shop(s, { x: 1066, w: 92, h: 42, board: 'steel', stripe: 'red', text: 'Ten Roots', size: 13, sells: 'bottles' });
+  pagoda(s, 1168, 166); shop(s, { x: 1168, w: 166, h: 42, board: 'red', stripe: 'steel', text: 'Full Moon Dumplings', size: 14, door: 2, sells: 'steamers' });
   front.add(hanging(979, 62, [NOODLES], 'steel', 0.24), hanging(890, 64, [CAKES], 'red', 0.24), hanging(1071, 62, [TEA], 'ox', 0.24));
 
   // lanterns over the street
@@ -94,6 +97,7 @@ function draw() {
   const plate = (x, up, w, text) => fill(rect(x, up, w, 12), '#24704f', 1.1) + words(text, x + w / 2, up + 2.9, 9.6);
   front.add(fill(rect(505, 0, 3.4, 92), 'tar', 0.8), plate(508, 78, 55, 'Canal St'), plate(441, 64, 64, 'Lafayette St'));
   subway(front, 517, 'Canal St', ['6', 'N', 'Q', 'R', 'W', 'J', 'Z'], { w: 86, r: 5.2 });
+  curb(front, ['hydrant', 484], ['basket', 612], ['bike', 872, 'blue'], ['mailbox', 1160], ['planter', 1176, 'red'], ['planter', 1326, 'red']);
   for (const x of [687.3, 835]) front.add(only('lunar', '', `<g transform="translate(${x} ${G - 11.6})"><path d="M0 -9.4L9.4 0L0 9.4L-9.4 0Z" fill="${c('red')}" stroke="${COAL}" stroke-width="1.1"/><path d="${FORTUNE}" transform="scale(.1)" fill="#ffe08a"/></g>`, 'g'));
 
   const confetti = Array.from({ length: 60 }, (_, i) => `M${330 + ((i * 97) % 700)} ${G + 2 + ((i * 31) % 26)}l${(i % 3) + 2} ${(i % 2) * 2 - 1}`).join('');
@@ -102,6 +106,7 @@ function draw() {
   return layer(back.done()) + bolts() + layer(s.done() + front.done() + street)
     + only('!storm !snow', '9-19', put(288, -3, stay(stall('red', bags), 1)) + put(326, -3, seller('gold'), true) + put(440, -3, stay(stall('steel', fruit), 1)) + put(402, -3, seller('green')))
     + only('', '8-20', put(744, 0, seller('blue', true)))
+    + signal(146)
     + only('lunar !storm', '10-17', go(-80, 1420, -7, 24, turns(lion, 520, 1.12), { after: 0.42 }) + go(-160, 1340, -8, 24, turns(drummer, 300, 1.1), { after: 0.42 }))
     + only('', '7-18', go(1384, -40, -8, 24, walker('green', { push: true, extra: truck }), { after: 0.2 }))
     + only('', '7-21', go(-40, 1384, -4, 26, walker('red'), { after: 0.3 }) + go(1384, -40, -5, 25, walker('pink'), { after: 0.78 }))

@@ -69,11 +69,10 @@ export function Loop({ way, lasts, after = 0, far = 0, style, children }: {
 }
 
 /** Drops, flakes, leaves or petals between two heights of the picture, from one edge to the other. */
-function Falling({ at: { width }, way, from, to, apart, paint, thick, shape, soft = 0 }: {
+function Falling({ at: { width }, way, from, to, apart, paint, thick, shape }: {
   at: Frame; way: 'rain' | 'snow' | 'leaves'; from: number; to: number; paint: string; shape: (roll: () => number) => string;
   apart: number; // each has about this many square points for itself
   thick?: number[]; // lines of these widths, or else a filled shape
-  soft?: number; // over how many points they come into sight at the top
 }) {
   const [, { x: drift }] = WAYS[way][1][1], high = to - from;
   const sizes = thick?.length ?? 1;
@@ -87,7 +86,7 @@ function Falling({ at: { width }, way, from, to, apart, paint, thick, shape, sof
     return all;
   }, [width, high, apart, drift, shape, sizes]);
   return (
-    <View style={[styles.between, { top: from, height: high }, soft > 0 && Platform.OS === 'web' && ({ maskImage: `linear-gradient(transparent, #000 ${soft}px)` } as object)]}>
+    <View style={[styles.between, { top: from, height: high }]}>
       <Loop way={way}>
         <Svg width={width} height={high} viewBox={`0 0 ${width} ${high}`} style={styles.free}>
           {paths.map((d, i) => <Path key={i} d={d} fill={thick ? 'none' : paint} stroke={thick ? paint : COAL} strokeWidth={thick?.[i] ?? 0.7} strokeLinecap="round"/>)}
@@ -112,12 +111,12 @@ export function Fall({ at, moment, last, light }: { at: Frame; moment: Moment; l
   const bolts = useMoment(moment, (now) => !!of(now, now % 1 > 0.5 ? 1 : 0).bolts);
   const tone = useMoment(moment, (now) => (brightness(of(now, now % 1 > 0.5 ? 1 : 0).sky) > 0.195 ? 'pale' : 'dark'));
   if (!kind) return null;
-  const { narrow, street } = at, soft = narrow ? 0 : 36; // on a wide screen it comes out from under the bar
+  const { narrow, street } = at;
   return (
     <View style={[StyleSheet.absoluteFill, { opacity: share }]}>
       {bolts && <Bolts at={at}/>}
-      {kind === 'rain' ? <Falling at={at} way="rain" from={0} to={street} soft={soft} apart={narrow ? 2600 : 3200} paint={GREYS.rain[tone]} thick={[1.1, 1.6]} shape={drop}/>
-        : <Falling at={at} way="snow" from={0} to={street} soft={soft} apart={narrow ? 1700 : 2200} paint={GREYS.snow[tone]} thick={narrow ? [2.4, 3.4, 4.4] : [2.8, 4, 5.4]} shape={flake}/>}
+      {kind === 'rain' ? <Falling at={at} way="rain" from={0} to={street} apart={narrow ? 2600 : 3200} paint={GREYS.rain[tone]} thick={[1.1, 1.6]} shape={drop}/>
+        : <Falling at={at} way="snow" from={0} to={street} apart={narrow ? 1700 : 2200} paint={GREYS.snow[tone]} thick={narrow ? [2.4, 3.4, 4.4] : [2.8, 4, 5.4]} shape={flake}/>}
     </View>
   );
 }

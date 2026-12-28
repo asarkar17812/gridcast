@@ -1,6 +1,6 @@
 // What stands behind the street, in the haze: a row of low houses, then towers, then towers farther away, each paler than the
 // one before. A whole row is a few long paths, so that it costs the browser no more than one house in front.
-import { at, c, dice, disc, fill, G, line, poly, rect, seg } from './draw.js';
+import { at, c, dice, disc, fill, G, line, poly, rect, seg } from './pen.js';
 import { only } from './life.js';
 
 // A tower is its outline, its parts with windows, [left, width, from, up to], and its top if that is lit in the evening.

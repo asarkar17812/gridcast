@@ -1,7 +1,8 @@
 // The Grand Concourse near Joyce Kilmer Park: apartment houses of the 1930s and the marble Lorelei fountain.
-import { at, bench, c, cap, disc, fill, G, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, tank, tree, woods, words } from '../draw.js';
+import { at, bench, c, cap, disc, fill, G, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, dice, tank, tree, woods, words } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, bolts, chess, child, drifting, go, layer, LOOKS, only, put, stander, stay, turns, walker, weather } from '../life.js';
+import { curb, lived, roof, shadow } from '../things.js';
 import { COAL } from '../light.js';
 
 /** A house of the 1930s: wide windows that run around the corners, bands of darker brick, and a stepped top. */
@@ -10,12 +11,13 @@ function deco(s, { x, w, floors, storey = 32, shop = 36, wall, band, bays, round
   const body = round ? `M${x} ${G}V${G - top}H${x + w - 26}Q${x + w} ${G - top} ${x + w} ${G - top + 26}V${G}Z` : rect(x, 0, w, top);
   for (const [from, to, high] of steps) s.add(fill(rect(x + from, top - 2, to - from, high + 2), wall), fill(rect(x + from - 1.5, top + high - 2, to - from + 3, 4), band));
   s.add(fill(round ? rect(x, 0, w, top) : body, wall));
+  const panes = [], roll = dice(x + 7);
   for (let floor = 0; floor < floors; floor++) {
     const low = shop + floor * storey + 7, high = storey * 0.56;
     for (const [from, to, corner] of bays) {
       s.add(fill(rect(x + from, low - 4.5, to - from, 3.4) + rect(x + from, low + high + 1.2, to - from, 3.4), band, 0));
       const count = Math.max(2, Math.round((to - from) / 11)), each = (to - from) / count;
-      for (let i = 0; i < count; i += 2) { const wide = Math.min(2, count - i) * each; s.add(pane(x + from + i * each, low, wide, high)); }
+      for (let i = 0; i < count; i += 2) { const wide = Math.min(2, count - i) * each; s.add(pane(x + from + i * each, low, wide, high)); panes.push([x + from + i * each, low, wide, high]); }
       s.add(line(Array.from({ length: count + 1 }, (_, i) => seg([x + from + i * each, low], [x + from + i * each, low + high])).join('') + seg([x + from, low + high * 0.66], [x + to, low + high * 0.66]), 0.8));
       if (corner) s.add(line(seg([corner > 0 ? x + to : x + from, low - 5], [corner > 0 ? x + to : x + from, low + high + 5]), 2));
     }
@@ -23,7 +25,8 @@ function deco(s, { x, w, floors, storey = 32, shop = 36, wall, band, bays, round
   for (const [from, to] of piers) { s.add(fill(rect(x + from, shop, to - from, top - shop + 8), wall, 1), fill([0.2, 0.5, 0.8].map((part) => rect(x + from + (to - from) * part - 1.2, shop + 4, 2.4, top - shop)).join(''), band, 0), fill(poly([x + from, top + 8], [(2 * x + from + to) / 2, top + 14], [x + to, top + 8]), band, 1)); }
   s.add(fill(rect(x, 0, w, shop - 5), 'stone'), line(seg([x, shop * 0.4], [x + w, shop * 0.4]), 0.7), fill(rect(x, shop - 6, w, 4), band, 1));
   let ground = ''; for (let at2 = x + 12; at2 < x + w - 20; at2 += 34) if (!door || Math.abs(at2 + 9 - x - door) > 34) ground += pane(at2, 10, 19, 15);
-  s.add(ground, fill(rect(x - 1.5, top - 2, w + 3, 4), band, 1.1));
+  const { inside, outside } = lived(panes, roll);
+  s.add(ground, inside, outside, shadow(rect(x + w - 5, shop, 5, top - shop) + rect(x, top - 8, w, 6)), fill(rect(x - 1.5, top - 2, w + 3, 4), band, 1.1));
   const parts = steps.length ? steps.map(([from, to, high]) => cap(x + from - 2, x + to + 2, top + high + 2, 4)) : [];
   s.snow(cap(x - 2, x + w + 2, top + 2, 4), ...parts);
   return top;
@@ -84,10 +87,12 @@ function draw() {
   tree(s, 726, 96, { kind: 'linden', seed: 33 }); tree(s, 838, 124, { kind: 'maple', seed: 44, wide: 0.36 });
   // low shops
   s.add(fill(rect(492, 0, 198, 50), 'brick'), fill(rect(490, 48, 204, 5), 'cream'));
-  shop(s, { x: 492, w: 66, h: 46, board: 'blue', stripe: 'blue', text: 'Big Slice', size: 12 }); shop(s, { x: 558, w: 66, h: 46, board: 'ox', text: 'Chop Chop', stripe: 'yellow', size: 11.5, crates: true, door: 0 }); shop(s, { x: 624, w: 66, h: 46, board: 'steel', text: 'Clean Cut', size: 12 });
+  shop(s, { x: 492, w: 66, h: 46, board: 'blue', stripe: 'blue', text: 'Big Slice', size: 12, sells: 'pizza' }); shop(s, { x: 558, w: 66, h: 46, board: 'ox', text: 'Chop Chop', stripe: 'yellow', size: 11.5, crates: true, door: 0, sells: 'fruit' }); shop(s, { x: 624, w: 66, h: 46, board: 'steel', text: 'Clean Cut', size: 11.5, tx: 653, sells: 'chairs' });
+  roof(s, 'cooler', 516, 53); roof(s, 'vents', 600, 53); roof(s, 'dish', 660, 53);
   s.snow(cap(490, 694, 54, 3));
   lorelei(front, 776);
-  tree(front, 246, 78, { kind: 'linden' }); tree(front, 1090, 82, { kind: 'linden' }); tree(front, 10, 74, { kind: 'maple' }); lamp(front, 694); lamp(front, 858); subway(front, 426, '161 St', ['4', 'B', 'D']);
+  tree(front, 246, 78, { kind: 'linden' }); tree(front, 1090, 82, { kind: 'linden' }); tree(front, 10, 74, { kind: 'maple' }); lamp(front, 699); lamp(front, 858); subway(front, 426, '161 St', ['4', 'B', 'D']);
+  curb(front, ['planter', 94], ['planter', 150], ['bike', 210, 'blue'], ['mailbox', 266], ['pole', 684], ['planter', 944, 'steel'], ['planter', 1006, 'steel'], ['basket', 1100], ['planter', 1188, 'blue'], ['planter', 1254, 'blue']);
   const ground = fill(rect(-4, -40, 1352, 40), 'path') + line(seg([0, -13], [1344, -13]) + Array.from({ length: 28 }, (_, i) => seg([i * 48 + 20, 0], [i * 48 + 14, -13])).join(''), 0.7) + fill(rect(-4, -40, 1352, 26), '#7d827c') + `<path d="M0 ${G + 28}H1344" stroke="${c('trim')}" stroke-width="2.4" stroke-dasharray="26 22"/>` + `<g class="if" data-if="snow">${fill(rect(-4, -13, 1352, 13), 'snow', 0)}</g>`;
 
   return layer(back.done()) + bolts() + layer(s.done() + front.done())
