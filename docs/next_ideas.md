@@ -46,6 +46,17 @@ Three searches on 27 December 2026, through open forecasting projects, papers on
 
 If no form of an idea is ahead on these years, the idea ends there and the judged years are not spent on it.
 
+### What was chosen
+
+Written down on 28 December 2026, 11:35 UTC, before any score on the judged years. The second model was still being computed. Each question is judged once, as soon as its forecasts are made, and no choice depends on a judgement.
+
+| Idea | Chosen | On 2012 to 2014 |
+|---|---|---|
+| Later run at 21:00 | Weight that fades from 1.00 to 0.25, by a factor $e$ every 12 hours since the last known load | 1.1% better than a plain third |
+| Later run at 06:00 | A plain third | Fading adds only 0.3% |
+| Better-fed Chronos | 44 months | The mix gains 0.8% (0.0 to 1.4). Past warmth and the calendar marks cost 0.7% each |
+| Network on all zones | 1,000 steps on all zones, then 100 on its own | 4.9% better than a network of its own, on average over the ten other zones and in each of them |
+
 ### The rule
 
 Range loss, its cut with a 95% interval, and the statistic are those of [the mix's own test](mix_2027.md): weekly savings over their standard error, which is made 1.3 times as large because weeks are not independent.

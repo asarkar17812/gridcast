@@ -2,12 +2,12 @@
 
     python scripts/next_ideas.py series choose      the pretrained models on every third day of 2011 to 2014, with each setting
     python scripts/next_ideas.py networks choose    the neural network on the ten other zones, taught on one zone or on all
-    python scripts/next_ideas.py choose             the settings, from those years
+    python scripts/next_ideas.py choose             the settings, from those years. Each idea is chosen once, by name if wanted
     python scripts/next_ideas.py series errors      then errors: the later runs once more on those years, with errors in the load they read
     python scripts/next_ideas.py series judge       then networks judge: the chosen forms on 31 January 2005 to 2008
-    python scripts/next_ideas.py judge              once: the city from 31 January 2005 to 2008, by the rule on the page
+    python scripts/next_ideas.py judge              each question once, by name if wanted: the city from 31 January 2005 to 2008, by the rule on the page
     python scripts/next_ideas.py series recent      16 January 2025 to November 2026
-    python scripts/next_ideas.py recent             whether it carries over to those days, seen before
+    python scripts/next_ideas.py recent             whether it carries over to those days, seen before. Then news: the same with the weather news that the live forecasts use
     python scripts/next_ideas.py weather            does tomorrow's weather bulletin err as today's did? Weather records only
 
 It needs first_years.py, older_years.py and all_zones.py up to their inputs, the forecasts kept from docs/other_methods.md and
@@ -653,8 +653,15 @@ def choose_networks() -> dict:
     return out | {"chosen": best if out[best]["mean cut"] > 0 else None}
 
 
-def choose() -> dict:
-    return {"at 21:00": choose_later(21), "at 06:00": choose_later(6), "better fed": choose_series(FED), "second pretrained model": choose_series(PAIR), "taught on all zones": choose_networks()}
+IDEAS = {"at 21:00": lambda: choose_later(21), "at 06:00": lambda: choose_later(6), "better fed": lambda: choose_series(FED), "taught on all zones": choose_networks, "second pretrained model": lambda: choose_series(PAIR)}
+
+
+def once(part: str, value: dict) -> None:
+    """Add to a part of the results. What is there already stays: each idea is chosen once and each question judged once."""
+    before = kept().get(part, {})
+    if set(before) & set(value):
+        raise SystemExit(f"{part} was done already: {sorted(set(before) & set(value))}")
+    record(part, before | value)
 
 
 def errors() -> dict:
@@ -667,22 +674,45 @@ def errors() -> dict:
     return out
 
 
+def with_news() -> dict:
+    """The recent days once more, closer to what runs: the weather news of the evening and of the night moves every side by the
+    published weights, and the weather corrections of 10:00 are added. The weights were fitted for today's way, not for the others."""
+    import evening_hourly
+
+    from gridcast import evening_gains, today
+
+    x, w, out = world("recent")[0], evening_hourly.world(), {}
+    for made_at, name in FRESH.items():
+        e, form, sides = evenings("recent", made_at), kept()["choose"][name]["chosen"], {}
+        if form:
+            sides[name] = with_fresh("recent", made_at, tuple(kept()["choose"][name]["fading weights, on all three years"]) if form == "fading weights" else None)
+        size = np.clip(w["news"].fillna(0).clip(-3, 3)[list(evening_gains.WEATHER)] @ np.array(list(evening_gains.WEATHER.values())), -1, 1)
+        if made_at == 6:
+            size = size + np.clip(w["since"].fillna(0).clip(-3, 3) @ np.array([today.WEIGHTS[c] for c in w["since"]]), -today.CAP, today.CAP)
+        size, fixed = size.reindex(x.index).fillna(0).to_numpy(), w["corrections"].reindex(x.index).fillna(0).to_numpy()
+        moved = {n: f + (size * (f["0.95"] - f["0.05"]).to_numpy() / 4)[:, None] + fixed for n, f in (sides | {n: e[n] for n in RIVALS.values()}).items()}
+        out[f"the mix {name}"] = {"against today's way": compared("recent", moved["mix, moved"], moved["Gridcast"], made_at)}
+        if form:
+            out[name] = {n: compared("recent", moved[name], moved[rival], made_at) for n, rival in RIVALS.items()}
+    return out
+
+
 def questions(when: str, chosen: dict) -> dict[str, dict]:
-    """The chosen forms on a span not used to choose them."""
+    """The chosen forms on a span not used to choose them. ``chosen`` holds the ideas asked about."""
     x, made = world(when)
     now, out = mix(made), {}  # at 21:00 and 06:00 the mix itself is a question too: no later forecast was ever made from it
-    for made_at, name in FRESH.items():
+    for made_at, name in ((h, n) for h, n in FRESH.items() if n in chosen):
         e = evenings(when, made_at)
         out[f"the mix {name}"] = {"against today's way": compared(when, e["mix, moved"], e["Gridcast"], made_at)}
         form = chosen[name]["chosen"]
         if form:
             new = with_fresh(when, made_at, tuple(chosen[name]["fading weights, on all three years"]) if form == "fading weights" else None)
             out[name] = {n: compared(when, new, e[rival], made_at) for n, rival in RIVALS.items()}
-    if chosen["better fed"]["chosen"]:
+    if chosen.get("better fed", {}).get("chosen"):
         out["better fed"] = {"against the mix": compared(when, mix(made, series=run_of(chosen["better fed"]["chosen"], x.index)), now)}
-    if chosen["second pretrained model"]["chosen"]:
+    if chosen.get("second pretrained model", {}).get("chosen"):
         out["second pretrained model"] = {"against the mix": compared(when, mix(made, series=pair(when, chosen["second pretrained model"]["chosen"])), now)}
-    way = chosen["taught on all zones"]["chosen"]
+    way = chosen.get("taught on all zones", {}).get("chosen")
     files = sorted((HOME / "networks" / way).glob(f"{az.CITY} *.parquet")) if way else []
     if way and (when == "judge" or any(p.stem[-7:-3] == "2025" for p in files)):
         net = pd.concat([pd.read_parquet(p) for p in files]).reindex(x.index)
@@ -721,7 +751,8 @@ def report(out: dict, prefix: str = "") -> None:
 
 def jobs_of(when: str, chosen: dict) -> list[tuple[str, str, str, str, int]]:
     """What ``series judge`` and ``series recent`` have to make."""
-    settings = [n for n in FRESH.values() if chosen[n]["chosen"]] + [chosen[q]["chosen"] for q in ("better fed", "second pretrained model") if chosen[q]["chosen"]]
+    form = {q: c["chosen"] for q, c in chosen.items() if c["chosen"]}
+    settings = [n for n in FRESH.values() if n in form] + [form[q] for q in ("better fed", "second pretrained model") if q in form]
     years, first, last = ("first", "2005-01", "2008-12") if when == "judge" else ("recent", "2025-01", "2026-11")
     again = [("as now", "first", "2005-01", "2006-12", 1)] if when == "judge" else []  # with the better stand-in for the load before 31 January 2005
     return again + [(s, years, first, last, 1) for s in settings]
@@ -741,23 +772,23 @@ if __name__ == "__main__":
     elif what == ["errors"]:
         record("errors in the load", errors())
         report(kept()["errors in the load"])
+    elif what == ["news"]:
+        record("recent days with the evening's weather news", with_news())
+        report(kept()["recent days with the evening's weather news"])
     elif what == ["networks", "judge"]:
         networks([kept()["choose"]["taught on all zones"]["chosen"]], [str(m) for m in pd.period_range("2005-01", "2008-12", freq="M")], [az.CITY], "first")
     elif what == ["weather"]:
         record("weather", weather())
         print(json.dumps(kept()["weather"], indent=1))
-    elif what == ["choose"]:
-        if "judge" in kept():
-            raise SystemExit("The judged years were scored already. Nothing can be chosen any more.")
-        record("choose", choose())
+    elif what[:1] == ["choose"]:
+        for name in what[1:] or IDEAS:
+            once("choose", {name: IDEAS[name]()})
         report(kept()["choose"])
-    elif what in (["judge"], ["recent"]):
-        if what == ["judge"] and "judge" in kept():
-            raise SystemExit("The judged years were scored already. They are used once.")
-        record(what[0], questions(what[0], kept()["choose"]))
+    elif what[:1] in (["judge"], ["recent"]):
+        once(what[0], questions(what[0], {n: kept()["choose"][n] for n in what[1:] or kept()["choose"]}))
         report(kept()[what[0]])
-        if what == ["recent"]:
-            record("verdicts", verdicts(kept()["judge"], kept()["recent"]))
+        if what[0] == "recent":
+            record("verdicts", verdicts({n: t for n, t in kept()["judge"].items() if n in kept()["recent"]}, kept()["recent"]))
             print(kept()["verdicts"])
     else:
         raise SystemExit(__doc__)
