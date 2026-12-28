@@ -5,7 +5,9 @@
     python scripts/heavy_weather_data.py observed    hourly airport reports at the eight stations: weather, rain, gusts, cloud
     python scripts/heavy_weather_data.py soundings   the balloon at Upton, Long Island, twice a day
     python scripts/heavy_weather_data.py ahead       the day-ahead station bulletins (GFS MOS) at the five stations around the city, 2009 to 2019
-    python scripts/heavy_weather_data.py             all five
+    python scripts/heavy_weather_data.py recent      the day-ahead bulletins of 2025 and 2026 at all eight: the National Blend, which the model reads, and GFS MOS
+    python scripts/heavy_weather_data.py street      475 street sensors in the city, summers of 2018 and 2019, hourly means by borough (NYC Open Data)
+    python scripts/heavy_weather_data.py             all seven
 
 LAMP starts every hour and gives the next 25 hours. Each month and start hour is one file for the whole country (about 8 MB), of which
 only the eight stations are kept. A run that stops can be started again. Nothing of 2020, 2021 or 2022 is requested. Times are UTC,
@@ -155,7 +157,11 @@ def lamp() -> None:
 def get(url: str, params: dict | None = None) -> requests.Response:
     """One answer of the Iowa archive, which asks frequent callers to slow down."""
     for attempt in range(8):
-        reply = requests.get(url, params=params, headers={"User-Agent": bronze.USER_AGENT}, timeout=180)
+        try:
+            reply = requests.get(url, params=params, headers={"User-Agent": bronze.USER_AGENT}, timeout=180)
+        except requests.ConnectionError:
+            time.sleep(10 * (attempt + 1))
+            continue
         if reply.status_code not in (429, 500, 502, 503, 504):
             reply.raise_for_status()
             return reply
@@ -233,9 +239,44 @@ def ahead() -> None:
     print(f"day-ahead bulletins: {len(out):,} rows")
 
 
+def recent() -> None:
+    """The Blend's temperatures for 2025 and 2026 as the forecast of 10:00 reads them, and GFS MOS for its rain and snow, whose weights come from old years."""
+    jobs = [(s, m, y) for y in (2025, 2026) for m in ("GFS", "NBS") for s in STATIONS]
+
+    def one(job: tuple[str, str, int]) -> pd.DataFrame:
+        station, model, y = job
+        path = HOME / "recent" / f"{model}_{station}_{y}.csv"
+        if not path.exists():
+            last = "2026-11-30" if y == 2026 else f"{y}-12-31"
+            body = get(f"{IEM}/cgi-bin/request/mos.py", {"station": station, "model": model, "sts": f"{y - 1}-12-30T00:00Z", "ets": f"{last}T23:00Z", "format": "csv"}).content
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
+        return pd.read_csv(path, usecols=lambda c: c in ("runtime", "ftime", "tmp", "dpt", "cld", "sky"), low_memory=False).assign(station=station, model=model)
+
+    with ThreadPoolExecutor(3) as pool:
+        out = pd.concat(pool.map(one, jobs), ignore_index=True)
+    out = out[out["model"] == "NBS"]
+    out["run"], out["valid_time"] = (pd.to_datetime(out.pop(c)).dt.tz_localize("UTC") for c in ("runtime", "ftime"))
+    out["cloud"] = pd.to_numeric(out.pop("sky"), errors="coerce")
+    out["tmp"], out["dpt"] = hot.celsius(out["tmp"]), hot.celsius(out["dpt"])
+    out = out[out["run"].dt.hour <= 2].drop(columns=["cld", "model"], errors="ignore")
+    out["run"] = out["run"].dt.normalize()  # its start is 00 or 01 UTC, by year
+    out.sort_values(["station", "run", "valid_time"]).drop_duplicates(["station", "run", "valid_time"], keep="last").to_parquet(HOME / "recent.parquet")
+    print(f"day-ahead bulletins of 2025 and 2026: {len(out):,} rows")
+
+
+def street() -> None:
+    """The city's Hyperlocal Temperature Monitoring. Its hours are New York time."""
+    raw = get("https://data.cityofnewyork.us/resource/qdq3-9eqn.csv", {"$select": "day,hour,borough,avg(airtemp) as tmpf,count(*) as sensors", "$group": "day,hour,borough", "$order": "day,hour,borough", "$limit": 100000}).content
+    out = pd.read_csv(io.BytesIO(raw), parse_dates=["day"])
+    out["tmp"] = hot.celsius(out.pop("tmpf"))
+    out.to_parquet(HOME / "street.parquet")
+    print(f"street sensors: {len(out):,} rows, {out['day'].min():%Y-%m-%d} to {out['day'].max():%Y-%m-%d}")
+
+
 if __name__ == "__main__":
     HOME.mkdir(parents=True, exist_ok=True)
-    parts = {"alerts": alerts, "soundings": soundings, "observed": observed, "ahead": ahead, "lamp": lamp}
+    parts = {"alerts": alerts, "soundings": soundings, "observed": observed, "ahead": ahead, "recent": recent, "street": street, "lamp": lamp}
     chosen = sys.argv[1:] or list(parts)
     if any(c not in parts for c in chosen):
         sys.exit(__doc__)

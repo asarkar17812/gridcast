@@ -4,6 +4,8 @@
     python scripts/heavy_weather.py ceiling    how much of the miss perfect weather forecasts would remove, 2011 to 2014
     python scripts/heavy_weather.py develop    the four questions on 2012 to 2014, where their settings were chosen (with 2011 to learn from)
     python scripts/heavy_weather.py judge      once: the four questions on 2015 to 2019, by the rule in docs/heavy_weather.md
+    python scripts/heavy_weather.py street     do 475 street sensors tell more than three stations? Summers of 2018 and 2019, in hindsight
+    python scripts/heavy_weather.py after      after that: the same on January 2025 to October 2026, and the hindsight table for the years after 2014
 
 Needs scripts/heavy_weather_data.py, ``scripts/old_years.py download`` and ``build``, and ``scripts/structure.py fit 2011-01 2019-12``.
 The plan and the results are in docs/heavy_weather.md. Results go to data/audit/heavy_weather.json: cuts, and losses and errors in MW,
@@ -41,6 +43,7 @@ TIMES = (6, 9, 12, 15, 18)  # New York time on the day itself
 AGE = 2  # load counts as known two hours after its hour starts, and a bulletin two hours after its own start
 SETS = {"Central Park": ("KNYC",), "three stations": data.MODEL, "eight stations": data.STATIONS}
 DEVELOPED, HELD_BACK = ("2011-01-01", "2014-12-31"), ("2015-01-01", "2019-12-31")
+RECENT = ("2025-01-01", "2026-10-31")  # NOAA's archive of hourly bulletins ends here
 FIRST_SCORED = "2012-01-01"  # after a year to learn from
 
 # Settings, all chosen on 2012 to 2014
@@ -113,11 +116,19 @@ def day_ahead() -> dict[str, pd.DataFrame]:
     return out
 
 
-def first_known(x: pd.DataFrame) -> dict[str, np.ndarray]:
+@lru_cache
+def day_ahead_recent() -> dict[str, pd.DataFrame]:
+    """The same for 2025 and 2026, when the forecast of 10:00 used the National Blend."""
+    raw = pd.read_parquet(data.HOME / "recent.parquet")
+    raw["wet"] = wet_bulb(raw["tmp"], raw["dpt"])
+    return {c: wide(raw, c, ["run", "valid_time"]) for c in ("tmp", "wet", "cloud")}
+
+
+def first_known(x: pd.DataFrame, bulletin: dict[str, pd.DataFrame]) -> dict[str, np.ndarray]:
     """The day-ahead bulletin for every hour of ``x``: hours by stations, filled in between its three-hourly values."""
     runs = pd.DatetimeIndex(x["local_day"].dt.tz_localize("UTC") - DAY)
     out = {}
-    for name, table in day_ahead().items():
+    for name, table in bulletin.items():
         steps = [table.reindex(pd.MultiIndex.from_arrays([runs, x.index.floor("3h") + k * HOUR])).to_numpy() for k in (0, 3)]
         share = ((x.index - x.index.floor("3h")) / HOUR / 3).to_numpy()[:, None]
         out[name] = np.where(share == 0, steps[0], steps[0] * (1 - share) + steps[1] * share)
@@ -162,20 +173,27 @@ def heavy_days(x: pd.DataFrame, before: pd.Series | None = None) -> pd.DataFrame
 
 
 def tables() -> None:
-    """Every hour of 2011 to 2019, saved, because reading the bulletins takes a while."""
-    x = structure.old_inputs()
-    x = x[x["local_day"].between(DEVELOPED[0], HELD_BACK[1])]
-    first = first_known(x)
-    np.savez_compressed(data.HOME / "first.npz", **first)
-    truth = around(measured()["tmp"].reindex(x.index).to_numpy(), data.MODEL)
-    size = lambda t, rows: float(np.nanmean(np.abs(around(t, data.MODEL) - truth)[rows]))  # noqa: E731
-    morning = None
-    for hour in TIMES:
-        now, left = known_at(x, hour), (x["local_hour"] >= hour).to_numpy()
-        morning = morning or now
-        np.savez_compressed(data.HOME / f"known_{hour:02d}.npz", **now)
-        print(f"{hour:02d}:00: known for {np.isfinite(around(now['tmp'], data.MODEL)).mean():.1%} of hours. Mean error of the temperature over the hours left: "
-              f"newest bulletin {size(now['tmp'], left):.2f} C, that of 06:00 {size(morning['tmp'], left):.2f} C, day-ahead bulletin {size(first['tmp'], left):.2f} C", flush=True)
+    """Every hour of 2011 to 2019 and of 2025 and 2026, saved, because reading the bulletins takes a while."""
+    for name, (x, _), bulletin in (("", old(), day_ahead()), ("_recent", recent_years(), day_ahead_recent())):
+        first = first_known(x, bulletin)
+        np.savez_compressed(data.HOME / f"first{name}.npz", **first)
+        truth = around(measured()["tmp"].reindex(x.index).to_numpy(), data.MODEL)
+        size = lambda t, rows, truth=truth: float(np.nanmean(np.abs(around(t, data.MODEL) - truth)[rows]))  # noqa: E731
+        morning = None
+        for hour in TIMES:
+            now, left = known_at(x, hour), (x["local_hour"] >= hour).to_numpy()
+            morning = morning or now
+            np.savez_compressed(data.HOME / f"known_{hour:02d}{name}.npz", **now)
+            print(f"{x['local_day'].iloc[0]:%Y} to {x['local_day'].iloc[-1]:%Y}, {hour:02d}:00: known for {np.isfinite(around(now['tmp'], data.MODEL)).mean():.1%} of hours. Mean error of the temperature over the hours left: "
+                  f"newest bulletin {size(now['tmp'], left):.2f} C, that of 06:00 {size(morning['tmp'], left):.2f} C, day-ahead bulletin {size(first['tmp'], left):.2f} C", flush=True)
+
+
+def saved(name: str, rows: np.ndarray) -> dict[str, np.ndarray]:
+    """A saved table for the rows of ``setting``."""
+    parts = [np.load(data.HOME / f"{name}.npz")]
+    if len(rows) > len(parts[0]["tmp"]):
+        parts.append(np.load(data.HOME / f"{name}_recent.npz"))
+    return {c: np.concatenate([p[c] for p in parts])[rows] for c in parts[0]}
 
 
 # --- weather as terms ------------------------------------------------------------
@@ -228,7 +246,7 @@ def expected() -> pd.DataFrame:
     if not path.exists():
         with old_years.apart():
             files = [bronze.ROOT / r["path"] for r in bronze.read_manifest("iem") if r["key"].startswith("mos/")]
-        raw = pd.concat([pd.read_csv(f, usecols=["runtime", "ftime", "p06", "q06", "pos", "poz"], low_memory=False) for f in [*files, *sorted((data.HOME / "ahead").glob("*.csv"))]])
+        raw = pd.concat([pd.read_csv(f, usecols=["runtime", "ftime", "p06", "q06", "pos", "poz"], low_memory=False) for f in [*files, *sorted((data.HOME / "ahead").glob("*.csv")), *sorted((data.HOME / "recent").glob("GFS_*.csv"))]])
         raw = raw[raw["runtime"].str[11:13] == "00"]
         raw["run"], raw["time"] = (pd.to_datetime(raw[c]).dt.tz_localize("UTC") for c in ("runtime", "ftime"))
         raw["amount"] = raw["q06"].map({0: 0.0, 1: 0.05, 2: 0.17, 3: 0.37, 4: 0.75, 5: 1.5, 6: 2.5})  # inches: the middle of NOAA's classes
@@ -257,9 +275,21 @@ def old() -> tuple[pd.DataFrame, pd.DataFrame]:
     return structure.old_inputs().loc[f.index], f
 
 
+@lru_cache
+def recent_years() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The same for 2025 and 2026, from the forecasts that scripts/all_cases.py keeps."""
+    x, parts = pd.read_parquet(bronze.ROOT / "data" / "silver" / "load_inputs.parquet"), pd.read_parquet(bronze.ROOT / "data" / "research" / "forecasts_recent.parquet")
+    x = x[x["local_day"].between(*RECENT)]
+    f = structure.mix({n: parts.loc[x.index, [f"{n}|{q}" for q in ls.LEVELS]].set_axis(old()[1].columns, axis=1) for n in structure.PLAIN}, structure.PLAIN)
+    return x, f
+
+
 def setting(last: str) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:
-    """The inputs and the forecast of 10:00 up to ``last``, and which rows of the saved tables they are."""
+    """The inputs and the forecast of 10:00 up to ``last``, and which rows of the saved tables they are. 2020 to 2024 are never among them."""
     x, f = old()
+    if last > HELD_BACK[1]:
+        both = [c for c in x if c in recent_years()[0]]
+        x, f = pd.concat([x[both], recent_years()[0][both]]), pd.concat([f, recent_years()[1]])
     k = (x["local_day"] <= last).to_numpy()
     return x[k], f[k], k
 
@@ -294,8 +324,8 @@ def known_misses(miss: pd.DataFrame, hour: int) -> np.ndarray:
 def update(x: pd.DataFrame, f: pd.DataFrame, hour: int, terms: pd.DataFrame | None, first: str = FIRST_SCORED) -> pd.DataFrame:
     """The starting forecast brought up to date at ``hour`` for the hours left, refitted every month on the days before it.
 
-    Each hour's miss is explained by the known misses, with gains of its own, and by the weather terms, with weights that all hours share,
-    both at once: the terms count only for what the known misses do not say already. Then comes one factor on the range by hours ahead."""
+    Each hour's miss is explained by the known misses, with gains of its own, and by the weather terms, with weights that all hours share:
+    the terms count only for what the known misses do not say already. Then comes one factor on the range by hours ahead."""
     quarter = (f.iloc[:, -1] - f.iloc[:, 0]) / 4
     y, size = structure.by_day(x, same_day.misses(x, f)), structure.by_day(x, quarter)
     days, z = y.index, known_misses(y, hour)
@@ -306,6 +336,8 @@ def update(x: pd.DataFrame, f: pd.DataFrame, hour: int, terms: pd.DataFrame | No
     penalty[0, 0] = 0.0
     for m in months:
         past, now = np.asarray(days < m.start_time - 2 * DAY), np.asarray((days >= m.start_time) & (days <= m.end_time))
+        if y[now].isna().all(axis=None):  # a month between the old years and the recent ones
+            continue
         left, right, kept = 0.0, 0.0, []
         for h in range(hour, 24):
             ok = past & y[h].notna().to_numpy()
@@ -353,9 +385,8 @@ def one_hour(job: tuple[int, str]) -> dict[str, pd.DataFrame]:
     """The losses of every forecast made at one hour of the day. ``last`` ends the days that are read at all."""
     hour, last = job
     x, f, k = setting(last)
-    read = lambda name: {c: v[k] for c, v in np.load(data.HOME / f"{name}.npz").items()}  # noqa: E731
     start = day_before(x, f, rain_and_snow(x))
-    return {n: losses(x, update(x, start, hour, z)) for n, z in variants(x, hour, read("first"), read(f"known_{hour:02d}"), read("known_06")).items()}
+    return {n: losses(x, update(x, start, hour, z)) for n, z in variants(x, hour, saved("first", k), saved(f"known_{hour:02d}", k), saved("known_06", k)).items()}
 
 
 # --- scores -------------------------------------------------------------------------
@@ -533,7 +564,7 @@ def remove(first_day: str, last: str) -> dict:
     """In hindsight: the mean error of the forecast of 10:00 if the weather as measured had been known, one kind of record after the other."""
     x, f, k = setting(last)
     rows = (x["local_day"] >= first_day).to_numpy()
-    first = {c: v[k][rows] for c, v in np.load(data.HOME / "first.npz").items()}
+    first = {c: v[rows] for c, v in saved("first", k).items()}
     x, f = x[rows], f[rows]
     truth = {c: measured()[c].reindex(x.index).to_numpy() for c in ("tmp", "wet", "cloud")}
     three, five, flags = news(x, truth, first, data.MODEL), news(x, truth, first, data.AROUND), heavy_days(x)
@@ -557,6 +588,79 @@ def show_removed(out: dict) -> None:
     print(pd.DataFrame(steps).T.round(1).to_string())
 
 
+def beyond_a_constant(first_day: str, last: str) -> dict:
+    """Asked by the review after the judging: how much of the gain at 10:00 is rain and snow, and how much a plain correction by season and
+    part of the day, which the same terms can make as well?"""
+    x, f, _ = setting(last)
+    rain, plain = rain_and_snow(x), by_part_of_day(x, by_season(x, pd.DataFrame({"plain": 1.0}, index=x.index)))
+    only, both = losses(x, day_before(x, f, plain)), losses(x, day_before(x, f, plain.join(rain)))
+    x = x[x["local_day"] >= first_day]
+    sets = day_sets(x)
+    sets = {k: sets[k] for k in ("all days", "heavy weather", "other days", "snow and ice")} | {"heavy weather without snow and ice": sets["heavy weather"].difference(sets["snow and ice"])}
+    sets |= {f"heavy weather, {y}": d for y, d in sets["heavy weather"].groupby(sets["heavy weather"].year).items()}
+    return {"plain correction": compare(x, [(only, losses(x, f.loc[x.index]))], sets), "rain and snow on top of it": compare(x, [(both, only)], sets)}
+
+
+def after() -> None:
+    """Only once the old years are judged. 2025 and 2026 were seen many times before: they can hold an idea back, not confirm it."""
+    if "2015 to 2019, judged once" not in json.loads(AUDIT.read_text(encoding="utf-8")):
+        sys.exit("Judge 2015 to 2019 first.")
+    for name, days in (("2015 to 2019", HELD_BACK), ("January 2025 to October 2026", RECENT)):
+        out = remove(*days)
+        record(f"{name}, in hindsight", out)
+        show_removed(out)
+        out = beyond_a_constant(*days)
+        record(f"{name}, rain and snow at 10:00 beyond a plain correction", out)
+        for part, r in out.items():
+            print(f"\n{name}: {part}")
+            show_days(r)
+    out = score(*RECENT)
+    record("January 2025 to October 2026, seen before", out)
+    show(out)
+
+
+def street() -> None:
+    """In hindsight, with the measured weather at the three stations known: do the street sensors take off more of the miss of 10:00?
+
+    Their temperature counts as the difference from the three stations, less its usual course over the day. The same differences moved by one
+    or two weeks tell nothing about the day: they show how much such terms take off by chance. Two weeks at a time are predicted from the rest."""
+    x, f, k = setting(HELD_BACK[1])
+    sensors = pd.read_parquet(data.HOME / "street.parquet").pivot_table(index=["day", "hour"], columns="borough", values="tmp")
+    city = sensors.mean(axis=1).where(sensors.notna().sum(axis=1) >= 4).reindex(pd.MultiIndex.from_arrays([x["local_day"], x["local_hour"]])).set_axis(x.index)
+    found, day, hour = measured()["tmp"].reindex(x.index), x["local_day"], x["local_hour"]
+    three = found[list(data.MODEL)].mean(axis=1)
+    truth = {c: measured()[c].reindex(x.index).to_numpy() for c in ("tmp", "wet", "cloud")}
+    known = news(x, truth, saved("first", k), data.MODEL).assign(level=(three - 22) / 5, square=((three - 22) / 5) ** 2)
+    known["level, day"] = known["level"].groupby(day).transform("mean")
+    target, quarter, error = same_day.misses(x, f), (f.iloc[:, -1] - f.iloc[:, 0]) / 4, x["load"] - f.iloc[:, ls.MIDDLE]
+    ok = (city.groupby(day).transform("count") >= 22) & target.notna() & known.notna().all(axis=1) & ls.usable(x)
+
+    def beyond(other: pd.Series, weeks: int = 0) -> pd.DataFrame:
+        d = other - three
+        d = (d - d[ok].groupby(hour[ok]).mean().reindex(hour).to_numpy()).shift(168 * weeks)
+        return pd.DataFrame({"now": d, "day": d.groupby(day).transform("mean"), "near": d.rolling(6, min_periods=3).mean()}).fillna(0)
+
+    week, part = ((day[ok] - pd.Timestamp("2001-01-01")).dt.days // 7).to_numpy(), hour[ok].to_numpy() // 6
+
+    def missed(terms: pd.DataFrame) -> pd.Series:
+        z = np.column_stack([np.ones(ok.sum()), terms[ok].to_numpy()])
+        z, y, move = np.column_stack([np.where((part == p)[:, None], z, 0) for p in range(4)]), target[ok].to_numpy(), np.zeros(ok.sum())
+        for w in np.unique(week // 2):
+            rest = week // 2 != w
+            move[~rest] = z[~rest] @ np.linalg.solve(z[rest].T @ z[rest] + 100 * np.eye(z.shape[1]), z[rest].T @ y[rest])
+        return (error[ok] - move * quarter[ok]).abs()
+
+    base, tried = missed(known), {"five stations around": beyond(found[list(data.AROUND)].mean(axis=1)), "street sensors": beyond(city)} | {f"street sensors, {w:+d} weeks": beyond(city, w) for w in (-2, -1, 1, 2)}
+    out = {"days": int(day[ok].nunique()), "mean error, MW": {"as forecast": float(error[ok].abs().mean()), "three stations known": float(base.mean())}, "less error than with three stations, MW": {}}
+    pick = np.random.default_rng(0).integers(0, len(np.unique(week)), (4000, len(np.unique(week))))
+    for name, terms in tried.items():
+        less = (base - missed(known.join(terms.add_prefix(f"{name} ")))).groupby(week).agg(["sum", "count"]).to_numpy()
+        drawn = less[pick].sum(axis=1)
+        out["less error than with three stations, MW"][name] = [float(less[:, 0].sum() / less[:, 1].sum()), *map(float, np.percentile(drawn[:, 0] / drawn[:, 1], [2.5, 97.5]))]
+    record("street sensors, summers of 2018 and 2019, in hindsight", out)
+    print(json.dumps(out, indent=1))
+
+
 def ceiling() -> None:
     out = remove(*DEVELOPED)
     record("2011 to 2014, in hindsight", out)
@@ -564,7 +668,7 @@ def ceiling() -> None:
 
 
 if __name__ == "__main__":
-    jobs = {"tables": tables, "ceiling": ceiling, "develop": develop, "judge": judge}
+    jobs = {"tables": tables, "ceiling": ceiling, "develop": develop, "judge": judge, "street": street, "after": after}
     if len(sys.argv) != 2 or sys.argv[1] not in jobs:
         sys.exit(__doc__)
     jobs[sys.argv[1]]()
