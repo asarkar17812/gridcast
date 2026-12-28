@@ -176,7 +176,7 @@ def cases(x: pd.DataFrame) -> dict[str, np.ndarray]:
     return {k: v.to_numpy() for k, v in out.items()} | {k: name.eq(k).to_numpy() for k in hk.KINDS}
 
 
-def compare(x: pd.DataFrame, new: pd.DataFrame, old_: pd.DataFrame) -> dict:
+def compare(x: pd.DataFrame, new: pd.DataFrame, old_: pd.DataFrame, split=cases) -> dict:
     """Mean error and range loss of both in every case, with the statistic of the 2027 comparisons: weekly savings over their standard error."""
     x = x.loc[new.index]
     x = x[ls.usable(x) & x["iso"].notna()]
@@ -186,7 +186,7 @@ def compare(x: pd.DataFrame, new: pd.DataFrame, old_: pd.DataFrame) -> dict:
     ea, eb = a[:, ls.MIDDLE] - y, b[:, ls.MIDDLE] - y
     week = ((x["local_day"] - pd.Timestamp("2001-01-01")).dt.days // 7).to_numpy()
     out = {}
-    for k, m in cases(x).items():
+    for k, m in split(x).items():
         if not m.any():
             continue
         w = np.unique(week[m], return_inverse=True)[1]
