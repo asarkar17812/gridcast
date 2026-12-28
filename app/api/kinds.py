@@ -28,6 +28,7 @@ WEATHER = {  # degrees Fahrenheit and inches
     "snowy": lambda day: day["snow"] >= 0.1,
 }
 NAMES = [*WEATHER, "surge", "drop"]
+SHOWN = ["normal", "hot", "stormy", "snowy"]  # on How it works
 RULES = {  # word for word on the record page
     "hot": "It reached 90°F in Central Park.",
     "freezing": "It never got above 32°F in Central Park.",
@@ -103,6 +104,25 @@ def look(day, use, weather):
     answers = by_weather(weather.get(day)) | by_use(date.fromisoformat(day), use)
     return {"used": used(use, day), **(weather.get(day) or dict.fromkeys(("high", "precip", "snow"))),
             "kinds": [name for name in NAMES if answers[name]], "unknown": [name for name in NAMES if answers[name] is None]}
+
+
+def shows(kind, seen):
+    """Whether How it works calls a day so. One whose weather isn't fully known is not normal."""
+    return kind in seen["kinds"] if kind != SHOWN[0] else not {*SHOWN[1:]} & {*seen["kinds"], *seen["unknown"]}
+
+
+def pick(days):
+    """For How it works, one day for each month and kind of weather, chosen without a look at any forecast or miss: of the month's workdays of
+    that kind the one in the middle by its busiest hour (of an even number, the lower of the two in the middle). If it had no such workday,
+    the same among its weekends and holidays."""
+    picked = {}
+    for kind in SHOWN:
+        for month in range(1, 13):
+            here = [day for day, seen in days.items() if int(day[5:7]) == month and None not in seen["used"] and shows(kind, seen)]
+            work = [day for day in here if not off(date.fromisoformat(day))]
+            if some := sorted(work or here, key=lambda day: (max(days[day]["used"]), day)):
+                picked.setdefault(str(month), {})[kind] = some[(len(some) - 1) // 2]
+    return picked
 
 
 def settled(day, seen, now):

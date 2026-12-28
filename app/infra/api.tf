@@ -26,7 +26,7 @@ data "archive_file" "code" {
   type        = "zip"
   output_path = "${path.module}/.terraform/api.zip"
   dynamic "source" {
-    for_each = ["aws.py", "city.py", "kinds.py", "record.py", "service.py"]
+    for_each = ["aws.py", "city.py", "kinds.py", "real.py", "record.py", "service.py"]
     content {
       filename = source.value
       content  = file("${path.module}/../api/${source.value}")

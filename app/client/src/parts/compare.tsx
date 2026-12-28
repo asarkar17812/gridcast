@@ -32,7 +32,7 @@ function Lines({ row, most }: { row: Row; most: number }) {
 }
 
 /** Numbers and lines in one table. `when` tells one table from the other to somebody who can't see them. */
-function Compared({ when, rows, most }: { when: string; rows: Row[]; most: number }) {
+export function Compared({ when, rows, most }: { when: string; rows: Row[]; most: number }) {
   const colors = useColors(), wide = useWide(), beside = useRoom(900), scale = useTextScale();
   const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
   const figures = beside ? 108 * scale : undefined, words = beside && { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin };
@@ -69,12 +69,12 @@ function Compared({ when, rows, most }: { when: string; rows: Row[]; most: numbe
 }
 
 /** Two short texts, beside each other where there is room. */
-function Pair({ children }: { children: [ReactNode, ReactNode] }) {
+export function Pair({ children }: { children: [ReactNode, ReactNode] }) {
   const wide = useWide();
   return <View style={wide ? styles.pair : styles.words}>{children.map((text, i) => <View key={i} style={[styles.words, wide && styles.half]}>{text}</View>)}</View>;
 }
 
-const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
+export const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
 const PAST = <T><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
 
 export function Compare() {

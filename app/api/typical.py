@@ -1,14 +1,19 @@
 """Averages New York City's electricity use over past weekdays of each month, for How it works. Writes year.json. And says of each day
-of 2026 what the city used, what the weather was and what kind of day that made it, for the record page. Writes past.json.
+of 2026 what the city used, what the weather was and what kind of day that made it, for the record page. For the days that How it works
+shows, also the weather of each hour, for the drawing. Writes past.json.
 
     python app/api/typical.py folder      keeps what it downloads (about 10 MB) in that folder
 
     use       U.S. Energy Information Administration, each hour (see city.py)
     weather   the National Weather Service's daily report for Central Park, through Iowa State University
+    hours     its hourly reports, also through Iowa State: the sky, rain and snow at Central Park, and thunder at LaGuardia Airport,
+              because Central Park's station does not report it
 
 Both are public domain. Saturdays, Sundays and federal holidays stay out, because the city uses less then and a few of them
 would blur what the weather does. What a hot, stormy or snowy day is, kinds.py says.
 """
+import csv
+import io
 import json
 import statistics
 import sys
@@ -22,7 +27,9 @@ import service
 
 YEARS = range(2022, 2027)
 PAST = 2026  # the year of the test on past days, which ends on 30 November
-KINDS = {name: kinds.WEATHER[name] for name in ("hot", "stormy", "snowy")}
+SKY = ("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=NYC&station=LGA&data=skyc1&data=skyc2&data=skyc3&data=p01i&data=wxcodes"
+       f"&year1={PAST}&month1=1&day1=1&year2={PAST}&month2=12&day2=1&tz=America%2FNew_York&format=onlycomma&latlon=no&missing=empty&trace=0.0001&report_type=3")
+KINDS = {name: kinds.WEATHER[name] for name in kinds.SHOWN[1:]}
 FEWEST = 2  # days. One is no average
 MANY = 20  # From here on the band leaves out the lowest and the highest twentieth. Of fewer days it holds all
 
@@ -74,24 +81,23 @@ def typical(use, weather):
     return {"from": YEARS[0], "to": YEARS[-1], "until": max(days), "months": months}
 
 
-def pick(days):
-    """One day for each month and kind of weather, chosen without a look at any forecast or miss: of the month's workdays of that kind
-    the one in the middle by its busiest hour (of an even number, the lower of the two in the middle). If it had no such workday,
-    the same among its weekends and holidays."""
-    picked = {}
-    for name in ("normal", *KINDS):
-        for month in range(1, 13):
-            here = [day for day, seen in days.items() if int(day[5:7]) == month and None not in seen["used"]
-                    and (name in seen["kinds"] if name in KINDS else not {*KINDS} & {*seen["kinds"], *seen["unknown"]})]
-            work = [day for day in here if not kinds.off(date.fromisoformat(day))]
-            if some := sorted(work or here, key=lambda day: (max(days[day]["used"]), day)):
-                picked.setdefault(str(month), {})[name] = some[(len(some) - 1) // 2]
-    return picked
+def skies(rows, days):
+    """How the sky looked in each hour of some days, from the reports of that hour: storm, snow, rain, clouds or clear."""
+    codes = {}
+    for row in rows:
+        here = codes.setdefault((row["valid"][:10], int(row["valid"][11:13])), set())
+        here |= {"thunder"} if "TS" in row["wxcodes"] else set()
+        if row["station"] == "NYC":
+            here |= {name for name, there in (("snow", "SN" in row["wxcodes"]), ("rain", "RA" in row["wxcodes"] or "DZ" in row["wxcodes"] or float(row["p01i"] or 0) >= 0.01),
+                                              ("clouds", {"BKN", "OVC"} & {row["skyc1"], row["skyc2"], row["skyc3"]})) if there}
+    return {day: [next((name for code, name in (("thunder", "storm"), ("snow", "snow"), ("rain", "rain"), ("clouds", "clouds")) if code in codes.get((day, hour), ())), "clear")
+                  for hour in range(24)] for day in days}
 
 
-def past(use, weather, until):
+def past(use, weather, until, rows):
     days = {day: kinds.look(day, use, weather) for n in range(366) if (day := f"{date(PAST, 1, 1) + timedelta(days=n)}") <= until}
-    return {"days": days, "picked": pick(days)}
+    picked = kinds.pick(days)
+    return {"days": days, "picked": picked, "sky": skies(rows, sorted(day for month in picked.values() for day in month.values()))}
 
 
 def save(name, what):
@@ -108,7 +114,8 @@ def main(folder):
     known = {day: seen for day, seen in weather.items() if None not in seen.values()}
     year = typical(use, known)
     save(service.YEAR, year)
-    save(service.PAST, past(use, weather, f"{PAST}-11-30"))
+    rows = csv.DictReader(io.StringIO(kept(folder / "sky.json", lambda: city.get(SKY)[0].decode())))
+    save(service.PAST, past(use, weather, f"{PAST}-11-30", list(rows)))
     for number, month in enumerate(year["months"], start=1):
         print(number, *(f"{name}: {kind['days']} days, high {kind['high']}, {min(kind['q50'])} to {max(kind['q50'])} MW;" for name, kind in month.items()))
 

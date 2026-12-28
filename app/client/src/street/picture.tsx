@@ -327,7 +327,7 @@ export function Picture({ path, title, lead, hours, peak, skies, moment, until, 
   const now = useMorph(hours, still), count = now.length, paint = usePaint(plain, still);
   const at = useMemo(() => (box && head !== undefined
     ? frame(box.width, box.height, head + (wide ? 40 : 20), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, inside ? Math.max(box.width * 0.36, gutter + 360 * scale) : 0, scale, most, place) : undefined), [box, head, count, wide, scale, inside, gutter, most, place]);
-  const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i, shown.outcome)), [skies, shown.outcome]), lights = useSoft(drawn, still);
+  const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky));
   const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} dashed={dashed} row={row} paint={paint}/>;
   const hand = useHand(at, now, moment, onMove);

@@ -1,10 +1,11 @@
 """What the app shows, worked out from files that are public in this repository and, for the live page's weather, from city.py's data.
 
-One function for each part of the app: `examples`, `year`, `live`, `scores`, `method` and `daily`. The record has its own file, record.py. Each takes `read`, a function that returns a
-file by name, so the same code runs on a laptop (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
+One function for each part of the app: `year`, `live`, `scores`, `method` and `daily`. The record (record.py) and the real days of How it
+works (real.py) have their own files. Each function takes `read`, which returns a file by name, so the same code runs on a laptop
+(local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
 
-Nothing here comes from NYISO's files: the example days are made up, the live page shows Gridcast's own forecast, the year uses
-data of the US government (city.py and typical.py), and the scores and the record are already public.
+No value of NYISO's files is in the answers. The forecasts are Gridcast's own, what the city used comes from the US government
+(city.py and typical.py), and the scores and the record are already public.
 """
 import hashlib
 import json
@@ -13,7 +14,7 @@ from contextlib import suppress
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
 
-SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"  # and examples/YYYY-MM-DD.json
+SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"
 FORECAST = "forecast.json"  # Gridcast's own forecasts for yesterday, today and tomorrow, as the daily run publishes them on GitHub
 PUBLIC = "public.json"  # the published forecast of each of the newest days, for the record page
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
@@ -34,15 +35,6 @@ GROUPS = [  # name in the scores, name in the app
     ("June-August", "Summer, June to August"),
     ("5% of hours forecast highest", "The 5% of hours expected to be busiest"),
 ]
-EXAMPLES = {  # the example days in the order the app shows them: button, heading, what happens
-    "2026-01-14": ("Winter day", "An ordinary winter day", "Busiest around 6 PM, when it's dark and people get home."),
-    "2026-07-15": ("Hot day", "A hot summer day", "Air conditioners push use up until 5 PM."),
-    "2026-08-12": ("Surprise storm", "A storm on a hot day", "The forecast expects a hot evening."),
-    "2026-03-08": ("Clocks go forward", "The clocks go forward", "There's no 2 AM, so 23 hours."),
-    "2026-11-01": ("Clocks go back", "The clocks go back", "1 AM comes twice, so 25 hours."),
-}
-HOT = ("2026-07-15", "2026-08-12")  # drawn as such
-STORM = {"date": "2026-08-12", "clock": 18, "text": "A storm cools the city", "verdict": ", after a storm cooled the city. Real storms trip Gridcast up too."}
 BUSY = 9000  # MW. On days expected to reach this much, the band held less often than they should: see HOTTEST
 
 
@@ -105,8 +97,6 @@ def short_date(day):
     return f"{day:%a, %b} {day.day}"
 
 
-# The example days --------------------------------------------------------------------------------------------------------
-
 def about(value):
     """To the nearest 10 MW: '9,150'. The ranges are too wide for the last digit to mean anything."""
     return f"{(value + 5) // 10 * 10:,}"
@@ -116,45 +106,6 @@ def _hour_names(times):
     """'5 PM'. The hour that comes twice when the clocks go back also gets its time zone."""
     names = [clock(at, minutes=False) for at in times]
     return [f"{name} {at:%Z}" if names.count(name) > 1 else name for name, at in zip(names, times)]
-
-
-def _example(day, hottest):
-    # Real forecasts hold values that may not be shown, so a file that does not call itself made up stops everything.
-    if day.get("simulated") is not True or day.get("source") != "Gridcast synthetic demo":
-        raise ValueError(f"{day.get('date')} is not marked as made up")
-    times = [new_york(moment(row["start"])) for row in day["hours"]]
-    names = _hour_names(times)
-    hours = [{
-        **{key: row[key] for key in ("q05", "q25", "q50", "q75", "q95", "baseline", "outcome")},
-        "clock": at.hour,
-        "name": name,
-        "outside": not row["q05"] <= row["outcome"] <= row["q95"],
-    } for row, at, name in zip(day["hours"], times, names)]
-
-    middle = [row["q50"] for row in hours]
-    peak = middle.index(max(middle))
-    miss, worst = max((abs(row["outcome"] - row["q50"]), -i) for i, row in enumerate(hours))
-    outside = sum(row["outside"] for row in hours)
-    landed = f"{len(hours) - outside} of {len(hours)} made-up hours landed in the band, where about {round(0.9 * len(hours))} should."
-    name, title, note = EXAMPLES[day["date"]]
-    sunrise, sunset = sun(day["date"])
-    storm = STORM if day["date"] == STORM["date"] else None
-    return {
-        "date": day["date"], "month": times[0].month, "hot": day["date"] in HOT, "name": name, "title": title, "note": note, "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": peak, "hours": hours,
-        "odd": len(hours) != 24,  # shown only to those who ask for more days
-        "worst": -worst, "storm": storm and {"clock": storm["clock"], "text": storm["text"]},
-        "caution": f"In 2026, {hottest['days']} days were expected to be this busy. On those, the real number landed in the band "
-                   f"{hottest['inside_90']}% of the time, not 90%." if middle[peak] >= BUSY else None,
-        "busy": hottest["inside_90"] if middle[peak] >= BUSY else None,  # how often the band held on such days, in percent
-        "verdict": f"{landed} Biggest miss (lower is better): about {about(miss)} MW at {'noon' if hours[-worst]['clock'] == 12 else hours[-worst]['name']}"
-                   + (storm["verdict"] if storm else "." if outside < 5 else ". Misses often come in runs."),
-    }
-
-
-def examples(read, names):
-    hottest = _hottest(read)
-    days = [_example(json.loads(read(name)), hottest) for name in names]
-    return {"days": sorted(days, key=lambda day: list(EXAMPLES).index(day["date"]))}
 
 
 # Today and tomorrow ------------------------------------------------------------------------------------------------------
@@ -304,7 +255,6 @@ def year(read):
         middle = date(saved["to"], number, 15)
         sunrise, sunset = sun(middle.isoformat())
         months.append({"month": number, "name": f"{middle:%B}", "sunrise": sunrise.hour, "sunset": sunset.hour,
-                       "missing": f"Too few {' or '.join(KINDS[name][0].lower() for name in KINDS if name not in kinds)} {middle:%B} weekdays to average.",
                        "kinds": [_typical(f"{middle:%B}", name, kinds[name], kinds["normal"]) for name in KINDS if name in kinds]})
     peaks = {name: max(kinds["normal"]["q50"]) for name, kinds in zip((month["name"] for month in months), saved["months"])}
     busiest, quietest = max(peaks, key=peaks.get), min(peaks, key=peaks.get)

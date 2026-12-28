@@ -63,7 +63,6 @@ resource "aws_iam_role_policy" "github" {
         Action = ["s3:PutObject", "s3:DeleteObject"]
         Resource = [
           "${aws_s3_bucket.website.arn}/*",
-          "${aws_s3_bucket.data.arn}/examples/*",
           "${aws_s3_bucket.data.arn}/load_*.json",
           "${aws_s3_bucket.data.arn}/what_each_part_adds.json",
           "${aws_s3_bucket.data.arn}/year.json",

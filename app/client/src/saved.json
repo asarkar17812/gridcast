@@ -1,1545 +1,5503 @@
 {
- "examples": {
-  "days": [
+ "real": {
+  "year": 2026,
+  "months": [
    {
-    "date": "2026-01-14",
-    "month": 1,
-    "hot": false,
-    "name": "Winter day",
-    "title": "An ordinary winter day",
-    "note": "Busiest around 6 PM, when it's dark and people get home.",
-    "sunrise": 7,
-    "sunset": 16,
-    "peak": 18,
-    "hours": [
+    "name": "January",
+    "days": [
      {
-      "q05": 4849,
-      "q25": 4946,
-      "q50": 5014,
-      "q75": 5089,
-      "q95": 5200,
-      "baseline": 5069,
-      "outcome": 4924,
-      "clock": 0,
-      "name": "12 AM",
-      "outside": false
+      "kind": "normal",
+      "date": "2026-01-16",
+      "title": "Friday, January 16, 2026",
+      "sunrise": 7,
+      "sunset": 16,
+      "levels": [
+       [
+        5055,
+        5223,
+        5405
+       ],
+       [
+        4879,
+        5043,
+        5219
+       ],
+       [
+        4759,
+        4919,
+        5091
+       ],
+       [
+        4703,
+        4861,
+        5030
+       ],
+       [
+        4748,
+        4905,
+        5072
+       ],
+       [
+        4972,
+        5136,
+        5311
+       ],
+       [
+        5426,
+        5594,
+        5774
+       ],
+       [
+        5858,
+        6043,
+        6242
+       ],
+       [
+        6080,
+        6280,
+        6498
+       ],
+       [
+        6183,
+        6389,
+        6615
+       ],
+       [
+        6171,
+        6381,
+        6613
+       ],
+       [
+        6154,
+        6360,
+        6589
+       ],
+       [
+        6146,
+        6351,
+        6579
+       ],
+       [
+        6163,
+        6365,
+        6591
+       ],
+       [
+        6184,
+        6382,
+        6605
+       ],
+       [
+        6240,
+        6440,
+        6666
+       ],
+       [
+        6369,
+        6568,
+        6792
+       ],
+       [
+        6447,
+        6641,
+        6860
+       ],
+       [
+        6350,
+        6538,
+        6751
+       ],
+       [
+        6197,
+        6379,
+        6585
+       ],
+       [
+        6005,
+        6186,
+        6389
+       ],
+       [
+        5811,
+        5985,
+        6179
+       ],
+       [
+        5549,
+        5717,
+        5902
+       ],
+       [
+        5263,
+        5421,
+        5595
+       ]
+      ],
+      "used": [
+       5405,
+       5226,
+       5116,
+       5076,
+       5125,
+       5371,
+       5858,
+       6317,
+       6530,
+       6624,
+       6615,
+       6607,
+       6754,
+       6781,
+       6633,
+       6637,
+       6734,
+       6866,
+       6742,
+       6596,
+       6394,
+       6205,
+       5932,
+       5626
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear"
+      ],
+      "peak": 17,
+      "worst": 13,
+      "busy": null,
+      "note": "High 34\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 6,640 megawatts (MW).",
+      "verdict": "4 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 420 MW, at 1 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 236,
+       "operator": 300,
+       "simple_rule": 274
+      },
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
-      "q05": 4629,
-      "q25": 4722,
-      "q50": 4787,
-      "q75": 4859,
-      "q95": 4964,
-      "baseline": 4849,
-      "outcome": 4758,
-      "clock": 1,
-      "name": "1 AM",
-      "outside": false
-     },
-     {
-      "q05": 4498,
-      "q25": 4589,
-      "q50": 4652,
-      "q75": 4722,
-      "q95": 4824,
-      "baseline": 4708,
-      "outcome": 4569,
-      "clock": 2,
-      "name": "2 AM",
-      "outside": false
-     },
-     {
-      "q05": 4439,
-      "q25": 4529,
-      "q50": 4591,
-      "q75": 4660,
-      "q95": 4761,
-      "baseline": 4632,
-      "outcome": 4512,
-      "clock": 3,
-      "name": "3 AM",
-      "outside": false
-     },
-     {
-      "q05": 4456,
-      "q25": 4546,
-      "q50": 4608,
-      "q75": 4677,
-      "q95": 4778,
-      "baseline": 4631,
-      "outcome": 4527,
-      "clock": 4,
-      "name": "4 AM",
-      "outside": false
-     },
-     {
-      "q05": 4606,
-      "q25": 4699,
-      "q50": 4763,
-      "q75": 4834,
-      "q95": 4939,
-      "baseline": 4758,
-      "outcome": 4700,
-      "clock": 5,
-      "name": "5 AM",
-      "outside": false
-     },
-     {
-      "q05": 4930,
-      "q25": 5034,
-      "q50": 5106,
-      "q75": 5186,
-      "q95": 5303,
-      "baseline": 5065,
-      "outcome": 5091,
-      "clock": 6,
-      "name": "6 AM",
-      "outside": false
-     },
-     {
-      "q05": 5401,
-      "q25": 5520,
-      "q50": 5602,
-      "q75": 5693,
-      "q95": 5827,
-      "baseline": 5529,
-      "outcome": 5638,
-      "clock": 7,
-      "name": "7 AM",
-      "outside": false
-     },
-     {
-      "q05": 5711,
-      "q25": 5841,
-      "q50": 5931,
-      "q75": 6031,
-      "q95": 6178,
-      "baseline": 5860,
-      "outcome": 5849,
-      "clock": 8,
-      "name": "8 AM",
-      "outside": false
-     },
-     {
-      "q05": 5825,
-      "q25": 5962,
-      "q50": 6057,
-      "q75": 6162,
-      "q95": 6317,
-      "baseline": 6015,
-      "outcome": 5993,
-      "clock": 9,
-      "name": "9 AM",
-      "outside": false
-     },
-     {
-      "q05": 5874,
-      "q25": 6016,
-      "q50": 6114,
-      "q75": 6223,
-      "q95": 6384,
-      "baseline": 6108,
-      "outcome": 6058,
-      "clock": 10,
-      "name": "10 AM",
-      "outside": false
-     },
-     {
-      "q05": 5883,
-      "q25": 6028,
-      "q50": 6129,
-      "q75": 6241,
-      "q95": 6405,
-      "baseline": 6154,
-      "outcome": 6040,
-      "clock": 11,
-      "name": "11 AM",
-      "outside": false
-     },
-     {
-      "q05": 5863,
-      "q25": 6010,
-      "q50": 6112,
-      "q75": 6225,
-      "q95": 6391,
-      "baseline": 6155,
-      "outcome": 5908,
-      "clock": 12,
-      "name": "12 PM",
-      "outside": false
-     },
-     {
-      "q05": 5826,
-      "q25": 5974,
-      "q50": 6076,
-      "q75": 6190,
-      "q95": 6356,
-      "baseline": 6125,
-      "outcome": 6000,
-      "clock": 13,
-      "name": "1 PM",
-      "outside": false
-     },
-     {
-      "q05": 5801,
-      "q25": 5949,
-      "q50": 6051,
-      "q75": 6164,
-      "q95": 6331,
-      "baseline": 6087,
-      "outcome": 6027,
-      "clock": 14,
-      "name": "2 PM",
-      "outside": false
-     },
-     {
-      "q05": 5833,
-      "q25": 5981,
-      "q50": 6083,
-      "q75": 6197,
-      "q95": 6363,
-      "baseline": 6089,
-      "outcome": 6109,
-      "clock": 15,
-      "name": "3 PM",
-      "outside": false
-     },
-     {
-      "q05": 5974,
-      "q25": 6124,
-      "q50": 6228,
-      "q75": 6343,
-      "q95": 6513,
-      "baseline": 6191,
-      "outcome": 6294,
-      "clock": 16,
-      "name": "4 PM",
-      "outside": false
-     },
-     {
-      "q05": 6224,
-      "q25": 6378,
-      "q50": 6484,
-      "q75": 6602,
-      "q95": 6776,
-      "baseline": 6406,
-      "outcome": 6466,
-      "clock": 17,
-      "name": "5 PM",
-      "outside": false
-     },
-     {
-      "q05": 6285,
-      "q25": 6437,
-      "q50": 6542,
-      "q75": 6659,
-      "q95": 6830,
-      "baseline": 6450,
-      "outcome": 6483,
-      "clock": 18,
-      "name": "6 PM",
-      "outside": false
-     },
-     {
-      "q05": 6190,
-      "q25": 6336,
-      "q50": 6437,
-      "q75": 6549,
-      "q95": 6713,
-      "baseline": 6366,
-      "outcome": 6398,
-      "clock": 19,
-      "name": "7 PM",
-      "outside": false
-     },
-     {
-      "q05": 6038,
-      "q25": 6176,
-      "q50": 6271,
-      "q75": 6377,
-      "q95": 6532,
-      "baseline": 6233,
-      "outcome": 6255,
-      "clock": 20,
-      "name": "8 PM",
-      "outside": false
-     },
-     {
-      "q05": 5812,
-      "q25": 5940,
-      "q50": 6028,
-      "q75": 6126,
-      "q95": 6270,
-      "baseline": 6034,
-      "outcome": 6024,
-      "clock": 21,
-      "name": "9 PM",
-      "outside": false
-     },
-     {
-      "q05": 5497,
-      "q25": 5613,
-      "q50": 5693,
-      "q75": 5782,
-      "q95": 5913,
-      "baseline": 5727,
-      "outcome": 5616,
-      "clock": 22,
-      "name": "10 PM",
-      "outside": false
-     },
-     {
-      "q05": 5134,
-      "q25": 5237,
-      "q50": 5309,
-      "q75": 5389,
-      "q95": 5505,
-      "baseline": 5357,
-      "outcome": 5210,
-      "clock": 23,
-      "name": "11 PM",
-      "outside": false
+      "kind": "snowy",
+      "date": "2026-01-18",
+      "title": "Sunday, January 18, 2026",
+      "sunrise": 7,
+      "sunset": 16,
+      "levels": [
+       [
+        5084,
+        5222,
+        5372
+       ],
+       [
+        4894,
+        5027,
+        5169
+       ],
+       [
+        4751,
+        4879,
+        5015
+       ],
+       [
+        4672,
+        4797,
+        4930
+       ],
+       [
+        4645,
+        4767,
+        4899
+       ],
+       [
+        4698,
+        4825,
+        4961
+       ],
+       [
+        4818,
+        4951,
+        5093
+       ],
+       [
+        4974,
+        5115,
+        5268
+       ],
+       [
+        5179,
+        5332,
+        5499
+       ],
+       [
+        5378,
+        5541,
+        5719
+       ],
+       [
+        5548,
+        5721,
+        5912
+       ],
+       [
+        5640,
+        5821,
+        6022
+       ],
+       [
+        5709,
+        5896,
+        6106
+       ],
+       [
+        5754,
+        5942,
+        6153
+       ],
+       [
+        5785,
+        5973,
+        6184
+       ],
+       [
+        5850,
+        6037,
+        6248
+       ],
+       [
+        5951,
+        6139,
+        6352
+       ],
+       [
+        6082,
+        6264,
+        6471
+       ],
+       [
+        6111,
+        6288,
+        6488
+       ],
+       [
+        6046,
+        6217,
+        6411
+       ],
+       [
+        5959,
+        6124,
+        6310
+       ],
+       [
+        5835,
+        5991,
+        6166
+       ],
+       [
+        5606,
+        5755,
+        5920
+       ],
+       [
+        5353,
+        5492,
+        5645
+       ]
+      ],
+      "used": [
+       5242,
+       5052,
+       4904,
+       4822,
+       4790,
+       4844,
+       4932,
+       5108,
+       5360,
+       5614,
+       5848,
+       5991,
+       6092,
+       6141,
+       6147,
+       6142,
+       6187,
+       6285,
+       6265,
+       6210,
+       6130,
+       5974,
+       5771,
+       5527
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "rain",
+       "snow",
+       "snow",
+       "snow",
+       "clouds",
+       "snow",
+       "snow",
+       "snow",
+       "rain",
+       "snow",
+       "snow",
+       "snow",
+       "snow",
+       "snow",
+       "snow",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 18,
+      "worst": 13,
+      "busy": null,
+      "note": "High 36\u00b0F, 1 in of snow. Gridcast expected the busiest hour at 6 PM, with about 6,290 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 200 MW, at 1 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 59,
+       "operator": 119,
+       "simple_rule": 64
+      },
+      "words": "On this day, Gridcast was the closest of the three."
      }
-    ],
-    "odd": false,
-    "worst": 12,
-    "storm": null,
-    "caution": null,
-    "busy": null,
-    "verdict": "24 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 200 MW at noon."
+    ]
    },
    {
-    "date": "2026-07-15",
-    "month": 7,
-    "hot": true,
-    "name": "Hot day",
-    "title": "A hot summer day",
-    "note": "Air conditioners push use up until 5 PM.",
-    "sunrise": 5,
-    "sunset": 20,
-    "peak": 17,
-    "hours": [
+    "name": "February",
+    "days": [
      {
-      "q05": 5912,
-      "q25": 6081,
-      "q50": 6196,
-      "q75": 6316,
-      "q95": 6499,
-      "baseline": 6278,
-      "outcome": 6085,
-      "clock": 0,
-      "name": "12 AM",
-      "outside": false
+      "kind": "normal",
+      "date": "2026-02-11",
+      "title": "Wednesday, February 11, 2026",
+      "sunrise": 6,
+      "sunset": 17,
+      "levels": [
+       [
+        5379,
+        5502,
+        5636
+       ],
+       [
+        5188,
+        5305,
+        5432
+       ],
+       [
+        5061,
+        5174,
+        5296
+       ],
+       [
+        5004,
+        5116,
+        5237
+       ],
+       [
+        5048,
+        5160,
+        5281
+       ],
+       [
+        5269,
+        5386,
+        5513
+       ],
+       [
+        5720,
+        5847,
+        5987
+       ],
+       [
+        6141,
+        6282,
+        6436
+       ],
+       [
+        6343,
+        6497,
+        6666
+       ],
+       [
+        6453,
+        6619,
+        6803
+       ],
+       [
+        6475,
+        6651,
+        6846
+       ],
+       [
+        6495,
+        6676,
+        6879
+       ],
+       [
+        6460,
+        6649,
+        6860
+       ],
+       [
+        6427,
+        6613,
+        6822
+       ],
+       [
+        6407,
+        6590,
+        6797
+       ],
+       [
+        6424,
+        6605,
+        6810
+       ],
+       [
+        6512,
+        6690,
+        6894
+       ],
+       [
+        6627,
+        6800,
+        6997
+       ],
+       [
+        6622,
+        6790,
+        6981
+       ],
+       [
+        6510,
+        6676,
+        6865
+       ],
+       [
+        6367,
+        6530,
+        6715
+       ],
+       [
+        6194,
+        6350,
+        6526
+       ],
+       [
+        5909,
+        6059,
+        6227
+       ],
+       [
+        5587,
+        5729,
+        5886
+       ]
+      ],
+      "used": [
+       5485,
+       5293,
+       5165,
+       5114,
+       5169,
+       5406,
+       5854,
+       6236,
+       6399,
+       6539,
+       6569,
+       6618,
+       6701,
+       6721,
+       6641,
+       6642,
+       6727,
+       6838,
+       6805,
+       6715,
+       6556,
+       6344,
+       6033,
+       5692
+      ],
+      "sky": [
+       "rain",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 17,
+      "worst": 13,
+      "busy": null,
+      "note": "High 41\u00b0F, 0.06 in of rain. Gridcast expected the busiest hour at 5 PM, with about 6,800 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 110 MW, at 1 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 38,
+       "operator": 48,
+       "simple_rule": 47
+      },
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
-      "q05": 5647,
-      "q25": 5801,
-      "q50": 5908,
-      "q75": 6022,
-      "q95": 6195,
-      "baseline": 5969,
-      "outcome": 5935,
-      "clock": 1,
-      "name": "1 AM",
-      "outside": false
-     },
-     {
-      "q05": 5444,
-      "q25": 5590,
-      "q50": 5693,
-      "q75": 5802,
-      "q95": 5963,
-      "baseline": 5750,
-      "outcome": 5672,
-      "clock": 2,
-      "name": "2 AM",
-      "outside": false
-     },
-     {
-      "q05": 5327,
-      "q25": 5467,
-      "q50": 5567,
-      "q75": 5675,
-      "q95": 5830,
-      "baseline": 5603,
-      "outcome": 5441,
-      "clock": 3,
-      "name": "3 AM",
-      "outside": false
-     },
-     {
-      "q05": 5279,
-      "q25": 5419,
-      "q50": 5518,
-      "q75": 5622,
-      "q95": 5769,
-      "baseline": 5547,
-      "outcome": 5414,
-      "clock": 4,
-      "name": "4 AM",
-      "outside": false
-     },
-     {
-      "q05": 5348,
-      "q25": 5490,
-      "q50": 5590,
-      "q75": 5702,
-      "q95": 5855,
-      "baseline": 5592,
-      "outcome": 5626,
-      "clock": 5,
-      "name": "5 AM",
-      "outside": false
-     },
-     {
-      "q05": 5640,
-      "q25": 5792,
-      "q50": 5897,
-      "q75": 6019,
-      "q95": 6184,
-      "baseline": 5848,
-      "outcome": 5954,
-      "clock": 6,
-      "name": "6 AM",
-      "outside": false
-     },
-     {
-      "q05": 6043,
-      "q25": 6214,
-      "q50": 6328,
-      "q75": 6462,
-      "q95": 6645,
-      "baseline": 6235,
-      "outcome": 6320,
-      "clock": 7,
-      "name": "7 AM",
-      "outside": false
-     },
-     {
-      "q05": 6511,
-      "q25": 6695,
-      "q50": 6815,
-      "q75": 6963,
-      "q95": 7167,
-      "baseline": 6701,
-      "outcome": 6729,
-      "clock": 8,
-      "name": "8 AM",
-      "outside": false
-     },
-     {
-      "q05": 6860,
-      "q25": 7069,
-      "q50": 7204,
-      "q75": 7366,
-      "q95": 7597,
-      "baseline": 7118,
-      "outcome": 7185,
-      "clock": 9,
-      "name": "9 AM",
-      "outside": false
-     },
-     {
-      "q05": 7201,
-      "q25": 7427,
-      "q50": 7573,
-      "q75": 7746,
-      "q95": 8000,
-      "baseline": 7531,
-      "outcome": 7525,
-      "clock": 10,
-      "name": "10 AM",
-      "outside": false
-     },
-     {
-      "q05": 7514,
-      "q25": 7754,
-      "q50": 7912,
-      "q75": 8095,
-      "q95": 8370,
-      "baseline": 7926,
-      "outcome": 7892,
-      "clock": 11,
-      "name": "11 AM",
-      "outside": false
-     },
-     {
-      "q05": 7775,
-      "q25": 8032,
-      "q50": 8204,
-      "q75": 8395,
-      "q95": 8686,
-      "baseline": 8260,
-      "outcome": 8299,
-      "clock": 12,
-      "name": "12 PM",
-      "outside": false
-     },
-     {
-      "q05": 7999,
-      "q25": 8272,
-      "q50": 8459,
-      "q75": 8663,
-      "q95": 8973,
-      "baseline": 8536,
-      "outcome": 8815,
-      "clock": 13,
-      "name": "1 PM",
-      "outside": false
-     },
-     {
-      "q05": 8161,
-      "q25": 8455,
-      "q50": 8662,
-      "q75": 8875,
-      "q95": 9196,
-      "baseline": 8723,
-      "outcome": 8891,
-      "clock": 14,
-      "name": "2 PM",
-      "outside": false
-     },
-     {
-      "q05": 8311,
-      "q25": 8628,
-      "q50": 8854,
-      "q75": 9079,
-      "q95": 9410,
-      "baseline": 8873,
-      "outcome": 8884,
-      "clock": 15,
-      "name": "3 PM",
-      "outside": false
-     },
-     {
-      "q05": 8423,
-      "q25": 8755,
-      "q50": 8992,
-      "q75": 9231,
-      "q95": 9571,
-      "baseline": 8909,
-      "outcome": 8994,
-      "clock": 16,
-      "name": "4 PM",
-      "outside": false
-     },
-     {
-      "q05": 8560,
-      "q25": 8904,
-      "q50": 9148,
-      "q75": 9395,
-      "q95": 9739,
-      "baseline": 8966,
-      "outcome": 9175,
-      "clock": 17,
-      "name": "5 PM",
-      "outside": false
-     },
-     {
-      "q05": 8387,
-      "q25": 8740,
-      "q50": 8985,
-      "q75": 9225,
-      "q95": 9552,
-      "baseline": 8825,
-      "outcome": 8740,
-      "clock": 18,
-      "name": "6 PM",
-      "outside": false
-     },
-     {
-      "q05": 8168,
-      "q25": 8517,
-      "q50": 8753,
-      "q75": 8984,
-      "q95": 9299,
-      "baseline": 8630,
-      "outcome": 8660,
-      "clock": 19,
-      "name": "7 PM",
-      "outside": false
-     },
-     {
-      "q05": 7867,
-      "q25": 8200,
-      "q50": 8421,
-      "q75": 8638,
-      "q95": 8935,
-      "baseline": 8341,
-      "outcome": 8559,
-      "clock": 20,
-      "name": "8 PM",
-      "outside": false
-     },
-     {
-      "q05": 7445,
-      "q25": 7752,
-      "q50": 7952,
-      "q75": 8147,
-      "q95": 8421,
-      "baseline": 7923,
-      "outcome": 8058,
-      "clock": 21,
-      "name": "9 PM",
-      "outside": false
-     },
-     {
-      "q05": 6989,
-      "q25": 7269,
-      "q50": 7451,
-      "q75": 7620,
-      "q95": 7863,
-      "baseline": 7483,
-      "outcome": 7576,
-      "clock": 22,
-      "name": "10 PM",
-      "outside": false
-     },
-     {
-      "q05": 6539,
-      "q25": 6779,
-      "q50": 6936,
-      "q75": 7087,
-      "q95": 7310,
-      "baseline": 6994,
-      "outcome": 7010,
-      "clock": 23,
-      "name": "11 PM",
-      "outside": false
+      "kind": "snowy",
+      "date": "2026-02-25",
+      "title": "Wednesday, February 25, 2026",
+      "sunrise": 6,
+      "sunset": 17,
+      "levels": [
+       [
+        5372,
+        5513,
+        5667
+       ],
+       [
+        5179,
+        5314,
+        5461
+       ],
+       [
+        5039,
+        5169,
+        5309
+       ],
+       [
+        4961,
+        5083,
+        5215
+       ],
+       [
+        4973,
+        5097,
+        5230
+       ],
+       [
+        5110,
+        5247,
+        5396
+       ],
+       [
+        5420,
+        5573,
+        5740
+       ],
+       [
+        5752,
+        5927,
+        6118
+       ],
+       [
+        6034,
+        6225,
+        6435
+       ],
+       [
+        6195,
+        6394,
+        6615
+       ],
+       [
+        6251,
+        6456,
+        6683
+       ],
+       [
+        6260,
+        6469,
+        6701
+       ],
+       [
+        6250,
+        6461,
+        6697
+       ],
+       [
+        6213,
+        6422,
+        6656
+       ],
+       [
+        6152,
+        6357,
+        6589
+       ],
+       [
+        6119,
+        6322,
+        6552
+       ],
+       [
+        6163,
+        6363,
+        6589
+       ],
+       [
+        6258,
+        6451,
+        6671
+       ],
+       [
+        6221,
+        6405,
+        6614
+       ],
+       [
+        6114,
+        6290,
+        6491
+       ],
+       [
+        5942,
+        6114,
+        6310
+       ],
+       [
+        5744,
+        5908,
+        6093
+       ],
+       [
+        5465,
+        5620,
+        5792
+       ],
+       [
+        5175,
+        5323,
+        5486
+       ]
+      ],
+      "used": [
+       5528,
+       5334,
+       5197,
+       5122,
+       5140,
+       5323,
+       5766,
+       6187,
+       6468,
+       6644,
+       6669,
+       6593,
+       6503,
+       6395,
+       6359,
+       6412,
+       6381,
+       6435,
+       6499,
+       6406,
+       6232,
+       6018,
+       5709,
+       5383
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "snow",
+       "snow",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 11,
+      "worst": 7,
+      "busy": null,
+      "note": "High 44\u00b0F, 1.4 in of snow. Gridcast expected the busiest hour at 11 AM, with about 6,470 megawatts (MW).",
+      "verdict": "20 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 260 MW, at 7 AM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 96,
+       "operator": 121,
+       "simple_rule": 89
+      },
+      "words": "On this day, the simple rule was closer than Gridcast."
      }
-    ],
-    "odd": false,
-    "worst": 13,
-    "storm": null,
-    "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
-    "busy": 75,
-    "verdict": "24 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 360 MW at 1 PM."
+    ]
    },
    {
-    "date": "2026-08-12",
-    "month": 8,
-    "hot": true,
-    "name": "Surprise storm",
-    "title": "A storm on a hot day",
-    "note": "The forecast expects a hot evening.",
-    "sunrise": 6,
-    "sunset": 19,
-    "peak": 17,
-    "hours": [
+    "name": "March",
+    "days": [
      {
-      "q05": 5969,
-      "q25": 6148,
-      "q50": 6270,
-      "q75": 6397,
-      "q95": 6591,
-      "baseline": 6320,
-      "outcome": 5954,
-      "clock": 0,
-      "name": "12 AM",
-      "outside": true
+      "kind": "normal",
+      "date": "2026-03-31",
+      "title": "Tuesday, March 31, 2026",
+      "sunrise": 6,
+      "sunset": 19,
+      "levels": [
+       [
+        4279,
+        4391,
+        4513
+       ],
+       [
+        4086,
+        4189,
+        4301
+       ],
+       [
+        3964,
+        4063,
+        4169
+       ],
+       [
+        3906,
+        4000,
+        4100
+       ],
+       [
+        3942,
+        4034,
+        4133
+       ],
+       [
+        4168,
+        4266,
+        4372
+       ],
+       [
+        4639,
+        4750,
+        4869
+       ],
+       [
+        5067,
+        5192,
+        5326
+       ],
+       [
+        5308,
+        5443,
+        5589
+       ],
+       [
+        5417,
+        5561,
+        5717
+       ],
+       [
+        5425,
+        5584,
+        5756
+       ],
+       [
+        5415,
+        5593,
+        5787
+       ],
+       [
+        5406,
+        5607,
+        5825
+       ],
+       [
+        5420,
+        5630,
+        5860
+       ],
+       [
+        5453,
+        5664,
+        5895
+       ],
+       [
+        5542,
+        5753,
+        5986
+       ],
+       [
+        5657,
+        5868,
+        6102
+       ],
+       [
+        5737,
+        5948,
+        6182
+       ],
+       [
+        5649,
+        5840,
+        6052
+       ],
+       [
+        5609,
+        5802,
+        6017
+       ],
+       [
+        5478,
+        5649,
+        5839
+       ],
+       [
+        5272,
+        5426,
+        5597
+       ],
+       [
+        4994,
+        5135,
+        5291
+       ],
+       [
+        4685,
+        4816,
+        4961
+       ]
+      ],
+      "used": [
+       4390,
+       4193,
+       4064,
+       4022,
+       4052,
+       4261,
+       4697,
+       5099,
+       5339,
+       5448,
+       5488,
+       5515,
+       5624,
+       5732,
+       5742,
+       5800,
+       5908,
+       5904,
+       5785,
+       5755,
+       5639,
+       5440,
+       5149,
+       4824
+      ],
+      "sky": [
+       "clouds",
+       "clouds",
+       "clouds",
+       "rain",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 17,
+      "worst": 9,
+      "busy": null,
+      "note": "High 81\u00b0F, 0.01 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 110 MW, at 9 AM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 44,
+       "operator": 54,
+       "simple_rule": 48
+      },
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
-      "q05": 5723,
-      "q25": 5887,
-      "q50": 6000,
-      "q75": 6121,
-      "q95": 6304,
-      "baseline": 6042,
-      "outcome": 5654,
-      "clock": 1,
-      "name": "1 AM",
-      "outside": true
-     },
-     {
-      "q05": 5537,
-      "q25": 5692,
-      "q50": 5801,
-      "q75": 5917,
-      "q95": 6087,
-      "baseline": 5836,
-      "outcome": 5629,
-      "clock": 2,
-      "name": "2 AM",
-      "outside": false
-     },
-     {
-      "q05": 5399,
-      "q25": 5547,
-      "q50": 5653,
-      "q75": 5767,
-      "q95": 5932,
-      "baseline": 5681,
-      "outcome": 5409,
-      "clock": 3,
-      "name": "3 AM",
-      "outside": false
-     },
-     {
-      "q05": 5331,
-      "q25": 5479,
-      "q50": 5584,
-      "q75": 5694,
-      "q95": 5850,
-      "baseline": 5606,
-      "outcome": 5338,
-      "clock": 4,
-      "name": "4 AM",
-      "outside": false
-     },
-     {
-      "q05": 5381,
-      "q25": 5532,
-      "q50": 5638,
-      "q75": 5757,
-      "q95": 5919,
-      "baseline": 5649,
-      "outcome": 5344,
-      "clock": 5,
-      "name": "5 AM",
-      "outside": true
-     },
-     {
-      "q05": 5654,
-      "q25": 5815,
-      "q50": 5926,
-      "q75": 6055,
-      "q95": 6230,
-      "baseline": 5908,
-      "outcome": 5686,
-      "clock": 6,
-      "name": "6 AM",
-      "outside": false
-     },
-     {
-      "q05": 6080,
-      "q25": 6261,
-      "q50": 6382,
-      "q75": 6524,
-      "q95": 6718,
-      "baseline": 6331,
-      "outcome": 6196,
-      "clock": 7,
-      "name": "7 AM",
-      "outside": false
-     },
-     {
-      "q05": 6599,
-      "q25": 6794,
-      "q50": 6921,
-      "q75": 7078,
-      "q95": 7294,
-      "baseline": 6852,
-      "outcome": 6701,
-      "clock": 8,
-      "name": "8 AM",
-      "outside": false
-     },
-     {
-      "q05": 6976,
-      "q25": 7198,
-      "q50": 7341,
-      "q75": 7513,
-      "q95": 7758,
-      "baseline": 7275,
-      "outcome": 7118,
-      "clock": 9,
-      "name": "9 AM",
-      "outside": false
-     },
-     {
-      "q05": 7349,
-      "q25": 7588,
-      "q50": 7743,
-      "q75": 7926,
-      "q95": 8196,
-      "baseline": 7697,
-      "outcome": 7520,
-      "clock": 10,
-      "name": "10 AM",
-      "outside": false
-     },
-     {
-      "q05": 7640,
-      "q25": 7895,
-      "q50": 8062,
-      "q75": 8256,
-      "q95": 8547,
-      "baseline": 8046,
-      "outcome": 7754,
-      "clock": 11,
-      "name": "11 AM",
-      "outside": false
-     },
-     {
-      "q05": 7876,
-      "q25": 8149,
-      "q50": 8331,
-      "q75": 8533,
-      "q95": 8842,
-      "baseline": 8356,
-      "outcome": 8046,
-      "clock": 12,
-      "name": "12 PM",
-      "outside": false
-     },
-     {
-      "q05": 8073,
-      "q25": 8363,
-      "q50": 8561,
-      "q75": 8777,
-      "q95": 9106,
-      "baseline": 8612,
-      "outcome": 8142,
-      "clock": 13,
-      "name": "1 PM",
-      "outside": false
-     },
-     {
-      "q05": 8205,
-      "q25": 8517,
-      "q50": 8736,
-      "q75": 8962,
-      "q95": 9302,
-      "baseline": 8797,
-      "outcome": 8228,
-      "clock": 14,
-      "name": "2 PM",
-      "outside": false
-     },
-     {
-      "q05": 8353,
-      "q25": 8689,
-      "q50": 8929,
-      "q75": 9168,
-      "q95": 9518,
-      "baseline": 8974,
-      "outcome": 8402,
-      "clock": 15,
-      "name": "3 PM",
-      "outside": false
-     },
-     {
-      "q05": 8497,
-      "q25": 8849,
-      "q50": 9100,
-      "q75": 9353,
-      "q95": 9714,
-      "baseline": 9109,
-      "outcome": 8764,
-      "clock": 16,
-      "name": "4 PM",
-      "outside": false
-     },
-     {
-      "q05": 8667,
-      "q25": 9031,
-      "q50": 9290,
-      "q75": 9552,
-      "q95": 9916,
-      "baseline": 9234,
-      "outcome": 8961,
-      "clock": 17,
-      "name": "5 PM",
-      "outside": false
-     },
-     {
-      "q05": 8522,
-      "q25": 8896,
-      "q50": 9156,
-      "q75": 9410,
-      "q95": 9757,
-      "baseline": 9055,
-      "outcome": 8533,
-      "clock": 18,
-      "name": "6 PM",
-      "outside": false
-     },
-     {
-      "q05": 8299,
-      "q25": 8669,
-      "q50": 8919,
-      "q75": 9164,
-      "q95": 9498,
-      "baseline": 8812,
-      "outcome": 7638,
-      "clock": 19,
-      "name": "7 PM",
-      "outside": true
-     },
-     {
-      "q05": 7965,
-      "q25": 8318,
-      "q50": 8552,
-      "q75": 8782,
-      "q95": 9097,
-      "baseline": 8475,
-      "outcome": 7382,
-      "clock": 20,
-      "name": "8 PM",
-      "outside": true
-     },
-     {
-      "q05": 7510,
-      "q25": 7835,
-      "q50": 8047,
-      "q75": 8254,
-      "q95": 8544,
-      "baseline": 8015,
-      "outcome": 7318,
-      "clock": 21,
-      "name": "9 PM",
-      "outside": true
-     },
-     {
-      "q05": 7024,
-      "q25": 7321,
-      "q50": 7514,
-      "q75": 7693,
-      "q95": 7951,
-      "baseline": 7529,
-      "outcome": 7102,
-      "clock": 22,
-      "name": "10 PM",
-      "outside": false
-     },
-     {
-      "q05": 6574,
-      "q25": 6829,
-      "q50": 6995,
-      "q75": 7155,
-      "q95": 7391,
-      "baseline": 7037,
-      "outcome": 6707,
-      "clock": 23,
-      "name": "11 PM",
-      "outside": false
+      "kind": "stormy",
+      "date": "2026-03-16",
+      "title": "Monday, March 16, 2026",
+      "sunrise": 7,
+      "sunset": 19,
+      "levels": [
+       [
+        4544,
+        4652,
+        4770
+       ],
+       [
+        4377,
+        4478,
+        4587
+       ],
+       [
+        4256,
+        4354,
+        4459
+       ],
+       [
+        4192,
+        4287,
+        4389
+       ],
+       [
+        4221,
+        4315,
+        4417
+       ],
+       [
+        4430,
+        4532,
+        4642
+       ],
+       [
+        4860,
+        4972,
+        5093
+       ],
+       [
+        5245,
+        5372,
+        5510
+       ],
+       [
+        5464,
+        5603,
+        5753
+       ],
+       [
+        5599,
+        5753,
+        5922
+       ],
+       [
+        5646,
+        5808,
+        5984
+       ],
+       [
+        5641,
+        5813,
+        6001
+       ],
+       [
+        5635,
+        5805,
+        5991
+       ],
+       [
+        5619,
+        5789,
+        5977
+       ],
+       [
+        5602,
+        5771,
+        5960
+       ],
+       [
+        5640,
+        5807,
+        5993
+       ],
+       [
+        5694,
+        5859,
+        6044
+       ],
+       [
+        5731,
+        5893,
+        6074
+       ],
+       [
+        5639,
+        5795,
+        5971
+       ],
+       [
+        5615,
+        5766,
+        5935
+       ],
+       [
+        5477,
+        5620,
+        5780
+       ],
+       [
+        5284,
+        5420,
+        5570
+       ],
+       [
+        5003,
+        5132,
+        5274
+       ],
+       [
+        4689,
+        4809,
+        4941
+       ]
+      ],
+      "used": [
+       4726,
+       4534,
+       4393,
+       4334,
+       4352,
+       4562,
+       4996,
+       5413,
+       5694,
+       5847,
+       5900,
+       5951,
+       5855,
+       5882,
+       5826,
+       5878,
+       5956,
+       6026,
+       5965,
+       5896,
+       5705,
+       5488,
+       5187,
+       4881
+      ],
+      "sky": [
+       "clouds",
+       "clouds",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds",
+       "clear",
+       "clouds",
+       "clouds",
+       "rain",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds",
+       "rain",
+       "clouds"
+      ],
+      "peak": 17,
+      "worst": 18,
+      "busy": null,
+      "note": "High 57\u00b0F, 0.59 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,890 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 170 MW, at 6 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 77,
+       "operator": 71,
+       "simple_rule": 52
+      },
+      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
      }
-    ],
-    "odd": false,
-    "worst": 19,
-    "storm": {
-     "clock": 18,
-     "text": "A storm cools the city"
-    },
-    "caution": "In 2026, 14 days were expected to be this busy. On those, the real number landed in the band 75% of the time, not 90%.",
-    "busy": 75,
-    "verdict": "18 of 24 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 1,280 MW at 7 PM, after a storm cooled the city. Real storms trip Gridcast up too."
+    ]
    },
    {
-    "date": "2026-03-08",
-    "month": 3,
-    "hot": false,
-    "name": "Clocks go forward",
-    "title": "The clocks go forward",
-    "note": "There's no 2 AM, so 23 hours.",
-    "sunrise": 7,
-    "sunset": 18,
-    "peak": 18,
-    "hours": [
+    "name": "April",
+    "days": [
      {
-      "q05": 4577,
-      "q25": 4673,
-      "q50": 4738,
-      "q75": 4807,
-      "q95": 4911,
-      "baseline": 4792,
-      "outcome": 4790,
-      "clock": 0,
-      "name": "12 AM",
-      "outside": false
+      "kind": "normal",
+      "date": "2026-04-21",
+      "title": "Tuesday, April 21, 2026",
+      "sunrise": 6,
+      "sunset": 19,
+      "levels": [
+       [
+        4390,
+        4520,
+        4662
+       ],
+       [
+        4219,
+        4344,
+        4478
+       ],
+       [
+        4121,
+        4240,
+        4368
+       ],
+       [
+        4085,
+        4202,
+        4327
+       ],
+       [
+        4125,
+        4242,
+        4366
+       ],
+       [
+        4330,
+        4454,
+        4587
+       ],
+       [
+        4693,
+        4832,
+        4979
+       ],
+       [
+        5070,
+        5222,
+        5384
+       ],
+       [
+        5270,
+        5434,
+        5610
+       ],
+       [
+        5320,
+        5494,
+        5681
+       ],
+       [
+        5280,
+        5461,
+        5657
+       ],
+       [
+        5253,
+        5440,
+        5644
+       ],
+       [
+        5258,
+        5453,
+        5666
+       ],
+       [
+        5260,
+        5454,
+        5669
+       ],
+       [
+        5260,
+        5451,
+        5665
+       ],
+       [
+        5308,
+        5497,
+        5710
+       ],
+       [
+        5398,
+        5587,
+        5803
+       ],
+       [
+        5492,
+        5679,
+        5893
+       ],
+       [
+        5470,
+        5651,
+        5857
+       ],
+       [
+        5466,
+        5642,
+        5843
+       ],
+       [
+        5438,
+        5609,
+        5804
+       ],
+       [
+        5260,
+        5425,
+        5610
+       ],
+       [
+        4963,
+        5123,
+        5300
+       ],
+       [
+        4628,
+        4780,
+        4948
+       ]
+      ],
+      "used": [
+       4500,
+       4325,
+       4213,
+       4148,
+       4188,
+       4433,
+       4859,
+       5227,
+       5392,
+       5470,
+       5432,
+       5405,
+       5382,
+       5350,
+       5338,
+       5363,
+       5476,
+       5571,
+       5549,
+       5562,
+       5541,
+       5374,
+       5069,
+       4725
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 17,
+      "worst": 15,
+      "busy": null,
+      "note": "High 54\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,680 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 130 MW, at 3 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 58,
+       "operator": 29,
+       "simple_rule": 52
+      },
+      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
      },
      {
-      "q05": 4400,
-      "q25": 4492,
-      "q50": 4556,
-      "q75": 4622,
-      "q95": 4721,
-      "baseline": 4613,
-      "outcome": 4666,
-      "clock": 1,
-      "name": "1 AM",
-      "outside": false
+      "kind": "hot",
+      "date": "2026-04-15",
+      "title": "Wednesday, April 15, 2026",
+      "sunrise": 6,
+      "sunset": 19,
+      "levels": [
+       [
+        4640,
+        4830,
+        5038
+       ],
+       [
+        4442,
+        4602,
+        4777
+       ],
+       [
+        4305,
+        4446,
+        4600
+       ],
+       [
+        4217,
+        4351,
+        4495
+       ],
+       [
+        4221,
+        4348,
+        4484
+       ],
+       [
+        4410,
+        4540,
+        4681
+       ],
+       [
+        4814,
+        4959,
+        5116
+       ],
+       [
+        5231,
+        5386,
+        5554
+       ],
+       [
+        5562,
+        5745,
+        5943
+       ],
+       [
+        5750,
+        5976,
+        6223
+       ],
+       [
+        5922,
+        6190,
+        6482
+       ],
+       [
+        6066,
+        6369,
+        6696
+       ],
+       [
+        6173,
+        6497,
+        6847
+       ],
+       [
+        6273,
+        6612,
+        6980
+       ],
+       [
+        6368,
+        6722,
+        7105
+       ],
+       [
+        6440,
+        6804,
+        7200
+       ],
+       [
+        6528,
+        6899,
+        7303
+       ],
+       [
+        6549,
+        6920,
+        7327
+       ],
+       [
+        6361,
+        6722,
+        7118
+       ],
+       [
+        6218,
+        6563,
+        6943
+       ],
+       [
+        6060,
+        6391,
+        6757
+       ],
+       [
+        5866,
+        6176,
+        6517
+       ],
+       [
+        5571,
+        5853,
+        6165
+       ],
+       [
+        5236,
+        5475,
+        5739
+       ]
+      ],
+      "used": [
+       5064,
+       4830,
+       4663,
+       4580,
+       4567,
+       4753,
+       5190,
+       5660,
+       6041,
+       6258,
+       6420,
+       6606,
+       6681,
+       6799,
+       7003,
+       7185,
+       7336,
+       7355,
+       7123,
+       7016,
+       6898,
+       6694,
+       6334,
+       5938
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 17,
+      "worst": 21,
+      "busy": null,
+      "note": "High 90\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 6,920 megawatts (MW).",
+      "verdict": "6 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 520 MW, at 9 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 318,
+       "operator": 406,
+       "simple_rule": 355
+      },
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
-      "q05": 4308,
-      "q25": 4395,
-      "q50": 4457,
-      "q75": 4523,
-      "q95": 4621,
-      "baseline": 4496,
-      "outcome": 4524,
-      "clock": 3,
-      "name": "3 AM",
-      "outside": false
-     },
-     {
-      "q05": 4264,
-      "q25": 4350,
-      "q50": 4412,
-      "q75": 4478,
-      "q95": 4574,
-      "baseline": 4438,
-      "outcome": 4501,
-      "clock": 4,
-      "name": "4 AM",
-      "outside": false
-     },
-     {
-      "q05": 4298,
-      "q25": 4387,
-      "q50": 4450,
-      "q75": 4523,
-      "q95": 4626,
-      "baseline": 4466,
-      "outcome": 4586,
-      "clock": 5,
-      "name": "5 AM",
-      "outside": false
-     },
-     {
-      "q05": 4453,
-      "q25": 4553,
-      "q50": 4623,
-      "q75": 4705,
-      "q95": 4817,
-      "baseline": 4602,
-      "outcome": 4814,
-      "clock": 6,
-      "name": "6 AM",
-      "outside": false
-     },
-     {
-      "q05": 4748,
-      "q25": 4863,
-      "q50": 4942,
-      "q75": 5036,
-      "q95": 5163,
-      "baseline": 4877,
-      "outcome": 5056,
-      "clock": 7,
-      "name": "7 AM",
-      "outside": false
-     },
-     {
-      "q05": 5054,
-      "q25": 5182,
-      "q50": 5267,
-      "q75": 5368,
-      "q95": 5506,
-      "baseline": 5174,
-      "outcome": 5308,
-      "clock": 8,
-      "name": "8 AM",
-      "outside": false
-     },
-     {
-      "q05": 5256,
-      "q25": 5389,
-      "q50": 5476,
-      "q75": 5581,
-      "q95": 5727,
-      "baseline": 5372,
-      "outcome": 5532,
-      "clock": 9,
-      "name": "9 AM",
-      "outside": false
-     },
-     {
-      "q05": 5330,
-      "q25": 5468,
-      "q50": 5558,
-      "q75": 5664,
-      "q95": 5815,
-      "baseline": 5482,
-      "outcome": 5525,
-      "clock": 10,
-      "name": "10 AM",
-      "outside": false
-     },
-     {
-      "q05": 5288,
-      "q25": 5427,
-      "q50": 5517,
-      "q75": 5618,
-      "q95": 5765,
-      "baseline": 5490,
-      "outcome": 5515,
-      "clock": 11,
-      "name": "11 AM",
-      "outside": false
-     },
-     {
-      "q05": 5192,
-      "q25": 5326,
-      "q50": 5414,
-      "q75": 5506,
-      "q95": 5645,
-      "baseline": 5422,
-      "outcome": 5262,
-      "clock": 12,
-      "name": "12 PM",
-      "outside": false
-     },
-     {
-      "q05": 5099,
-      "q25": 5225,
-      "q50": 5309,
-      "q75": 5396,
-      "q95": 5528,
-      "baseline": 5355,
-      "outcome": 5148,
-      "clock": 13,
-      "name": "1 PM",
-      "outside": false
-     },
-     {
-      "q05": 5034,
-      "q25": 5156,
-      "q50": 5240,
-      "q75": 5328,
-      "q95": 5462,
-      "baseline": 5299,
-      "outcome": 5093,
-      "clock": 14,
-      "name": "2 PM",
-      "outside": false
-     },
-     {
-      "q05": 5004,
-      "q25": 5128,
-      "q50": 5215,
-      "q75": 5308,
-      "q95": 5448,
-      "baseline": 5289,
-      "outcome": 5091,
-      "clock": 15,
-      "name": "3 PM",
-      "outside": false
-     },
-     {
-      "q05": 5069,
-      "q25": 5199,
-      "q50": 5292,
-      "q75": 5394,
-      "q95": 5543,
-      "baseline": 5339,
-      "outcome": 5245,
-      "clock": 16,
-      "name": "4 PM",
-      "outside": false
-     },
-     {
-      "q05": 5290,
-      "q25": 5433,
-      "q50": 5536,
-      "q75": 5649,
-      "q95": 5810,
-      "baseline": 5522,
-      "outcome": 5379,
-      "clock": 17,
-      "name": "5 PM",
-      "outside": false
-     },
-     {
-      "q05": 5594,
-      "q25": 5744,
-      "q50": 5850,
-      "q75": 5973,
-      "q95": 6145,
-      "baseline": 5771,
-      "outcome": 5653,
-      "clock": 18,
-      "name": "6 PM",
-      "outside": false
-     },
-     {
-      "q05": 5793,
-      "q25": 5951,
-      "q50": 6061,
-      "q75": 6192,
-      "q95": 6370,
-      "baseline": 5940,
-      "outcome": 5953,
-      "clock": 19,
-      "name": "7 PM",
-      "outside": false
-     },
-     {
-      "q05": 5725,
-      "q25": 5875,
-      "q50": 5976,
-      "q75": 6097,
-      "q95": 6262,
-      "baseline": 5884,
-      "outcome": 5906,
-      "clock": 20,
-      "name": "8 PM",
-      "outside": false
-     },
-     {
-      "q05": 5463,
-      "q25": 5603,
-      "q50": 5695,
-      "q75": 5806,
-      "q95": 5958,
-      "baseline": 5664,
-      "outcome": 5536,
-      "clock": 21,
-      "name": "9 PM",
-      "outside": false
-     },
-     {
-      "q05": 5146,
-      "q25": 5274,
-      "q50": 5358,
-      "q75": 5458,
-      "q95": 5599,
-      "baseline": 5377,
-      "outcome": 5205,
-      "clock": 22,
-      "name": "10 PM",
-      "outside": false
-     },
-     {
-      "q05": 4846,
-      "q25": 4968,
-      "q50": 5047,
-      "q75": 5140,
-      "q95": 5274,
-      "baseline": 5088,
-      "outcome": 4891,
-      "clock": 23,
-      "name": "11 PM",
-      "outside": false
+      "kind": "stormy",
+      "date": "2026-04-25",
+      "title": "Saturday, April 25, 2026",
+      "sunrise": 6,
+      "sunset": 19,
+      "levels": [
+       [
+        4282,
+        4384,
+        4497
+       ],
+       [
+        4106,
+        4203,
+        4309
+       ],
+       [
+        3982,
+        4077,
+        4179
+       ],
+       [
+        3905,
+        3998,
+        4099
+       ],
+       [
+        3880,
+        3974,
+        4074
+       ],
+       [
+        3941,
+        4040,
+        4145
+       ],
+       [
+        4066,
+        4171,
+        4284
+       ],
+       [
+        4251,
+        4370,
+        4498
+       ],
+       [
+        4449,
+        4583,
+        4726
+       ],
+       [
+        4605,
+        4752,
+        4910
+       ],
+       [
+        4734,
+        4892,
+        5063
+       ],
+       [
+        4815,
+        4983,
+        5168
+       ],
+       [
+        4874,
+        5051,
+        5246
+       ],
+       [
+        4888,
+        5067,
+        5265
+       ],
+       [
+        4898,
+        5079,
+        5282
+       ],
+       [
+        4902,
+        5083,
+        5287
+       ],
+       [
+        4919,
+        5097,
+        5299
+       ],
+       [
+        4968,
+        5137,
+        5331
+       ],
+       [
+        4990,
+        5155,
+        5343
+       ],
+       [
+        4992,
+        5149,
+        5328
+       ],
+       [
+        4984,
+        5135,
+        5306
+       ],
+       [
+        4887,
+        5031,
+        5192
+       ],
+       [
+        4720,
+        4857,
+        5010
+       ],
+       [
+        4522,
+        4649,
+        4789
+       ]
+      ],
+      "used": [
+       4366,
+       4194,
+       4072,
+       3996,
+       3970,
+       4030,
+       4151,
+       4297,
+       4526,
+       4753,
+       4931,
+       5051,
+       5093,
+       5104,
+       5138,
+       5157,
+       5174,
+       5208,
+       5231,
+       5244,
+       5202,
+       5091,
+       4907,
+       4689
+      ],
+      "sky": [
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain"
+      ],
+      "peak": 18,
+      "worst": 19,
+      "busy": null,
+      "note": "High 50\u00b0F, 1.36 in of rain. Gridcast expected the busiest hour at 6 PM, with about 5,160 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 100 MW, at 7 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 44,
+       "operator": 89,
+       "simple_rule": 40
+      },
+      "words": "On this day, the simple rule was closer than Gridcast."
      }
-    ],
-    "odd": true,
-    "worst": 17,
-    "storm": null,
-    "caution": null,
-    "busy": null,
-    "verdict": "23 of 23 made-up hours landed in the band, where about 21 should. Biggest miss (lower is better): about 200 MW at 6 PM."
+    ]
    },
    {
-    "date": "2026-11-01",
-    "month": 11,
-    "hot": false,
-    "name": "Clocks go back",
-    "title": "The clocks go back",
-    "note": "1 AM comes twice, so 25 hours.",
-    "sunrise": 6,
-    "sunset": 16,
-    "peak": 19,
-    "hours": [
+    "name": "May",
+    "days": [
      {
-      "q05": 4337,
-      "q25": 4426,
-      "q50": 4487,
-      "q75": 4557,
-      "q95": 4663,
-      "baseline": 4445,
-      "outcome": 4613,
-      "clock": 0,
-      "name": "12 AM",
-      "outside": false
+      "kind": "normal",
+      "date": "2026-05-04",
+      "title": "Monday, May 4, 2026",
+      "sunrise": 5,
+      "sunset": 19,
+      "levels": [
+       [
+        4118,
+        4199,
+        4288
+       ],
+       [
+        3960,
+        4037,
+        4121
+       ],
+       [
+        3853,
+        3929,
+        4012
+       ],
+       [
+        3801,
+        3876,
+        3957
+       ],
+       [
+        3824,
+        3899,
+        3979
+       ],
+       [
+        4025,
+        4105,
+        4190
+       ],
+       [
+        4402,
+        4491,
+        4585
+       ],
+       [
+        4778,
+        4881,
+        4991
+       ],
+       [
+        4988,
+        5101,
+        5223
+       ],
+       [
+        5098,
+        5222,
+        5356
+       ],
+       [
+        5114,
+        5248,
+        5393
+       ],
+       [
+        5136,
+        5280,
+        5437
+       ],
+       [
+        5148,
+        5299,
+        5464
+       ],
+       [
+        5173,
+        5327,
+        5497
+       ],
+       [
+        5180,
+        5334,
+        5506
+       ],
+       [
+        5225,
+        5376,
+        5546
+       ],
+       [
+        5317,
+        5465,
+        5634
+       ],
+       [
+        5368,
+        5511,
+        5675
+       ],
+       [
+        5284,
+        5422,
+        5579
+       ],
+       [
+        5220,
+        5351,
+        5499
+       ],
+       [
+        5167,
+        5296,
+        5441
+       ],
+       [
+        5014,
+        5133,
+        5267
+       ],
+       [
+        4737,
+        4847,
+        4970
+       ],
+       [
+        4439,
+        4536,
+        4643
+       ]
+      ],
+      "used": [
+       4194,
+       4039,
+       3935,
+       3885,
+       3915,
+       4116,
+       4515,
+       4875,
+       5074,
+       5172,
+       5199,
+       5218,
+       5267,
+       5286,
+       5316,
+       5389,
+       5507,
+       5567,
+       5470,
+       5403,
+       5347,
+       5178,
+       4890,
+       4572
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 17,
+      "worst": 11,
+      "busy": null,
+      "note": "High 72\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,510 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 60 MW, at 11 AM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 31,
+       "operator": 63,
+       "simple_rule": 27
+      },
+      "words": "On this day, the simple rule was closer than Gridcast."
      },
      {
-      "q05": 4151,
-      "q25": 4235,
-      "q50": 4294,
-      "q75": 4359,
-      "q95": 4457,
-      "baseline": 4264,
-      "outcome": 4336,
-      "clock": 1,
-      "name": "1 AM EDT",
-      "outside": false
+      "kind": "hot",
+      "date": "2026-05-19",
+      "title": "Tuesday, May 19, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        5564,
+        5921,
+        6319
+       ],
+       [
+        5304,
+        5625,
+        5983
+       ],
+       [
+        5116,
+        5411,
+        5740
+       ],
+       [
+        4999,
+        5279,
+        5590
+       ],
+       [
+        5013,
+        5279,
+        5574
+       ],
+       [
+        5227,
+        5494,
+        5788
+       ],
+       [
+        5688,
+        5984,
+        6312
+       ],
+       [
+        6211,
+        6534,
+        6891
+       ],
+       [
+        6647,
+        6998,
+        7385
+       ],
+       [
+        6937,
+        7338,
+        7779
+       ],
+       [
+        7204,
+        7638,
+        8114
+       ],
+       [
+        7478,
+        7953,
+        8474
+       ],
+       [
+        7733,
+        8238,
+        8790
+       ],
+       [
+        7965,
+        8495,
+        9073
+       ],
+       [
+        8129,
+        8680,
+        9280
+       ],
+       [
+        8318,
+        8880,
+        9493
+       ],
+       [
+        8433,
+        9001,
+        9622
+       ],
+       [
+        8421,
+        8987,
+        9608
+       ],
+       [
+        8135,
+        8698,
+        9318
+       ],
+       [
+        7908,
+        8463,
+        9076
+       ],
+       [
+        7719,
+        8264,
+        8869
+       ],
+       [
+        7482,
+        7992,
+        8560
+       ],
+       [
+        7118,
+        7579,
+        8093
+       ],
+       [
+        6687,
+        7104,
+        7569
+       ]
+      ],
+      "used": [
+       5947,
+       5675,
+       5484,
+       5351,
+       5346,
+       5522,
+       6007,
+       6606,
+       7098,
+       7466,
+       7743,
+       8026,
+       8287,
+       8477,
+       8612,
+       8781,
+       8893,
+       8927,
+       8719,
+       8552,
+       8369,
+       8139,
+       7751,
+       7284
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 16,
+      "worst": 23,
+      "busy": 75,
+      "note": "High 93\u00b0F. Gridcast expected the busiest hour at 4 PM, with about 9,000 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 180 MW, at 11 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 81,
+       "operator": 162,
+       "simple_rule": 79
+      },
+      "words": "On this day, the simple rule was closer than Gridcast."
      },
      {
-      "q05": 4042,
-      "q25": 4122,
-      "q50": 4178,
-      "q75": 4242,
-      "q95": 4337,
-      "baseline": 4171,
-      "outcome": 4240,
-      "clock": 1,
-      "name": "1 AM EST",
-      "outside": false
-     },
-     {
-      "q05": 3957,
-      "q25": 4035,
-      "q50": 4090,
-      "q75": 4155,
-      "q95": 4248,
-      "baseline": 4105,
-      "outcome": 4215,
-      "clock": 2,
-      "name": "2 AM",
-      "outside": false
-     },
-     {
-      "q05": 3926,
-      "q25": 4002,
-      "q50": 4056,
-      "q75": 4118,
-      "q95": 4206,
-      "baseline": 4085,
-      "outcome": 4140,
-      "clock": 3,
-      "name": "3 AM",
-      "outside": false
-     },
-     {
-      "q05": 3922,
-      "q25": 3999,
-      "q50": 4053,
-      "q75": 4118,
-      "q95": 4208,
-      "baseline": 4089,
-      "outcome": 4199,
-      "clock": 4,
-      "name": "4 AM",
-      "outside": false
-     },
-     {
-      "q05": 3987,
-      "q25": 4067,
-      "q50": 4122,
-      "q75": 4189,
-      "q95": 4281,
-      "baseline": 4170,
-      "outcome": 4313,
-      "clock": 5,
-      "name": "5 AM",
-      "outside": true
-     },
-     {
-      "q05": 4162,
-      "q25": 4251,
-      "q50": 4310,
-      "q75": 4382,
-      "q95": 4479,
-      "baseline": 4375,
-      "outcome": 4444,
-      "clock": 6,
-      "name": "6 AM",
-      "outside": false
-     },
-     {
-      "q05": 4370,
-      "q25": 4471,
-      "q50": 4537,
-      "q75": 4618,
-      "q95": 4730,
-      "baseline": 4616,
-      "outcome": 4590,
-      "clock": 7,
-      "name": "7 AM",
-      "outside": false
-     },
-     {
-      "q05": 4585,
-      "q25": 4694,
-      "q50": 4764,
-      "q75": 4850,
-      "q95": 4972,
-      "baseline": 4837,
-      "outcome": 4829,
-      "clock": 8,
-      "name": "8 AM",
-      "outside": false
-     },
-     {
-      "q05": 4763,
-      "q25": 4877,
-      "q50": 4951,
-      "q75": 5037,
-      "q95": 5163,
-      "baseline": 4997,
-      "outcome": 5097,
-      "clock": 9,
-      "name": "9 AM",
-      "outside": false
-     },
-     {
-      "q05": 4857,
-      "q25": 4972,
-      "q50": 5047,
-      "q75": 5133,
-      "q95": 5263,
-      "baseline": 5052,
-      "outcome": 5296,
-      "clock": 10,
-      "name": "10 AM",
-      "outside": true
-     },
-     {
-      "q05": 4894,
-      "q25": 5010,
-      "q50": 5088,
-      "q75": 5174,
-      "q95": 5306,
-      "baseline": 5073,
-      "outcome": 5250,
-      "clock": 11,
-      "name": "11 AM",
-      "outside": false
-     },
-     {
-      "q05": 4860,
-      "q25": 4976,
-      "q50": 5056,
-      "q75": 5144,
-      "q95": 5278,
-      "baseline": 5029,
-      "outcome": 5173,
-      "clock": 12,
-      "name": "12 PM",
-      "outside": false
-     },
-     {
-      "q05": 4804,
-      "q25": 4916,
-      "q50": 4994,
-      "q75": 5081,
-      "q95": 5213,
-      "baseline": 4980,
-      "outcome": 5214,
-      "clock": 13,
-      "name": "1 PM",
-      "outside": true
-     },
-     {
-      "q05": 4755,
-      "q25": 4865,
-      "q50": 4943,
-      "q75": 5031,
-      "q95": 5161,
-      "baseline": 4950,
-      "outcome": 5162,
-      "clock": 14,
-      "name": "2 PM",
-      "outside": true
-     },
-     {
-      "q05": 4811,
-      "q25": 4924,
-      "q50": 5005,
-      "q75": 5103,
-      "q95": 5242,
-      "baseline": 5025,
-      "outcome": 5229,
-      "clock": 15,
-      "name": "3 PM",
-      "outside": false
-     },
-     {
-      "q05": 5069,
-      "q25": 5190,
-      "q50": 5276,
-      "q75": 5383,
-      "q95": 5532,
-      "baseline": 5251,
-      "outcome": 5521,
-      "clock": 16,
-      "name": "4 PM",
-      "outside": false
-     },
-     {
-      "q05": 5468,
-      "q25": 5604,
-      "q50": 5698,
-      "q75": 5817,
-      "q95": 5980,
-      "baseline": 5593,
-      "outcome": 5998,
-      "clock": 17,
-      "name": "5 PM",
-      "outside": true
-     },
-     {
-      "q05": 5679,
-      "q25": 5827,
-      "q50": 5927,
-      "q75": 6055,
-      "q95": 6230,
-      "baseline": 5789,
-      "outcome": 6311,
-      "clock": 18,
-      "name": "6 PM",
-      "outside": true
-     },
-     {
-      "q05": 5573,
-      "q25": 5718,
-      "q50": 5814,
-      "q75": 5933,
-      "q95": 6096,
-      "baseline": 5719,
-      "outcome": 6249,
-      "clock": 19,
-      "name": "7 PM",
-      "outside": true
-     },
-     {
-      "q05": 5323,
-      "q25": 5460,
-      "q50": 5550,
-      "q75": 5658,
-      "q95": 5810,
-      "baseline": 5510,
-      "outcome": 5928,
-      "clock": 20,
-      "name": "8 PM",
-      "outside": true
-     },
-     {
-      "q05": 5034,
-      "q25": 5163,
-      "q50": 5246,
-      "q75": 5343,
-      "q95": 5483,
-      "baseline": 5242,
-      "outcome": 5633,
-      "clock": 21,
-      "name": "9 PM",
-      "outside": true
-     },
-     {
-      "q05": 4737,
-      "q25": 4850,
-      "q50": 4923,
-      "q75": 5008,
-      "q95": 5135,
-      "baseline": 4951,
-      "outcome": 5197,
-      "clock": 22,
-      "name": "10 PM",
-      "outside": true
-     },
-     {
-      "q05": 4442,
-      "q25": 4544,
-      "q50": 4612,
-      "q75": 4690,
-      "q95": 4809,
-      "baseline": 4653,
-      "outcome": 4843,
-      "clock": 23,
-      "name": "11 PM",
-      "outside": true
+      "kind": "stormy",
+      "date": "2026-05-24",
+      "title": "Sunday, May 24, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        4097,
+        4236,
+        4389
+       ],
+       [
+        3935,
+        4068,
+        4213
+       ],
+       [
+        3809,
+        3937,
+        4077
+       ],
+       [
+        3726,
+        3852,
+        3987
+       ],
+       [
+        3694,
+        3817,
+        3950
+       ],
+       [
+        3712,
+        3840,
+        3978
+       ],
+       [
+        3774,
+        3908,
+        4053
+       ],
+       [
+        3880,
+        4024,
+        4180
+       ],
+       [
+        4034,
+        4189,
+        4355
+       ],
+       [
+        4218,
+        4386,
+        4568
+       ],
+       [
+        4391,
+        4571,
+        4767
+       ],
+       [
+        4542,
+        4735,
+        4945
+       ],
+       [
+        4633,
+        4812,
+        5008
+       ],
+       [
+        4684,
+        4861,
+        5058
+       ],
+       [
+        4707,
+        4885,
+        5085
+       ],
+       [
+        4702,
+        4880,
+        5081
+       ],
+       [
+        4717,
+        4894,
+        5094
+       ],
+       [
+        4721,
+        4912,
+        5129
+       ],
+       [
+        4741,
+        4928,
+        5140
+       ],
+       [
+        4737,
+        4918,
+        5123
+       ],
+       [
+        4772,
+        4948,
+        5146
+       ],
+       [
+        4730,
+        4901,
+        5092
+       ],
+       [
+        4569,
+        4734,
+        4917
+       ],
+       [
+        4365,
+        4516,
+        4682
+       ]
+      ],
+      "used": [
+       4216,
+       4047,
+       3911,
+       3837,
+       3802,
+       3837,
+       3932,
+       4085,
+       4276,
+       4497,
+       4660,
+       4768,
+       4815,
+       4820,
+       4810,
+       4823,
+       4829,
+       4859,
+       4836,
+       4811,
+       4823,
+       4765,
+       4612,
+       4406
+      ],
+      "sky": [
+       "clouds",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds",
+       "rain",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "rain",
+       "rain",
+       "rain"
+      ],
+      "peak": 20,
+      "worst": 21,
+      "busy": null,
+      "note": "High 56\u00b0F, 1.1 in of rain. Gridcast expected the busiest hour at 8 PM, with about 4,950 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 140 MW, at 9 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 62,
+       "operator": 56,
+       "simple_rule": 69
+      },
+      "words": "On this day, the grid operator was closer than Gridcast."
      }
-    ],
-    "odd": true,
-    "worst": 20,
-    "storm": null,
-    "caution": null,
-    "busy": null,
-    "verdict": "14 of 25 made-up hours landed in the band, where about 22 should. Biggest miss (lower is better): about 440 MW at 7 PM. Misses often come in runs."
+    ]
+   },
+   {
+    "name": "June",
+    "days": [
+     {
+      "kind": "normal",
+      "date": "2026-06-15",
+      "title": "Monday, June 15, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        6080,
+        6509,
+        6984
+       ],
+       [
+        5835,
+        6237,
+        6680
+       ],
+       [
+        5633,
+        6017,
+        6438
+       ],
+       [
+        5492,
+        5858,
+        6258
+       ],
+       [
+        5435,
+        5789,
+        6178
+       ],
+       [
+        5536,
+        5893,
+        6284
+       ],
+       [
+        5865,
+        6230,
+        6631
+       ],
+       [
+        6270,
+        6645,
+        7056
+       ],
+       [
+        6529,
+        6909,
+        7327
+       ],
+       [
+        6621,
+        7019,
+        7459
+       ],
+       [
+        6662,
+        7079,
+        7541
+       ],
+       [
+        6695,
+        7133,
+        7617
+       ],
+       [
+        6754,
+        7207,
+        7709
+       ],
+       [
+        6800,
+        7271,
+        7793
+       ],
+       [
+        6856,
+        7342,
+        7880
+       ],
+       [
+        6985,
+        7477,
+        8023
+       ],
+       [
+        7093,
+        7592,
+        8145
+       ],
+       [
+        7079,
+        7577,
+        8131
+       ],
+       [
+        6836,
+        7328,
+        7876
+       ],
+       [
+        6548,
+        7022,
+        7550
+       ],
+       [
+        6338,
+        6798,
+        7308
+       ],
+       [
+        6147,
+        6577,
+        7054
+       ],
+       [
+        5869,
+        6260,
+        6692
+       ],
+       [
+        5535,
+        5900,
+        6305
+       ]
+      ],
+      "used": [
+       6412,
+       6186,
+       6004,
+       5892,
+       5882,
+       5983,
+       6197,
+       6581,
+       6882,
+       6991,
+       7000,
+       6978,
+       6998,
+       7064,
+       7064,
+       7120,
+       7179,
+       7209,
+       6970,
+       6715,
+       6394,
+       6178,
+       5838,
+       5463
+      ],
+      "sky": [
+       "storm",
+       "clouds",
+       "rain",
+       "rain",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 16,
+      "worst": 23,
+      "busy": null,
+      "note": "High 74\u00b0F, 0.02 in of rain. Gridcast expected the busiest hour at 4 PM, with about 7,590 megawatts (MW).",
+      "verdict": "22 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 440 MW, at 11 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 205,
+       "operator": 176,
+       "simple_rule": 252
+      },
+      "words": "On this day, the grid operator was closer than Gridcast."
+     },
+     {
+      "kind": "hot",
+      "date": "2026-06-11",
+      "title": "Thursday, June 11, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        5756,
+        6147,
+        6582
+       ],
+       [
+        5514,
+        5863,
+        6251
+       ],
+       [
+        5354,
+        5665,
+        6010
+       ],
+       [
+        5258,
+        5545,
+        5863
+       ],
+       [
+        5243,
+        5520,
+        5826
+       ],
+       [
+        5412,
+        5701,
+        6021
+       ],
+       [
+        5899,
+        6214,
+        6562
+       ],
+       [
+        6533,
+        6878,
+        7260
+       ],
+       [
+        7068,
+        7440,
+        7854
+       ],
+       [
+        7425,
+        7849,
+        8322
+       ],
+       [
+        7726,
+        8197,
+        8721
+       ],
+       [
+        8007,
+        8520,
+        9090
+       ],
+       [
+        8271,
+        8826,
+        9443
+       ],
+       [
+        8508,
+        9102,
+        9762
+       ],
+       [
+        8682,
+        9311,
+        10008
+       ],
+       [
+        8930,
+        9571,
+        10280
+       ],
+       [
+        9107,
+        9753,
+        10468
+       ],
+       [
+        9095,
+        9749,
+        10475
+       ],
+       [
+        8800,
+        9459,
+        10190
+       ],
+       [
+        8486,
+        9150,
+        9887
+       ],
+       [
+        8098,
+        8759,
+        9492
+       ],
+       [
+        7796,
+        8416,
+        9104
+       ],
+       [
+        7428,
+        7982,
+        8598
+       ],
+       [
+        7039,
+        7526,
+        8068
+       ]
+      ],
+      "used": [
+       6387,
+       6111,
+       5885,
+       5760,
+       5707,
+       5870,
+       6424,
+       7071,
+       7636,
+       8088,
+       8435,
+       8757,
+       9032,
+       9302,
+       9571,
+       9708,
+       9745,
+       9764,
+       9584,
+       9354,
+       9142,
+       8944,
+       8642,
+       8003
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "storm"
+      ],
+      "peak": 16,
+      "worst": 22,
+      "busy": 75,
+      "note": "High 91\u00b0F, 0.21 in of rain. Gridcast expected the busiest hour at 4 PM, with about 9,750 megawatts (MW).",
+      "verdict": "23 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 660 MW, at 10 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 242,
+       "operator": 356,
+       "simple_rule": 259
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-06-22",
+      "title": "Monday, June 22, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        5414,
+        5633,
+        5875
+       ],
+       [
+        5197,
+        5398,
+        5620
+       ],
+       [
+        5017,
+        5208,
+        5418
+       ],
+       [
+        4899,
+        5084,
+        5287
+       ],
+       [
+        4892,
+        5073,
+        5273
+       ],
+       [
+        5032,
+        5219,
+        5425
+       ],
+       [
+        5370,
+        5575,
+        5800
+       ],
+       [
+        5780,
+        6006,
+        6254
+       ],
+       [
+        6107,
+        6350,
+        6617
+       ],
+       [
+        6300,
+        6564,
+        6856
+       ],
+       [
+        6424,
+        6707,
+        7019
+       ],
+       [
+        6539,
+        6845,
+        7184
+       ],
+       [
+        6628,
+        6964,
+        7336
+       ],
+       [
+        6696,
+        7048,
+        7439
+       ],
+       [
+        6680,
+        7042,
+        7443
+       ],
+       [
+        6667,
+        7029,
+        7429
+       ],
+       [
+        6649,
+        7014,
+        7418
+       ],
+       [
+        6647,
+        7013,
+        7418
+       ],
+       [
+        6459,
+        6821,
+        7223
+       ],
+       [
+        6310,
+        6671,
+        7071
+       ],
+       [
+        6158,
+        6515,
+        6910
+       ],
+       [
+        6096,
+        6433,
+        6807
+       ],
+       [
+        5913,
+        6226,
+        6573
+       ],
+       [
+        5640,
+        5928,
+        6247
+       ]
+      ],
+      "used": [
+       5849,
+       5617,
+       5428,
+       5329,
+       5336,
+       5509,
+       5924,
+       6347,
+       6690,
+       6896,
+       6936,
+       7010,
+       7054,
+       7082,
+       7053,
+       7083,
+       7072,
+       6999,
+       6821,
+       6708,
+       6615,
+       6552,
+       6320,
+       5981
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "rain",
+       "storm",
+       "storm",
+       "rain",
+       "rain",
+       "rain",
+       "clear",
+       "clouds",
+       "storm",
+       "rain"
+      ],
+      "peak": 13,
+      "worst": 6,
+      "busy": null,
+      "note": "High 73\u00b0F, 1.24 in of rain. Gridcast expected the busiest hour at 1 PM, with about 7,050 megawatts (MW).",
+      "verdict": "16 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 350 MW, at 6 AM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 162,
+       "operator": 230,
+       "simple_rule": 160
+      },
+      "words": "On this day, the simple rule was closer than Gridcast."
+     }
+    ]
+   },
+   {
+    "name": "July",
+    "days": [
+     {
+      "kind": "normal",
+      "date": "2026-07-28",
+      "title": "Tuesday, July 28, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        6079,
+        6404,
+        6762
+       ],
+       [
+        5827,
+        6130,
+        6464
+       ],
+       [
+        5648,
+        5933,
+        6248
+       ],
+       [
+        5539,
+        5815,
+        6122
+       ],
+       [
+        5537,
+        5810,
+        6114
+       ],
+       [
+        5723,
+        6005,
+        6320
+       ],
+       [
+        6136,
+        6439,
+        6777
+       ],
+       [
+        6612,
+        6934,
+        7296
+       ],
+       [
+        6964,
+        7308,
+        7696
+       ],
+       [
+        7193,
+        7564,
+        7984
+       ],
+       [
+        7329,
+        7730,
+        8182
+       ],
+       [
+        7452,
+        7882,
+        8368
+       ],
+       [
+        7528,
+        7980,
+        8489
+       ],
+       [
+        7557,
+        8023,
+        8551
+       ],
+       [
+        7534,
+        8011,
+        8552
+       ],
+       [
+        7489,
+        7969,
+        8513
+       ],
+       [
+        7464,
+        7944,
+        8486
+       ],
+       [
+        7394,
+        7873,
+        8411
+       ],
+       [
+        7177,
+        7645,
+        8166
+       ],
+       [
+        6955,
+        7412,
+        7918
+       ],
+       [
+        6797,
+        7247,
+        7745
+       ],
+       [
+        6671,
+        7104,
+        7579
+       ],
+       [
+        6417,
+        6825,
+        7274
+       ],
+       [
+        6094,
+        6472,
+        6887
+       ]
+      ],
+      "used": [
+       6351,
+       6064,
+       5847,
+       5732,
+       5740,
+       5935,
+       6404,
+       6870,
+       7220,
+       7415,
+       7640,
+       7884,
+       7942,
+       8073,
+       8158,
+       8142,
+       8080,
+       7965,
+       7760,
+       7609,
+       7492,
+       7308,
+       7006,
+       6646
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds",
+       "clouds",
+       "rain",
+       "rain"
+      ],
+      "peak": 13,
+      "worst": 20,
+      "busy": null,
+      "note": "High 79\u00b0F, 0.34 in of rain. Gridcast expected the busiest hour at 1 PM, with about 8,020 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 250 MW, at 8 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 109,
+       "operator": 89,
+       "simple_rule": 134
+      },
+      "words": "On this day, the grid operator was closer than Gridcast."
+     },
+     {
+      "kind": "hot",
+      "date": "2026-07-01",
+      "title": "Wednesday, July 1, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        6521,
+        6857,
+        7225
+       ],
+       [
+        6199,
+        6506,
+        6844
+       ],
+       [
+        5960,
+        6240,
+        6550
+       ],
+       [
+        5821,
+        6082,
+        6372
+       ],
+       [
+        5791,
+        6042,
+        6321
+       ],
+       [
+        5922,
+        6182,
+        6473
+       ],
+       [
+        6330,
+        6601,
+        6905
+       ],
+       [
+        6868,
+        7161,
+        7490
+       ],
+       [
+        7357,
+        7674,
+        8032
+       ],
+       [
+        7729,
+        8081,
+        8480
+       ],
+       [
+        8041,
+        8438,
+        8886
+       ],
+       [
+        8377,
+        8816,
+        9313
+       ],
+       [
+        8714,
+        9180,
+        9708
+       ],
+       [
+        9022,
+        9508,
+        10062
+       ],
+       [
+        9282,
+        9793,
+        10375
+       ],
+       [
+        9602,
+        10164,
+        10803
+       ],
+       [
+        9789,
+        10378,
+        11042
+       ],
+       [
+        9757,
+        10363,
+        11042
+       ],
+       [
+        9520,
+        10126,
+        10801
+       ],
+       [
+        9289,
+        9882,
+        10539
+       ],
+       [
+        9101,
+        9667,
+        10291
+       ],
+       [
+        8909,
+        9435,
+        10013
+       ],
+       [
+        8531,
+        9012,
+        9541
+       ],
+       [
+        8074,
+        8511,
+        8993
+       ]
+      ],
+      "used": [
+       6872,
+       6534,
+       6285,
+       6157,
+       6156,
+       6297,
+       6684,
+       7183,
+       7648,
+       8056,
+       8377,
+       8726,
+       9069,
+       9333,
+       9463,
+       9559,
+       9631,
+       9715,
+       9578,
+       9390,
+       9228,
+       9090,
+       8856,
+       8554
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 16,
+      "worst": 16,
+      "busy": 75,
+      "note": "High 93\u00b0F. Gridcast expected the busiest hour at 4 PM, with about 10,380 megawatts (MW).",
+      "verdict": "21 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 750 MW, at 4 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 222,
+       "operator": 229,
+       "simple_rule": 224
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-07-06",
+      "title": "Monday, July 6, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        6116,
+        6531,
+        6986
+       ],
+       [
+        5886,
+        6283,
+        6718
+       ],
+       [
+        5698,
+        6076,
+        6492
+       ],
+       [
+        5602,
+        5966,
+        6369
+       ],
+       [
+        5612,
+        5972,
+        6371
+       ],
+       [
+        5771,
+        6139,
+        6548
+       ],
+       [
+        6141,
+        6524,
+        6952
+       ],
+       [
+        6543,
+        6939,
+        7382
+       ],
+       [
+        6814,
+        7231,
+        7700
+       ],
+       [
+        6986,
+        7426,
+        7923
+       ],
+       [
+        7026,
+        7488,
+        8009
+       ],
+       [
+        7070,
+        7551,
+        8096
+       ],
+       [
+        7132,
+        7624,
+        8179
+       ],
+       [
+        7133,
+        7626,
+        8186
+       ],
+       [
+        7074,
+        7573,
+        8139
+       ],
+       [
+        6996,
+        7505,
+        8082
+       ],
+       [
+        6941,
+        7461,
+        8048
+       ],
+       [
+        6862,
+        7388,
+        7978
+       ],
+       [
+        6584,
+        7109,
+        7694
+       ],
+       [
+        6383,
+        6902,
+        7477
+       ],
+       [
+        6207,
+        6728,
+        7302
+       ],
+       [
+        6071,
+        6584,
+        7148
+       ],
+       [
+        5828,
+        6323,
+        6867
+       ],
+       [
+        5529,
+        5998,
+        6511
+       ]
+      ],
+      "used": [
+       6750,
+       6436,
+       6190,
+       6089,
+       6103,
+       6281,
+       6618,
+       6984,
+       7215,
+       7356,
+       7403,
+       7437,
+       7446,
+       7424,
+       7337,
+       7222,
+       7083,
+       6975,
+       6702,
+       6534,
+       6419,
+       6273,
+       6019,
+       5712
+      ],
+      "sky": [
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 13,
+      "worst": 17,
+      "busy": null,
+      "note": "High 69\u00b0F, 1.03 in of rain. Gridcast expected the busiest hour at 1 PM, with about 7,630 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 410 MW, at 5 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 207,
+       "operator": 223,
+       "simple_rule": 204
+      },
+      "words": "On this day, the simple rule was closer than Gridcast."
+     }
+    ]
+   },
+   {
+    "name": "August",
+    "days": [
+     {
+      "kind": "normal",
+      "date": "2026-08-17",
+      "title": "Monday, August 17, 2026",
+      "sunrise": 6,
+      "sunset": 19,
+      "levels": [
+       [
+        5605,
+        5995,
+        6408
+       ],
+       [
+        5474,
+        5836,
+        6222
+       ],
+       [
+        5379,
+        5716,
+        6077
+       ],
+       [
+        5347,
+        5665,
+        6007
+       ],
+       [
+        5415,
+        5734,
+        6079
+       ],
+       [
+        5656,
+        5984,
+        6341
+       ],
+       [
+        6057,
+        6406,
+        6787
+       ],
+       [
+        6487,
+        6856,
+        7264
+       ],
+       [
+        6842,
+        7235,
+        7673
+       ],
+       [
+        7145,
+        7567,
+        8039
+       ],
+       [
+        7353,
+        7795,
+        8290
+       ],
+       [
+        7536,
+        8004,
+        8529
+       ],
+       [
+        7699,
+        8194,
+        8743
+       ],
+       [
+        7836,
+        8357,
+        8932
+       ],
+       [
+        7878,
+        8430,
+        9035
+       ],
+       [
+        7935,
+        8518,
+        9155
+       ],
+       [
+        7981,
+        8591,
+        9252
+       ],
+       [
+        7967,
+        8581,
+        9240
+       ],
+       [
+        7740,
+        8339,
+        8980
+       ],
+       [
+        7591,
+        8173,
+        8794
+       ],
+       [
+        7499,
+        8066,
+        8673
+       ],
+       [
+        7311,
+        7840,
+        8404
+       ],
+       [
+        7006,
+        7485,
+        7995
+       ],
+       [
+        6647,
+        7067,
+        7514
+       ]
+      ],
+      "used": [
+       5839,
+       5701,
+       5578,
+       5522,
+       5586,
+       5829,
+       6260,
+       6676,
+       7015,
+       7223,
+       7297,
+       7380,
+       7456,
+       7586,
+       7756,
+       7950,
+       8164,
+       8288,
+       8008,
+       7767,
+       7639,
+       7443,
+       7100,
+       6720
+      ],
+      "sky": [
+       "clouds",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 16,
+      "worst": 13,
+      "busy": null,
+      "note": "High 81\u00b0F, 0.48 in of rain. Gridcast expected the busiest hour at 4 PM, with about 8,590 megawatts (MW).",
+      "verdict": "19 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 770 MW, at 1 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 360,
+       "operator": 304,
+       "simple_rule": 304
+      },
+      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
+     },
+     {
+      "kind": "hot",
+      "date": "2026-08-07",
+      "title": "Friday, August 7, 2026",
+      "sunrise": 5,
+      "sunset": 20,
+      "levels": [
+       [
+        7202,
+        7615,
+        8056
+       ],
+       [
+        6899,
+        7285,
+        7701
+       ],
+       [
+        6677,
+        7036,
+        7422
+       ],
+       [
+        6525,
+        6868,
+        7238
+       ],
+       [
+        6485,
+        6817,
+        7176
+       ],
+       [
+        6625,
+        6960,
+        7325
+       ],
+       [
+        6970,
+        7323,
+        7710
+       ],
+       [
+        7417,
+        7776,
+        8174
+       ],
+       [
+        7794,
+        8162,
+        8572
+       ],
+       [
+        8109,
+        8500,
+        8937
+       ],
+       [
+        8361,
+        8789,
+        9269
+       ],
+       [
+        8570,
+        9026,
+        9537
+       ],
+       [
+        8756,
+        9239,
+        9776
+       ],
+       [
+        8879,
+        9383,
+        9941
+       ],
+       [
+        8929,
+        9458,
+        10038
+       ],
+       [
+        8965,
+        9511,
+        10109
+       ],
+       [
+        8978,
+        9527,
+        10123
+       ],
+       [
+        8898,
+        9454,
+        10053
+       ],
+       [
+        8618,
+        9193,
+        9812
+       ],
+       [
+        8325,
+        8902,
+        9522
+       ],
+       [
+        8103,
+        8682,
+        9305
+       ],
+       [
+        7913,
+        8454,
+        9033
+       ],
+       [
+        7607,
+        8110,
+        8649
+       ],
+       [
+        7293,
+        7758,
+        8254
+       ]
+      ],
+      "used": [
+       7816,
+       7484,
+       7222,
+       7024,
+       6934,
+       7084,
+       7472,
+       7966,
+       8432,
+       8822,
+       9128,
+       9392,
+       9608,
+       9789,
+       9890,
+       9963,
+       10041,
+       9844,
+       8902,
+       8409,
+       8236,
+       8018,
+       7725,
+       7381
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "storm",
+       "rain",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 16,
+      "worst": 16,
+      "busy": 75,
+      "note": "High 91\u00b0F, 0.92 in of rain. Gridcast expected the busiest hour at 4 PM, with about 9,530 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 510 MW, at 4 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 317,
+       "operator": 367,
+       "simple_rule": 329
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-08-20",
+      "title": "Thursday, August 20, 2026",
+      "sunrise": 6,
+      "sunset": 19,
+      "levels": [
+       [
+        6337,
+        6699,
+        7084
+       ],
+       [
+        6062,
+        6396,
+        6752
+       ],
+       [
+        5838,
+        6144,
+        6472
+       ],
+       [
+        5689,
+        5982,
+        6297
+       ],
+       [
+        5645,
+        5933,
+        6244
+       ],
+       [
+        5776,
+        6073,
+        6396
+       ],
+       [
+        6117,
+        6434,
+        6780
+       ],
+       [
+        6523,
+        6855,
+        7220
+       ],
+       [
+        6833,
+        7184,
+        7574
+       ],
+       [
+        7044,
+        7427,
+        7854
+       ],
+       [
+        7151,
+        7562,
+        8021
+       ],
+       [
+        7265,
+        7702,
+        8191
+       ],
+       [
+        7345,
+        7809,
+        8325
+       ],
+       [
+        7400,
+        7888,
+        8427
+       ],
+       [
+        7408,
+        7917,
+        8475
+       ],
+       [
+        7367,
+        7894,
+        8470
+       ],
+       [
+        7322,
+        7864,
+        8451
+       ],
+       [
+        7210,
+        7758,
+        8348
+       ],
+       [
+        6884,
+        7433,
+        8021
+       ],
+       [
+        6649,
+        7196,
+        7780
+       ],
+       [
+        6518,
+        7053,
+        7626
+       ],
+       [
+        6358,
+        6855,
+        7385
+       ],
+       [
+        6091,
+        6552,
+        7042
+       ],
+       [
+        5785,
+        6205,
+        6650
+       ]
+      ],
+      "used": [
+       6669,
+       6366,
+       6117,
+       5965,
+       5919,
+       6088,
+       6476,
+       6943,
+       7341,
+       7673,
+       7924,
+       8106,
+       8292,
+       8266,
+       8242,
+       8176,
+       8184,
+       8075,
+       7522,
+       7077,
+       6817,
+       6527,
+       6151,
+       5889
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "rain",
+       "rain",
+       "clouds",
+       "clouds",
+       "rain",
+       "storm",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "clouds"
+      ],
+      "peak": 14,
+      "worst": 12,
+      "busy": null,
+      "note": "High 84\u00b0F, 2.87 in of rain. Gridcast expected the busiest hour at 2 PM, with about 7,920 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 480 MW, at noon.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 210,
+       "operator": 215,
+       "simple_rule": 218
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     }
+    ]
+   },
+   {
+    "name": "September",
+    "days": [
+     {
+      "kind": "normal",
+      "date": "2026-09-14",
+      "title": "Monday, September 14, 2026",
+      "sunrise": 6,
+      "sunset": 19,
+      "levels": [
+       [
+        5984,
+        6259,
+        6551
+       ],
+       [
+        5723,
+        5980,
+        6252
+       ],
+       [
+        5502,
+        5746,
+        6003
+       ],
+       [
+        5362,
+        5594,
+        5837
+       ],
+       [
+        5320,
+        5544,
+        5779
+       ],
+       [
+        5459,
+        5690,
+        5934
+       ],
+       [
+        5811,
+        6050,
+        6305
+       ],
+       [
+        6126,
+        6372,
+        6638
+       ],
+       [
+        6341,
+        6597,
+        6875
+       ],
+       [
+        6438,
+        6706,
+        6999
+       ],
+       [
+        6437,
+        6715,
+        7021
+       ],
+       [
+        6461,
+        6748,
+        7065
+       ],
+       [
+        6477,
+        6774,
+        7102
+       ],
+       [
+        6464,
+        6769,
+        7106
+       ],
+       [
+        6464,
+        6774,
+        7117
+       ],
+       [
+        6531,
+        6847,
+        7194
+       ],
+       [
+        6543,
+        6861,
+        7212
+       ],
+       [
+        6499,
+        6817,
+        7166
+       ],
+       [
+        6248,
+        6552,
+        6884
+       ],
+       [
+        6106,
+        6404,
+        6728
+       ],
+       [
+        5955,
+        6247,
+        6562
+       ],
+       [
+        5721,
+        5996,
+        6291
+       ],
+       [
+        5415,
+        5670,
+        5943
+       ],
+       [
+        5096,
+        5326,
+        5569
+       ]
+      ],
+      "used": [
+       6252,
+       5991,
+       5805,
+       5681,
+       5628,
+       5773,
+       6190,
+       6433,
+       6559,
+       6670,
+       6728,
+       6757,
+       6795,
+       6842,
+       6874,
+       6968,
+       7035,
+       7005,
+       6704,
+       6513,
+       6334,
+       6066,
+       5722,
+       5382
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 16,
+      "worst": 17,
+      "busy": null,
+      "note": "High 75\u00b0F. Gridcast expected the busiest hour at 4 PM, with about 6,860 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 190 MW, at 5 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 77,
+       "operator": 98,
+       "simple_rule": 93
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-09-27",
+      "title": "Sunday, September 27, 2026",
+      "sunrise": 6,
+      "sunset": 18,
+      "levels": [
+       [
+        4198,
+        4301,
+        4411
+       ],
+       [
+        4032,
+        4128,
+        4231
+       ],
+       [
+        3906,
+        3998,
+        4096
+       ],
+       [
+        3825,
+        3916,
+        4012
+       ],
+       [
+        3785,
+        3875,
+        3970
+       ],
+       [
+        3810,
+        3906,
+        4007
+       ],
+       [
+        3899,
+        4002,
+        4111
+       ],
+       [
+        4014,
+        4127,
+        4247
+       ],
+       [
+        4180,
+        4307,
+        4443
+       ],
+       [
+        4369,
+        4513,
+        4670
+       ],
+       [
+        4531,
+        4693,
+        4870
+       ],
+       [
+        4645,
+        4821,
+        5014
+       ],
+       [
+        4720,
+        4905,
+        5111
+       ],
+       [
+        4779,
+        4967,
+        5176
+       ],
+       [
+        4824,
+        5014,
+        5226
+       ],
+       [
+        4841,
+        5032,
+        5245
+       ],
+       [
+        4866,
+        5055,
+        5267
+       ],
+       [
+        4923,
+        5109,
+        5318
+       ],
+       [
+        5012,
+        5178,
+        5364
+       ],
+       [
+        5022,
+        5198,
+        5394
+       ],
+       [
+        4983,
+        5152,
+        5340
+       ],
+       [
+        4880,
+        5041,
+        5220
+       ],
+       [
+        4697,
+        4853,
+        5023
+       ],
+       [
+        4481,
+        4625,
+        4780
+       ]
+      ],
+      "used": [
+       4284,
+       4127,
+       3996,
+       3920,
+       3876,
+       3902,
+       4009,
+       4148,
+       4335,
+       4540,
+       4758,
+       4892,
+       4948,
+       5050,
+       5102,
+       5155,
+       5205,
+       5226,
+       5269,
+       5261,
+       5153,
+       4990,
+       4764,
+       4481
+      ],
+      "sky": [
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain"
+      ],
+      "peak": 19,
+      "worst": 16,
+      "busy": null,
+      "note": "High 63\u00b0F, 1.58 in of rain. Gridcast expected the busiest hour at 7 PM, with about 5,200 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 150 MW, at 4 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 54,
+       "operator": 86,
+       "simple_rule": 67
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     }
+    ]
+   },
+   {
+    "name": "October",
+    "days": [
+     {
+      "kind": "normal",
+      "date": "2026-10-05",
+      "title": "Monday, October 5, 2026",
+      "sunrise": 6,
+      "sunset": 18,
+      "levels": [
+       [
+        4284,
+        4388,
+        4499
+       ],
+       [
+        4098,
+        4198,
+        4304
+       ],
+       [
+        3965,
+        4063,
+        4166
+       ],
+       [
+        3896,
+        3994,
+        4096
+       ],
+       [
+        3914,
+        4013,
+        4115
+       ],
+       [
+        4116,
+        4223,
+        4334
+       ],
+       [
+        4563,
+        4689,
+        4822
+       ],
+       [
+        4964,
+        5110,
+        5262
+       ],
+       [
+        5185,
+        5343,
+        5510
+       ],
+       [
+        5309,
+        5480,
+        5663
+       ],
+       [
+        5334,
+        5512,
+        5703
+       ],
+       [
+        5347,
+        5534,
+        5735
+       ],
+       [
+        5374,
+        5567,
+        5778
+       ],
+       [
+        5384,
+        5576,
+        5786
+       ],
+       [
+        5388,
+        5577,
+        5786
+       ],
+       [
+        5476,
+        5658,
+        5859
+       ],
+       [
+        5566,
+        5746,
+        5945
+       ],
+       [
+        5597,
+        5771,
+        5963
+       ],
+       [
+        5491,
+        5652,
+        5831
+       ],
+       [
+        5434,
+        5588,
+        5759
+       ],
+       [
+        5259,
+        5402,
+        5558
+       ],
+       [
+        5044,
+        5182,
+        5333
+       ],
+       [
+        4757,
+        4888,
+        5031
+       ],
+       [
+        4440,
+        4560,
+        4689
+       ]
+      ],
+      "used": [
+       4338,
+       4154,
+       4036,
+       3972,
+       3994,
+       4197,
+       4649,
+       5050,
+       5291,
+       5412,
+       5489,
+       5608,
+       5682,
+       5670,
+       5632,
+       5683,
+       5745,
+       5782,
+       5661,
+       5581,
+       5373,
+       5137,
+       4830,
+       4499
+      ],
+      "sky": [
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clouds",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 17,
+      "worst": 12,
+      "busy": null,
+      "note": "High 68\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,770 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 120 MW, at noon.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 42,
+       "operator": 47,
+       "simple_rule": 42
+      },
+      "words": "On this day, Gridcast and the simple rule were equally close."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-10-11",
+      "title": "Sunday, October 11, 2026",
+      "sunrise": 7,
+      "sunset": 18,
+      "levels": [
+       [
+        4272,
+        4386,
+        4507
+       ],
+       [
+        4101,
+        4208,
+        4320
+       ],
+       [
+        3964,
+        4066,
+        4174
+       ],
+       [
+        3875,
+        3977,
+        4084
+       ],
+       [
+        3833,
+        3937,
+        4046
+       ],
+       [
+        3864,
+        3975,
+        4091
+       ],
+       [
+        3974,
+        4092,
+        4215
+       ],
+       [
+        4103,
+        4232,
+        4368
+       ],
+       [
+        4275,
+        4417,
+        4567
+       ],
+       [
+        4447,
+        4602,
+        4770
+       ],
+       [
+        4597,
+        4768,
+        4952
+       ],
+       [
+        4698,
+        4876,
+        5069
+       ],
+       [
+        4779,
+        4960,
+        5158
+       ],
+       [
+        4846,
+        5028,
+        5226
+       ],
+       [
+        4897,
+        5078,
+        5277
+       ],
+       [
+        5007,
+        5205,
+        5423
+       ],
+       [
+        5038,
+        5234,
+        5450
+       ],
+       [
+        5085,
+        5277,
+        5489
+       ],
+       [
+        5158,
+        5344,
+        5549
+       ],
+       [
+        5165,
+        5346,
+        5544
+       ],
+       [
+        5079,
+        5245,
+        5425
+       ],
+       [
+        4957,
+        5125,
+        5308
+       ],
+       [
+        4785,
+        4951,
+        5131
+       ],
+       [
+        4575,
+        4732,
+        4900
+       ]
+      ],
+      "used": [
+       4364,
+       4193,
+       4047,
+       3958,
+       3921,
+       3949,
+       4056,
+       4193,
+       4404,
+       4625,
+       4807,
+       4940,
+       5034,
+       5074,
+       5087,
+       5107,
+       5136,
+       5216,
+       5251,
+       5206,
+       5085,
+       4933,
+       4722,
+       4480
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain",
+       "rain"
+      ],
+      "peak": 19,
+      "worst": 23,
+      "busy": null,
+      "note": "High 60\u00b0F, 1.84 in of rain. Gridcast expected the busiest hour at 7 PM, with about 5,350 megawatts (MW).",
+      "verdict": "21 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 250 MW, at 11 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 74,
+       "operator": 69,
+       "simple_rule": 67
+      },
+      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
+     }
+    ]
+   },
+   {
+    "name": "November",
+    "days": [
+     {
+      "kind": "normal",
+      "date": "2026-11-18",
+      "title": "Wednesday, November 18, 2026",
+      "sunrise": 6,
+      "sunset": 16,
+      "levels": [
+       [
+        4410,
+        4501,
+        4597
+       ],
+       [
+        4232,
+        4320,
+        4413
+       ],
+       [
+        4111,
+        4197,
+        4285
+       ],
+       [
+        4054,
+        4137,
+        4224
+       ],
+       [
+        4100,
+        4183,
+        4270
+       ],
+       [
+        4327,
+        4419,
+        4514
+       ],
+       [
+        4793,
+        4896,
+        5003
+       ],
+       [
+        5164,
+        5280,
+        5399
+       ],
+       [
+        5316,
+        5442,
+        5573
+       ],
+       [
+        5430,
+        5565,
+        5707
+       ],
+       [
+        5398,
+        5539,
+        5687
+       ],
+       [
+        5392,
+        5541,
+        5699
+       ],
+       [
+        5419,
+        5576,
+        5743
+       ],
+       [
+        5440,
+        5594,
+        5760
+       ],
+       [
+        5470,
+        5624,
+        5791
+       ],
+       [
+        5555,
+        5710,
+        5878
+       ],
+       [
+        5685,
+        5838,
+        6006
+       ],
+       [
+        5804,
+        5951,
+        6113
+       ],
+       [
+        5712,
+        5855,
+        6013
+       ],
+       [
+        5566,
+        5704,
+        5855
+       ],
+       [
+        5416,
+        5545,
+        5686
+       ],
+       [
+        5208,
+        5327,
+        5457
+       ],
+       [
+        4922,
+        5036,
+        5158
+       ],
+       [
+        4606,
+        4714,
+        4829
+       ]
+      ],
+      "used": [
+       4503,
+       4322,
+       4204,
+       4149,
+       4188,
+       4437,
+       4927,
+       5313,
+       5495,
+       5554,
+       5573,
+       5576,
+       5582,
+       5613,
+       5650,
+       5742,
+       5834,
+       5935,
+       5802,
+       5661,
+       5498,
+       5286,
+       4987,
+       4688
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 17,
+      "worst": 8,
+      "busy": null,
+      "note": "High 64\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 50 MW, at 8 AM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 25,
+       "operator": 42,
+       "simple_rule": 28
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-11-12",
+      "title": "Thursday, November 12, 2026",
+      "sunrise": 6,
+      "sunset": 16,
+      "levels": [
+       [
+        4219,
+        4322,
+        4431
+       ],
+       [
+        4051,
+        4150,
+        4253
+       ],
+       [
+        3930,
+        4026,
+        4125
+       ],
+       [
+        3875,
+        3970,
+        4068
+       ],
+       [
+        3909,
+        4004,
+        4102
+       ],
+       [
+        4124,
+        4225,
+        4329
+       ],
+       [
+        4571,
+        4684,
+        4801
+       ],
+       [
+        4977,
+        5103,
+        5232
+       ],
+       [
+        5225,
+        5361,
+        5503
+       ],
+       [
+        5366,
+        5511,
+        5662
+       ],
+       [
+        5428,
+        5583,
+        5747
+       ],
+       [
+        5489,
+        5651,
+        5823
+       ],
+       [
+        5550,
+        5718,
+        5897
+       ],
+       [
+        5588,
+        5758,
+        5939
+       ],
+       [
+        5592,
+        5759,
+        5940
+       ],
+       [
+        5620,
+        5785,
+        5963
+       ],
+       [
+        5659,
+        5820,
+        5995
+       ],
+       [
+        5720,
+        5876,
+        6047
+       ],
+       [
+        5589,
+        5739,
+        5902
+       ],
+       [
+        5448,
+        5588,
+        5742
+       ],
+       [
+        5305,
+        5438,
+        5583
+       ],
+       [
+        5103,
+        5230,
+        5366
+       ],
+       [
+        4826,
+        4946,
+        5074
+       ],
+       [
+        4524,
+        4635,
+        4755
+       ]
+      ],
+      "used": [
+       4337,
+       4152,
+       4031,
+       3968,
+       4014,
+       4235,
+       4664,
+       5070,
+       5333,
+       5482,
+       5579,
+       5725,
+       5804,
+       5808,
+       5800,
+       5856,
+       5927,
+       5961,
+       5837,
+       5667,
+       5489,
+       5273,
+       4977,
+       4675
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "rain",
+       "storm",
+       "storm",
+       "storm",
+       "storm",
+       "rain",
+       "storm",
+       "storm",
+       "rain",
+       "rain",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 17,
+      "worst": 16,
+      "busy": null,
+      "note": "High 61\u00b0F, 1.66 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,880 megawatts (MW).",
+      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 110 MW, at 4 PM.",
+      "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "score": {
+       "gridcast": 42,
+       "operator": 81,
+       "simple_rule": 52
+      },
+      "words": "On this day, Gridcast was the closest of the three."
+     }
+    ]
+   },
+   {
+    "name": "December",
+    "days": [
+     {
+      "kind": "normal",
+      "date": "2026-12-25",
+      "title": "Friday, December 25, 2026",
+      "sunrise": 7,
+      "sunset": 16,
+      "levels": [
+       [
+        4289,
+        4397,
+        4511
+       ],
+       [
+        4111,
+        4213,
+        4320
+       ],
+       [
+        3999,
+        4098,
+        4203
+       ],
+       [
+        3935,
+        4035,
+        4139
+       ],
+       [
+        3941,
+        4042,
+        4147
+       ],
+       [
+        4042,
+        4151,
+        4264
+       ],
+       [
+        4240,
+        4360,
+        4485
+       ],
+       [
+        4453,
+        4588,
+        4727
+       ],
+       [
+        4687,
+        4838,
+        4994
+       ],
+       [
+        4852,
+        5013,
+        5182
+       ],
+       [
+        4963,
+        5130,
+        5306
+       ],
+       [
+        5016,
+        5192,
+        5378
+       ],
+       [
+        5032,
+        5213,
+        5406
+       ],
+       [
+        5069,
+        5245,
+        5436
+       ],
+       [
+        5131,
+        5302,
+        5488
+       ],
+       [
+        5215,
+        5381,
+        5562
+       ],
+       [
+        5400,
+        5563,
+        5744
+       ],
+       [
+        5490,
+        5651,
+        5828
+       ],
+       [
+        5394,
+        5546,
+        5714
+       ],
+       [
+        5273,
+        5418,
+        5578
+       ],
+       [
+        5198,
+        5339,
+        5492
+       ],
+       [
+        5109,
+        5243,
+        5388
+       ],
+       [
+        4958,
+        5082,
+        5217
+       ],
+       [
+        4783,
+        4902,
+        5030
+       ]
+      ],
+      "used": [
+       4389,
+       4182,
+       4079,
+       4024,
+       4016,
+       4102,
+       4260,
+       4416,
+       4603,
+       4837,
+       5035,
+       5077,
+       5001,
+       5043,
+       5137,
+       5241,
+       5354,
+       5431,
+       5376,
+       5289,
+       5228,
+       5165,
+       5044,
+       4890
+      ],
+      "sky": [
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds",
+       "clouds"
+      ],
+      "peak": 17,
+      "worst": 8,
+      "busy": null,
+      "note": "High 55\u00b0F, 0.23 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,650 megawatts (MW).",
+      "verdict": "This was a practice day before the 2027 test, so it has no score. The red line shows what the city used.",
+      "made": "Saved on December 24, before the day began, as practice for the 2027 test.",
+      "score": null,
+      "words": null
+     }
+    ]
    }
-  ]
+  ],
+  "kinds": {
+   "normal": {
+    "days": 294,
+    "miss": {
+     "gridcast": 111,
+     "operator": 121,
+     "simple_rule": 117
+    }
+   },
+   "hot": {
+    "days": 12,
+    "miss": {
+     "gridcast": 313,
+     "operator": 322,
+     "simple_rule": 314
+    }
+   },
+   "stormy": {
+    "days": 18,
+    "miss": {
+     "gridcast": 110,
+     "operator": 130,
+     "simple_rule": 113
+    }
+   },
+   "snowy": {
+    "days": 10,
+    "miss": {
+     "gridcast": 138,
+     "operator": 166,
+     "simple_rule": 139
+    }
+   }
+  },
+  "most": 406
  },
  "year": {
   "months": [
@@ -1548,7 +5506,6 @@
     "name": "January",
     "sunrise": 7,
     "sunset": 16,
-    "missing": "Too few hot January weekdays to average.",
     "kinds": [
      {
       "days": 92,
@@ -1876,7 +5833,6 @@
     "name": "February",
     "sunrise": 6,
     "sunset": 17,
-    "missing": "Too few hot February weekdays to average.",
     "kinds": [
      {
       "days": 78,
@@ -2204,7 +6160,6 @@
     "name": "March",
     "sunrise": 7,
     "sunset": 19,
-    "missing": "Too few hot March weekdays to average.",
     "kinds": [
      {
       "days": 98,
@@ -2532,7 +6487,6 @@
     "name": "April",
     "sunrise": 6,
     "sunset": 19,
-    "missing": "Too few snowy April weekdays to average.",
     "kinds": [
      {
       "days": 99,
@@ -2860,7 +6814,6 @@
     "name": "May",
     "sunrise": 5,
     "sunset": 20,
-    "missing": "Too few snowy May weekdays to average.",
     "kinds": [
      {
       "days": 95,
@@ -3188,7 +7141,6 @@
     "name": "June",
     "sunrise": 5,
     "sunset": 20,
-    "missing": "Too few snowy June weekdays to average.",
     "kinds": [
      {
       "days": 83,
@@ -3516,7 +7468,6 @@
     "name": "July",
     "sunrise": 5,
     "sunset": 20,
-    "missing": "Too few snowy July weekdays to average.",
     "kinds": [
      {
       "days": 72,
@@ -3896,7 +7847,6 @@
     "name": "August",
     "sunrise": 6,
     "sunset": 19,
-    "missing": "Too few snowy August weekdays to average.",
     "kinds": [
      {
       "days": 88,
@@ -4224,7 +8174,6 @@
     "name": "September",
     "sunrise": 6,
     "sunset": 19,
-    "missing": "Too few snowy September weekdays to average.",
     "kinds": [
      {
       "days": 93,
@@ -4552,7 +8501,6 @@
     "name": "October",
     "sunrise": 7,
     "sunset": 18,
-    "missing": "Too few hot or snowy October weekdays to average.",
     "kinds": [
      {
       "days": 99,
@@ -4791,7 +8739,6 @@
     "name": "November",
     "sunrise": 6,
     "sunset": 16,
-    "missing": "Too few hot or snowy November weekdays to average.",
     "kinds": [
      {
       "days": 86,
@@ -5030,7 +8977,6 @@
     "name": "December",
     "sunrise": 7,
     "sunset": 16,
-    "missing": "Too few hot December weekdays to average.",
     "kinds": [
      {
       "days": 86,

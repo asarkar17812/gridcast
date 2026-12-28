@@ -9,18 +9,12 @@ import type { Weather } from './street/light';
 export type Hour = {
   name: string; clock: number;
   q05: number; q25: number; q50: number; q75: number; q95: number;
-  baseline?: number; outcome?: number; outside?: boolean; // on the made-up days
-  start?: number; degrees?: number; sky?: Weather; words?: string; // on the live page. The start is in seconds since 1970
+  baseline?: number; outcome?: number; outside?: boolean; // a normal day's, and what the city used
+  sky?: Weather; start?: number; degrees?: number; words?: string; // the last three on the live page. The start is in seconds since 1970
 };
-export type Day = {
-  date: string; month: number; hot: boolean; name: string; title: string; note: string; caution: string | null; busy: number | null; verdict: string;
-  sunrise: number; sunset: number; storm: { clock: number; text: string } | null; // by the clock
-  odd: boolean; peak: number; worst: number; hours: Hour[]; // peak and worst count from the first hour
-};
-export type Examples = { days: Day[] };
 
 export type LiveDay = { date: string; month: number; hot: boolean; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[];
-  made: string | null; busy: number | null }; // made: when Gridcast forecast it, or null for a rough estimate. busy: as on the example days
+  made: string | null; busy: number | null }; // made: when Gridcast forecast it, or null for a rough estimate. busy: how often, in percent, the band held on days expected to be this busy
 /** `next` says when tomorrow's forecast comes, as long as it isn't there. `rough` explains today's estimate, if there is one, and `until` its data. */
 export type Live = { days: LiveDay[]; next: string | null; rough: string | null; until: string | null };
 
@@ -30,7 +24,16 @@ export type Typical = {
   all: boolean; // of few days the band holds all, and has no narrower one in it
   q05: number[]; q25?: number[]; q50: number[]; q75?: number[]; q95: number[];
 };
-export type Month = { month: number; name: string; sunrise: number; sunset: number; kinds: Typical[]; missing: string }; // the normal kind comes first. `missing` names the ones it hardly ever has
+export type Month = { month: number; name: string; sunrise: number; sunset: number; kinds: Typical[] }; // the normal kind comes first
+/** A day of 2026 with Gridcast's forecast for each hour (the low end of the band, the middle and the high end) and what the city used.
+    The practice days of December have no score. */
+export type RealDay = {
+  kind: Typical['kind']; date: string; title: string; sunrise: number; sunset: number; peak: number; worst: number; busy: number | null;
+  levels: [number, number, number][]; used: number[]; sky: Weather[]; note: string; verdict: string; made: string; score: Three | null; words: string | null;
+};
+/** For each month the days that it has to show, and for each kind of day the average misses of the whole test. `most` is the largest miss of one of the days. */
+export type Real = { year: number; months: { name: string; days: RealDay[] }[]; kinds: Record<Typical['kind'], { days: number; miss: Three }>; most: number };
+
 /** What appliances use and cost. A share is of the hungriest one's use. `coolers` says how many air conditioners one megawatt runs. */
 export type Home = { rows: { key: string; name: string; use: string; share: number; kwh: string; day: string; month: string }[]; cents: number; coolers: string; city: string };
 export type Year = { months: Month[]; busiest: string; night: string; since: number; until: string; home: Home };
@@ -98,7 +101,7 @@ function address() {
 const kept = new Map<string, unknown>();
 
 /** Some answers come with the app, so they show at once. The service then brings anything newer. Without a name nothing is asked for. */
-export function useApi<T>(name?: 'examples' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record' | `days/${number}` | `letters/${string}`) {
+export function useApi<T>(name?: 'real' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record' | `days/${number}` | `letters/${string}`) {
   const known = () => name && (kept.get(name) ?? (saved as Record<string, unknown>)[name]) as T | undefined;
   const [got, setGot] = useState<{ name?: string; data?: T; failed?: boolean }>({});
   const load = useCallback(async () => {

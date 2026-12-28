@@ -140,7 +140,7 @@ const RedKey = () => (
     <Svg width={30} height={12} aria-hidden>
       {[[PAPER, 5.6], [RED, 2.8]].map(([color, wide]) => <Path key={color} d="M2 8Q9 2 15 6T28 5" fill="none" stroke={color as string} strokeWidth={wide} strokeLinecap="round"/>)}
     </Svg>
-    <T kind="small">What the city used</T>
+    <T kind="small" style={styles.shrink}>What the city used</T>
   </View>
 );
 
@@ -186,7 +186,8 @@ const styles = StyleSheet.create({
   words: { width: '100%', paddingBottom: 2, gap: 2 },
   name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 7 },
   heads: { paddingVertical: 0, flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2 },
-  key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shrink: { flexShrink: 1 },
+  key: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   off: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   miss: { flex: 1, gap: 1 },

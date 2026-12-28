@@ -1,13 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
-import { type Examples, type Scores, useApi, type Year } from '../api';
+import { type Real, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
-import { Go, Inside, Out, Screen, Section, T, toTop, Waiting } from '../parts/basics';
+import { Go, Inside, Out, Screen, Section, T, Waiting } from '../parts/basics';
 import { Stops } from '../parts/line';
 import { Road } from '../parts/road';
 import { Technical } from '../parts/technical';
 import { Explore } from '../street/explore';
-import { useStill } from '../street/moment';
 import { useWide } from '../theme';
 
 const PATH = '/how-it-works';
@@ -31,16 +30,15 @@ const limits = (scores?: Scores): [string, string][] => [
 ];
 
 export default function HowItWorks() {
-  const wide = useWide(), still = useStill();
-  const examples = useApi<Examples>('examples'), year = useApi<Year>('year'), scores = useApi<Scores>('scores');
-  const look = (always = false) => { if (always || !wide) toTop(PATH, still ? 'fade' : 'glide'); }; // on a phone the picture may have scrolled away
-  if (!examples.data || !year.data) {
-    const missing = examples.data ? year : examples;
+  const wide = useWide();
+  const real = useApi<Real>('real'), year = useApi<Year>('year'), scores = useApi<Scores>('scores');
+  if (!real.data || !year.data) {
+    const missing = real.data ? year : real;
     return <Screen path={PATH} tab={TAB}><Inside style={styles.waiting}><T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T><Waiting failed={missing.failed} retry={missing.retry}/></Inside></Screen>;
   }
   return (
     <Screen path={PATH} tab={TAB}>
-      <Explore path={PATH} title={TITLE} year={year.data} days={examples.data.days} look={look}/>
+      <Explore path={PATH} title={TITLE} year={year.data} real={real.data}/>
       <Inside style={[styles.part, wide && styles.widePart]}>
         <View style={[styles.head, wide && styles.two]}>
           <View style={wide && styles.half}><Section>From past days to tomorrow</Section></View>

@@ -46,7 +46,7 @@ def public_days(body, kept, get):
     return days
 
 
-def _when(at):
+def when(at):
     """'Dec 28, 9:41 AM'."""
     at = new_york(at)
     return f"{at:%b} {at.day}, {clock(at)}"
@@ -81,14 +81,14 @@ def _light(line):
     return {**{key: line[key] for key in ("day", "title", "state", "why", "weather", "kinds")}, "score": miss and {who: round(miss[who]) for who in WHO}}
 
 
-def _tested(read):
+def tested(read):
     """The days of 2026 up to the end of November, forecast in December 2026. From then to the record's first day there is no forecast."""
     past = json.loads(read(service.PAST))["days"]
     scored = {each["day"]: each for each in json.loads(read(service.TESTS))["days"]}
     return {day: _line(day, seen, "scored", None, scored[day]["mean_miss_mw"], scored[day]["hours"]) for day, seen in past.items()}
 
 
-def _ledger(read):
+def saved_lines(read):
     """A day's first line in the ledger counts."""
     first = {}
     for line in map(json.loads, entries(read(service.LEDGER))):
@@ -125,16 +125,16 @@ def _letter(line, saved, public, seen, now):
     return {
         **_light(line), **dict(zip(("sunrise", "sunset"), (at.hour for at in sun(day)))),
         "over": midnight(f"{date.fromisoformat(day) + DAY}") <= now,
-        "saved": saved and {"made": _when(made), "in_time": made < midnight(day), "checksum": saved["forecast_sha256"],
+        "saved": saved and {"made": when(made), "in_time": made < midnight(day), "checksum": saved["forecast_sha256"],
                             "hours": round((made - midnight(day)).total_seconds() / 3600, 2)},  # from the day's first moment: negative is before it
-        "public": public and {"when": _when(moment(public["published_at"])), "in_time": moment(public["published_at"]) < midnight(day), "file": public["file"]},
+        "public": public and {"when": when(moment(public["published_at"])), "in_time": moment(public["published_at"]) < midnight(day), "file": public["file"]},
         "band": public and public["hours"], "peak": public and _peak(day, public["hours"]),
         "used": seen["used"] if public and seen else None,  # only over a forecast
     }
 
 
 def _letters(read, now, days):
-    first, public, seen = _ledger(read), json.loads(read(service.PUBLIC) or b"{}"), json.loads(read(service.DAYS) or b"{}")
+    first, public, seen = saved_lines(read), json.loads(read(service.PUBLIC) or b"{}"), json.loads(read(service.DAYS) or b"{}")
     lines = _saved(read, now, first)
     return [_letter(lines[day], first.get(day), public.get(day), seen.get(day), now) for day in sorted(lines) if days is None or days(day)]
 
@@ -147,7 +147,7 @@ def letters(read, month, now):
     seen = json.loads(read(service.PAST))["days"]
     levels = {each["day"]: [hour["mw"] for hour in each["hours"]] for each in json.loads(read(service.CURVES))["days"] if each["day"][:7] == month}
     return {"days": [{**_letter(line, None, None, None, now), "band": levels[day], "peak": _peak(day, levels[day]), "used": seen[day]["used"]}
-                     for day, line in _tested(read).items() if day[:7] == month]}
+                     for day, line in tested(read).items() if day[:7] == month]}
 
 
 # Many days -------------------------------------------------------------------------------------------------------------------
@@ -161,7 +161,7 @@ def average(lines):
 
 
 def _of_year(read, year, now):
-    lines = (_tested(read) if year == YEARS[0] else {}) | {day: line for day, line in _saved(read, now, _ledger(read)).items() if day[:4] == str(year)}
+    lines = (tested(read) if year == YEARS[0] else {}) | {day: line for day, line in _saved(read, now, saved_lines(read)).items() if day[:4] == str(year)}
     return [lines[day] for day in sorted(lines)]
 
 

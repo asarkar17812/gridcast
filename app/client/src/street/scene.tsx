@@ -314,7 +314,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
   const heat = useMemo(() => drawn?.heat ?? (place && at.town ? shimmer(at, place) : undefined), [drawn, place, at]);
   const lines = useMemo(() => (place && at.town ? gaps(at, place) : undefined), [place, at]);
   const light = (hour: number) => lights[Math.min(hour, last)];
-  const { month, hot = false } = skies, falls = TREES[month]?.falls, mark = `${width} ${month} ${hot} ${skies.snow} ${skies.sunrise} ${skies.sunset} ${skies.hours.map(({ sky }) => sky?.[0]).join('')} ${shown.outcome && !!skies.storm}`;
+  const { month, hot = false } = skies, falls = TREES[month]?.falls, mark = `${width} ${month} ${hot} ${skies.snow} ${skies.sunrise} ${skies.sunset} ${skies.hours.map(({ sky }) => sky?.[0]).join('')}`;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
       <Turn mark={mark} still={still}><Glide moment={moment} last={last} light={light}>{(now) => <Behind at={at} drawn={drawn} light={now}/>}</Glide></Turn>

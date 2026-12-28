@@ -13,9 +13,10 @@ const WISHES: Wish[] = ['all', 'worst', 'stormy', 'hot', 'freezing', 'snowy', 's
 function read(from: Place): Place {
   const asked = new URLSearchParams(window.location.search), view = asked.get('view') as View, of = asked.get('of') ?? '', wish = asked.get('kind') as Wish;
   const rest = { ...from, wish: WISHES.includes(wish) ? wish : 'all' as const, turned: asked.has('turned') };
-  if (view === 'month' && /^202[67]-(0[1-9]|1[0-2])$/.test(of)) return { ...rest, view, month: of, year: Number(of.slice(0, 4)), day: asked.get('day') ?? undefined };
-  if (view === 'year' && /^202[67]$/.test(of)) return { ...rest, view, year: Number(of), day: asked.get('day') ?? undefined };
-  return from;
+  if (view !== 'month' && view !== 'year') return from;
+  if (!(view === 'month' ? /^202[67]-(0[1-9]|1[0-2])$/ : /^202[67]$/).test(of)) return { ...rest, view };
+  const day = asked.get('day') ?? undefined, year = Number(of.slice(0, 4));
+  return view === 'month' ? { ...rest, view, month: of, year, day } : { ...rest, view, year, day };
 }
 
 function write({ view, month, year, day, wish, turned }: Place) {

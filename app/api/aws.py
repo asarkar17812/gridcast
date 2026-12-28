@@ -2,8 +2,8 @@
 
 `api` answers the app's requests. `refresh` runs once an hour: it copies the public ledger from GitHub into the bucket, so
 that the app shows each new forecast's entry, does the same with Gridcast's newest forecasts and with the daily scores of
-2027, gathers the weather and the city's electricity use for the live page, and notes for the record page what each day was like. boto3 comes with Lambda, so nothing has to be
-installed.
+2027, gathers the weather and the city's electricity use for the live page, and notes for the record page what each day was
+like. boto3 comes with Lambda, so nothing has to be installed.
 """
 import json
 import os
@@ -15,6 +15,7 @@ import boto3
 
 import city
 import kinds
+import real
 import record
 import service
 
@@ -39,9 +40,9 @@ def now():
 
 
 ROUTES = {
-    "/api/examples": lambda: service.examples(read, [item.key for item in bucket.objects.filter(Prefix="examples/")]),
     "/api/live": lambda: service.live(read, now()),
     "/api/year": lambda: service.year(read),
+    "/api/real": lambda: real.real(read),
     "/api/scores": lambda: service.scores(read),
     "/api/method": lambda: service.method(read),
     "/api/daily": lambda: service.daily(read),
