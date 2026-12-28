@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gridcast import evening_run, live, noon, noon_run, today_run
+from gridcast import combined_run, evening_run, live, noon, noon_run, today_run
 from gridcast.ingestion import bronze
 from gridcast.load_score import LEVELS
 from gridcast.timeutil import EASTERN
@@ -27,8 +27,9 @@ PER_DAY = 11  # the hours from 13:00
 STEPS = np.arange(-3, 4)
 
 
-def line_for(day, text, made_at, model=None, before=None):
+def line_for(day, text, made_at, model=None, before=None, morning=b"", starts_from="frozen"):
     entry = {"day": f"{day:%Y-%m-%d}", "made_at": pd.Timestamp(made_at, tz=EASTERN).isoformat(), "forecast_sha256": live.sha(text), "load_sha256": "kept",
+             "starts_from": starts_from, "morning_forecast_sha256": live.sha(morning),
              "model_code_sha256": cn.MODEL if model is None else model, "missing": [], "previous_line_sha256": before and live.sha(before)}
     return json.dumps(entry).encode()
 
@@ -41,10 +42,12 @@ def test_the_model_files_are_the_ones_on_the_page():
 
 def test_the_page_shows_the_numbers_of_the_file():
     page = (ROOT / "docs" / "noon_2027.md").read_text(encoding="utf-8")
-    for hour, shares in noon.NUMBERS["forecast"]["shares"].items():
-        assert f"| {hour}:00 | " + " | ".join(f"{v:.4f}" for v in shares) + f" | {noon.NUMBERS['forecast']['widths'][hour]:.2f} |" in page
-    one, two = noon.NUMBERS["forecast"]["largest jumps"]
-    assert f"jumps by more than {one} quarters" in page and f"10:00 may differ from 08:00 by {two}." in page
+    for name in ("combined", "frozen"):
+        for hour, shares in noon.NUMBERS[name]["shares"].items():
+            assert f"| {hour}:00 | " + " | ".join(f"{v:.4f}" for v in shares) + f" | {noon.NUMBERS[name]['widths'][hour]:.2f} |" in page
+    for name, numbers in noon.NUMBERS.items():
+        one, two = numbers["largest jumps"]
+        assert f"{one} and {two} for the {'simple rule' if name == 'rule' else name + ' forecast'}" in page
 
 
 # --- which noon forecasts count -------------------------------------------------
@@ -52,21 +55,26 @@ def test_the_page_shows_the_numbers_of_the_file():
 
 def test_a_day_counts_by_its_first_line_that_fits(tmp_path, monkeypatch):
     monkeypatch.setattr(bronze, "ROOT", tmp_path)
-    (noon_run.home() / "forecasts").mkdir(parents=True)
+    morning = pd.DataFrame({f"today_q{round(q * 100):02d}": [5000.0] for q in LEVELS}, index=pd.DatetimeIndex(["2027-02-01 18:00+00:00"])).to_csv().encode()
+    for folder in (noon_run.home() / "forecasts", today_run.home() / "forecasts"):
+        folder.mkdir(parents=True)
     lines, last = [], None
     for day, made_at, model, named, there in (
         ("2027-02-01", "2027-02-01 12:10", None, b"forecast", True), ("2027-02-02", "2027-02-02 11:59", None, b"forecast", True), ("2027-02-03", "2027-02-03 16:00", None, b"forecast", True),
         ("2027-02-04", "2027-02-05 12:10", None, b"forecast", True), ("2027-02-05", "2027-02-05 12:10", {"noon.py": "another"}, b"forecast", True),
         ("2027-02-06", "2027-02-06 12:10", None, b"what the draft held", True), ("2027-02-06", "2027-02-06 15:59", None, b"forecast", True), ("2027-02-07", "2027-02-07 12:10", None, b"forecast", False),
+        ("2027-02-08", "2027-02-08 12:10", None, b"forecast", True),
     ):
         if there:
             noon_run.file_of(day).write_bytes(b"forecast")
-        last = line_for(pd.Timestamp(day), named, made_at, model, last)
+        today_run.file_of(day).write_bytes(morning + b"\n" * (day == "2027-02-08"))  # on the last day it was changed later
+        last = line_for(pd.Timestamp(day), named, made_at, model, last, morning)
         lines.append(last)
     noon_run.ledger_path().write_bytes(b"\n".join(lines) + b"\n")
     good, bad = cn.noon_days()
     assert sorted(f"{d:%m-%d}" for d in good) == ["02-01", "02-06"] and json.loads(good[pd.Timestamp("2027-02-06")][0])["made_at"].startswith("2027-02-06T15:59")
-    assert bad == {"2027-02-02": "made before 12:00", "2027-02-03": "made from 16:00", "2027-02-04": "made on another day", "2027-02-05": "made with other model files", "2027-02-07": "file is missing"}
+    assert bad == {"2027-02-02": "made before 12:00", "2027-02-03": "made from 16:00", "2027-02-04": "made on another day", "2027-02-05": "made with other model files", "2027-02-07": "file is missing",
+                   "2027-02-08": "the forecast of 06:00 it started from is not the one its line names"}
     lines[0] = lines[0].replace(b'"missing": []', b'"missing": ["x"]')
     noon_run.ledger_path().write_bytes(b"\n".join(lines) + b"\n")
     assert cn.noon_days()[1]["2027-02-01"].startswith("ledger line was changed")
@@ -119,7 +127,7 @@ def test_one_day_by_hand(tmp_path, monkeypatch):
     monkeypatch.setattr(evening_run, "load_file", lambda d: Reply(csv_for(d, lambda k: 5000 + 7 * k + 40 + 45 * miss(k) if k <= 11 else None)))
     noon_run.load_of(day - cn.ct.DAY)  # another file that is kept, and must not be the one read
     _, sha = noon_run.load_of(day)
-    entry = {"made_at": "2027-01-12T12:10:00-05:00", "load_sha256": sha}
+    entry = {"day": text, "made_at": "2027-01-12T12:10:00-05:00", "load_sha256": sha, "starts_from": "frozen", "morning_forecast_sha256": live.sha(today_run.file_of(text).read_bytes())}
 
     info, f, lost = cn.forecasts([day], {day: (b"line", entry)})
     later, rule = iso[h >= 13].to_numpy(), noon.NUMBERS["rule"]
@@ -130,6 +138,13 @@ def test_one_day_by_hand(tmp_path, monkeypatch):
                for k, v, a in ((k, 5000.0 + 7 * k, rule["shares"][str(k)]) for k in range(13, 24))]
     np.testing.assert_allclose(f[cn.RULE].to_numpy(), by_hand)
     np.testing.assert_allclose(f[cn.TRUSTING].to_numpy(), by_hand)  # no reading jumps on this day
+
+    six = combined_run.file_of(text, "06:00")  # a noon forecast that started from the combined one is compared with that one
+    six.parent.mkdir(parents=True)
+    table(combined=(5, 12.0))[h >= 6].to_csv(six)
+    other = entry | {"starts_from": "combined", "morning_forecast_sha256": live.sha(six.read_bytes())}
+    np.testing.assert_allclose(cn.forecasts([day], {day: (b"line", other)})[1][cn.MORNING].to_numpy(), later[:, None] + 5 + 12.0 * STEPS)
+    assert cn.starts([day], {day: (b"line", other)}) == {"combined": 1}
 
     out, losses, _ = cn.measured(info, f, iso - 7)
     assert out["hours"] == PER_DAY and losses.index.min() == pd.Timestamp("2027-01-12 13:00", tz=EASTERN)
@@ -174,7 +189,7 @@ def noons(years, evenings, mornings):  # noqa: F811
         table = pd.DataFrame({"local_hour": saved["local_hour"]} | {f"noon_q{round(q * 100):02d}": saved[f"today_q{round(q * 100):02d}"] - 10 for q in LEVELS}, index=saved.index)
         text = table.round(2).to_csv(lineterminator="\n").encode()
         noon_run.file_of(f"{day:%Y-%m-%d}").write_bytes(text)
-        last = line_for(day, text, f"{day:%Y-%m-%d} 12:10", before=last)
+        last = line_for(day, text, f"{day:%Y-%m-%d} 12:10", before=last, morning=path.read_bytes())
         lines.append(last)
     noon_run.ledger_path().write_bytes(b"\n".join(lines) + b"\n")
     return lines
@@ -205,7 +220,7 @@ def test_a_whole_year_gives_the_known_answer_once(four, monkeypatch, capsys):
     kept = json.loads((four / "data" / "audit" / "noon_2027.json").read_text())
     assert "the noon forecast stays" in kept["answer"] and kept["A"]["weeks"] == 51 and kept["noon forecasts that do not count"] == {} and kept["days without any noon forecast"] == [] == kept[cn.LOST]
     seen = kept["deciding nothing"]
-    assert seen["days"] == 357 and seen["hours"] == 357 * PER_DAY
+    assert kept[cn.STARTS] == {"frozen": 357} and seen["days"] == 357 and seen["hours"] == 357 * PER_DAY
     assert kept["hours that began after their line was public"] == 357 * (PER_DAY - 1) and kept["cut against the forecast of 06:00 on those hours"][0] > 0  # public at 13:05
     assert seen["scores"][cn.MORNING]["mae"] - seen["scores"][cn.NOON]["mae"] == pytest.approx(10, abs=0.8)
     assert 0 < seen["scores"][cn.RULE]["mae"] < 40  # the rule ran 90 MW high, and saw it
@@ -228,7 +243,7 @@ def test_only_days_that_count_for_all_four_are_scored(four):
     finally:
         for path, text in zip(paths, texts):
             path.write_bytes(text)
-    assert made["deciding nothing"]["days"] == 354 and made["noon forecasts that do not count"] == {"2027-08-02": "file does not match"}
+    assert made["deciding nothing"]["days"] == 354 and made["noon forecasts that do not count"] == {"2027-07-01": "the forecast of 06:00 it started from is not the one its line names", "2027-08-02": "file does not match"}
     assert made["same-day forecasts that do not count"] == {"2027-07-01": "file does not match"}
 
 

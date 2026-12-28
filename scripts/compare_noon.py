@@ -6,8 +6,9 @@ The rule was fixed before the first day that counts: docs/noon_2027.md, "How it 
     python scripts/compare_noon.py --score           once, from 1 March 2028, after the final score of the 2027 test
     python scripts/compare_noon.py --score --second  once, from 1 March 2029, if the first look left it open
 
-The forecasts are read as they were saved, never made again, and only the hours that began after the noon forecast was saved are
-scored. Which days of the other forecasts count, and which load they are scored with, is decided as in scripts/compare_today.py.
+The forecast of 06:00 is on each day the one that the noon forecast started from, as its ledger line names it: the combined one, or the
+frozen model's. The forecasts are read as they were saved, never made again, and only the hours that began after the noon forecast was
+saved are scored. Which days of the other forecasts count, and which load they are scored with, is decided as in scripts/compare_today.py.
 The simple rule is made here, from the ranges saved at 10:00 the day before and from the load file that the noon run kept. The
 result is written to data/audit/noon_2027.json (or 2028) before anything is shown.
 """
@@ -27,7 +28,7 @@ import compare_evening as ce  # noqa: E402
 import compare_today as ct  # noqa: E402
 import live_report  # noqa: E402
 import noon_forecast  # noqa: E402
-from gridcast import evening_run, evening_upload, live, noon, noon_run, today_run  # noqa: E402
+from gridcast import evening_run, evening_upload, live, noon, noon_run  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
@@ -37,17 +38,26 @@ MODEL = {"noon.py": "cf3876576c2bd8f9b03b47465b6105a8783737518328532e28c5240f0a9
 TOGETHER, ENOUGH = 1.3, 300
 NOON, MORNING, RULE = "noon forecast", "forecast of 06:00", "simple rule brought up to date at noon"
 TRUSTING = "simple rule that believes every jump"  # shown beside it: the look at the readings can also cost the rule a real change
+STARTS = "days by the forecast of 06:00 that the noon forecast started from"
 LOST = "days left out of question B because the load file the run kept cannot be read"
 
 
 # --- which noon forecasts count -------------------------------------------------
 
 
+def started_from(entry: dict) -> pd.DataFrame | None:
+    """The levels of the forecast of 06:00 that this noon forecast started from, if its file is still the one the ledger line names."""
+    path, prefix = noon_run.files(entry["starts_from"], entry["day"])[0]
+    if not path.exists() or live.sha(path.read_bytes()) != entry["morning_forecast_sha256"]:
+        return None
+    return noon_run.levels(pd.read_csv(path, index_col=0, parse_dates=True), prefix)
+
+
 def noon_days() -> tuple[dict[pd.Timestamp, tuple[bytes, dict]], dict[str, str]]:
     """For each day that counts, its ledger line, and for the other days in the ledger why they do not.
 
     A day's first line whose file is the one it names decides. It counts if it was made on the day itself, from 12:00 and
-    before 16:00, with the model files of the page, and the line after it still fits it."""
+    before 16:00, with the model files of the page, the line after it still fits it, and the forecast of 06:00 it started from is there."""
     lines = bronze.read_jsonl(noon_run.ledger_path())
     broken = {i for i, ((line, _), (_, after)) in enumerate(zip(lines, lines[1:])) if after["previous_line_sha256"] != live.sha(line)}
     good, bad, decided = {}, {}, set()
@@ -62,7 +72,7 @@ def noon_days() -> tuple[dict[pd.Timestamp, tuple[bytes, dict]], dict[str, str]]
         made = pd.Timestamp(e["made_at"]).tz_convert(EASTERN)
         reason = ("ledger line was changed, or lines after it were removed" if i in broken else "made with other model files" if e.get("model_code_sha256") != MODEL else
                   "made on another day" if made.tz_localize(None).normalize() != day else "made before 12:00" if made.hour < noon.MADE_AT else
-                  "made from 16:00" if made.hour >= noon_run.TOO_LATE else "")
+                  "made from 16:00" if made.hour >= noon_run.TOO_LATE else "the forecast of 06:00 it started from is not the one its line names" if started_from(e) is None else "")
         bad.pop(e["day"], None)
         if reason:
             bad[e["day"]] = reason
@@ -109,20 +119,24 @@ def forecasts(days: list[pd.Timestamp], lines: dict) -> tuple[pd.DataFrame, dict
     for day in days:
         text = f"{day:%Y-%m-%d}"
         saved = pd.read_csv(live.file_of(text, "main"), index_col=0, parse_dates=True)
-        before = pd.read_csv(today_run.file_of(text), index_col=0, parse_dates=True)
         made = pd.read_csv(noon_run.file_of(text), index_col=0, parse_dates=True)
         hours, entry = made.index, lines[day][1]
+        before = started_from(entry)
         if not hours.is_unique or not hours.isin(before.index).all() or not hours.isin(saved.index).all():
             raise ValueError(f"{text}: the forecasts have other hours")
         load = kept_load(entry["load_sha256"])
         if load is None:
             lost.append(text)
         parts[NOON].append(made[ct.names("noon")].set_axis(ls.LEVELS, axis=1))
-        parts[MORNING].append(before.loc[hours, ct.names("today")].set_axis(ls.LEVELS, axis=1))
+        parts[MORNING].append(before.loc[hours])
         for name, largest in ((RULE, None), (TRUSTING, (np.inf, np.inf))):
             parts[name].append(pd.DataFrame(np.nan, hours, ls.LEVELS) if load is None else rule_at_noon(saved, load, hours, largest))
         info.append(pd.DataFrame({"local_day": day, "peak": saved["iso_forecast"].max(), "saved": pd.Timestamp(entry["made_at"]).tz_convert("UTC")}, index=hours))
     return pd.concat(info), {k: pd.concat(v) for k, v in parts.items()}, lost
+
+
+def starts(days: list[pd.Timestamp], lines: dict) -> dict[str, int]:
+    return pd.Series([lines[d][1]["starts_from"] for d in days]).value_counts().to_dict()
 
 
 def measured(info: pd.DataFrame, f: dict[str, pd.DataFrame], load: pd.Series) -> tuple[dict, pd.DataFrame, pd.Series]:
@@ -190,7 +204,7 @@ def interim(today_is: pd.Timestamp) -> None:
     load = c.without_stuck(live_report.actual_load(first - ct.DAY, last))
     out, _, _ = measured(info, f, load)
     print(f"INTERIM, {first:%d %B} to {last:%d %B %Y}: it decides nothing. {out['days']} days, {out['hours']} hours.")
-    print(json.dumps(left_out | {LOST: lost} | {k: v for k, v in out.items() if k not in ("days", "hours")}, indent=1))
+    print(json.dumps(left_out | {LOST: lost, STARTS: starts(days, lines)} | {k: v for k, v in out.items() if k not in ("days", "hours")}, indent=1))
 
 
 def result(look: int, today_is: pd.Timestamp) -> dict:
@@ -228,7 +242,7 @@ def result(look: int, today_is: pd.Timestamp) -> dict:
     apart = {"hours that began after their line was public": int(seen.sum()), "GitHub's list of pushes could not be read, so only the list saved here was used": bool(problem)}
     if seen.any():
         apart["cut against the forecast of 06:00 on those hours"] = ls.gain(losses[NOON].to_numpy()[seen], losses[MORNING].to_numpy()[seen], losses.index[seen])
-    return head | said | apart | left_out | {LOST: lost, "deciding nothing": out, "versions": versions}
+    return head | said | apart | left_out | {LOST: lost, STARTS: starts(days, lines), "deciding nothing": out, "versions": versions}
 
 
 def score(look: int) -> None:

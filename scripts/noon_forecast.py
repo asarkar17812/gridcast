@@ -48,14 +48,14 @@ def main(arguments: list[str] | None = None) -> int:
         day = pd.Timestamp(options.day)
         with evening_run.only_one_run(noon_run.home()):  # it keeps downloads, and their list must not be written by two at once
             table, parts = noon_run.make(day)
-        start = noon_run.morning_forecast(day)[0].loc[table.index, "today_q50"]
+        start = noon_run.beginning(day)[1].loc[table.index, 0.5]
         moved = table["noon_q50"] - start
         print(f"{options.day}: moved by {moved.min():+.1f} to {moved.max():+.1f} MW against the forecast of 06:00, mean {moved.mean():+.1f}")
         print({k: (v[:12] if isinstance(v, str) and len(v) == 64 else v) for k, v in parts.items()})
         return 0
     try:
         entry = noon_run.run()
-        log("already saved, nothing to do" if entry is None else f"saved {entry['day']}" + (f", without: {', '.join(entry['missing'])}" if entry["missing"] else ""))
+        log("already saved, nothing to do" if entry is None else f"saved {entry['day']}, from the {entry['starts_from']} forecast of 06:00" + (f", without: {', '.join(entry['missing'])}" if entry["missing"] else ""))
         made = True
     except Exception as exc:
         made = False

@@ -3,7 +3,7 @@
     q_noon = m + c (q - m) + u * w / 4      for all seven levels q of an hour, with m the middle one and w the width of its 90% range
     u = a0 + a1 z1 + a2 z2 + a3 z3 + a4 z4  held between -3 and 3
 
-``q`` is the saved forecast of 06:00. The four numbers z are its own misses of this morning, in quarters of its 90% range and each
+``q`` is the saved forecast of 06:00: the combined one, or the frozen model's on a day without it. Each has its own numbers. The four numbers z are its own misses of this morning, in quarters of its 90% range and each
 hour held within 3: the mean of the hours from 00:00 to 05:00, where it is still last evening's forecast, the mean of 06:00 to
 08:00, the miss of 09:00 and that of 10:00. ``c`` narrows the range. ``a`` and ``c`` have values of their own for each hour.
 
@@ -25,8 +25,8 @@ import numpy as np
 MADE_AT, FIRST_HOUR, LAST_KNOWN = 12, 13, 10  # New York time today; load for an hour counts as known two hours after it starts
 CAP = 3.0  # the largest move, in quarters of the 90% range
 LEAST, MOST = 0.5, 1.5  # a reading outside these multiples of the forecast is none
-# Fitted once on 2012 to 2019 and on January 2024 to November 2026 (scripts/noon_numbers.py fit). Not refitted. "forecast" holds the
-# numbers for Gridcast's forecast of 06:00, "rule" those for the simple rule it is compared with (scripts/compare_noon.py).
+# Fitted once on 2012 to 2019 and on the years up to November 2026 (scripts/noon_numbers.py fit). Not refitted. "combined" and "frozen" hold
+# the numbers for Gridcast's two forecasts of 06:00, "rule" those for the simple rule it is compared with (scripts/compare_noon.py).
 NUMBERS = json.loads(Path(__file__).with_name("noon.json").read_text(encoding="utf-8"))
 
 
@@ -41,10 +41,10 @@ def misses(load: np.ndarray, q: np.ndarray, local_hour: np.ndarray) -> np.ndarra
     return np.array([miss[(hour == h) & counts].mean() if ((hour == h) & counts).any() else np.nan for h in range(LAST_KNOWN + 1)])
 
 
-def believed(miss: np.ndarray, largest: tuple[float, float] | None = None) -> tuple[np.ndarray, int | None]:
+def believed(miss: np.ndarray, largest: tuple[float, float]) -> tuple[np.ndarray, int | None]:
     """The eleven misses without gaps, and the hour whose reading was not believed, if any. ``largest``: the largest jumps
     believed from 09:00 to 10:00, and from 08:00 to 10:00 if 09:00 is missing."""
-    one, two = largest or NUMBERS["forecast"]["largest jumps"]
+    one, two = largest
     out, last = np.zeros(len(miss)), 0.0
     for h, value in enumerate(miss):
         out[h] = last = value if np.isfinite(value) else last
@@ -63,9 +63,9 @@ def known(miss: np.ndarray) -> np.ndarray:
     return np.array([miss[:6].mean(), miss[6:9].mean(), miss[9], miss[10]])
 
 
-def forecast(q: np.ndarray, local_hour: np.ndarray, z: np.ndarray, numbers: dict | None = None) -> np.ndarray:
+def forecast(q: np.ndarray, local_hour: np.ndarray, z: np.ndarray, numbers: dict) -> np.ndarray:
     """``q`` holds the forecast of 06:00 for hours of today from 13:00 on (seven rising levels, in MW)."""
-    q, hours, numbers = np.asarray(q, dtype=float), np.asarray(local_hour), numbers or NUMBERS["forecast"]
+    q, hours = np.asarray(q, dtype=float), np.asarray(local_hour)
     if (hours < FIRST_HOUR).any():
         raise ValueError("the noon forecast covers the hours from 13:00 on")
     shares = np.array([numbers["shares"][str(h)] for h in hours])

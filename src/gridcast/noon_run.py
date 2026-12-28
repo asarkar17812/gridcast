@@ -1,7 +1,8 @@
 """Make and keep the noon forecast (noon.py): one a day, from 12:00, for the hours from 13:00 on, saved once and never changed.
 
 It has its own folder, list, lock, log and ledger, all under ``data/noon``, and writes nowhere else. It reads this morning's
-forecast, last evening's for the hours before 06:00, and NYISO's load file for today. Nothing that makes another forecast imports
+forecast, last evening's for the hours before 06:00, and NYISO's load file for today. This morning's forecast is the combined one
+(combined_run.py), or the frozen model's (today_run.py) on a day without it, and the ledger line says which. Nothing that makes another forecast imports
 this module, so trouble here cannot reach them.
 
 - ``data/noon/forecasts/YYYY-MM-DD.csv``  the forecast for the hours from 13:00, written once
@@ -25,7 +26,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from gridcast import evening_run, live, noon, today_run
+from gridcast import combined_run, evening_run, live, noon, today_run
 from gridcast import load_score as ls
 from gridcast.evening_run import NothingToBuildOn
 from gridcast.ingestion import bronze
@@ -34,6 +35,7 @@ from gridcast.timeutil import EASTERN
 MODEL = ("noon.py", "noon.json")  # a forecast counts only if these are the files its page names
 LAST_TRY = pd.Timedelta(hours=12, minutes=40)  # from this time of day a run no longer waits for what is missing
 TOO_LATE = 16  # from this hour none is made
+COMBINED, FROZEN = "combined", "frozen"  # the forecast of 06:00 it started from, and the numbers in noon.json that go with it
 ENOUGH = 3  # of the five hours from 06:00 to 10:00, this many need a reading that is believed
 
 
@@ -57,11 +59,11 @@ def model_checksums() -> dict[str, str]:
     return evening_run.checksums(MODEL)
 
 
-# --- read from the forecast of 06:00, and only read ----------------------------
+# --- read from the forecasts of 06:00, and only read ----------------------------
 
 
 def morning_forecast(day: pd.Timestamp) -> tuple[pd.DataFrame, dict] | None:
-    """The forecast of 06:00 for ``day`` and its ledger line, if the file is the one a line names."""
+    """The frozen model's forecast of 06:00 for ``day`` and its ledger line, if the file is the one a line names."""
     path = today_run.file_of(f"{day:%Y-%m-%d}")
     if not path.exists():
         return None
@@ -72,16 +74,33 @@ def morning_forecast(day: pd.Timestamp) -> tuple[pd.DataFrame, dict] | None:
     return None
 
 
-def levels(saved: pd.DataFrame) -> np.ndarray:
-    return saved[[f"today_q{round(level * 100):02d}" for level in ls.LEVELS]].to_numpy(dtype=float)
+def levels(saved: pd.DataFrame, prefix: str) -> pd.DataFrame:
+    return saved[[f"{prefix}_q{round(level * 100):02d}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1).astype(float)
 
 
-def night_before(day: pd.Timestamp, entry: dict, hours: pd.DatetimeIndex) -> pd.DataFrame | None:
+def files(model: str, day: str) -> tuple[tuple[Path, str], tuple[Path, str]]:
+    """The file of 06:00 and that of the evening before, each with what its columns' names begin with. Both may be missing."""
+    if model == COMBINED:
+        return (combined_run.file_of(day, combined_run.SIX), "combined"), (combined_run.file_of(day, combined_run.EVENING), "combined")
+    return (today_run.file_of(day), "today"), (evening_run.file_of(day), "evening")
+
+
+def beginning(day: pd.Timestamp, last_try: bool = False) -> tuple[str, pd.DataFrame, dict] | None:
+    """Which forecast of 06:00 there is for ``day``, its levels, and its ledger line. The combined one comes first. Before the last try
+    trouble in reading it goes on, so that a file another program holds for a moment does not bring in the frozen one."""
+    found = evening_run.or_none(lambda: combined_run.saved(day, combined_run.SIX), last_try)
+    if found is not None:
+        return COMBINED, levels(found[0], "combined"), found[1]
+    found = morning_forecast(day)
+    return None if found is None else (FROZEN, levels(found[0], "today"), found[1])
+
+
+def night_before(day: pd.Timestamp, model: str, entry: dict, hours: pd.DatetimeIndex) -> pd.DataFrame | None:
     """Last evening's forecast for the hours of ``day`` before ``hours``: the one that the forecast of 06:00 started from."""
-    found = today_run.evening_forecast(day)
+    found = combined_run.saved(day, combined_run.EVENING) if model == COMBINED else today_run.evening_forecast(day)
     if found is None or found[1]["forecast_sha256"] != entry.get("evening_forecast_sha256"):
         return None
-    return found[0][found[0].index < hours[0]]
+    return levels(found[0][found[0].index < hours[0]], "combined" if model == COMBINED else "evening")
 
 
 def load_of(day: pd.Timestamp) -> tuple[pd.Series, str]:
@@ -94,27 +113,25 @@ def load_of(day: pd.Timestamp) -> tuple[pd.Series, str]:
 # --- forecast and record --------------------------------------------------------
 
 
-def from_load(saved: pd.DataFrame, night: pd.DataFrame | None, load: pd.Series) -> tuple[pd.DataFrame, np.ndarray, int | None]:
-    """The noon forecast from the forecast of 06:00, last evening's for the hours before it, and today's load; the eleven misses that
-    were known; and the hour whose reading was not believed, if any."""
-    parts = [(night.index, today_run.levels(night))] if night is not None else []
-    parts.append((saved.index, levels(saved)))
-    hours, q = parts[0][0].append([index for index, _ in parts[1:]]), np.vstack([values for _, values in parts])
-    local = hours.tz_convert(EASTERN).hour.to_numpy()
-    miss = noon.misses(load.reindex(hours).to_numpy(), q, local)
-    whole, wrong = noon.believed(miss)
+def from_load(model: str, saved: pd.DataFrame, night: pd.DataFrame | None, load: pd.Series) -> tuple[pd.DataFrame, np.ndarray, int | None]:
+    """The noon forecast from the levels of the forecast of 06:00, last evening's for the hours before it, and today's load; the eleven
+    misses that were known; and the hour whose reading was not believed, if any. ``model`` says whose forecasts they are."""
+    numbers, both = noon.NUMBERS[model], saved if night is None else pd.concat([night, saved])
+    q, local = both.to_numpy(), both.index.tz_convert(EASTERN).hour.to_numpy()
+    miss = noon.misses(load.reindex(both.index).to_numpy(), q, local)
+    whole, wrong = noon.believed(miss, numbers["largest jumps"])
     rows = local >= noon.FIRST_HOUR
-    return pd.DataFrame(noon.forecast(q[rows], local[rows], noon.known(whole)), index=hours[rows], columns=ls.LEVELS), miss, wrong
+    return pd.DataFrame(noon.forecast(q[rows], local[rows], noon.known(whole), numbers), index=both.index[rows], columns=ls.LEVELS), miss, wrong
 
 
 def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]:
     """The noon forecast for ``day`` and what it was made from. At the last try trouble with last evening's forecast may not cost it."""
-    found = morning_forecast(day)
+    found = beginning(day, last_try)
     if found is None:
         raise NothingToBuildOn(f"no saved forecast of 06:00 for {day:%Y-%m-%d}")
-    saved, entry = found
-    parts, missing = {"morning_forecast_sha256": entry["forecast_sha256"]}, []
-    night = evening_run.or_none(lambda: night_before(day, entry, saved.index), last_try)
+    model, saved, entry = found
+    parts, missing = {"starts_from": model, "morning_forecast_sha256": entry["forecast_sha256"]}, []
+    night = evening_run.or_none(lambda: night_before(day, model, entry, saved.index), last_try)
     if night is None:
         missing.append("last evening's forecast")
     else:
@@ -123,7 +140,7 @@ def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]
         load, sha = load_of(day)
     except (requests.RequestException, ValueError, KeyError) as exc:
         raise RuntimeError(f"today's load: {type(exc).__name__}, the next run tries again") from exc
-    q, miss, wrong = from_load(saved, night, load)
+    q, miss, wrong = from_load(model, saved, night, load)
     there = np.isfinite(miss)
     good = [h for h in range(6, noon.LAST_KNOWN + 1) if there[h] and h != wrong]
     if len(good) < ENOUGH:  # a meter that is stuck for hours can make the one good reading after it look wrong

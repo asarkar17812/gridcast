@@ -148,11 +148,13 @@ def today_again(day: pd.Timestamp, entry: dict) -> pd.DataFrame:
 
 def noon_again(day: pd.Timestamp, entry: dict) -> pd.DataFrame:
     """The noon forecast for ``day`` from the files its ledger line names, as ``noon_run.make`` made it."""
-    saved, night = saved_table(today_run.file_of(f"{day:%Y-%m-%d}"), named(entry, "morning_forecast_sha256")), None
+    model, text = named(entry, "starts_from"), f"{day:%Y-%m-%d}"
+    (six, first), (last, second) = noon_run.files(model, text)
+    saved, night = noon_run.levels(saved_table(six, named(entry, "morning_forecast_sha256")), first), None
     if "evening_forecast_sha256" in entry:  # without it the run knew no miss from before 06:00
-        night = saved_table(evening_run.file_of(f"{day:%Y-%m-%d}"), entry["evening_forecast_sha256"])
+        night = noon_run.levels(saved_table(last, entry["evening_forecast_sha256"]), second)
         night = night[night.index < saved.index[0]]
-    return noon_run.from_load(saved, night, city_load(kept_row(named(entry, "load_sha256"), "noon")))[0]
+    return noon_run.from_load(model, saved, night, city_load(kept_row(named(entry, "load_sha256"), "noon")))[0]
 
 
 # --- the check: are the forecasts made again the saved ones? -------------------
