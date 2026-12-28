@@ -154,6 +154,7 @@ State reporting definitions also change on 30 December 2026. Whether that affect
 - **The archive may move.** NYISO plans to replace the system behind the current archive, with no date found. The newer portal's download API is undocumented. The code can read both.
 - **Backtests use final data.** Some prices and loads were corrected later, so a live system will see slightly worse inputs.
 - **No licence to republish NYISO data.** Neither raw files nor the daily forecast files, which contain NYISO's Zone J forecast, are in the repository; see [data/README.md](../data/README.md).
+  *Added on 28 December 2026:* by the author's decision the middle of that forecast is published for days that are over, on a branch of its own; see [the rules of the test](../forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site). The raw files and the daily files are still not in the repository.
 - **Neither test year is perfectly untouched.** Earlier checks had already used 2025 for other methods, though the short-range forecasts were built from files ending in 2024. On 2026 we scored simple rules and NYISO's look-ahead, whose fade rates come from 2023 and 2024. The audit also ran two throwaway fits on 2026 and compared weather sources there. The raised-bid benchmark was added after the 2025 score was known, using 2024 to choose its size.
 - **Publication delays were logged for one afternoon only.** Look-ahead runs appeared 17 to 18 minutes† after they started, inside the 20 minutes assumed. Stressed days may be slower.
 

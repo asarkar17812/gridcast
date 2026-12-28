@@ -3,6 +3,7 @@
 One forecast a day for the next day's hourly electricity load (NYISO Zone J), saved before that day begins and not changed afterwards. `scripts/forecast_tomorrow.py` makes them.
 
 **Only the ledger is public, not the forecasts themselves.** The daily files contain NYISO's own forecast for Zone J, because the models start from it and are compared with it, and NYISO grants no licence to republish it. They stay on the author's computer. The ledger lists the SHA-256 checksum of each one, so a file shown later can be compared with the line written when it was made. NYISO is not affiliated with this project and has not endorsed it.
+*Changed on 27 and 28 December 2026, by the author's decisions:* that was so at first. Gridcast's own levels are now [published](#gridcasts-own-forecast-is-public) once a forecast is saved, and for days that are over the middle of NYISO's forecast and of the simple rule is [published](#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) too, on a branch of its own. The daily files stay on the author's computer.
 
 *Changed on 27 December 2026, before the test, by the author's decision:* Gridcast's own forecast is now [published](#gridcasts-own-forecast-is-public) each day. The daily files stay on the author's computer as before, because of what else they hold.
 
@@ -19,7 +20,8 @@ One forecast a day for the next day's hourly electricity load (NYISO Zone J), sa
 | Interim look | One may be quoted: 1 January to 30 April 2027, labelled interim. It holds no summer. |
 | Daily score | *Added on 27 December 2026, before the test.* From 1 January 2027 a score is shown for each day once its load is out, and the same over the days so far. It is labelled as unfinished and decides nothing. [What it is](#the-daily-score). |
 | Proof of time and of the rules | *Added on 27 December 2026, before the test.* Each ledger line is also [time-stamped](#a-second-clock) by two public authorities, and the [checksums of these rules](#the-rules-as-they-stood) and of the code that applies them are recorded and stamped. Neither decides anything. |
-| Gridcast's own forecast | *Added on 27 December 2026, before the test.* The seven levels of the frozen model are [published](#gridcasts-own-forecast-is-public) once each forecast is saved. Nothing of NYISO's is published, and nothing in the test changes. |
+| Gridcast's own forecast | *Added on 27 December 2026, before the test.* The seven levels of the frozen model are [published](#gridcasts-own-forecast-is-public) once each forecast is saved. Nothing of NYISO's is published, and nothing in the test changes. *Changed on 28 December 2026:* see the next row. |
+| The operator's forecast and the simple rule | *Added on 28 December 2026, before the test.* By the author's decision their middle forecasts are [published for days that are over](#the-operators-forecast-and-the-simple-rule-drawn-on-the-site), on a branch of their own. Nothing in the test changes. |
 | Equal information | *Added on 27 December 2026, before the test.* [What each forecast could know](#what-each-forecast-could-know), and which comparisons are fair in that sense. No comparison changed. |
 
 - **A day counts** for a question if the sets it needs were saved before the day began, by the frozen code with the frozen package versions, and their files match the ledger and hold every hour and level. The main question needs only the `main` file, so trouble with the filter cannot remove days from it.
@@ -77,6 +79,7 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 - **What is published.** For each hour of the day, the seven levels of the frozen model (`model`) in MW, rounded to 0.1 MW, with the time the forecast was made. `scripts/public_forecast.py` copies them out of the saved file by a fixed list of column names, once the forecast is saved, usually at about 09:40 on the day before.
   They go to the branch [`public-forecast`](https://github.com/asarkar17812/gridcast/tree/public-forecast) of this repository: one file for each forecast, written once, and `latest.json` with the newest ones.
 - **What is not published.** NYISO's forecast, the two simple rules and the ranges built from it (`iso`, `strong_rule`, `benchmark`), the filter, the inputs and all load. So the opponent of the main question cannot be scored from the public files. *Added on 27 December 2026, later:* this speaks of the project's files. The load that the site may [draw](#what-the-city-used-drawn-on-the-site) is another publisher's figure and comes from none of them.
+  *Changed on 28 December 2026:* this list held until then. For days that are over, the middle of NYISO's forecast and of the stronger simple rule is now [published](#the-operators-forecast-and-the-simple-rule-drawn-on-the-site), so the opponent's mean miss can be worked out from public files. The rest of the list stays private.
 - **Why it was private, and why it is public now.** Gridcast starts from NYISO's forecast, and NYISO's legal notice grants no licence to republish its data. The published numbers are Gridcast's own and hold none of NYISO's, but they are derived from them. The author decided to publish them, so that the forecast
   can be seen as it is made and not only its checksum.
 - **Each published file is recorded.** A ledger on the same branch lists its checksum and the checksum that the daily ledger has for the saved file. Each line holds the checksum of the line before and is [time-stamped](#a-second-clock) like the other records. So a reader can see what Gridcast forecast for a day, and that it was
@@ -97,6 +100,21 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 - **Only over the forecast of 10:00.** The line is not drawn over the evening forecast or the same-day forecast before the dates on their pages.
 - **It changes nothing in the test.** The models are not changed during the test, whatever a day looks like. The questions, the opponent, the interim look, the final score and what may be said at the end are as they were. One day says little about a year, and one striking hour says less.
 - **Why.** The author wants a visitor to see for each day where the forecast was right and where it was wrong, on good days and on bad ones.
+
+## The operator's forecast and the simple rule, drawn on the site
+
+*Added on 28 December 2026, before the test, by the author's decision. Until then these rules published nothing of NYISO's.*
+
+- **What is published.** For each day that is over and has a saved forecast of 10:00, two numbers for each hour, in whole MW: NYISO's own forecast for New York City as the saved file holds it (the middle of `iso`), and the middle of the stronger simple rule (`strong_rule`), which is the opponent in the main question. `scripts/operator_and_rule.py` copies these two
+  columns out of the saved file and no other. For the days of the test on 2026 the same two are published as that test made them, afterwards. They go to the branch [`operator-and-rule`](https://github.com/asarkar17812/gridcast/tree/operator-and-rule) of this repository: one file for each day, written once, a list of these files, and one file for the test on 2026.
+- **Only when the day is over.** A day's two forecasts are published after the midnight that ends it, not with the forecast. The files hold past days only.
+- **What stays private.** The saved daily files themselves, the ranges around NYISO's forecast and around the simple rules, the older simple rule (`benchmark`), the filter, the inputs and NYISO's load files.
+- **Whose numbers they are.** The first is NYISO's forecast and not Gridcast's, and the files say so. The second is that forecast with a correction from its own past misses. NYISO's legal notice grants no licence to republish its data. The author decided to publish these two for past days, on a branch apart from everything else, so that it can be removed by itself.
+  NYISO is not affiliated with this project and has not endorsed it.
+- **What it changes for a reader.** Until now the opponent could not be scored from public files. Now anyone can work out the mean miss of the simple rule and of NYISO's forecast on a past day, from these files and EIA's hourly figures. The range loss of the simple rule still cannot be worked out, because its ranges stay private.
+- **No number is made from the lines.** For a day of 2027 the site draws them and works out nothing from them. The [daily score](#the-daily-score) stays the only figure of 2027 shown before the dates above.
+- **It changes nothing in the test.** The saved files and their lines in the ledger decide, as before, and the scores are made from them and from NYISO's load files. The models are not changed during the test, whatever a day looks like. The questions, the opponent, the interim look, the final score and what may be said at the end are as they were.
+- **Why.** The author wants a visitor to see all three forecasts beside what the city used.
 
 ## A second clock
 
@@ -190,4 +208,6 @@ The two daily files are not published; a public copy has the ledger and `frozen.
   found EIA's hours [within 1 MW of NYISO's load](#what-the-city-used-drawn-on-the-site) in 3,721 hours, and the section says so.
 - 27 December 2026, before the test: the rule on sorting and groups names the file that fixes the kinds of day, [`app/api/kinds.py`](../app/api/kinds.py). The kinds are no questions of the test.
 - 28 December 2026, before the test: the practice days of 25 to 31 December 2026 are [scored for the record page](#the-daily-score), with the daily score's own code. They count for nothing. Nothing else in the rules changed, and no frozen file was touched.
+- 28 December 2026, before the test: by the author's decision the middle of [NYISO's forecast and of the stronger simple rule is published](#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) for days that are over, on the branch `operator-and-rule`, so that the site can draw them beside Gridcast's forecast. Until now nothing of NYISO's was published, and the opponent could not be scored from public files. The saved
+  files, their checksums, the questions, the opponent, the days that count and the final score are as before, and no frozen file was touched.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.
