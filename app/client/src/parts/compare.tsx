@@ -78,7 +78,7 @@ export const RULE = <T>The simple rule is the operator's forecast, corrected for
 const PAST = <T><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
 
 export function Compare() {
-  const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily');
+  const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily'), wide = useWide();
   if (!scores) return null;
   const far = daily?.so_far;
   const tested = scores.groups.map(({ name, gridcast_mw, simple_mw, operator_mw }): Row => ({ name, gridcast: gridcast_mw, simple_rule: simple_mw, operator: operator_mw }));
@@ -90,12 +90,8 @@ export function Compare() {
         {far && <Sub>2027 so far</Sub>}
         {far && <Pair>{[<T key="so far">{daily.words}</T>, RULE]}</Pair>}
       </Inside>
-      {far && (
-        <>
-          <Compared when="so far in 2027" rows={[{ name: far.days === 1 ? 'The first day' : `The first ${far.days} days`, ...far }]} most={most}/>
-        </>
-      )}
-      <Inside style={styles.words}>
+      {far && <Compared when="so far in 2027" rows={[{ name: far.days === 1 ? '1 day scored' : `${far.days} days scored`, ...far }]} most={most}/>}
+      <Inside style={[styles.words, far && { paddingTop: wide ? 44 : 28 }]}>
         {far && <Sub>2026</Sub>}
         <Pair>{far ? [<T key="tested">{scores.summary}</T>, PAST] : [<Fragment key="tested"><T>{scores.summary}</T>{PAST}</Fragment>, RULE]}</Pair>
       </Inside>

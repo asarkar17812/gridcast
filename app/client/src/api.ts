@@ -39,13 +39,13 @@ export type Home = { rows: { key: string; name: string; use: string; share: numb
 export type Year = { months: Month[]; busiest: string; night: string; since: number; until: string; home: Home };
 
 type Change = { verdict: string; interval: string };
-/** How far off both were in one month, in megawatts. */
-export type Missed = { name: string; gridcast: number; operator: number };
+/** How far off the three were in one month, in megawatts. */
+export type Missed = { name: string } & Three;
 export type Scores = {
   summary: string;
   groups: (Change & { name: string; operator_mw: number; simple_mw: number; gridcast_mw: number })[];
   simple_mw: number; // the simple rule's average miss
-  months: { rows: Missed[]; words: string; note: string };
+  months: { rows: Missed[]; words: string };
   simple_rule: Change; hottest: { days: number; inside_90: number };
 };
 

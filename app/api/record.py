@@ -21,6 +21,7 @@ MONTHS = [f"{year}-{month:02}" for year in YEARS for month in range(1, 13)]
 OPENS = 30  # scored days, from which on the year opens with 2027
 SHOWN = ("q05", "q50", "q95")
 PRACTICE = "Practice, not scored."
+PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
 
 
 # What was published ----------------------------------------------------------------------------------------------------------
@@ -53,20 +54,20 @@ def when(at):
 
 
 def _peak(day, hours):
-    """'Peak 6,150 MW, 5 PM', by the middle of the forecast."""
+    """'Forecast peak 6,150 MW, 5 PM', by the middle of the forecast."""
     middle, begins = [hour[1] for hour in hours], midnight(day)
     top = middle.index(max(middle))
     names = service._hour_names([new_york(begins + timedelta(hours=h)) for h in range(len(middle))])
-    return f"Peak {service.about(middle[top])} MW, {names[top]}"
+    return f"Forecast peak {service.about(middle[top])} MW, {names[top].replace('12 PM', 'noon').replace('12 AM', 'midnight')}"
 
 
 # One day ---------------------------------------------------------------------------------------------------------------------
 
 def weather(seen):
-    """'High 31°F, 4 in of snow'."""
+    """'High 31°F, snow 4 in'."""
     if not seen or seen["high"] is None:
         return None
-    fell = f", {seen['snow']:g} in of snow" if seen["snow"] else f", {seen['precip']:g} in of rain" if seen["precip"] and seen["snow"] == 0 else ""
+    fell = f", snow {seen['snow']:g} in" if seen["snow"] else f", rain {seen['precip']:g} in" if seen["precip"] and seen["snow"] == 0 else ""
     return f"High {seen['high']}°F{fell}"
 
 
@@ -106,13 +107,13 @@ def _saved(read, now, first):
         name = f"{day}"
         score, known = scores.get(name), seen.get(name)
         if name not in first:
-            lines[name] = _line(name, known, "none", "No forecast was saved.")
+            lines[name] = _line(name, known, "none", "No forecast, no score.")
         elif name < JUDGED:
             lines[name] = _line(name, known, "practice", PRACTICE)
         elif score and score["counts"] and score["mean_miss_mw"]:
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:
-            lines[name] = _line(name, known, "none", f"{'No score' if score['counts'] else 'Not counted'}: {score['why']}.")
+            lines[name] = _line(name, known, "none", f"{'No score' if score['counts'] else 'Not counted'}: {PLAIN.get(score['why'], score['why'])}.")
         else:
             lines[name] = _line(name, known, "wait", None if name >= today else "No score yet. It can take up to five days.")
         day += DAY

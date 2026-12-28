@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Path, Rect, Text } from 'react-native-svg';
 import type { Hour } from '../api';
 import { face } from '../fonts';
 import type { Place } from '../places/all';
-import { COAL, PAPER, RED, ROAD, TEAL, type Tones, YELLOW } from '../theme';
+import { COAL, PAPER, RED, ROAD, type Tones, YELLOW } from '../theme';
 import { Fade } from './fade';
 import { type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
@@ -233,13 +233,13 @@ const Middle = memo(({ at, hours, thin }: { at: Frame; hours: Hour[]; thin: bool
   <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={(at.narrow ? 2.6 : 3.4) * (thin ? 0.6 : 1)} strokeLinejoin="round" strokeLinecap="round"/>
 ));
 
-/** What the forecast is compared with. */
-const Dashed = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
-  const { narrow } = at, dashes = narrow ? '7 6' : '11 9', d = line(at, hours, 'baseline');
+/** What the day is compared with. White dots, because a blue dashed line is the grid operator's everywhere else. */
+const Dotted = memo(({ at, hours }: { at: Frame; hours: Hour[] }) => {
+  const { narrow } = at, dots = narrow ? '0 8' : '0 11', d = line(at, hours, 'baseline');
   return (
     <>
-      <Path d={d} fill="none" stroke="#ffffff" strokeWidth={narrow ? 5 : 7} strokeDasharray={dashes}/>
-      <Path d={d} fill="none" stroke={TEAL} strokeWidth={narrow ? 3 : 4} strokeDasharray={dashes}/>
+      <Path d={d} fill="none" stroke={COAL} strokeWidth={narrow ? 6 : 8} strokeDasharray={dots} strokeLinecap="round"/>
+      <Path d={d} fill="none" stroke="#ffffff" strokeWidth={narrow ? 3.4 : 4.8} strokeDasharray={dots} strokeLinecap="round"/>
     </>
   );
 });
@@ -290,7 +290,7 @@ function Mark({ paint, ...marked }: Marked & { paint: Tones }) {
   );
 }
 
-export type Shown = { outcome: boolean; operator: boolean };
+export type Shown = { outcome: boolean; normal: boolean }; // what happened, and a normal day beside another kind
 
 /** What the billboard stands on. */
 const legs = ({ x, y, w, h }: Frame['sign'], long: number) => [0, 1, 2, 3, 4].map((i) => {
@@ -341,9 +341,9 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
         <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>
       </Sheet></Ride>}
       {!bare && <Sheet at={at}><Band at={at} hours={hours} paint={paint}/></Sheet>}
-      <Fade on={shown.operator}><Sheet at={at}><Dashed at={at} hours={hours}/></Sheet></Fade>
+      <Fade on={shown.normal}><Sheet at={at}><Dotted at={at} hours={hours}/></Sheet></Fade>
       <Sheet at={at}>
-        {!bare && <Middle at={at} hours={hours} thin={shown.operator}/>}
+        {!bare && <Middle at={at} hours={hours} thin={shown.normal}/>}
         <Rect y={street} width={width} height={height - street} fill={ROAD}/>
         {hours.map((_, i) => {
           const from = i ? at.x(i) - cell / 2 : 0, to = i < last ? at.x(i) + cell / 2 : width;

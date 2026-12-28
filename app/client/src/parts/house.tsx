@@ -33,13 +33,16 @@ export function House({ year, month, lines, found, chosen, choose, children }: P
   const [first, count] = shapeOf(year, month), rows = Math.ceil((first + count) / 7);
   const g = wide
     ? { x: gutter, cell: Math.min(97, (width - 2 * gutter - 28) / 7), side: 14, lintel: 22, window: 42, floor: 97, pane: 62, over: 5, foot: 78, sky: 62, frieze: 26, board: 38, mark: 17, gap: 3 }
-    : { x: 7, cell: (width - 26) / 7, side: 6, lintel: 18, window: 31, floor: 80, pane: 42, over: 3, foot: 56, sky: 44, frieze: 22, board: 27, mark: 12, gap: 1 };
+    : { x: 7, cell: (width - 26) / 7, side: 6, lintel: 18, window: 31, floor: 80, pane: Math.min(42, (width - 26) / 7 - 9), over: 3, foot: 56, sky: 44, frieze: 22, board: 27, mark: 12, gap: 1 };
   const w = 7 * g.cell + 2 * g.side, top = g.sky, begin = top + 14 + g.frieze, shop = begin + rows * g.floor + 6, height = shop + g.foot, left = g.x + g.side;
   const days = Array.from({ length: count }, (_, i) => {
     const line = lines.find((one) => Number(one.day.slice(8)) === i + 1), at = first + i;
     return { number: i + 1, line, lit: !!line && found.has(line.day), x: left + g.cell * (at % 7) + (g.cell - g.pane) / 2, y: begin + 4 + Math.floor(at / 7) * g.floor };
   });
-  const lit = days.filter((one) => one.lit), names = lit.map((one) => one.line!.day), keys = useKeys(names, chosen ?? '', choose);
+  const lit = days.filter((one) => one.lit), names = lit.map((one) => one.line!.day), keys = useKeys(names, chosen ?? '', choose, undefined, (i, way) => { // a week further, or to the next lit day beyond it
+    const to = lit[i].number + 7 * way, all = names.map((_, at) => at).filter((at) => (lit[at].number - to) * way >= 0);
+    return all.length ? (way > 0 ? all[0] : all.at(-1)!) : i;
+  }), marked = width >= 360; // below that, a window's plate has no room for its marks
   const plate = { width: g.pane + 2 * g.over, sill: g.lintel - 1 };
   const picture = (
     <Svg width={width} height={height} aria-hidden style={StyleSheet.absoluteFill}>
@@ -49,7 +52,7 @@ export function House({ year, month, lines, found, chosen, choose, children }: P
       {winter(month - 1) && <Snow x={g.x - 6} y={top - 3} w={w + 12} thick={6}/>}
       <Path d={lit.map(({ x, y }) => rect(x - g.over, y, plate.width, g.lintel) + rect(x - g.over, y + g.lintel + g.window + 6, plate.width, plate.sill)).join('')} fill={PAPER} stroke={COAL} strokeWidth={1.2}/>
       <Panes all={days.map(({ line, lit: on, x, y }) => ({ x, y: y + g.lintel + 3, w: g.pane, h: g.window, look: line ? lookOf(line, !on) : { state: 'ahead' } }))}/>
-      {lit.flatMap(({ line, x, y }) => line!.kinds.slice(0, 2).map((kind, i) => (
+      {marked && lit.flatMap(({ line, x, y }) => line!.kinds.slice(0, 2).map((kind, i) => (
         <G key={line!.day + kind} transform={`translate(${x + g.pane + g.over - g.gap - (i + 1) * (g.mark + g.gap)} ${y + (g.lintel - g.mark) / 2}) scale(${g.mark / 24})`}><Drawing of={kind}/></G>
       )))}
       <Shop x={g.x} y={shop} w={w} h={g.foot} board={g.board} walls={walls}/>

@@ -1,29 +1,30 @@
-import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg from 'react-native-svg';
 
 import { type Saved, useApi } from '../api';
 import { check, type Result } from '../check';
 import { page } from '../page';
-import { Button, Inside, Out, Quiet, Screen, Section, T, Waiting } from '../parts/basics';
+import { Button, closing, COMES, Inside, Out, Quiet, Screen, Section, T, Waiting } from '../parts/basics';
 import { Compare } from '../parts/compare';
 import { LittleBox } from '../parts/masonry';
 import { Views } from '../parts/views';
+import { useStill } from '../street/moment';
 import { useWalls, useWide } from '../theme';
 
 const TAB = 'Record of saved forecasts | Gridcast';
 export const generateMetadata = () => page('/record', TAB, "See Gridcast's forecasts by week, month and year, how far off they were, and check the files yourself.");
-const TITLE = 'Each forecast is saved before its day begins';
+const TITLE = "Gridcast's record, day by day";
 
 const GITHUB = 'https://github.com/asarkar17812/gridcast';
 
 /** What was changed later, if anything: the reader's own browser works it out. */
 function Unchanged({ data, result: { answer, how }, run }: { data: Saved; result: Result; run: () => void }) {
-  const wide = useWide(), [more, setMore] = useState(false), open = data.newest.filter((letter) => letter.public).length;
+  const wide = useWide(), [more, setMore] = useState(false), rest = useRef<ViewInstance>(null), still = useStill(), open = data.newest.filter((letter) => letter.public).length;
   return (
     <Inside style={styles.codes}>
       <Section>Was anything changed later?</Section>
-      <T style={styles.line}>Each forecast is a public file, and a public list holds a code worked out from all its digits. If a digit changed later, the two would no longer match.</T>
+      <T style={styles.line}>Each forecast is a public file, and a public list holds its check code, worked out from the whole file. Change one digit, and they no longer match.</T>
       {data.broken && <T kind="strong">Entry {data.broken} of the list of full files doesn't fit the one before it. One of them was changed or damaged.</T>}
       {Platform.OS === 'web' && open > 0 && ( // phones have no such code calculator built in
         <View style={styles.check}>
@@ -31,9 +32,9 @@ function Unchanged({ data, result: { answer, how }, run }: { data: Saved; result
           <View aria-live="polite">{answer !== '' && <T kind="strong">{answer}</T>}{how && <T>{how}</T>}</View>
         </View>
       )}
-      <Quiet label={more ? 'Show less' : 'How the check works, and what it can’t show'} aria-expanded={more} onPress={() => setMore(!more)}/>
+      <Quiet label={more ? 'Show less' : 'How the check works, and what it can’t show'} aria-expanded={more} onPress={() => (more ? closing(rest.current, still, () => setMore(false)) : setMore(true))}/>
       {more && (
-        <View style={[styles.more, wide && styles.wideMore]}>
+        <View ref={rest} style={[styles.more, wide && styles.wideMore, COMES]}>
           <View style={[styles.text, wide && styles.half]}>
             <T>Each entry of the list also holds the code of the one before, so changing one means changing all later ones. Two outside services stamp the list, so a rewritten one would carry a later time.</T>
             <T>The full files also hold the grid operator's forecast and stay private, so nobody else can check that the public numbers match them. The times above come from the author's computer. GitHub keeps its own.</T>
@@ -63,17 +64,25 @@ export default function Record() {
   };
   return (
     <Screen path="/record" tab={TAB}>
-      <Inside style={styles.top}>
-        {title}
-        <View style={[styles.saved, wide && styles.wideSaved]}>
-          <Svg width={wide ? 86 : 64} height={wide ? 125 : 93} viewBox="0 0 72 105" aria-hidden><LittleBox full={tomorrow.made !== null} walls={walls}/></Svg>
-          <View style={styles.words}>
-            <T kind={wide ? 'large' : 'phoneSign'}>{data.days} {data.days === 1 ? 'day' : 'days'} saved. {data.missed || 'None'} missed.</T>
-            <T>{tomorrow.made ? "Tomorrow's is included." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."} All of 2027 is a test against a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules</Out></T>
-          </View>
-        </View>
-      </Inside>
-      <Views data={data} checked={result.checked}/>
+      <Views data={data} checked={result.checked} top={(tested) => (
+        <Inside style={styles.top}>
+          {title}
+          {tested ? (
+            <View style={styles.tested}>
+              <T kind={wide ? 'large' : 'unit'}>These forecasts weren't saved in advance.</T>
+              <T>These days were forecast in December 2026, after they were over.</T>
+            </View>
+          ) : (
+            <View style={[styles.saved, wide && styles.wideSaved]}>
+              <Svg width={wide ? 86 : 64} height={wide ? 125 : 93} viewBox="0 0 72 105" aria-hidden><LittleBox full={tomorrow.made !== null} walls={walls}/></Svg>
+              <View style={styles.words}>
+                <T kind={wide ? 'large' : 'unit'}>{data.days} {data.days === 1 ? 'day' : 'days'} saved in advance, {data.missed ? `${data.missed} ${data.missed === 1 ? 'day' : 'days'} skipped` : 'none skipped'}</T>
+                <T>{tomorrow.made ? "Tomorrow's is included." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."} All of 2027 is a test against a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules</Out></T>
+              </View>
+            </View>
+          )}
+        </Inside>
+      )}/>
       <View style={styles.next}><Compare/></View>
       <Unchanged data={data} result={result} run={run}/>
     </Screen>
@@ -82,6 +91,7 @@ export default function Record() {
 
 const styles = StyleSheet.create({
   top: { paddingTop: 4, paddingBottom: 22, gap: 16 },
+  tested: { minHeight: 93, gap: 6, justifyContent: 'center', maxWidth: 720 }, // as high as the letter box
   saved: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   wideSaved: { gap: 24 },
   words: { flex: 1, gap: 6, maxWidth: 720 },

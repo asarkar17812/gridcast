@@ -34,8 +34,8 @@ RULES = {  # word for word on the record page
     "freezing": "It never got above 32°F in Central Park.",
     "stormy": "At least half an inch of rain, no snow, and below 90°F.",
     "snowy": "At least a tenth of an inch of snow.",
-    "surge": "The busiest hour used at least 10% more than the day before's, and than that of the last day of its sort: a workday, or a weekend or holiday.",
-    "drop": "The busiest hour used at least 10% less than the day before's, and than that of the last day of its sort: a workday, or a weekend or holiday.",
+    "surge": "Its busiest hour was at least 10% above that of the day before and of the last workday (for a weekend or holiday, the last day off).",
+    "drop": "Its busiest hour was at least 10% below that of the day before and of the last workday (for a weekend or holiday, the last day off).",
 }
 
 

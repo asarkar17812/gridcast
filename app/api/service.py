@@ -27,7 +27,7 @@ CURVES = "load_levels_2026.json"  # and what Gridcast forecast for them, made af
 DAYS = "days.json"  # the same as in PAST for each day since the record began, gathered every hour by kinds.py
 BEGINS, JUDGED = "2026-12-25", "2027-01-01"  # the record's first day, and the first one that is scored
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
-OPERATOR, CORRECTED, SIMPLE = "ISO as published", "ISO, bias removed (benchmark)", "ISO, stronger simple rule"
+OPERATOR, SIMPLE = "ISO as published", "ISO, stronger simple rule"
 GRIDCAST = "FINAL MODEL (average of three)"
 GROUPS = [  # name in the scores, name in the app
     ("all hours", "All hours"),
@@ -237,7 +237,7 @@ def _typical(month, name, kind, normal):
     button, heading = KINDS[name]
     return {
         **kind, "kind": name, "name": button, "title": f"{heading} {month} day", "peak": at(max),
-        "lead": f"Gridcast corrects the grid operator's forecast with what it learned from past days, here {kind['days']} {button.lower()} {month} weekdays.",
+        "lead": f"Average use on {kind['days']} {button.lower()} {month} weekdays.",
         "note": f"Highest around {hour(at(max))}, at about {about(top)} megawatts (MW)." + (compared or f" Lowest around {hour(at(min))}, at about {about(low)}."),
     }
 
@@ -322,19 +322,18 @@ def _hottest(read):
     return {"days": hottest["days"], "inside_90": round(100 * hottest["model"]["cover_90"])}
 
 
-def _months(saved):
-    """How far off both forecasts were in each month. The operator's is first corrected for its usual miss of the last four
-    weeks, because the months were saved that way."""
-    rows = [{"name": date.fromisoformat(f"{month}-01").strftime("%B"), "gridcast": round(each["final"]["mae"]), "operator": round(each["benchmark"]["mae"]),
-             "behind": each["final"]["mae"] >= each["benchmark"]["mae"]} for month, each in saved["by month"].items()]
-    behind = [row["name"] for row in rows if row["behind"]]
-    published, corrected = saved["against ISO as published"]["all hours"][OPERATOR], saved["against benchmark"]["all hours"][CORRECTED]
-    return {
-        "rows": [{key: row[key] for key in ("name", "gridcast", "operator")} for row in rows],
-        "words": f"Gridcast was no better in {' and '.join(behind)}." if behind else "Gridcast missed by less in every month.",
-        "note": "The dashed line isn't the simple rule. It's the operator's forecast with a weaker correction, for its average miss of the last four weeks. "
-                f"That brings its miss from {round(published['mae'])} to {round(corrected['mae'])} megawatts.",
-    }
+def _months(read):
+    """How far off the three forecasts were in each month of 2026, over all its hours. In words, where Gridcast wasn't the closest."""
+    days, rows, behind = json.loads(read(TESTS))["days"], [], []
+    for month in sorted({day["day"][:7] for day in days}):
+        own = [day for day in days if day["day"].startswith(month)]
+        miss = {who: sum(day["mean_miss_mw"][who] * day["hours"] for day in own) / sum(day["hours"] for day in own) for who in WHO}
+        rows.append({"name": f"{date.fromisoformat(f'{month}-01'):%B}", **{who: round(miss[who]) for who in WHO}})
+        first = min(miss, key=miss.get)
+        if first != "gridcast":
+            behind.append(f"in {rows[-1]['name']} the {'grid operator' if first == 'operator' else 'simple rule'} was closer")
+    words = "Gridcast was the closest of the three in every month." if not behind else f"{'; '.join(behind)}. In the other months Gridcast was the closest of the three."
+    return {"rows": rows, "words": f"{words[0].upper()}{words[1:]} Some gaps are only a few megawatts."}
 
 
 def scores(read):
@@ -355,7 +354,7 @@ def scores(read):
                    f"than a simple rule's." + (f" There was no clear difference {' or '.join(alike)}." if alike else ""),
         "groups": groups,
         "simple_mw": round(simple["all hours"][SIMPLE]["mae"]),
-        "months": _months(saved),
+        "months": _months(read),
         "simple_rule": rule["all hours"],
         "hottest": _hottest(read),
     }

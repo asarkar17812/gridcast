@@ -14,13 +14,13 @@ import { PAPER, useScreenKnown, useWide } from '../theme';
 import { type Kind, useChoice, WEATHER, weather } from './choice';
 import { last, Moment, near, newYork, useStill } from './moment';
 import { Picture, type PictureProps } from './picture';
-import { onStreet, useReal } from './real';
+import { leadOf, onStreet, useReal } from './real';
 import { averaged, usePast } from './year';
 
 /** What one side puts on the street, and around it. */
 export type Side = {
   picture: Omit<PictureProps, 'path' | 'title' | 'moment' | 'still'>;
-  button?: ReactNode; words: string; // on the dark strip under the street
+  button?: ReactNode; words: string; caution?: string; // on the dark strip under the street, and what a phone's picture has no room for
   none: (month: string, kind: Kind) => string; // the start of a sentence, when a month had no such day
   asks: ReactNode; below: ReactNode; // what the reader may open below it, and what then opens
   facts?: ReactNode; notes: ReactNode; // what stands there, larger and smaller
@@ -51,21 +51,22 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const buttons = useMemo(() => WEATHER.map(([each, name]) => ({
     ...months[month], date: each, name, hot: each === 'hot', snow: each === 'snowy', hours: CLOCKS.map((clock) => ({ clock, sky: weather(each, month + 1, clock) })),
   })), [months, month]);
-  const why = went ? `${now.none(names[went.from], wish)}, so this is ${names[went.to]}.` : kind !== wish ? `${now.none(names[month], wish)}, so this is a ${kind} one.` : '';
+  const leads = useMemo(() => [...real.months.flatMap(({ days }) => days.map(leadOf)), ...months.flatMap(({ kinds }) => kinds.map(({ lead }) => lead))].sort((a, b) => b.length - a.length).slice(0, 3), [real, months]);
+  const why = went ? month !== went.to ? '' : `${now.none(names[went.from], wish)}, so this is ${names[went.to]}.` : kind !== wish ? `${now.none(names[month], wish)}, so this is a ${kind} one.` : '';
   const change = (next: typeof side) => { now.leave(); setSide(next); choice.moved(); };
   const such = `${all.days} ${kind} days`, score = side === 'gridcast' ? day.score : null;
   return (
     <>
-      <Picture brief below={wide ? 300 : 210} least={wide ? 490 : 560} {...now.picture} path={path} title={title} moment={moment} still={still} bare={!known}/>
+      <Picture brief below={wide ? 300 : 210} least={wide ? 490 : 560} {...now.picture} {...(!known && { lead: "Gridcast's forecast for a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known}/>
       <Curb first={<Switch label="What the street shows" options={SIDES} chosen={side} onChoose={change}/>} full={<Months months={months} moment={season} onMove={choice.moved}/>}>
         <View style={wide && styles.row}>
-          <Days label="Weather" days={buttons} day={buttons.find(({ date }) => date === kind)!} onDay={(next) => choice.choose(next.date)}/>
+          <Days label="Weather" days={buttons} day={buttons.find(({ date }) => date === (went ? wish : kind))!} onDay={(next) => choice.choose(next.date)}/>
           {wide && <View style={styles.push}/>}
           {wide && now.button}
         </View>
         <T aria-live="polite" color={PAPER} style={[styles.words, wide && styles.wordsWide]}>{now.words}</T>
-        {why !== '' && <T kind="small" aria-live="polite" color={PAPER}>{why}</T>}
         {!wide && now.button}
+        <T kind="small" aria-live="polite" color={PAPER} style={styles.why}>{[why, !wide && now.caution].filter(Boolean).join(' ')}</T>
         <Where/>
       </Curb>
       <Inside style={styles.below}>
@@ -76,7 +77,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
         <Section>How far off were the forecasts?</Section>
         <Pair>{[
           <T key="far">{side === 'past' ? "An average of past days isn't a forecast. This is how far off the forecasts were on such days."
-            : `${day.words ?? 'This practice day has no score.'} One day says little, so the average of all ${such} in the test stands ${day.words ? 'below it' : 'here'}.`} The test was run in December 2026, on days already past.</T>, RULE]}</Pair>
+            : `${day.words ? `${day.words} One day says little, so the average of all ${such} in the test stands below it.` : `This practice day has no score, so here is the average of all ${such} in the test.`}${all.days < 30 ? ' Even so few can differ by luck.' : ''}`} The test was run in December 2026, on days already past.</T>, RULE]}</Pair>
       </Inside>
       <Compared when={`on ${kind} days`} rows={[...(score ? [{ name: day.title.replace(/^\w+, /, ''), ...score }] : []), { name: `All ${such}, January to November ${real.year}`, ...all.miss }]} most={real.most}/>
       <Inside style={[styles.notes, wide && now.facts ? styles.two : styles.one]}>
@@ -95,7 +96,8 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
   push: { flexGrow: 1 },
-  words: { minHeight: 50, maxWidth: 1100 },
+  words: { minHeight: 75, maxWidth: 1100 }, // three lines, so that the button below stays under the finger
+  why: { minHeight: 20 },
   wordsWide: { minHeight: 26 },
   below: { paddingTop: 12, gap: 10 },
   asks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34 },

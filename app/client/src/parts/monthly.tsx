@@ -1,4 +1,4 @@
-// How far off both forecasts were in each month of the test: Gridcast dotted, the grid operator dashed. Only the misses are
+// How far off the three forecasts were in each month of the test: Gridcast dotted, the grid operator dashed. Only the misses are
 // shown, because the operator's forecast isn't republished here. The red line is what happened, as on the road below.
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -12,10 +12,11 @@ import { Shape, usePick } from './daily';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
 
-const WHO = [['operator', 'Grid operator, corrected'], ['gridcast', 'Gridcast']] as const; // Gridcast is drawn last, on top
+const WHO = [['operator', 'Grid operator'], ['simple_rule', 'Simple rule'], ['gridcast', 'Gridcast']] as const; // Gridcast is drawn last, on top
 type Who = (typeof WHO)[number][0];
 export const LINE = {
   operator: { stroke: AZURE, strokeWidth: 3.5, strokeDasharray: '13 8' },
+  simple_rule: { stroke: PAPER, strokeWidth: 2 },
   gridcast: { stroke: YELLOW, strokeWidth: 5, strokeDasharray: '0.1 9.5', strokeLinecap: 'round' },
 } as const;
 
@@ -31,9 +32,9 @@ function Chart({ rows }: { rows: Missed[] }) {
   const wide = useWide(), scale = useTextScale();
   const [width, setWidth] = useState(0);
   const top = 44 * scale, height = wide ? 230 : 190, foot = 32 * scale, left = 72 * scale, right = wide ? 30 : 10;
-  const most = Math.ceil(Math.max(...rows.flatMap(({ gridcast, operator }) => [gridcast, operator])) / 50) * 50, ticks = Array.from({ length: Math.floor(most / 100) + 1 }, (_, i) => i * 100);
+  const most = Math.ceil(Math.max(...rows.flatMap((row) => WHO.map(([who]) => row[who]))) / 50) * 50, ticks = Array.from({ length: Math.floor(most / 100) + 1 }, (_, i) => i * 100);
   const cell = (width - left - right) / rows.length, x = (i: number) => left + (i + 0.5) * cell, y = (mw: number) => top + height * (1 - mw / most);
-  const [at, hands] = usePick(left, cell, rows.length), { name, gridcast, operator } = rows[at];
+  const [at, hands] = usePick(left, cell, rows.length), { name, ...miss } = rows[at];
   const every = cell < 42 * scale ? (cell < 21 * scale ? 5 : 2) : 1; // with little room, not every month is named
   return (
     <View aria-hidden style={{ height: top + height + foot }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} {...hands}>
@@ -47,7 +48,7 @@ function Chart({ rows }: { rows: Missed[] }) {
             <Rect x={0} y={y(0)} width={width} height={8} fill={RED} stroke="#ffffff" strokeWidth={2}/>
           </Svg>
         )}
-        <T kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.told, { left: wide ? left : 14 }]}>{name}: Gridcast {gridcast}, corrected operator {operator}</T>
+        <T kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.told, { left: wide ? left : 14 }]}>{wide ? name : name.slice(0, 3)}: Gridcast {miss.gridcast}, simple rule {miss.simple_rule}, {wide && 'grid '}operator {miss.operator}</T>
         {ticks.map((mw) => <T key={mw} kind="small" color={PAPER} style={[styles.scale, { top: y(mw) - (mw ? 10 : 20) * scale, width: left - 8 }]}>{mw}{mw === ticks.at(-1) ? ' MW' : ''}</T>)}
         {width > 0 && rows.map((row, i) => i % every === 0 && (
           <T key={row.name} kind={i === at ? 'smallStrong' : 'small'} color={PAPER} style={[styles.month, { top: y(0) + 10, left: Math.min(x(i) - 20 * scale, width - 40 * scale), width: 40 * scale }]}>{row.name.slice(0, 3)}</T>
@@ -57,9 +58,9 @@ function Chart({ rows }: { rows: Missed[] }) {
   );
 }
 
-const columns: Column<Missed>[] = [['Month', ({ name }) => name, 1.3], ['Gridcast', ({ gridcast }) => String(gridcast), 1], ['Grid operator, corrected', ({ operator }) => String(operator), 1.4]];
+const columns: Column<Missed>[] = [['Month', ({ name }) => name, 1.3], ...WHO.toReversed().map(([who, name]): Column<Missed> => [name, (row) => String(row[who]), 1])];
 
-export function Monthly({ months: { rows, words, note } }: { months: Scores['months'] }) {
+export function Monthly({ months: { rows, words } }: { months: Scores['months'] }) {
   const wide = useWide(), colors = useColors();
   const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
   const [table, setTable] = useState(false);
@@ -74,7 +75,6 @@ export function Monthly({ months: { rows, words, note } }: { months: Scores['mon
         <View style={[styles.road, wide && styles.wideRoad]}><Chart rows={rows}/></View>
       </View>
       <Inside style={styles.below}>
-        <T kind="small" style={styles.note}>{note}</T>
         <Quiet label={table ? 'Hide the table' : 'All months as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
         {table && <Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columns} rows={rows}/>}
       </Inside>
@@ -97,5 +97,4 @@ const styles = StyleSheet.create({
   scale: { position: 'absolute', left: 0, textAlign: 'right' },
   month: { position: 'absolute', textAlign: 'center' },
   below: { paddingTop: 10, paddingBottom: 20, gap: 2 },
-  note: { maxWidth: 600 },
 });

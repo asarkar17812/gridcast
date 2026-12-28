@@ -91,12 +91,12 @@ export const Mark = ({ of, size }: { of: Wish; size: number }) => <Svg width={si
 
 /** On a button, before days, after a number of them, and the rule. The rules stand in ../api/kinds.py. */
 export const KINDS: Record<DayKind, { name: string; short: string; days: string; day: string; rule: string }> = {
-  stormy: { name: 'Stormy', short: 'Stormy', days: 'stormy days', day: 'stormy day', rule: 'At least half an inch of rain, no snow, and below 90°F.' },
-  hot: { name: 'Hot', short: 'Hot', days: 'hot days', day: 'hot day', rule: 'It reached 90°F in Central Park.' },
-  freezing: { name: 'Freezing', short: 'Freezing', days: 'freezing days', day: 'freezing day', rule: 'It never got above 32°F in Central Park.' },
-  snowy: { name: 'Snowy', short: 'Snowy', days: 'snowy days', day: 'snowy day', rule: 'At least a tenth of an inch of snow.' },
-  surge: { name: 'Sudden surge', short: 'Surge', days: 'days with a sudden surge', day: 'day with a sudden surge', rule: "The busiest hour used at least 10% more than the day before's, and than that of the last day of its sort: a workday, or a weekend or holiday." },
-  drop: { name: 'Sudden drop', short: 'Drop', days: 'days with a sudden drop', day: 'day with a sudden drop', rule: "The busiest hour used at least 10% less than the day before's, and than that of the last day of its sort: a workday, or a weekend or holiday." },
+  stormy: { name: 'Stormy', short: 'Stormy', days: 'stormy days', day: 'stormy day', rule: 'A stormy day has at least half an inch of rain, no snow, and stays below 90°F.' },
+  hot: { name: 'Hot', short: 'Hot', days: 'hot days', day: 'hot day', rule: 'A hot day reaches 90°F in Central Park.' },
+  freezing: { name: 'Freezing', short: 'Freezing', days: 'freezing days', day: 'freezing day', rule: 'A freezing day never gets above 32°F in Central Park.' },
+  snowy: { name: 'Snowy', short: 'Snowy', days: 'snowy days', day: 'snowy day', rule: 'A snowy day has at least a tenth of an inch of snow.' },
+  surge: { name: 'Sudden surge', short: 'Surge', days: 'days with a sudden surge', day: 'day with a sudden surge', rule: 'The busiest hour of such a day is at least 10% above that of the day before and of the last workday (for a weekend or holiday, the last day off).' },
+  drop: { name: 'Sudden drop', short: 'Drop', days: 'days with a sudden drop', day: 'day with a sudden drop', rule: 'The busiest hour of such a day is at least 10% below that of the day before and of the last workday (for a weekend or holiday, the last day off).' },
 };
 
 /** A day in words, for a screen reader. */
@@ -105,7 +105,7 @@ export function told({ title, kinds, state, score, why }: Line) {
   return `${title}. ${kind}${score ? `Gridcast ${score.gridcast} megawatts off, simple rule ${score.simple_rule}, grid operator ${score.operator}` : why ?? (state === 'wait' ? 'Not over yet.' : 'No score.')}`;
 }
 
-/** What the windows mean, on the dark strip below a street or a house. */
+/** What the windows mean, on the dark strip below a street or a house. `lines` are the days that are lit there. */
 export function Legend({ lines, wide }: { lines: Line[]; wide: boolean }) {
   const w = wide ? 46 : 42, h = wide ? 44 : 38, gap = 18, at = (i: number) => 4 + i * (w + gap), some = (which: Line['state']) => lines.some(({ state }) => state === which);
   return (

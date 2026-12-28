@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Year } from '../api';
 import { PAINTS, rect } from '../street/plan';
-import { COAL, PALE, PAPER, size, TEAL, useRoom, useWide, YELLOW } from '../theme';
+import { COAL, PALE, PAPER, size, TEAL, useRoom, useWide } from '../theme';
 import { Inside, Out, T } from './basics';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
@@ -167,12 +167,12 @@ const styles = StyleSheet.create({
   none: { height: 0 },
   name: { flex: 1, minWidth: 0 },
   whole: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
-  use: { width: size(74) },
+  use: { width: size(76) },
   wideUse: { width: size(200), flexDirection: 'row', alignItems: 'center', gap: 10 },
   room: { flex: 1, height: 14 },
-  bar: { height: 14, minWidth: 3, backgroundColor: YELLOW, borderWidth: 1.5, borderColor: COAL },
+  bar: { height: 14, minWidth: 3, backgroundColor: TEAL, borderWidth: 1.5, borderColor: COAL },
   kwh: { width: size(82) },
-  day: { width: size(48) },
+  day: { width: size(52) },
   month: { width: size(56) },
   wideCost: { width: size(76) },
   below: { flexGrow: 1 },

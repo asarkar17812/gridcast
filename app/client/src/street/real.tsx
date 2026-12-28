@@ -7,7 +7,7 @@ import { type Column, Table } from '../parts/table';
 import type { Side } from './explore';
 import type { Skies } from './light';
 import { Moment, near, useMoment } from './moment';
-import { about, bandOf, called, mw } from './picture';
+import { about, bandOf, called, cautionOf, mw } from './picture';
 
 export type Shown = Skies & { day: RealDay; hours: Hour[] };
 const nameOf = (clock: number) => `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`;
@@ -19,6 +19,8 @@ export const onStreet = (day: RealDay, month: number): Shown => ({
     name: nameOf(clock), clock, q05, q25: q50, q50, q75: q50, q95, outcome: day.used[clock], outside: day.used[clock] < q05 || day.used[clock] > q95, sky: day.sky[clock],
   })),
 });
+
+export const leadOf = ({ score, title }: RealDay) => `${score ? 'A test' : "Gridcast's"} forecast for ${title}.`;
 
 /** One hour in words, for a screen reader. */
 const spoken = (hour: Hour, happened: boolean) => `${hour.name}: forecast about ${about(hour.q50)} megawatts, likely ${about(hour.q05)} to ${about(hour.q95)}`
@@ -52,7 +54,7 @@ export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boo
   useEffect(() => { until.still = still; }, [until, still]);
   useEffect(() => () => until.stop(), [until]);
   const hour = useMoment(moment, (at) => near(at, hours)), happened = outcome !== 'hidden';
-  const [seen] = useState([{ outcome: false, operator: false }, { outcome: true, operator: false }]);
+  const [seen] = useState([{ outcome: false, normal: false }, { outcome: true, normal: false }]);
 
   /** The reader took over, or chose another day: what is still running comes to its end. */
   const takeOver = () => {
@@ -69,7 +71,8 @@ export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boo
     const { path, long } = film(last, day.worst);
     setOutcome('film');
     until.set(0);
-    moment.glide(0, 450, () => {
+    const evening = moment.at > shown.sunset; // from there it goes on into the night, instead of back through the whole day
+    moment.glide(evening ? last : 0, 450, () => {
       moment.run((passed) => Math.min(path(passed), last), long, last);
       until.run(path, long, last, () => {
         setOutcome('shown');
@@ -79,19 +82,19 @@ export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boo
   };
   return {
     picture: {
-      lead: `Gridcast's forecast for ${day.title}.`, hours, peak: day.peak, skies: shown, until, shown: seen[+happened], onMove: takeOver,
+      lead: leadOf(day), hours, peak: day.peak, skies: shown, until, shown: seen[+happened], onMove: takeOver,
       when: (at) => `${called(hours[near(at, hours)])}, whole city, ${day.title.split(', ')[1]}`, spoken: (each) => spoken(each, happened),
-      board: { title: 'A real day', text: day.made, brief: 'A past day.', ask: 'How?', asks: 'How was this forecast made?' },
+      board: { title: day.score ? 'Made afterward' : 'Saved in advance', text: day.made, brief: day.score ? 'A test.' : 'Practice.', ask: 'How?', asks: 'How was this forecast made?' },
       band: bandOf(day.busy), note: outcome === 'shown' ? { hour: last - 3, text: 'Red: what happened' } : undefined,
     },
     button: <Button onRoad label={happened ? 'Hide what happened' : 'Show what happened'} onPress={reveal}/>,
-    words: outcome === 'shown' ? day.verdict : day.note,
-    none: (month, kind) => `${month} ${year} had no ${kind} day`,
+    words: outcome === 'shown' ? day.verdict : day.note, caution: cautionOf(day.busy),
+    none: (month, kind) => `${month} has no ${kind} day here`,
     asks: <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>,
     below: table && <Table title={`${day.title}, in megawatts`} columns={columns(happened)} rows={hours} at={hour}/>,
     notes: (
       <>
-        <T kind="small">Up to November, each kind of day shows the one in the middle by its busiest hour. The rule looks at no forecast. Gridcast corrects the operator's forecast for a certain date, so it can only show days that happened.</T>
+        <T kind="small">Up to November, each day shown is the middle one of its kind that month, by its busiest hour. It was picked without looking at any forecast.</T>
         <T kind="small">What happened: <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. Energy Information Administration</Out>. Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>.{day.score && ' The drawn sky follows its hourly reports.'}</T>
       </>
     ),

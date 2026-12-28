@@ -48,6 +48,6 @@ export async function check(shown: Letter[]): Promise<Result> {
     answer: wrong ? `Entry ${wrong.wrong} of ${wrong === open ? 'the list' : 'the list of full files'} doesn't fit the one before it.`
       : bad ? `${bad} of ${files.length} files ${bad === 1 ? "doesn't" : "don't"} match the list.`
         : `${one ? 'This file matches' : `All ${files.length} files match`} the list, and the list fits together.`,
-    how: `Your browser read ${one ? 'it from GitHub and worked out the code, now on the letter above' : 'them from GitHub and worked out the codes, now on the letters above'}.`,
+    how: `Your browser read ${one ? 'it from GitHub and worked out the code. See it under Week' : 'them from GitHub and worked out the codes. See them under Week'}.`,
   };
 }

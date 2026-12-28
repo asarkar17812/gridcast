@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Hour } from '../api';
 import { useColors, useTextScale } from '../theme';
-import { T } from './basics';
+import { COMES, T } from './basics';
 
 const GAP = 6;
 type Named = { name: string };
@@ -18,7 +18,7 @@ export function Table<Row extends Named = Hour>({ title, about, columns, rows, a
   const need = least.reduce((sum, width) => sum + width + GAP, -GAP), wider = room > 0 && need > room; // then it scrolls sideways
   const cell = (i: number, flex: number) => [{ flex, minWidth: least[i] }, i > 0 && styles.number];
   return (
-    <View style={[styles.table, { backgroundColor: colors.panel }]}>
+    <View style={[styles.table, { backgroundColor: colors.panel }, COMES]}>
       <T kind="strong">{title}</T>
       {about && <T kind="small">{about}</T>}
       <ScrollView horizontal {...(wider ? { tabIndex: 0 } : {})} onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width)}>

@@ -74,12 +74,12 @@ export function Block({ data: { year, days, months }, found, open }: Props) {
       {sign && <View pointerEvents="none" style={[styles.frame, { left: sign.x - 4, top: sign.y - 4, width: plan.w + 8, height: plan.h + 8 }]}/>}
       {houses.map(({ month, x, top, base, built }) => {
         const { days: many, miss } = months[month], name = one ? MONTHS[month] : MONTHS[month].slice(0, 3);
-        const place = { left: x, width: lot, top, height: base - top }, short = <T aria-hidden kind={one ? 'phoneSign' : 'sill'} color={built ? PAPER : COAL} style={[styles.name, { top: base - top - foot + (one ? 3 : 1) }]}>{one && lot < 104 ? name.slice(0, 3) : name}</T>;
-        if (!built) return <View key={month} style={[styles.house, place]} aria-hidden><View style={[styles.plate, { top: base - top - foot + 4 }]}/>{short}</View>;
+        const place = { left: x, width: lot, top, height: base - top }, kind = one ? 'phoneSign' : 'sill', short = one && lot < 104 ? name.slice(0, 3) : name;
+        if (!built) return <View key={month} style={[styles.house, place]} aria-hidden><View style={[styles.plate, { top: base - top - foot + 4 }]}><T kind={kind} color={COAL} style={styles.middle}>{short}</T></View></View>;
         return (
           <Pressable key={month} role="button" {...{ dataSet: { house: '' } }} style={[styles.house, place]} onPress={() => open(month + 1)} {...point(month)}
             aria-label={`${MONTHS[month]} ${year}${miss ? `, ${many} days. Gridcast ${miss.gridcast} megawatts off on average, simple rule ${miss.simple_rule}, grid operator ${miss.operator}` : ''}. Show the month`}>
-            {short}
+            <T aria-hidden kind={kind} color={PAPER} style={[styles.name, { top: base - top - foot + (one ? 3 : 1) }]}>{short}</T>
           </Pressable>
         );
       })}
@@ -95,7 +95,8 @@ export function Block({ data: { year, days, months }, found, open }: Props) {
 const styles = StyleSheet.create({
   house: { position: 'absolute', userSelect: 'none' },
   name: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
-  plate: { position: 'absolute', alignSelf: 'center', width: 48, height: 24, backgroundColor: PAPER, borderWidth: 1.2, borderColor: COAL },
+  middle: { textAlign: 'center' },
+  plate: { position: 'absolute', alignSelf: 'center', minWidth: 48, height: 24, justifyContent: 'center', paddingHorizontal: 6, backgroundColor: PAPER, borderWidth: 1.2, borderColor: COAL },
   sign: { position: 'absolute', backgroundColor: PAPER, borderWidth: 2, borderColor: COAL, paddingHorizontal: 10, paddingVertical: 6 },
   frame: { position: 'absolute', borderWidth: 2.4, borderColor: PAPER, outlineWidth: 2, outlineStyle: 'solid', outlineColor: COAL },
 });

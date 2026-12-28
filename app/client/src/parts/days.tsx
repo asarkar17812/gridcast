@@ -16,8 +16,9 @@ function SkyStrip({ skies }: { skies: Skies }) {
   );
 }
 
-/** A browser expects one stop for the Tab key, arrows from choice to choice, and that Space chooses instead of scrolling. */
-export function useKeys<One>(all: readonly One[], chosen: One, choose: (one: One) => void, off: (one: One) => boolean = () => false) {
+/** A browser expects one stop for the Tab key, arrows from choice to choice, and that Space chooses instead of scrolling.
+    `far` says where the arrows up and down lead, if not to the neighbours. */
+export function useKeys<One>(all: readonly One[], chosen: One, choose: (one: One) => void, off: (one: One) => boolean = () => false, far?: (i: number, way: 1 | -1) => number) {
   const each = useRef<(ViewInstance | null)[]>([]);
   return (i: number) => ({
     ref: (view: ViewInstance | null) => { each.current[i] = view; },
@@ -27,7 +28,7 @@ export function useKeys<One>(all: readonly One[], chosen: One, choose: (one: One
         const { key } = event.nativeEvent, step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, ' ': 0 }[key];
         if (step === undefined) return;
         event.preventDefault();
-        let next = (i + step + all.length) % all.length;
+        let next = far && (key === 'ArrowDown' || key === 'ArrowUp') ? far(i, step as 1 | -1) : (i + step + all.length) % all.length;
         while (off(all[next])) next = (next + (step || 1) + all.length) % all.length;
         if (all[next] !== chosen) choose(all[next]);
         each.current[next]?.focus();

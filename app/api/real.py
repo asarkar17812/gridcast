@@ -25,7 +25,9 @@ def closest(score):
     closer, even = ([NAMES[who] for who in others if test(score[who])] for test in (lambda miss: miss < own, lambda miss: miss == own))
     if closer:
         return f"On this day, {' and '.join(closer)} {'were' if len(closer) > 1 else 'was'} closer than Gridcast."
-    return f"On this day, Gridcast and {' and '.join(even)} were equally close." if even else "On this day, Gridcast was the closest of the three."
+    if len(even) == 2:
+        return "On this day, all three were equally close."
+    return f"On this day, Gridcast and {even[0]} were equally close." if even else "On this day, Gridcast was the closest of the three."
 
 
 def _guess(seen):
@@ -37,7 +39,7 @@ def _landed(levels, used):
     """What a look back at the day shows: how many hours landed in the band, and the biggest miss."""
     inside = sum(low <= real <= high for (low, _, high), real in zip(levels, used))
     miss, worst = max((abs(real - middle), -hour) for hour, ((_, middle, _), real) in enumerate(zip(levels, used)))
-    return f"{inside} of 24 hours landed in the yellow band, where about {SHOULD} should. The biggest miss was {about(miss)} MW, at {HOURS[-worst]}.", -worst
+    return f"{'All' if inside == 24 else f'{inside} of'} 24 hours landed in the yellow band. About {SHOULD} should. The biggest miss was {about(miss)} MW, at {HOURS[-worst]}.", -worst
 
 
 def _day(name, kind, seen, levels, sky, score, made, hottest):
@@ -48,24 +50,25 @@ def _day(name, kind, seen, levels, sky, score, made, hottest):
     return {
         "kind": kind, "date": name, "title": long_date(name), "sunrise": sunrise.hour, "sunset": sunset.hour,
         "levels": levels, "used": seen["used"], "sky": sky, "peak": peak, "worst": worst, "busy": hottest if middle[peak] >= service.BUSY else None,
-        "note": f"{record.weather(seen)}. Gridcast expected the busiest hour at {HOURS[peak]}, with about {about(middle[peak])} megawatts (MW).",
-        "verdict": verdict if score else "This was a practice day before the 2027 test, so it has no score. The red line shows what the city used.",
-        "made": f"Saved on {made}, before the day began, as practice for the 2027 test." if made
-        else "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+        "note": f"{record.weather(seen)}. The forecast had the busiest hour at {HOURS[peak]}, with about {about(middle[peak])} megawatts (MW).",
+        "verdict": verdict if score else f"{verdict} A practice day has no score.",
+        "made": made or "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
         "score": score, "words": score and closest(score),
     }
 
 
-def _spelled(at):
-    """'December 24'."""
-    return f"{at:%B} {at.day}"
+def _made(day, line, public):
+    """When a practice day's forecast was saved, and whether it was also published in time."""
+    saved, shown = (new_york(moment(at)) for at in (line["made_at"], public["published_at"]))
+    late = f", and published late, on {shown:%B} {shown.day}" if moment(public["published_at"]) >= midnight(day) else ""
+    return f"Practice for the 2027 test. Saved on {saved:%B} {saved.day}, before the day began{late}."
 
 
 def _practice(read):
     """The days of December that are over, as kinds.follow saw them, and the forecasts that were saved for them."""
     seen, public, first = json.loads(read(service.DAYS) or b"{}"), json.loads(read(service.PUBLIC) or b"{}"), record.saved_lines(read)
     days = {day: each for day, each in seen.items() if day[:4] == str(YEAR) and day in public and day in first}
-    return days, {day: public[day]["hours"] for day in days}, {day: _spelled(new_york(moment(first[day]["made_at"]))) for day in days}
+    return days, {day: public[day]["hours"] for day in days}, {day: _made(day, first[day], public[day]) for day in days}
 
 
 def real(read):

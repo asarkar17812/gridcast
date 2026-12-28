@@ -1,5 +1,5 @@
 // A slider with a stop for each hour or month. The thumb moves smoothly, and comes to rest on a stop.
-import { type ReactNode, type Ref, useRef } from 'react';
+import { type ReactNode, type Ref, useImperativeHandle, useRef } from 'react';
 import { type GestureResponderEvent, type KeyDownEvent, Platform, StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -11,7 +11,7 @@ export const THUMB = 52;
 export type Place = { width: number; x: (stop: number) => number; hourAt: (x: number) => number; edge?: number }; // the track may begin before the first stop, this far from the edge
 
 /** Dragging sideways moves the thumb, also when it begins on the picture. Up and down belongs to the page, which scrolls. */
-export function useHand(at: Place | undefined, stops: unknown[], moment: Moment, onMove: () => void, thumb = 0) {
+export function useHand(at: Place | undefined, stops: unknown[], moment: Moment, onMove: () => void, thumb = 0, tapped?: () => void) {
   const hand = useRef<{ x: number; y: number; apart: number; held: boolean; drags: boolean }>(undefined);
   if (!at) return {};
   const place = ({ nativeEvent }: GestureResponderEvent, apart = 0) => at.hourAt(nativeEvent.pageX + apart);
@@ -40,6 +40,7 @@ export function useHand(at: Place | undefined, stops: unknown[], moment: Moment,
       hand.current = undefined;
       if (now?.drags) moment.follow(near(place(event, now.apart), stops));
       else if (now && Math.hypot(pageX - now.x, pageY - now.y) < 10) { onMove(); moment.glide(near(place(event), stops), 280); }
+      tapped?.();
     },
     onResponderTerminate: () => { hand.current = undefined; moment.follow(near(moment.bound, stops)); },
   };
@@ -53,7 +54,9 @@ export function Rail<Stop>({ place, stops, moment, label, spoken, onMove, long, 
   children: ReactNode; // the thumb, drawn around the middle
 }) {
   const now = useMoment(moment, (value) => value), stop = near(now, stops), last = stops.length - 1;
-  const hand = useHand(place, stops, moment, onMove, THUMB);
+  const own = useRef<ViewInstance>(null);
+  useImperativeHandle(ref, () => own.current!, []);
+  const hand = useHand(place, stops, moment, onMove, THUMB, () => own.current?.focus()); // the arrow keys go on from where a finger or a mouse left it
   const go = (to: number) => {
     onMove();
     moment.follow(near(to, stops));
@@ -72,7 +75,7 @@ export function Rail<Stop>({ place, stops, moment, label, spoken, onMove, long, 
     <View style={[styles.rail, SIDEWAYS, Platform.OS === 'web' && ({ cursor: 'grab' } as object), style]} {...hand}>
       <View aria-hidden style={[styles.track, { left: place.edge ?? place.x(0), right: place.edge ?? place.width - place.x(last) }]}/>
       {stops.map((each, i) => <View key={i} aria-hidden style={[styles.tick, { left: place.x(i) - 1 }, long(each) && styles.long]}/>)}
-      <View ref={ref} accessible role="slider" aria-label={label} aria-valuemin={0} aria-valuemax={last} aria-valuenow={stop} aria-valuetext={spoken(stops[stop])}
+      <View ref={own} accessible role="slider" aria-label={label} aria-valuemin={0} aria-valuemax={last} aria-valuenow={stop} aria-valuetext={spoken(stops[stop])}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(event) => go(stop + (event.nativeEvent.actionName === 'increment' ? 1 : -1))}
         style={[styles.thumb, { left: place.x(now) - THUMB / 2 }]} {...keys}>

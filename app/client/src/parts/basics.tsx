@@ -38,25 +38,60 @@ export function Sub({ children, ...rest }: TextProps) {
 const screens = new Map<string, ScrollViewInstance | null>(), parts = new Map<string, () => number>(); // how far down a part begins, such as /#accuracy
 /** Who follows a link wants to begin at the top of a screen or of its part, also on a screen that was scrolled before. Within
     a screen it glides there, or fades for who asked for less movement. */
-export function toTop(path: string, how?: 'glide' | 'fade'): void {
+export function toTop(path: string, how?: 'glide' | 'fade', done?: () => void): void {
   const screen = screens.get(path.split('#')[0]), to = () => parts.get(path)?.() ?? 0;
   if (!screen) return;
-  if (Platform.OS !== 'web' || !how) return screen.scrollTo({ y: to(), animated: how === 'glide' });
-  moveTo(screen as unknown as HTMLElement, to, how);
-  const part = document.getElementById(path.split('#')[1] ?? ''); // the keyboard and a screen reader go on from there too
-  if (part) {
-    part.tabIndex = -1;
-    part.dataset.part = '';
-    part.focus({ preventScroll: true });
+  if (Platform.OS !== 'web' || !how) {
+    screen.scrollTo({ y: to(), animated: how === 'glide' });
+    done?.();
+    return;
   }
+  moveTo(screen as unknown as HTMLElement, to, how, done);
+  toPart(path.split('#')[1]);
+}
+
+/** The keyboard and a screen reader go on from a part of the page, on the website. */
+export function toPart(name = '') {
+  const part = document.getElementById(name);
+  if (!part) return false;
+  part.tabIndex = -1;
+  part.dataset.part = '';
+  part.focus({ preventScroll: true });
+  return true;
+}
+
+/** A thing on the website, and the page that it scrolls in. */
+function inPage(view: ViewInstance | null) {
+  const node = view as unknown as HTMLElement | null, main = Platform.OS === 'web' ? node?.closest('main') : undefined;
+  return node && main ? { node, main } : undefined;
 }
 
 /** The same for anything on the website that has no address of its own. */
-export function toView(view: ViewInstance | null, still: boolean) {
-  const node = view as unknown as HTMLElement | null, main = node?.closest('main');
-  if (!node || !main) return;
-  moveTo(main, () => node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop, still ? 'fade' : 'glide');
-  node.focus({ preventScroll: true });
+export function toView(view: ViewInstance | null, still: boolean, done?: () => void) {
+  const at = inPage(view);
+  if (!at) return done?.();
+  moveTo(at.main, () => at.node.getBoundingClientRect().top - at.main.getBoundingClientRect().top + at.main.scrollTop, still ? 'fade' : 'glide', done);
+  return at.node.focus({ preventScroll: true });
+}
+
+/** Moves the page just so far that something lies in it whole, if it doesn't yet. */
+export function intoView(view: ViewInstance | null, still: boolean) {
+  const at = inPage(view);
+  if (!at) return;
+  const place = () => {
+    const page = at.main.getBoundingClientRect(), own = at.node.getBoundingClientRect(), below = own.bottom + 12 - page.bottom, above = own.top - 12 - page.top;
+    return at.main.scrollTop + (above < 0 ? above : Math.max(0, Math.min(below, above)));
+  };
+  const goal = place(); // where it stands now: on the way, the page moves with it
+  if (Math.abs(goal - at.main.scrollTop) > 1) moveTo(at.main, () => goal, still ? 'fade' : 'glide');
+}
+
+/** Before something at the end of a page goes, the page glides to where it can stay. */
+export function closing(view: ViewInstance | null, still: boolean, close: () => void) {
+  const at = inPage(view);
+  if (!at) return close();
+  const rest = at.main.scrollHeight - at.node.getBoundingClientRect().height - at.main.clientHeight;
+  return at.main.scrollTop <= rest ? close() : moveTo(at.main, () => rest, still ? 'fade' : 'glide', close);
 }
 
 /** A part of a long screen, with an address of its own, is a block in the city: a street runs above it, whose sign has its name. */
@@ -118,12 +153,15 @@ export function Button({ label, onPress, onRoad, outlined, ...rest }: { label: s
   );
 }
 
+/** What a button opens fades in, on the website. */
+export const COMES = Platform.OS === 'web' && ({ animation: 'come 220ms ease-out' } as object);
+
 /** Words for a screen reader alone. */
 export const Unseen = ({ children }: { children: string }) => <T style={styles.unseen}>{children}</T>;
 
 /** A button that looks like a link: for what shows or hides something smaller. */
-export function Quiet({ label, onPress, color, kind, ...rest }: { label: string; onPress: () => void; color?: string; kind?: Kind; 'aria-expanded'?: boolean; 'aria-label'?: string }) {
-  return <Pressable role="button" onPress={onPress} style={styles.quiet} {...rest}><T kind={kind} color={color} style={styles.link}>{label}</T></Pressable>;
+export function Quiet({ label, onPress, color, kind, style, ...rest }: { label: string; onPress: () => void; color?: string; kind?: Kind; 'aria-expanded'?: boolean; 'aria-label'?: string; style?: StyleProp<ViewStyle> }) {
+  return <Pressable role="button" onPress={onPress} {...rest} style={[styles.quiet, style]}><T kind={kind} color={color} style={styles.link}>{label}</T></Pressable>;
 }
 
 /** A link to another screen. */

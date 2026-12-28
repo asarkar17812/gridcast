@@ -8,7 +8,7 @@ import Svg, { Line } from 'react-native-svg';
 import { type Method, useApi } from '../api';
 import { COAL, PAPER, ROAD, useColors, useRoom, useTextScale, YELLOW } from '../theme';
 import { useStill } from '../street/moment';
-import { Button, Inside, Out, Part, Quiet, Sub, T, toTop, toView, Unseen } from './basics';
+import { Button, COMES, Inside, Out, Part, Quiet, Sub, T, toTop, toView, Unseen } from './basics';
 import { Switch } from './days';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
@@ -252,11 +252,10 @@ export function Technical({ path }: { path: string }) {
     if (follows.current) toTop(`${path}#technical`);
     follows.current = false;
   }, [shown, path]);
-  const hide = () => {
+  const hide = () => toTop(`${path}#technical`, still ? 'fade' : 'glide', () => { // it closes when the reader is back at its top, so that the page doesn't jump
     setOpen(false);
     button.current?.focus();
-    toTop(`${path}#technical`, still ? 'fade' : 'glide');
-  };
+  });
   return (
     <Part path={path} name="technical" title="For technical readers">
       <Inside style={styles.all}>

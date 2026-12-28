@@ -188,8 +188,8 @@
       "peak": 17,
       "worst": 13,
       "busy": null,
-      "note": "High 34\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 6,640 megawatts (MW).",
-      "verdict": "4 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 420 MW, at 1 PM.",
+      "note": "High 34\u00b0F. The forecast had the busiest hour at 5 PM, with about 6,640 megawatts (MW).",
+      "verdict": "4 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 420 MW, at 1 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 236,
@@ -381,8 +381,8 @@
       "peak": 18,
       "worst": 13,
       "busy": null,
-      "note": "High 36\u00b0F, 1 in of snow. Gridcast expected the busiest hour at 6 PM, with about 6,290 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 200 MW, at 1 PM.",
+      "note": "High 36\u00b0F, snow 1 in. The forecast had the busiest hour at 6 PM, with about 6,290 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 200 MW, at 1 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 59,
@@ -579,8 +579,8 @@
       "peak": 17,
       "worst": 13,
       "busy": null,
-      "note": "High 41\u00b0F, 0.06 in of rain. Gridcast expected the busiest hour at 5 PM, with about 6,800 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 110 MW, at 1 PM.",
+      "note": "High 41\u00b0F, rain 0.06 in. The forecast had the busiest hour at 5 PM, with about 6,800 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 110 MW, at 1 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 38,
@@ -772,8 +772,8 @@
       "peak": 11,
       "worst": 7,
       "busy": null,
-      "note": "High 44\u00b0F, 1.4 in of snow. Gridcast expected the busiest hour at 11 AM, with about 6,470 megawatts (MW).",
-      "verdict": "20 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 260 MW, at 7 AM.",
+      "note": "High 44\u00b0F, snow 1.4 in. The forecast had the busiest hour at 11 AM, with about 6,470 megawatts (MW).",
+      "verdict": "20 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 260 MW, at 7 AM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 96,
@@ -970,8 +970,8 @@
       "peak": 17,
       "worst": 9,
       "busy": null,
-      "note": "High 81\u00b0F, 0.01 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 110 MW, at 9 AM.",
+      "note": "High 81\u00b0F, rain 0.01 in. The forecast had the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 110 MW, at 9 AM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 44,
@@ -1163,8 +1163,8 @@
       "peak": 17,
       "worst": 18,
       "busy": null,
-      "note": "High 57\u00b0F, 0.59 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,890 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 170 MW, at 6 PM.",
+      "note": "High 57\u00b0F, rain 0.59 in. The forecast had the busiest hour at 5 PM, with about 5,890 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 170 MW, at 6 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 77,
@@ -1361,8 +1361,8 @@
       "peak": 17,
       "worst": 15,
       "busy": null,
-      "note": "High 54\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,680 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 130 MW, at 3 PM.",
+      "note": "High 54\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,680 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 130 MW, at 3 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 58,
@@ -1554,8 +1554,8 @@
       "peak": 17,
       "worst": 21,
       "busy": null,
-      "note": "High 90\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 6,920 megawatts (MW).",
-      "verdict": "6 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 520 MW, at 9 PM.",
+      "note": "High 90\u00b0F. The forecast had the busiest hour at 5 PM, with about 6,920 megawatts (MW).",
+      "verdict": "6 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 520 MW, at 9 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 318,
@@ -1747,8 +1747,8 @@
       "peak": 18,
       "worst": 19,
       "busy": null,
-      "note": "High 50\u00b0F, 1.36 in of rain. Gridcast expected the busiest hour at 6 PM, with about 5,160 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 100 MW, at 7 PM.",
+      "note": "High 50\u00b0F, rain 1.36 in. The forecast had the busiest hour at 6 PM, with about 5,160 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 100 MW, at 7 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 44,
@@ -1945,8 +1945,8 @@
       "peak": 17,
       "worst": 11,
       "busy": null,
-      "note": "High 72\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,510 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 60 MW, at 11 AM.",
+      "note": "High 72\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,510 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 60 MW, at 11 AM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 31,
@@ -2138,8 +2138,8 @@
       "peak": 16,
       "worst": 23,
       "busy": 75,
-      "note": "High 93\u00b0F. Gridcast expected the busiest hour at 4 PM, with about 9,000 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 180 MW, at 11 PM.",
+      "note": "High 93\u00b0F. The forecast had the busiest hour at 4 PM, with about 9,000 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 180 MW, at 11 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 81,
@@ -2331,8 +2331,8 @@
       "peak": 20,
       "worst": 21,
       "busy": null,
-      "note": "High 56\u00b0F, 1.1 in of rain. Gridcast expected the busiest hour at 8 PM, with about 4,950 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 140 MW, at 9 PM.",
+      "note": "High 56\u00b0F, rain 1.1 in. The forecast had the busiest hour at 8 PM, with about 4,950 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 140 MW, at 9 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 62,
@@ -2529,8 +2529,8 @@
       "peak": 16,
       "worst": 23,
       "busy": null,
-      "note": "High 74\u00b0F, 0.02 in of rain. Gridcast expected the busiest hour at 4 PM, with about 7,590 megawatts (MW).",
-      "verdict": "22 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 440 MW, at 11 PM.",
+      "note": "High 74\u00b0F, rain 0.02 in. The forecast had the busiest hour at 4 PM, with about 7,590 megawatts (MW).",
+      "verdict": "22 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 440 MW, at 11 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 205,
@@ -2722,8 +2722,8 @@
       "peak": 16,
       "worst": 22,
       "busy": 75,
-      "note": "High 91\u00b0F, 0.21 in of rain. Gridcast expected the busiest hour at 4 PM, with about 9,750 megawatts (MW).",
-      "verdict": "23 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 660 MW, at 10 PM.",
+      "note": "High 91\u00b0F, rain 0.21 in. The forecast had the busiest hour at 4 PM, with about 9,750 megawatts (MW).",
+      "verdict": "23 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 660 MW, at 10 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 242,
@@ -2915,8 +2915,8 @@
       "peak": 13,
       "worst": 6,
       "busy": null,
-      "note": "High 73\u00b0F, 1.24 in of rain. Gridcast expected the busiest hour at 1 PM, with about 7,050 megawatts (MW).",
-      "verdict": "16 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 350 MW, at 6 AM.",
+      "note": "High 73\u00b0F, rain 1.24 in. The forecast had the busiest hour at 1 PM, with about 7,050 megawatts (MW).",
+      "verdict": "16 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 350 MW, at 6 AM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 162,
@@ -3113,8 +3113,8 @@
       "peak": 13,
       "worst": 20,
       "busy": null,
-      "note": "High 79\u00b0F, 0.34 in of rain. Gridcast expected the busiest hour at 1 PM, with about 8,020 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 250 MW, at 8 PM.",
+      "note": "High 79\u00b0F, rain 0.34 in. The forecast had the busiest hour at 1 PM, with about 8,020 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 250 MW, at 8 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 109,
@@ -3306,8 +3306,8 @@
       "peak": 16,
       "worst": 16,
       "busy": 75,
-      "note": "High 93\u00b0F. Gridcast expected the busiest hour at 4 PM, with about 10,380 megawatts (MW).",
-      "verdict": "21 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 750 MW, at 4 PM.",
+      "note": "High 93\u00b0F. The forecast had the busiest hour at 4 PM, with about 10,380 megawatts (MW).",
+      "verdict": "21 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 750 MW, at 4 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 222,
@@ -3499,8 +3499,8 @@
       "peak": 13,
       "worst": 17,
       "busy": null,
-      "note": "High 69\u00b0F, 1.03 in of rain. Gridcast expected the busiest hour at 1 PM, with about 7,630 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 410 MW, at 5 PM.",
+      "note": "High 69\u00b0F, rain 1.03 in. The forecast had the busiest hour at 1 PM, with about 7,630 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 410 MW, at 5 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 207,
@@ -3697,8 +3697,8 @@
       "peak": 16,
       "worst": 13,
       "busy": null,
-      "note": "High 81\u00b0F, 0.48 in of rain. Gridcast expected the busiest hour at 4 PM, with about 8,590 megawatts (MW).",
-      "verdict": "19 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 770 MW, at 1 PM.",
+      "note": "High 81\u00b0F, rain 0.48 in. The forecast had the busiest hour at 4 PM, with about 8,590 megawatts (MW).",
+      "verdict": "19 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 770 MW, at 1 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 360,
@@ -3890,8 +3890,8 @@
       "peak": 16,
       "worst": 16,
       "busy": 75,
-      "note": "High 91\u00b0F, 0.92 in of rain. Gridcast expected the busiest hour at 4 PM, with about 9,530 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 510 MW, at 4 PM.",
+      "note": "High 91\u00b0F, rain 0.92 in. The forecast had the busiest hour at 4 PM, with about 9,530 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 510 MW, at 4 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 317,
@@ -4083,8 +4083,8 @@
       "peak": 14,
       "worst": 12,
       "busy": null,
-      "note": "High 84\u00b0F, 2.87 in of rain. Gridcast expected the busiest hour at 2 PM, with about 7,920 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 480 MW, at noon.",
+      "note": "High 84\u00b0F, rain 2.87 in. The forecast had the busiest hour at 2 PM, with about 7,920 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 480 MW, at noon.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 210,
@@ -4281,8 +4281,8 @@
       "peak": 16,
       "worst": 17,
       "busy": null,
-      "note": "High 75\u00b0F. Gridcast expected the busiest hour at 4 PM, with about 6,860 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 190 MW, at 5 PM.",
+      "note": "High 75\u00b0F. The forecast had the busiest hour at 4 PM, with about 6,860 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 190 MW, at 5 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 77,
@@ -4474,8 +4474,8 @@
       "peak": 19,
       "worst": 16,
       "busy": null,
-      "note": "High 63\u00b0F, 1.58 in of rain. Gridcast expected the busiest hour at 7 PM, with about 5,200 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 150 MW, at 4 PM.",
+      "note": "High 63\u00b0F, rain 1.58 in. The forecast had the busiest hour at 7 PM, with about 5,200 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 150 MW, at 4 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 54,
@@ -4672,8 +4672,8 @@
       "peak": 17,
       "worst": 12,
       "busy": null,
-      "note": "High 68\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,770 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 120 MW, at noon.",
+      "note": "High 68\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,770 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 120 MW, at noon.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 42,
@@ -4865,8 +4865,8 @@
       "peak": 19,
       "worst": 23,
       "busy": null,
-      "note": "High 60\u00b0F, 1.84 in of rain. Gridcast expected the busiest hour at 7 PM, with about 5,350 megawatts (MW).",
-      "verdict": "21 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 250 MW, at 11 PM.",
+      "note": "High 60\u00b0F, rain 1.84 in. The forecast had the busiest hour at 7 PM, with about 5,350 megawatts (MW).",
+      "verdict": "21 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 250 MW, at 11 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 74,
@@ -5063,8 +5063,8 @@
       "peak": 17,
       "worst": 8,
       "busy": null,
-      "note": "High 64\u00b0F. Gridcast expected the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 50 MW, at 8 AM.",
+      "note": "High 64\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 50 MW, at 8 AM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 25,
@@ -5256,8 +5256,8 @@
       "peak": 17,
       "worst": 16,
       "busy": null,
-      "note": "High 61\u00b0F, 1.66 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,880 megawatts (MW).",
-      "verdict": "24 of 24 hours landed in the yellow band, where about 22 should. The biggest miss was 110 MW, at 4 PM.",
+      "note": "High 61\u00b0F, rain 1.66 in. The forecast had the busiest hour at 5 PM, with about 5,880 megawatts (MW).",
+      "verdict": "All 24 hours landed in the yellow band. About 22 should. The biggest miss was 110 MW, at 4 PM.",
       "made": "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
       "score": {
        "gridcast": 42,
@@ -5454,9 +5454,9 @@
       "peak": 17,
       "worst": 8,
       "busy": null,
-      "note": "High 55\u00b0F, 0.23 in of rain. Gridcast expected the busiest hour at 5 PM, with about 5,650 megawatts (MW).",
-      "verdict": "This was a practice day before the 2027 test, so it has no score. The red line shows what the city used.",
-      "made": "Saved on December 24, before the day began, as practice for the 2027 test.",
+      "note": "High 55\u00b0F, rain 0.23 in. The forecast had the busiest hour at 5 PM, with about 5,650 megawatts (MW).",
+      "verdict": "16 of 24 hours landed in the yellow band. About 22 should. The biggest miss was 240 MW, at 8 AM. A practice day has no score.",
+      "made": "Practice for the 2027 test. Saved on December 24, before the day began, and published late, on December 27.",
       "score": null,
       "words": null
      }
@@ -5645,7 +5645,7 @@
       "name": "Normal",
       "title": "A normal January day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 92 normal January weekdays.",
+      "lead": "Average use on 92 normal January weekdays.",
       "note": "Highest around 5 PM, at about 6,600 megawatts (MW). Lowest around 3 AM, at about 4,710."
      },
      {
@@ -5734,7 +5734,7 @@
       "name": "Stormy",
       "title": "A stormy January day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 3 stormy January weekdays.",
+      "lead": "Average use on 3 stormy January weekdays.",
       "note": "Highest around 5 PM, at about 6,340 megawatts (MW). That's about 250 MW less than on a normal January day."
      },
      {
@@ -5823,7 +5823,7 @@
       "name": "Snowy",
       "title": "A snowy January day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 5 snowy January weekdays.",
+      "lead": "Average use on 5 snowy January weekdays.",
       "note": "Highest around 5 PM, at about 6,820 megawatts (MW). That's about 220 MW more than on a normal January day."
      }
     ]
@@ -5972,7 +5972,7 @@
       "name": "Normal",
       "title": "A normal February day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 78 normal February weekdays.",
+      "lead": "Average use on 78 normal February weekdays.",
       "note": "Highest around 5 PM, at about 6,330 megawatts (MW). Lowest around 3 AM, at about 4,610."
      },
      {
@@ -6061,7 +6061,7 @@
       "name": "Stormy",
       "title": "A stormy February day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 2 stormy February weekdays.",
+      "lead": "Average use on 2 stormy February weekdays.",
       "note": "Highest around 5 PM, at about 6,280 megawatts (MW). That's about the same as on a normal February day."
      },
      {
@@ -6150,7 +6150,7 @@
       "name": "Snowy",
       "title": "A snowy February day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 12 snowy February weekdays.",
+      "lead": "Average use on 12 snowy February weekdays.",
       "note": "Highest around 5 PM, at about 6,530 megawatts (MW). That's about 200 MW more than on a normal February day."
      }
     ]
@@ -6299,7 +6299,7 @@
       "name": "Normal",
       "title": "A normal March day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 98 normal March weekdays.",
+      "lead": "Average use on 98 normal March weekdays.",
       "note": "Highest around 5 PM, at about 5,810 megawatts (MW). Lowest around 3 AM, at about 4,250."
      },
      {
@@ -6388,7 +6388,7 @@
       "name": "Stormy",
       "title": "A stormy March day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 10 stormy March weekdays.",
+      "lead": "Average use on 10 stormy March weekdays.",
       "note": "Highest around 5 PM, at about 5,950 megawatts (MW). That's about 140 MW more than on a normal March day."
      },
      {
@@ -6477,7 +6477,7 @@
       "name": "Snowy",
       "title": "A snowy March day",
       "peak": 18,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 2 snowy March weekdays.",
+      "lead": "Average use on 2 snowy March weekdays.",
       "note": "Highest around 6 PM, at about 6,140 megawatts (MW). That's about 330 MW more than on a normal March day."
      }
     ]
@@ -6626,7 +6626,7 @@
       "name": "Normal",
       "title": "A normal April day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 99 normal April weekdays.",
+      "lead": "Average use on 99 normal April weekdays.",
       "note": "Highest around 5 PM, at about 5,610 megawatts (MW). Lowest around 3 AM, at about 4,000."
      },
      {
@@ -6715,7 +6715,7 @@
       "name": "Hot",
       "title": "A hot April day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 3 hot April weekdays.",
+      "lead": "Average use on 3 hot April weekdays.",
       "note": "Highest around 5 PM, at about 7,030 megawatts (MW). That's about 1,420 MW more than on a normal April day."
      },
      {
@@ -6804,7 +6804,7 @@
       "name": "Stormy",
       "title": "A stormy April day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 5 stormy April weekdays.",
+      "lead": "Average use on 5 stormy April weekdays.",
       "note": "Highest around 5 PM, at about 5,870 megawatts (MW). That's about 260 MW more than on a normal April day."
      }
     ]
@@ -6953,7 +6953,7 @@
       "name": "Normal",
       "title": "A normal May day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 95 normal May weekdays.",
+      "lead": "Average use on 95 normal May weekdays.",
       "note": "Highest around 5 PM, at about 5,890 megawatts (MW). Lowest around 3 AM, at about 4,000."
      },
      {
@@ -7042,7 +7042,7 @@
       "name": "Hot",
       "title": "A hot May day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 3 hot May weekdays.",
+      "lead": "Average use on 3 hot May weekdays.",
       "note": "Highest around 4 PM, at about 9,130 megawatts (MW). That's about 3,240 MW more than on a normal May day."
      },
      {
@@ -7131,7 +7131,7 @@
       "name": "Stormy",
       "title": "A stormy May day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 8 stormy May weekdays.",
+      "lead": "Average use on 8 stormy May weekdays.",
       "note": "Highest around 4 PM, at about 6,000 megawatts (MW). That's about 110 MW more than on a normal May day."
      }
     ]
@@ -7280,7 +7280,7 @@
       "name": "Normal",
       "title": "A normal June day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 83 normal June weekdays.",
+      "lead": "Average use on 83 normal June weekdays.",
       "note": "Highest around 4 PM, at about 7,150 megawatts (MW). Lowest around 4 AM, at about 4,750."
      },
      {
@@ -7369,7 +7369,7 @@
       "name": "Hot",
       "title": "A hot June day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 11 hot June weekdays.",
+      "lead": "Average use on 11 hot June weekdays.",
       "note": "Highest around 4 PM, at about 9,600 megawatts (MW). That's about 2,450 MW more than on a normal June day."
      },
      {
@@ -7458,7 +7458,7 @@
       "name": "Stormy",
       "title": "A stormy June day",
       "peak": 15,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 5 stormy June weekdays.",
+      "lead": "Average use on 5 stormy June weekdays.",
       "note": "Highest around 3 PM, at about 7,340 megawatts (MW). That's about 200 MW more than on a normal June day."
      }
     ]
@@ -7607,7 +7607,7 @@
       "name": "Normal",
       "title": "A normal July day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 72 normal July weekdays.",
+      "lead": "Average use on 72 normal July weekdays.",
       "note": "Highest around 4 PM, at about 8,440 megawatts (MW). Lowest around 4 AM, at about 5,870."
      },
      {
@@ -7748,7 +7748,7 @@
       "name": "Hot",
       "title": "A hot July day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 30 hot July weekdays.",
+      "lead": "Average use on 30 hot July weekdays.",
       "note": "Highest around 4 PM, at about 9,670 megawatts (MW). That's about 1,230 MW more than on a normal July day."
      },
      {
@@ -7837,7 +7837,7 @@
       "name": "Stormy",
       "title": "A stormy July day",
       "peak": 14,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 4 stormy July weekdays.",
+      "lead": "Average use on 4 stormy July weekdays.",
       "note": "Highest around 2 PM, at about 8,740 megawatts (MW). That's about 300 MW more than on a normal July day."
      }
     ]
@@ -7986,7 +7986,7 @@
       "name": "Normal",
       "title": "A normal August day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 88 normal August weekdays.",
+      "lead": "Average use on 88 normal August weekdays.",
       "note": "Highest around 4 PM, at about 7,770 megawatts (MW). Lowest around 4 AM, at about 5,430."
      },
      {
@@ -8075,7 +8075,7 @@
       "name": "Hot",
       "title": "A hot August day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 14 hot August weekdays.",
+      "lead": "Average use on 14 hot August weekdays.",
       "note": "Highest around 4 PM, at about 9,470 megawatts (MW). That's about 1,700 MW more than on a normal August day."
      },
      {
@@ -8164,7 +8164,7 @@
       "name": "Stormy",
       "title": "A stormy August day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 8 stormy August weekdays.",
+      "lead": "Average use on 8 stormy August weekdays.",
       "note": "Highest around 4 PM, at about 8,120 megawatts (MW). That's about 350 MW more than on a normal August day."
      }
     ]
@@ -8313,7 +8313,7 @@
       "name": "Normal",
       "title": "A normal September day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 93 normal September weekdays.",
+      "lead": "Average use on 93 normal September weekdays.",
       "note": "Highest around 4 PM, at about 6,820 megawatts (MW). Lowest around 4 AM, at about 4,600."
      },
      {
@@ -8402,7 +8402,7 @@
       "name": "Hot",
       "title": "A hot September day",
       "peak": 14,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 4 hot September weekdays.",
+      "lead": "Average use on 4 hot September weekdays.",
       "note": "Highest around 2 PM, at about 9,980 megawatts (MW). That's about 3,160 MW more than on a normal September day."
      },
      {
@@ -8491,7 +8491,7 @@
       "name": "Stormy",
       "title": "A stormy September day",
       "peak": 16,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 6 stormy September weekdays.",
+      "lead": "Average use on 6 stormy September weekdays.",
       "note": "Highest around 4 PM, at about 6,940 megawatts (MW). That's about 120 MW more than on a normal September day."
      }
     ]
@@ -8640,7 +8640,7 @@
       "name": "Normal",
       "title": "A normal October day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 99 normal October weekdays.",
+      "lead": "Average use on 99 normal October weekdays.",
       "note": "Highest around 5 PM, at about 5,880 megawatts (MW). Lowest around 3 AM, at about 3,990."
      },
      {
@@ -8729,7 +8729,7 @@
       "name": "Stormy",
       "title": "A stormy October day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 6 stormy October weekdays.",
+      "lead": "Average use on 6 stormy October weekdays.",
       "note": "Highest around 5 PM, at about 5,840 megawatts (MW). That's about the same as on a normal October day."
      }
     ]
@@ -8878,7 +8878,7 @@
       "name": "Normal",
       "title": "A normal November day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 86 normal November weekdays.",
+      "lead": "Average use on 86 normal November weekdays.",
       "note": "Highest around 5 PM, at about 5,960 megawatts (MW). Lowest around 3 AM, at about 4,080."
      },
      {
@@ -8967,7 +8967,7 @@
       "name": "Stormy",
       "title": "A stormy November day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 9 stormy November weekdays.",
+      "lead": "Average use on 9 stormy November weekdays.",
       "note": "Highest around 5 PM, at about 6,040 megawatts (MW). That's about the same as on a normal November day."
      }
     ]
@@ -9116,7 +9116,7 @@
       "name": "Normal",
       "title": "A normal December day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 86 normal December weekdays.",
+      "lead": "Average use on 86 normal December weekdays.",
       "note": "Highest around 5 PM, at about 6,380 megawatts (MW). Lowest around 3 AM, at about 4,510."
      },
      {
@@ -9205,7 +9205,7 @@
       "name": "Stormy",
       "title": "A stormy December day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 14 stormy December weekdays.",
+      "lead": "Average use on 14 stormy December weekdays.",
       "note": "Highest around 5 PM, at about 6,240 megawatts (MW). That's about 140 MW less than on a normal December day."
      },
      {
@@ -9294,7 +9294,7 @@
       "name": "Snowy",
       "title": "A snowy December day",
       "peak": 17,
-      "lead": "Gridcast corrects the grid operator's forecast with what it learned from past days, here 2 snowy December weekdays.",
+      "lead": "Average use on 2 snowy December weekdays.",
       "note": "Highest around 5 PM, at about 6,580 megawatts (MW). That's about 200 MW more than on a normal December day."
      }
     ]
@@ -9435,61 +9435,71 @@
     {
      "name": "January",
      "gridcast": 95,
-     "operator": 114
+     "operator": 128,
+     "simple_rule": 108
     },
     {
      "name": "February",
      "gridcast": 121,
-     "operator": 139
+     "operator": 122,
+     "simple_rule": 133
     },
     {
      "name": "March",
      "gridcast": 84,
-     "operator": 91
+     "operator": 92,
+     "simple_rule": 90
     },
     {
      "name": "April",
      "gridcast": 88,
-     "operator": 102
+     "operator": 102,
+     "simple_rule": 93
     },
     {
      "name": "May",
      "gridcast": 95,
-     "operator": 106
+     "operator": 106,
+     "simple_rule": 99
     },
     {
      "name": "June",
      "gridcast": 165,
-     "operator": 163
+     "operator": 172,
+     "simple_rule": 169
     },
     {
      "name": "July",
      "gridcast": 233,
-     "operator": 231
+     "operator": 224,
+     "simple_rule": 235
     },
     {
      "name": "August",
      "gridcast": 191,
-     "operator": 199
+     "operator": 196,
+     "simple_rule": 193
     },
     {
      "name": "September",
      "gridcast": 128,
-     "operator": 156
+     "operator": 142,
+     "simple_rule": 132
     },
     {
      "name": "October",
      "gridcast": 59,
-     "operator": 64
+     "operator": 83,
+     "simple_rule": 64
     },
     {
      "name": "November",
      "gridcast": 53,
-     "operator": 60
+     "operator": 61,
+     "simple_rule": 57
     }
    ],
-   "words": "Gridcast was no better in June and July.",
-   "note": "The dashed line isn't the simple rule. It's the operator's forecast with a weaker correction, for its average miss of the last four weeks. That brings its miss from 130 to 129 megawatts."
+   "words": "In July the grid operator was closer. In the other months Gridcast was the closest of the three. Some gaps are only a few megawatts."
   },
   "simple_rule": {
    "verdict": "4% smaller",

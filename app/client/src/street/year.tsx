@@ -30,7 +30,7 @@ const columns = (compared: boolean): Column[] => [
   ['Band', (hour) => `${mw(hour.q05)} to ${mw(hour.q95)}`, 1.7],
   ...(compared ? [['Normal day', (hour) => mw(hour.baseline!), 1.2] satisfies Column] : []),
 ];
-const SEEN = [{ outcome: false, operator: false }, { outcome: false, operator: true }];
+const SEEN = [{ outcome: false, normal: false }, { outcome: false, normal: true }];
 
 /** The chosen average of past weekdays, and what the reader can do with it. */
 export function usePast({ busiest, night, since, until }: Year, day: Averaged, moment: Moment): Side {
@@ -40,7 +40,7 @@ export function usePast({ busiest, night, since, until }: Year, day: Averaged, m
     : { name: 'Mostly', long: '9 times out of 10, real use was in the band.' };
   return {
     picture: {
-      lead: typical.lead, hours, peak: typical.peak, skies: day, until: NEVER, shown: SEEN[+!normal], plain: true, band, dashed: 'Normal day', onMove: () => {},
+      lead: typical.lead, hours, peak: typical.peak, skies: day, until: NEVER, shown: SEEN[+!normal], plain: true, band, onMove: () => {},
       when: (at) => `${called(hours[near(at, hours)])}, whole city, average of ${typical.days} days`,
       spoken: (each) => `${each.name}: about ${about(each.q50)} megawatts on average, ${band.name.toLowerCase()} ${about(each.q05)} to ${about(each.q95)}${normal ? '' : `, normal day ${about(each.baseline!)}`}`,
       board: { title: 'Real averages', text: 'What the city used on past weekdays, from U.S. government data.', brief: 'Past weekdays.', ask: 'Source?', asks: 'Source of the numbers?' },

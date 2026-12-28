@@ -16,16 +16,16 @@ export const generateMetadata = () => page(PATH, TAB, 'Every morning, Gridcast f
 
 const DAY: [string, string][] = [
   ['About 7:30 AM', "New York's grid operator publishes its own forecast for the next day."],
-  ['By about 10 AM', "Three models correct that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, which then appears on the Live page."],
-  ['Before midnight', "The forecast and its check code are public, so anyone can see later whether it was changed. The Record page shows the newest ones."],
-  ['After the forecast day', 'The real numbers are out, and the day gets its score.'],
+  ['By about 10 AM', "Three models build on that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, shown on the Live page."],
+  ['Before midnight', "The forecast and its check code are public, so anyone can see later whether it was changed. The Record page has them all."],
+  ['After the forecast day', 'The real numbers are out. In 2027, the day is scored.'],
 ];
 
 /** What it can't do, each with the number that shows it. */
 const limits = (scores?: Scores): [string, string][] => [
-  ['Hot days', `In 2026 it was not clearly better than the operator's forecast in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time, not 90%.` : ''}`],
-  ['Storms', "When a thunderstorm ends a hot day early, the city uses less than both forecasts expect. That was about a tenth of Gridcast's misses in summer 2026."],
-  ['A later start', `Part of the gain comes from running about two and a half hours later, with more information.${scores ? ` Against a simple rule (the operator's forecast, corrected for its recent misses), Gridcast's misses were only ${scores.simple_rule.verdict}.` : ''}`],
+  ['Hot days', `In 2026 Gridcast wasn't clearly better than the operator in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time, not 90%.` : ''}`],
+  ['Thunderstorms', "When a thunderstorm ends a hot day early, the city uses less than both forecasts expect. That was about a tenth of Gridcast's misses in summer 2026."],
+  ['A later start', `Part of its lead over the operator comes from running about two and a half hours later, with more information.${scores ? ` Against the simple rule, made at the same time, its misses were only ${scores.simple_rule.verdict}.` : ''}`],
   ['Not shown here', "The operator's own hourly forecast, because its website gives no license to republish it. This site only shows how far off it was."],
 ];
 
@@ -42,7 +42,7 @@ export default function HowItWorks() {
       <Inside style={[styles.part, wide && styles.widePart]}>
         <View style={[styles.head, wide && styles.two]}>
           <View style={wide && styles.half}><Section>From past days to tomorrow</Section></View>
-          <T style={[styles.lines, wide && styles.half]}>From past days, Gridcast learns how the hour, season and weather move the city's use. It then forecasts each hour of tomorrow, and how far off it could be.</T>
+          <T style={[styles.lines, wide && styles.half]}>Gridcast starts from the grid operator's forecast. From past days it learns where that tends to miss. It corrects each hour and shows the likely range.</T>
         </View>
         <Stops label="One day of Gridcast" stops={DAY}/>
       </Inside>

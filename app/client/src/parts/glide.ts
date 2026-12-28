@@ -7,13 +7,14 @@ let stop: (() => void) | undefined; // ends the movement that still runs
 const ease = (part: number) => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
 
 /** `to` is asked again on the way, because what lies above may still grow. The reader's own hand always wins. */
-export function moveTo(page: HTMLElement, to: () => number, how: 'glide' | 'fade') {
+export function moveTo(page: HTMLElement, to: () => number, how: 'glide' | 'fade', done?: () => void) {
   stop?.();
   const from = page.scrollTop, room = () => Math.max(0, Math.min(to(), page.scrollHeight - page.clientHeight));
   const far = Math.abs(room() - from);
-  if (far < 2) return;
+  if (far < 2) { done?.(); return; }
   if (how === 'fade') {
     page.scrollTop = room();
+    done?.();
     page.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' });
     return;
   }
@@ -23,6 +24,7 @@ export function moveTo(page: HTMLElement, to: () => number, how: 'glide' | 'fade
     cancelAnimationFrame(frame);
     HANDS.forEach((hand) => window.removeEventListener(hand, end));
     if (stop === end) stop = undefined;
+    done?.();
   };
   const step = (now: number) => {
     begun ??= now;
