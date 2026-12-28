@@ -29,8 +29,10 @@ const night: typeof day = {
 /** In the website's pages the colours have names, so that the right ones show before any script has run: see app/+html.tsx. */
 const names = <Colors extends object>(colors: Colors) => Object.fromEntries(Object.keys(colors).map((name) => [name, `var(--${name})`])) as Colors;
 const named = names(light), namedWalls = names(day);
-const css = (colors: object) => `:root{${Object.entries(colors).map(([name, color]) => `--${name}:${color}`).join(';')}}`;
-export const colorNames = `${css({ ...light, ...day })}@media(prefers-color-scheme:dark){${css({ ...dark, ...night })}}`;
+const css = (colors: object) => Object.entries(colors).map(([name, color]) => `--${name}:${color}`).join(';');
+const atNight = css({ ...dark, ...night });
+/** By night: where the system is dark, or where an extension of the browser asks for a dark page (data-theme, in app/+html.tsx). */
+export const colorNames = `:root{${css({ ...light, ...day })}}@media(prefers-color-scheme:dark){:root{${atNight}}}:root[data-theme=dark]{color-scheme:dark;${atNight}}`;
 
 export function useColors() {
   const scheme = useColorScheme();
