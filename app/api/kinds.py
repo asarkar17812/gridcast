@@ -29,7 +29,7 @@ WEATHER = {  # degrees Fahrenheit and inches
 }
 NAMES = [*WEATHER, "surge", "drop"]
 SHOWN = ["normal", "hot", "stormy", "snowy"]  # on How it works
-RULES = {  # word for word on the record page
+RULES = {  # the record page says the same (client/src/parts/window.tsx)
     "hot": "It reached 90°F in Central Park.",
     "freezing": "It never got above 32°F in Central Park.",
     "stormy": "At least half an inch of rain, no snow, and below 90°F.",
