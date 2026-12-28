@@ -71,6 +71,7 @@ Roughly in the order they were made. A pass changes no forecast by itself. 2026 
 | [Each holiday by itself](each_holiday.md) | **Failed, narrowly.** A mark for each holiday and each kind of day off school lowered the range loss by 2.6% (0.7 to 4.6) on those days, but the statistic was 1.9 where 2.0 was asked. The page also takes apart the miss of Christmas 2026, half of which was already in NYISO's forecast | 2015 to 2019, then 2025 and 2026, seen |
 | [The days around a holiday](holiday_windows.md) | **Failed.** Around five holidays the city uses the same or up to 3% less electricity, not more. Heavy rain raises use, by about 1% and on days off by 2%, but no more than that around a holiday. Marks for these days, with or without storms and heat, made the forecast 0.2% worse there, where 2% better was asked | 2003 to 2008 and 2010, then 2025 and 2026, seen |
 | [More weather data on heavy weather days](heavy_weather.md) | **One of four passes:** the forecast of rain and snow cuts the range loss at 10:00 by 3.2% (1.5 to 5.0) on heavy weather days, part of it a plain correction. Weather fetched more often, more stations, and rain and thunder during the day are not established | 2015 to 2019 |
+| [A forecast updated at noon](noon_forecast.md) | Plan, not judged yet | 2005 to 2008 |
 
 ## Feasibility and the battery
 
