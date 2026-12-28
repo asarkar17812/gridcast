@@ -111,7 +111,7 @@ export function What() {
         </View>
         <View style={[styles.words, wide && styles.half]}>
           {wide && BAND}
-          <T><T kind="strong">Not an official forecast.</T> This is a student's project. The grid operator has no part in it and doesn't use it. Gridcast covers the city as a whole, so it can't tell you about your neighborhood or building. It doesn't predict outages either.</T>
+          <T><T kind="strong">Not an official forecast.</T> The grid operator has no part in Gridcast and doesn't use it. The forecast covers the city as a whole, so it can't tell you about your neighborhood or building. It doesn't predict outages either.</T>
         </View>
       </View>
     </Inside>
