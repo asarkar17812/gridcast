@@ -61,6 +61,9 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 - **Where.** `scripts/daily_score.py` makes the lines and uploads them to the branch `score-record` of this repository. Each line holds the checksum of the one before.
 - *Added on 27 December 2026, later:* "is shown" above speaks of the score's lines, and they are as described. Apart from them, Gridcast's own forecast is [published](#gridcasts-own-forecast-is-public) since that day, and the site may [draw what the city used](#what-the-city-used-drawn-on-the-site) over it. The daily score stays the only figure of 2027
   that is shown early.
+- *Added on 27 December 2026, later:* **Sorted and in groups.** The site may sort the days by one of the three mean misses. It may also show the three means for a calendar month, or for a kind of day (hot, stormy and so on) that the site fixes from public weather and EIA's figures, with a date, before 1 January 2027. Such a mean is made from the lines as they are:
+  only days that count, weighted by their usable hours, and not before ten of them are scored. The number of days stands beside it, and a month that is not over is marked as such. The three means stand together, Gridcast never without the simple rule. Between them the site shows no difference, no percentage and no mark for the lower one, and it does not
+  sort by a difference. Days of 2027 are never put into one mean with the test on 2026. These groups are not questions of the test and decide nothing. Its questions are as they were.
 
 ## Gridcast's own forecast is public
 
@@ -82,6 +85,8 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
 
 - **What is drawn.** Once a day is over, the site may draw the city's hourly electricity use as a line over Gridcast's published forecast of 10:00 for that day. The line is the public hourly figure of the U.S. Energy Information Administration (EIA). The site takes it from EIA. It is not in this repository and in none of the records.
 - **It is not the load of the score.** The final score and the daily score use NYISO's load files. EIA's hours come out sooner and can be corrected later, so the line and the daily score need not agree. The site says so beside the line.
+  *Checked on 27 December 2026, later:* the two are closer than this suggests. EIA's hours, read as the site reads them, were set beside NYISO's load for July to November 2026 and for 25 and 26 December. The hours line up, and in each of the 3,721 hours the two were within 1 MW. On such days the line shows the load of the score to the megawatt.
+  A newer hour can still be missing at EIA, or be corrected.
 - **No number is made from it.** For a day of 2027 the site works out nothing from the line: no miss, no count of hours inside a range, no average. The [daily score](#the-daily-score) stays the only figure of 2027 shown before the dates above. Anyone can work out such numbers from the two public sources. They are not the test's, which uses NYISO's load
   and the rules above.
 - **Only over the forecast of 10:00.** The line is not drawn over the evening forecast or the same-day forecast before the dates on their pages.
@@ -176,4 +181,6 @@ The two daily files are not published; a public copy has the ledger and `frozen.
   extra questions as well. No forecast, rule or frozen file changed.
 - 27 December 2026, before the test: by the author's decision the site may [draw what the city used](#what-the-city-used-drawn-on-the-site) over Gridcast's published forecast of 10:00 once a day is over, from the public figures of the U.S. Energy Information Administration. Until now nothing of a day of 2027 was shown but its forecast and its
   daily score. No number is made from the line. Nothing else in the rules changed: the questions, the opponent, the interim look and the final score are as before, and no frozen file was touched.
+- 27 December 2026, before the test: the site may [sort the days of the daily score and show its means by calendar month and by kind of day](#the-daily-score), from ten scored days on, always with the simple rule beside Gridcast and without a difference, a percentage or a mark for the lower one. The lines of the daily score are as they were. On the same day a check
+  found EIA's hours [within 1 MW of NYISO's load](#what-the-city-used-drawn-on-the-site) in 3,721 hours, and the section says so.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.
