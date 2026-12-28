@@ -3,7 +3,7 @@
     python scripts/next_ideas.py series choose      the pretrained models on every third day of 2011 to 2014, with each setting
     python scripts/next_ideas.py networks choose    the neural network on the ten other zones, taught on one zone or on all
     python scripts/next_ideas.py choose             the settings, from those years. Each idea is chosen once, by name if wanted
-    python scripts/next_ideas.py series errors      then errors: the later runs once more on those years, with errors in the load they read
+    python scripts/next_ideas.py series faults      then faults: the later runs once more on those years, with errors or gaps in the load they read
     python scripts/next_ideas.py series judge       then networks judge: the chosen forms on 31 January 2005 to 2008
     python scripts/next_ideas.py judge              each question once, by name if wanted: the city from 31 January 2005 to 2008, by the rule on the page
     python scripts/next_ideas.py series recent      16 January 2025 to November 2026
@@ -117,7 +117,8 @@ SETTINGS = {  # model, hours read, what is known ahead, when it is made (hour, t
     "second model, 11 months": ("t0", om.REACH // 2, BASE, 10),
 }
 SPOILT = ", errors in the load"  # added to a setting: every hour of load read with an error of its own, as first published values may have
-SETTINGS |= {f"{n}{SPOILT}": SETTINGS[n] for n in ("at 21:00", "at 06:00")}
+MISSING = ", last two hours missing"
+SETTINGS |= {f"{n}{more}": SETTINGS[n] for n in ("at 21:00", "at 06:00") for more in (SPOILT, MISSING)}
 ERROR = 28.0  # MW, as in docs/evening_hourly.md
 T0 = ("theforecastingcompany/t0-gamma", "fef67abad3eed4f227c7b536a6e8ee4e9ab1080d")
 
@@ -178,7 +179,7 @@ def series_days(x: pd.DataFrame, days: list[pd.Timestamp], setting: str) -> pd.D
     day, hour, out = x["local_day"].to_numpy(), x["local_hour"].to_numpy(), []
     for d in days:
         rows = np.flatnonzero(day == np.datetime64(d))
-        start, end = last_known(day, hour, d, made_at) + 1, rows[-1] + 1
+        start, end = last_known(day, hour, d, made_at) + 1 - 2 * setting.endswith(MISSING), rows[-1] + 1
         first = max(0, start - reach)
         q, rows = levels_of(name, load[first:start], z[first:end], int(end - start)), rows[rows >= start]
         out.append(pd.DataFrame(q[-len(rows):], x.index[rows], NAMES))
@@ -386,20 +387,21 @@ def known_misses(miss: pd.DataFrame, made_at: int) -> pd.DataFrame:
     return pd.concat([pd.concat(parts, axis=1).ffill(axis=1).fillna(0.0), *means], axis=1)
 
 
-def later(x: pd.DataFrame, f: pd.DataFrame, made_at: int, when: str) -> pd.DataFrame:
+def later(x: pd.DataFrame, f: pd.DataFrame, made_at: int, when: str, gap: bool = False) -> pd.DataFrame:
     """A forecast of 10:00 moved by the load seen since, as the live forecasts of 21:00 and 06:00 do it: a gain for every known
     hour, and at 06:00 the four terms of the day's own load on top. Fitted every month on earlier days. The weather news of
-    the evening, which the live forecasts also use, is left out on both sides of every comparison."""
+    the evening, which the live forecasts also use, is left out on both sides of every comparison. ``gap``: the last two hours are missing."""
     before, structure.known = structure.known, known_misses
     try:
-        evening = structure.hourly_gain(x, f, 21, GAINS_FROM[when])
+        evening = structure.hourly_gain(x, f, 21, GAINS_FROM[when], gap=(2, "carried") if gap and made_at == 21 else None)
     finally:
         structure.known = before
     if made_at == 21:
         return evening
     learnt = (x["local_day"] >= pd.Period(GAINS_FROM[when], "M").start_time).to_numpy()  # only from evening forecasts that were moved themselves
     months = [(past & learnt, now) for past, now in structure.months(x, str(pd.Timestamp(SPANS[when][0]).to_period("M")))]
-    return same_day.moved(evening, x, same_day.load_terms(x, evening, made_at), made_at, months)
+    seen = x.assign(load=x["load"].where(~x["local_hour"].isin([made_at - 3, made_at - 2]))) if gap else x
+    return same_day.moved(evening, x, same_day.load_terms(seen, evening, made_at), made_at, months)
 
 
 def run_of(setting: str, index: pd.DatetimeIndex) -> pd.DataFrame:
@@ -461,12 +463,12 @@ def mix(made: dict[str, pd.DataFrame], **instead: pd.DataFrame) -> pd.DataFrame:
 
 
 @lru_cache
-def evenings(when: str, made_at: int, errors: bool = False) -> dict[str, pd.DataFrame]:
+def evenings(when: str, made_at: int, fault: str = "") -> dict[str, pd.DataFrame]:
     """At 21:00 or 06:00: today's way, the mix of 10:00 moved the same way, and its members each moved by itself."""
     x, made = world(when)
-    x = with_errors(x) if errors else x
-    one = {n: later(x, made[n], made_at, when) for n in MEMBERS}
-    return {"Gridcast": later(x, made["Gridcast"], made_at, when), "mix, moved": later(x, mix(made), made_at, when), "members, moved": mean([*one.values()])} | one
+    x, gap = with_errors(x) if fault == SPOILT else x, fault == MISSING
+    one = {n: later(x, made[n], made_at, when, gap) for n in MEMBERS}
+    return {"Gridcast": later(x, made["Gridcast"], made_at, when, gap), "mix, moved": later(x, mix(made), made_at, when, gap), "members, moved": mean([*one.values()])} | one
 
 
 def lead(x: pd.DataFrame, made_at: int) -> np.ndarray:
@@ -483,10 +485,10 @@ def fading(ahead: np.ndarray, numbers: tuple[float, float, float]) -> np.ndarray
 FADES = [(a, b, t) for a in (0.33, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0) for b in (0.2, 0.25, 0.33, 0.4, 0.5) for t in (3, 6, 12, 24) if a >= b]
 
 
-def with_fresh(when: str, made_at: int, numbers: tuple | None = None, errors: bool = False) -> pd.DataFrame:
+def with_fresh(when: str, made_at: int, numbers: tuple | None = None, fault: str = "") -> pd.DataFrame:
     """The two moved members and the pretrained model run again with the newer load. A third each, or with a weight that fades."""
-    x, e = world(when)[0], evenings(when, made_at, errors)
-    fresh = run_of(f"at {made_at:02d}:00{SPOILT if errors else ''}", x.index)
+    x, e = world(when)[0], evenings(when, made_at, fault)
+    fresh = run_of(f"at {made_at:02d}:00{fault}", x.index)
     w = np.full(len(x), 1 / 3) if numbers is None else fading(lead(x, made_at), numbers)
     return mean([e[MEMBERS[0]], e[MEMBERS[1]], fresh], [(1 - w) / 2, (1 - w) / 2, w])
 
@@ -664,13 +666,15 @@ def once(part: str, value: dict) -> None:
     record(part, before | value)
 
 
-def errors() -> dict:
-    """The later runs on the choice years with errors in every load read, on both sides. The load that is scored has none."""
+def faults() -> dict:
+    """The later runs on the choice years when the load they read is faulty, on both sides: an error in every hour, or the last two hours missing.
+    The load that is scored has no fault. The numbers of the gains are learnt with the errors, but without the gap."""
     chosen, out = kept()["choose"], {}
     for made_at, name in FRESH.items():
         fade = tuple(chosen[name]["fading weights, on all three years"]) if chosen[name]["chosen"] == "fading weights" else None
-        e, new = evenings("choose", made_at, True), with_fresh("choose", made_at, fade, True)
-        out[name] = {n: compared("choose", new, e[rival], made_at) for n, rival in RIVALS.items()}
+        for fault in (SPOILT, MISSING):
+            e, new = evenings("choose", made_at, fault), with_fresh("choose", made_at, fade, fault)
+            out[name + fault] = {n: compared("choose", new, e[rival], made_at) for n, rival in RIVALS.items()} | {"the mix of 10:00, moved, next to today's way": compared("choose", e["mix, moved"], e["Gridcast"], made_at)}
     return out
 
 
@@ -767,11 +771,11 @@ if __name__ == "__main__":
         networks([*ZONE_WAYS], SPARSE, [*az.ZONES])
     elif what in (["series", "judge"], ["series", "recent"]):
         series(jobs_of(what[1], kept()["choose"]))
-    elif what == ["series", "errors"]:
-        series([(f"{n}{SPOILT}", "old", "2012-01", "2014-12", 3) for n in FRESH.values()])
-    elif what == ["errors"]:
-        record("errors in the load", errors())
-        report(kept()["errors in the load"])
+    elif what == ["series", "faults"]:
+        series([(n + fault, "old", "2012-01", "2014-12", 3) for fault in (SPOILT, MISSING) for n in FRESH.values()])
+    elif what == ["faults"]:
+        record("faulty load", faults())
+        report(kept()["faulty load"])
     elif what == ["news"]:
         record("recent days with the evening's weather news", with_news())
         report(kept()["recent days with the evening's weather news"])

@@ -48,7 +48,7 @@ If no form of an idea is ahead on these years, the idea ends there and the judge
 
 ### What was chosen
 
-Written down on 28 December 2026, 11:35 UTC, before any score on the judged years. The second model was still being computed. Each question is judged once, as soon as its forecasts are made, and no choice depends on a judgement.
+Written down on 28 December 2026, 11:31 UTC, before any score on the judged years. The second model was still being computed. Each question is judged once, as soon as its forecasts are made, and no choice depends on a judgement.
 
 | Idea | Chosen | On 2012 to 2014 |
 |---|---|---|

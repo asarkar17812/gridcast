@@ -40,7 +40,7 @@ def test_a_pretrained_model_never_gets_later_load_or_weather(setting, monkeypatc
     n.series_days(spoilt, [day], setting)
     for a, b in zip(*seen):
         assert np.array_equal(a, b, equal_nan=True)
-    assert len(seen[0][0]) == known.sum() and len(q) == (19 if made_at == 6 else 24)
+    assert len(seen[0][0]) == known.sum() - 2 * setting.endswith(n.MISSING) and len(q) == (19 + 2 * setting.endswith(n.MISSING) if made_at == 6 else 24)
 
 
 def test_missing_weather_is_filled_with_the_day_before_only_when_asked():
