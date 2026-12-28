@@ -15,7 +15,7 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 *How it works, on a hot day. The yellow band is the test forecast, made afterward, and the red line is what the city used. That
 afternoon the forecast was too high.*
 
-<img src="../docs/images/site_record.png" width="820" alt="The Record page for all of 2026. Each of twelve houses is a month, and each window a day. The lower a window's shade, the further off the forecast was. July has the most dark windows. Average miss in megawatts over the 334 days tested afterward: Gridcast 119, simple rule 125, grid operator 130.">
+<img src="../docs/images/site_record.png" width="820" alt="The Record page for all of 2026, under the heading Most of 2026 was tested afterward. Each of twelve houses is a month, and each window a day. The lower a window's shade, the further off the forecast was. July has the most dark windows. Average miss in megawatts over the 334 days tested afterward: Gridcast 119, simple rule 125, grid operator 130.">
 
 *Record, for all of 2026. Each window is a day: the lower its shade, the further off the forecast was.*
 
@@ -87,7 +87,8 @@ several kinds on Record. They are decided until three days after it ended and th
 
 The typefaces are [Overpass](https://github.com/RedHatOfficial/Overpass) and
 [Sansita](https://github.com/Omnibus-Type/Sansita), both free to use, with their licences in `client/public`.
-The picture for shared links, `client/public/preview.png`, is not made by any program here.
+The pictures for shared links, one for each page (`client/public/preview-*.png`; `preview.png` is a copy of Live's), and the icons
+are not made by any program here.
 
 `client/public/.well-known/security.txt` says where to report a security problem. Give it a new date before
 1 December 2027, when the present one runs out.
