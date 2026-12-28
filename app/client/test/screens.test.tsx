@@ -187,7 +187,7 @@ test('the main page says what Gridcast is for, and that it has not happened yet'
   expect(screen.getByText(/average miss was 8% smaller than the grid operator's and 4% smaller than a simple rule's\. There was no clear difference in summer/)).toBeOnTheScreen();
   expect(screen.getByText(/the yellow band held the real number 75% of the time\. It aims for 90%\./)).toBeOnTheScreen();
   expect(screen.getByText(/the operator doesn't use Gridcast/)).toBeOnTheScreen();
-  expect(screen.getByText(/^Not an official forecast\. This is a student's project\./)).toBeOnTheScreen();
+  expect(screen.getByText(/^Not an official forecast\. The grid operator has no part in Gridcast and doesn't use it\./)).toBeOnTheScreen();
 });
 
 test('the months show all three misses, also where Gridcast was no better', async () => {
