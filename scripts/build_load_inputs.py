@@ -14,6 +14,9 @@ from gridcast.ingestion import bronze, nyiso, weather  # noqa: E402
 
 if __name__ == "__main__":
     t = time.time()
+    if not weather.read_nbm_uploads():
+        # without them every weather bulletin would count as in time, also the late ones
+        sys.exit("The upload times of the weather bulletins are missing. Run scripts/backfill_weather.py first.")
     for year in range(2023, 2027):
         for report in ("iso_weather", "solar_forecast"):
             nyiso.fetch_portal_range(report, f"{year}-01-01", "2026-11-30" if year == 2026 else f"{year}-12-31")

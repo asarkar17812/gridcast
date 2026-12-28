@@ -5,6 +5,10 @@
 Dates are local days D. Writes data/silver/weather_forecast.parquet and
 data/silver/weather_observed.parquet, then prints coverage, missing and late
 runs, hours not available at the decision time and forecast error by lead time.
+
+The load model needs only the bulletins of the National Weather Service and their
+upload times, so these come first. Open-Meteo answers a limited number of requests
+a day. If it refuses, start this again the next day: finished files are kept.
 """
 import argparse
 import sys
@@ -57,12 +61,12 @@ if __name__ == "__main__":
     p.add_argument("--end", default="2026-11-30")
     a = p.parse_args()
     t = time.time()
-    missing = weather.fetch_ecmwf(pd.date_range(max(pd.Timestamp(a.start), FIRST_ECMWF_DAY), a.end))
-    print(f"ecmwf runs fetched {time.time() - t:.0f}s")
     weather.fetch_yearly(a.start, a.end)
     print(f"yearly files fetched {time.time() - t:.0f}s")
     late = weather.fetch_nbm_uploads(a.start, a.end)
     print(f"nbm upload times fetched {time.time() - t:.0f}s")
+    missing = weather.fetch_ecmwf(pd.date_range(max(pd.Timestamp(a.start), FIRST_ECMWF_DAY), a.end))
+    print(f"ecmwf runs fetched {time.time() - t:.0f}s")
     forecast, observed = weather.load_forecast(a.start, a.end), weather.load_observed(a.start, a.end)
     for name, frame in {"weather_forecast": forecast, "weather_observed": observed}.items():
         path = bronze.SILVER / f"{name}.parquet"
