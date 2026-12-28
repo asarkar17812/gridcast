@@ -22,7 +22,7 @@ FORECASTS = Path(__file__).resolve().parents[1] / "forecasts"
 EASTERN = ZoneInfo("America/New_York")
 TEST = "2027-01-01"
 DUE = 11  # the runs of 9:30 and 10:30 are over, those in LATER are still to come
-LATER = 13, 17, 21  # the hours of the daily run's later tries, as in docs/daily_run.md
+LATER = "13:00", "17:00", "21:00", "22:05", "22:50", "23:40"  # the daily run's later tries, as in docs/daily_run.md
 SETS = {"main": "the frozen model, for the main question", "filter": "the Bayesian filter, for the second question"}
 
 
@@ -84,9 +84,9 @@ USELESS = """There is time until midnight in New York, but running the forecast 
 See "A forecast that would not count" in docs/daily_run.md."""
 
 
-def tries(hour: int) -> str:
-    left = [f"{h}:00" for h in LATER if h > hour]
-    return f"If it is on, it tries again at {' and '.join(left)}." if left else "If it is on, its last try has begun or is over, so look now."
+def tries(now: dt.datetime) -> str:
+    left = [t for t in LATER if t > f"{now:%H:%M}"]
+    return f"If it is on, it tries again at {', '.join(left)}." if left else "If it is on, its last try has begun or is over, so look now."
 
 
 def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> int:
@@ -103,7 +103,7 @@ def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> 
     for text in found:
         print(f"::error title=Gridcast::{text}")  # GitHub shows such a line at the top of the run's page
     if found and day > now.date():
-        print("\n".join(text for text, words in ((MISSING.format(tries=tries(now.hour)), "no "), (USELESS, "the ")) if any(f.startswith(words) for f in found)))
+        print("\n".join(text for text, words in ((MISSING.format(tries=tries(now)), "no "), (USELESS, "the ")) if any(f.startswith(words) for f in found)))
     elif found:
         print("That day has begun, so nothing can be made good. See why, so that the next one is not lost too.")
     return 1 if found else 0
