@@ -141,7 +141,7 @@ export default function Live() {
   const current = data && placeOf(data.days, Date.now() / 1000);
   return (
     <Screen path="/" tab={TAB}>
-      {current ? <LiveCity data={data} more={() => toTop('/#gridcast', !still)}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
+      {current ? <LiveCity data={data} more={() => toTop('/#gridcast', still ? 'fade' : 'glide')}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
       <Part path="/" name="gridcast" title="What is Gridcast?"><What/></Part>
       {scores.data && <Part path="/" name="accuracy" title="How far off is Gridcast?"><Accuracy scores={scores.data}/></Part>}
       <Part path="/" name="better" title="What better forecasts could do"><Purpose/></Part>

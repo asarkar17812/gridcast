@@ -33,7 +33,7 @@ const limits = (scores?: Scores): [string, string][] => [
 export default function HowItWorks() {
   const wide = useWide(), still = useStill();
   const examples = useApi<Examples>('examples'), year = useApi<Year>('year'), scores = useApi<Scores>('scores');
-  const look = (always = false) => { if (always || !wide) toTop(PATH, !still); }; // on a phone the picture may have scrolled away
+  const look = (always = false) => { if (always || !wide) toTop(PATH, still ? 'fade' : 'glide'); }; // on a phone the picture may have scrolled away
   if (!examples.data || !year.data) {
     const missing = examples.data ? year : examples;
     return <Screen path={PATH} tab={TAB}><Inside style={styles.waiting}><T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T><Waiting failed={missing.failed} retry={missing.retry}/></Inside></Screen>;

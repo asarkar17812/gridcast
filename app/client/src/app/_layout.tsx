@@ -145,7 +145,7 @@ function Tab({ isFocused, children, path, onPress, ...link }: TabProps & { path:
   const still = useStill(), turn = useTurn('color');
   const { places, put } = use(PlacesContext), alone = isFocused && !places[path];
   return (
-    <Pressable {...link} onPress={(event) => { toTop(path, isFocused && !still); onPress?.(event); }} onLayout={({ nativeEvent: { layout } }) => put(path, layout)} aria-current={isFocused ? 'page' : undefined}
+    <Pressable {...link} onPress={(event) => { toTop(path, isFocused ? (still ? 'fade' : 'glide') : undefined); onPress?.(event); }} onLayout={({ nativeEvent: { layout } }) => put(path, layout)} aria-current={isFocused ? 'page' : undefined}
       style={[styles.tab, wide ? styles.tabWide : [styles.tabNarrow, { borderColor: alone ? RED : 'transparent' }]]}>
       <T kind={wide ? (isFocused ? 'strong' : 'body') : isFocused ? 'smallStrong' : 'small'} color={color} style={wide ? turn : styles.fit}>{children}</T>
       {(wide || room) && <View aria-hidden style={styles.bold}><T kind={wide ? 'strong' : 'smallStrong'}>{children}</T></View>}

@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type Scrol
 import { type Face, face } from '../fonts';
 import { PAINTS } from '../street/plan';
 import { COAL, PAPER, RED, ROAD, size, useColors, useWide } from '../theme';
+import { moveTo } from './glide';
 
 const KINDS = { // size, line height, typeface
   title: [50, 54, 'sign'], phoneTitle: [29, 32, 'sign'], heading: [27, 31, 'sign'], huge: [54, 56, 'sign'], phoneHuge: [36, 39, 'sign'],
@@ -34,8 +35,28 @@ export function Sub({ children, ...rest }: TextProps) {
 }
 
 const screens = new Map<string, ScrollViewInstance | null>(), parts = new Map<string, () => number>(); // how far down a part begins, such as /#accuracy
-/** Who follows a link wants to begin at the top of a screen or of its part, also on a screen that was scrolled before. */
-export const toTop = (path: string, animated = false) => screens.get(path.split('#')[0])?.scrollTo({ y: parts.get(path)?.() ?? 0, animated });
+/** Who follows a link wants to begin at the top of a screen or of its part, also on a screen that was scrolled before. Within
+    a screen it glides there, or fades for who asked for less movement. */
+export function toTop(path: string, how?: 'glide' | 'fade'): void {
+  const screen = screens.get(path.split('#')[0]), to = () => parts.get(path)?.() ?? 0;
+  if (!screen) return;
+  if (Platform.OS !== 'web' || !how) return screen.scrollTo({ y: to(), animated: how === 'glide' });
+  moveTo(screen as unknown as HTMLElement, to, how);
+  const part = document.getElementById(path.split('#')[1] ?? ''); // the keyboard and a screen reader go on from there too
+  if (part) {
+    part.tabIndex = -1;
+    part.dataset.part = '';
+    part.focus({ preventScroll: true });
+  }
+}
+
+/** The same for anything on the website that has no address of its own. */
+export function toView(view: ViewInstance | null, still: boolean) {
+  const node = view as unknown as HTMLElement | null, main = node?.closest('main');
+  if (!node || !main) return;
+  moveTo(main, () => node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop, still ? 'fade' : 'glide');
+  node.focus({ preventScroll: true });
+}
 
 /** A part of a long screen, with an address of its own, is a block in the city: a street runs above it, whose sign has its name. */
 export function Part({ path, name, title, children }: { path: string; name: string; title: string; children: ReactNode }) {
