@@ -19,8 +19,10 @@ export type Day = {
 };
 export type Examples = { days: Day[] };
 
-export type LiveDay = { date: string; month: number; hot: boolean; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[] };
-export type Live = { days: LiveDay[]; miss: number; inside: number; inside_summer: number; until: string };
+export type LiveDay = { date: string; month: number; hot: boolean; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[];
+  made: string | null; busy: number | null }; // made: when Gridcast forecast it, or null for a rough estimate. busy: as on the example days
+/** `next` says when tomorrow's forecast comes, as long as it isn't there. `rough` explains today's estimate, if there is one, and `until` its data. */
+export type Live = { days: LiveDay[]; next: string | null; rough: string | null; until: string | null };
 
 /** Past weekdays of one month with the same weather, averaged. Each list has a number for each hour from midnight on. */
 export type Typical = {
@@ -39,9 +41,9 @@ export type Missed = { name: string; gridcast: number; operator: number };
 export type Scores = {
   summary: string;
   groups: (Change & { name: string; operator_mw: number; gridcast_mw: number })[];
-  estimate_mw: number; // the live estimate's average miss
+  simple_mw: number; // the simple rule's average miss
   months: { rows: Missed[]; words: string; note: string };
-  simple_rule: Change; inside_90: number; hottest: { days: number; inside_90: number };
+  simple_rule: Change; hottest: { days: number; inside_90: number };
 };
 
 /** For technical readers. A cut against the simple rule has its middle and its 95% interval, in percent. */
@@ -66,7 +68,7 @@ export type Daily = { words: string; so_far: { gridcast: number; operator: numbe
 export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string; hours: number; sunrise: number; sunset: number }; // hours from the day's midnight
 export type Saved = {
   tomorrow: { title: string; made: string | null };
-  days: number; last: string | null; missed: number; entries: number; broken: number | null; newest: Entry[];
+  days: number; missed: number; entries: number; broken: number | null; newest: Entry[];
 };
 
 /** The website and its service share an address. While developing, the service runs on the same computer, at port 8000. */

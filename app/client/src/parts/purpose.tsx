@@ -4,8 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PAINTS, rect } from '../street/plan';
 import { COAL, PALE, PAPER, TEAL, useColors, useWide, YELLOW } from '../theme';
-import { Apart } from './apart';
-import { Go, Inside, Out, Sub, T } from './basics';
+import { Inside, Out, Sub, T } from './basics';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
 /** Each stands on the same floor, 44 units down, like the appliances on the receipt. */
@@ -100,18 +99,11 @@ export function What() {
   return (
     <Inside style={styles.what}>
       <View style={[styles.both, wide && [styles.two, styles.level]]}>
-        <T kind={wide ? 'lead' : 'body'} style={[styles.line, wide && styles.half]}>A computer model that forecasts how much electricity New York City will use in each hour of tomorrow.</T>
+        <T kind={wide ? 'lead' : 'body'} style={[styles.line, wide && styles.half]}>A computer model that forecasts how much electricity New York City will use in each hour of the next day. It makes a new forecast every morning.</T>
         <View style={[styles.words, wide && styles.half]}>
           <Sub>What it improves</Sub>
-          <T>The state grid operator's forecast, which helps decide which power plants run tomorrow. Gridcast corrects it with newer weather and electricity data.</T>
+          <T>The state grid operator's forecast, which helps decide which power plants run tomorrow. Gridcast corrects it with weather forecasts and the latest electricity use.</T>
         </View>
-      </View>
-      <Apart/>
-      <View style={styles.links}>
-        <Go href="/how-it-works">How it works</Go>
-        <Go href="/#accuracy">How far off is Gridcast?</Go>
-        <Go href="/#better">What better forecasts could do</Go>
-        <Go href="/#costs">Costs at home</Go>
       </View>
     </Inside>
   );
@@ -140,7 +132,6 @@ const styles = StyleSheet.create({
   two: { flexDirection: 'row', gap: 72 },
   level: { alignItems: 'baseline' },
   half: { flex: 1 },
-  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34 },
   words: { gap: 10, maxWidth: 600 },
   line: { maxWidth: 600 },
   row: { gap: 10 },

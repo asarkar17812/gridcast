@@ -4914,7 +4914,7 @@
   "until": "Thursday, December 24, 2026"
  },
  "scores": {
-  "summary": "Gridcast missed by 119 megawatts on average, the grid operator by 130. That's 8% less overall, but no clear difference in summer or in the busiest hours.",
+  "summary": "In a test on January to November 2026, Gridcast's misses were on average 8% smaller than the grid operator's and 4% smaller than a simple rule's. There was no clear difference in summer or in the busiest hours.",
   "groups": [
    {
     "name": "All hours",
@@ -4945,7 +4945,7 @@
     "interval": "9% larger to 5% smaller"
    }
   ],
-  "estimate_mw": 217,
+  "simple_mw": 125,
   "months": {
    "rows": [
     {
@@ -5005,13 +5005,12 @@
     }
    ],
    "words": "Gridcast was no better in June and July.",
-   "note": "The dashed line is the operator's forecast, corrected for its average miss of the last four weeks at the same time as Gridcast. Over all months that brings its miss from 130 to 129 megawatts."
+   "note": "The dashed line isn't the simple rule. It's the operator's forecast with a weaker correction, for its average miss of the last four weeks. That brings its miss from 130 to 129 megawatts."
   },
   "simple_rule": {
    "verdict": "4% smaller",
    "interval": "3 to 6%"
   },
-  "inside_90": 89,
   "hottest": {
    "days": 14,
    "inside_90": 75
@@ -5339,7 +5338,7 @@
   }
  },
  "daily": {
-  "words": "The 2027 test covers every day from January 1 to December 31. Each day's score appears here once all of its electricity use is published, a day or more later: how far off Gridcast, the grid operator and a simple rule were.",
+  "words": "The 2027 test covers every day from January 1 to December 31. Each day's score appears here a day or more later.",
   "so_far": null,
   "days": []
  }

@@ -4,6 +4,7 @@ import { type Examples, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
 import { Go, Inside, Out, Screen, Section, T, toTop, Waiting } from '../parts/basics';
 import { Stops } from '../parts/line';
+import { Road } from '../parts/road';
 import { Technical } from '../parts/technical';
 import { Explore } from '../street/explore';
 import { useStill } from '../street/moment';
@@ -16,17 +17,17 @@ export const generateMetadata = () => page(PATH, TAB, 'Every morning, Gridcast f
 
 const DAY: [string, string][] = [
   ['About 7:30 AM', "New York's grid operator publishes its own forecast for the next day."],
-  ['By about 10 AM', "Three models correct that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is saved as Gridcast's forecast."],
-  ['Before midnight', "The forecast's check code goes public. It shows later whether a digit was changed."],
+  ['By about 10 AM', "Three models correct that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, which then appears on the Live page."],
+  ['Before midnight', "The check code of the day's full file goes public. The file stays private, because it also holds the operator's forecast."],
   ['After the forecast day', 'The real numbers are out, and the day gets its score.'],
 ];
 
 /** What it can't do, each with the number that shows it. */
 const limits = (scores?: Scores): [string, string][] => [
-  ['Hot days', "In 2026 it was not clearly better than the operator's forecast in summer or in the busiest hours."],
+  ['Hot days', `In 2026 it was not clearly better than the operator's forecast in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time, not 90%.` : ''}`],
   ['Storms', "When a thunderstorm ends a hot day early, the city uses less than both forecasts expect. That was about a tenth of Gridcast's misses in summer 2026."],
   ['A later start', `Part of the gain comes from running about two and a half hours later, with more information.${scores ? ` Against a simple rule (the operator's forecast, corrected for its recent misses), Gridcast's misses were only ${scores.simple_rule.verdict}.` : ''}`],
-  ['Kept private', "The real forecasts contain the operator's data, which can't be republished. Only their check codes and their scores are public."],
+  ['Not shown here', "The operator's own hourly forecast, because its website gives no license to republish it. This site only shows how far off it was."],
 ];
 
 export default function HowItWorks() {
@@ -47,13 +48,17 @@ export default function HowItWorks() {
         </View>
         <Stops label="One day of Gridcast" stops={DAY}/>
       </Inside>
-      <Inside style={[styles.part, wide && styles.widePart, styles.last]}>
+      <Inside style={[styles.part, wide && styles.widePart]}>
         <Section>Where it falls short</Section>
         <View style={wide && styles.grid}>
           {limits(scores.data).map(([name, text], i) => (
             <View key={name} style={[styles.limit, wide && [styles.wideLimit, i % 2 === 0 && styles.leftLimit]]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
           ))}
         </View>
+        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small"><T kind="smallStrong">Closer to the red line is better.</T> The words say how Gridcast's misses compare with the grid operator's. The brackets give the likely range.</T></View>
+      </Inside>
+      {scores.data && <Road groups={scores.data.groups}/>}
+      <Inside style={styles.last}>
         <View style={styles.links}>
           <Go href="/#accuracy">How far off is Gridcast?</Go>
           <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
@@ -72,7 +77,8 @@ const styles = StyleSheet.create({
   head: { gap: 10 },
   two: { flexDirection: 'row', alignItems: 'baseline', gap: 72 },
   half: { flex: 1 },
-  last: { paddingBottom: 10 },
+  kinds: { paddingBottom: 12, gap: 2 },
+  last: { paddingTop: 14, paddingBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 26 },
   limit: { gap: 8, marginBottom: 14 },
   wideLimit: { width: '50%', marginBottom: 0, paddingLeft: 36 },

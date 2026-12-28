@@ -61,7 +61,9 @@ export default function Record() {
   const codes = (
     <View style={[styles.text, !beside && styles.narrowText]}>
       <Section>What the codes are for</Section>
-      <T>The forecasts stay private, because they contain the grid operator's data. If one is shown later, its public code tells whether a digit was changed. It can't tell whether the forecast was any good.</T>
+      <T>Each code belongs to a day's full file, which stays private because it also holds the grid operator's forecast. If that file is shown later, its code tells whether a digit was changed. It can't tell whether the forecast was any good.</T>
+      <T>Gridcast's own numbers are public, with codes of their own.</T>
+      <Out href="https://github.com/asarkar17812/gridcast/tree/public-forecast">See them on GitHub</Out>
       <T>{data.broken
         ? `Entry ${data.broken} doesn't fit the one before it. One of them was changed or damaged.`
         : `Each entry holds the code of the one before, so changing an old one means changing all later ones.${Platform.OS === 'web' ? '' : ` All ${data.entries} fit together.`}`}</T>

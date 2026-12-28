@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 USE = "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_SUBREGION_{}.csv"
 FORECAST = "https://api.weather.gov/gridpoints/OKX/34,45/forecast/hourly"  # the square that holds Central Park
+OWN = "https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast/latest.json"  # Gridcast's forecasts, from its daily run
 MEASURED = ("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=NYC&data=tmpf&{}&{}&tz=Etc/UTC"
             "&format=onlycomma&latlon=no&missing=empty&report_type=3")
 REGION = b"ZONJ"  # New York City, in the names that the files use

@@ -1,49 +1,38 @@
-// How far off Gridcast and the grid operator were: in the test on 2026, and from January 2027 on day by day.
+// How far off Gridcast's forecast is: in the test on 2026, and from January 2027 on day by day.
 import { StyleSheet, View } from 'react-native';
 
 import { type Daily as DailyData, type Scores, useApi } from '../api';
-import { COAL, useWide } from '../theme';
-import { Go, Inside, Sub, T } from './basics';
+import { useWide } from '../theme';
+import { Go, Inside, T } from './basics';
 import { Daily } from './daily';
+import { Misses } from './misses';
 import { Monthly } from './monthly';
-import { B, Post, Says, Sign } from './post';
-import { Road } from './road';
 
-export function Accuracy({ scores: { summary, groups, months, simple_rule, inside_90, hottest } }: { scores: Scores }) {
+export function Accuracy({ scores }: { scores: Scores }) {
   const wide = useWide(), daily = useApi<DailyData>('daily');
   const begun = !!daily.data?.so_far; // from the first score on, the year that runs stands on top
   return (
     <>
-      <Inside style={styles.top}><T kind="strong">These are results of the private forecast, not of the street above.</T></Inside>
       {begun && <Daily data={daily.data!}/>}
-      <Inside style={styles.test}>
-        <Sub>The test on 2026</Sub>
+      <Inside style={styles.all}>
+        <T kind={wide ? 'lead' : 'body'} style={styles.lead}>{scores.summary}</T>
+        <T kind="strong">Lower is better.</T>
+        <Misses scores={scores}/>
         <View style={wide ? styles.leads : styles.lines}>
-          <T kind={wide ? 'lead' : 'body'} style={wide && styles.half}>{summary} Both are about 2% of what the city uses.</T>
-          <T style={wide && styles.half}>The operator's forecast is fixed about two and a half hours earlier, with less information. <T kind="strong">Against a simple rule that corrects it at the same time as Gridcast, Gridcast's misses were only {simple_rule.verdict}.</T></T>
+          <T style={wide && styles.half}>On the {scores.hottest.days} days expected to be busiest, the yellow band held the real number {scores.hottest.inside_90}% of the time, not 90%. The test was run in December 2026, on days already past. Only the author can vouch that the model was finished before it. The 2027 test is public.</T>
+          <View style={wide && styles.half}><Go href="/how-it-works#technical">How it was tested, in detail</Go></View>
         </View>
       </Inside>
-      <Monthly months={months}/>
-      <Inside style={styles.kinds}><T kind="strong">Average miss by kind of hour</T><T kind="small"><T kind="smallStrong">Closer to the red line is better.</T> The words say how Gridcast's misses compare with the grid operator's. The brackets give the likely range.</T></Inside>
-      <Road groups={groups}/>
-      {!begun && daily.data && <View style={styles.soon}><Daily data={daily.data}/></View>}
-      <Post title="Two more things to know" signs={[
-        <Sign key="band" band><Says>Gridcast's yellow band should hold the real number 90% of the time. <B>The closer to 90%, the better:</B> it held <B>{inside_90}%</B>, but only <B>{hottest.inside_90}% on the {hottest.days} days</B> expected to be busiest.</Says></Sign>,
-        <Sign key="author">
-          <Says><B>The 2026 test was run in December,</B> on days already past. Only the author can vouch that the model was finished before the test. The 2027 test is public.</Says>
-          <Go href="/how-it-works#technical" color={COAL}>How it was tested, in detail</Go>
-        </Sign>,
-      ]}/>
+      <Monthly months={scores.months}/>
+      {!begun && daily.data && <Daily data={daily.data}/>}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { paddingBottom: 16 },
-  test: { paddingBottom: 22, gap: 8 },
-  lines: { gap: 10, maxWidth: 600 },
+  all: { gap: 14, paddingBottom: 18 },
+  lead: { maxWidth: 860 },
+  lines: { gap: 6, maxWidth: 600 },
   leads: { flexDirection: 'row', alignItems: 'baseline', gap: 72 },
   half: { flex: 1 },
-  kinds: { paddingTop: 14, paddingBottom: 12 },
-  soon: { paddingTop: 34 },
 });

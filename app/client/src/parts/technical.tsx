@@ -227,10 +227,11 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
         <Adds adds={method.adds}/>
       </Row>
       <Row jump={jump(7)} title="The 2027 test" text="The model, its packages and these rules were fixed in December 2026."><Facts facts={TEST}/></Row>
-      <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. The daily forecasts can't be shown, because they contain the operator's data.">
+      <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. So is each of Gridcast's own hourly forecasts since late December 2026. The operator's isn't republished.">
         <View style={wide && styles.links}>
           <Out href={`${CODE}/docs/load_model.md`}>Model notes and limits</Out>
           <Out href="https://github.com/asarkar17812/gridcast/tree/main/src/gridcast/load_models">Code of the three models</Out>
+          <Out href="https://github.com/asarkar17812/gridcast/tree/public-forecast">The hourly forecasts</Out>
           <Out href={`${CODE}/docs/reproduce.md`}>Commands to run it again</Out>
           <Out href={`${CODE}/forecasts/README.md`}>Rules of the 2027 test</Out>
           <Out href={`${CODE}/docs/under_test.md`}>Exactly what is fixed for 2027</Out>

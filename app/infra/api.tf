@@ -37,7 +37,7 @@ data "archive_file" "code" {
 locals {
   functions = { # what each may do, besides reading the data and writing its log
     api     = []
-    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "score.jsonl", "city.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
+    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "forecast.json", "score.jsonl", "city.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
   }
 }
 
@@ -105,7 +105,7 @@ resource "aws_iam_role_policy" "schedule" {
 
 resource "aws_scheduler_schedule" "refresh" {
   name                         = "gridcast-refresh"
-  schedule_expression          = "cron(40 * * * ? *)"
+  schedule_expression          = "cron(50 * * * ? *)"
   schedule_expression_timezone = "America/New_York"
   flexible_time_window { mode = "OFF" }
   target {

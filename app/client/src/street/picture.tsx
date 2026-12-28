@@ -284,6 +284,8 @@ const tall = (wide: boolean, window: number, below = wide ? 176 : 196, least = w
     words, a picture that has no room for the long ones does without. */
 export type Band = { name: string; short?: string; long: string; caution?: string }; // a caution stands below the numbers where the picture has little room
 const LIKELY: Band = { name: 'Likely', short: '9 times out of 10, the real number should land in the band', long: '9 times out of 10, the real number should land in the band.' };
+/** On days this busy, the band held less often than it should: so many percent of the time. */
+export const bandOf = (busy: number | null) => (busy ? { name: 'Likely', caution: `In 2026 the band held only ${busy}% on such days.`, long: `In 2026, the band held only ${busy}% of the time on days this busy, not 90%.` } : undefined);
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);
