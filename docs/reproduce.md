@@ -42,7 +42,7 @@ limit request rates; see [data/README.md](../data/README.md).
 | `scripts/fit_assimilation.py` | Samples the filter's parameters again (about 40 minutes; needs `load_check.py` for 2024 and 2025). Replaces the stored ones only if asked to |
 | `scripts/filter_alternatives.py` | Compares the filter with the alternatives on 2023 to 2025 (about 16 minutes; needs the same) |
 | `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check. `audit_healthcare.py` does the same for the healthcare alternative |
-| `scripts/readme_chart.py` | Draws the chart of the [front page](../README.md#results) from the saved 2026 scores |
+| `scripts/readme_chart.py` | Draws the chart of the [front page](../README.md#results) from the saved 2026 scores, and the figure of [the set-up on Amazon](../app/README.md#put-it-on-amazon) |
 | `scripts/remake_days.py` | Makes saved daily forecasts again and measures the difference. `made_again.py` does so for the evening and same-day forecasts. Both need the private daily files |
 | `-m pytest` | Offline tests |
 

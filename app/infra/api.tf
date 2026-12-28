@@ -85,7 +85,7 @@ resource "aws_lambda_function" "function" {
   lifecycle { ignore_changes = [filename, source_code_hash] } # only the first code comes from here: `publish.py` updates it
 }
 
-# Every hour at 40 minutes past: ten minutes after the daily run's attempts at 9:30 and 10:30 -----------------------------
+# Every hour at 50 minutes past: 20 minutes after the daily run's attempts at 9:30 and 10:30 ------------------------------
 
 resource "aws_iam_role" "schedule" {
   name = "gridcast-schedule"
