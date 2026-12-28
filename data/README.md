@@ -16,7 +16,7 @@ load forecast: only the ledger with their checksums is. This project is not affi
 | `silver/` | Parquet tables: the parsed sources, one row per source row, and tables joined from them |
 | `audit/` | Results behind the reports. The files with our own scores are tracked; the data audits, which quote source values, are not |
 | `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
-| `evening/`, `today/` | Downloads, forecasts, ledger and log of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts |
+| `evening/`, `today/`, `noon/` | Downloads, forecasts, ledger and log of the [evening](../docs/evening_forecast.md), [same-day](../docs/today_forecast.md) and [noon](../docs/noon_2027.md) forecasts |
 | `score/` | Downloads, ledger and log of the [daily score](../docs/daily_run.md#the-daily-score) |
 | `practice/` | NYISO's load files for the practice days of December 2026, kept by `scripts/practice_score.py` |
 | `stamps/` | The signed [time-stamps](../docs/daily_run.md#the-time-stamps) of the records, with their list and log |

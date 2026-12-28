@@ -38,6 +38,7 @@ These pages say how 2027 will be judged. Their rules are not reworded; anything 
 | [A mix with two other methods](mix_2027.md) | Whether the plain average of the weather-driven model, a neural network and a pretrained time-series model beats the main forecast |
 | [Evening forecast](evening_forecast.md) | The forecast of tomorrow made from 21:00, against that of 10:00 and against a simple rule made at 21:00 |
 | [Same-day forecast](today_forecast.md) | The forecast made from 06:00 for the rest of the day, against the evening forecast and against a simple rule made at 06:00 |
+| [Noon forecast](noon_2027.md) | The forecast made from 12:00 for the hours from 13:00, against that of 06:00 and against a simple rule brought up to date at noon |
 | [Two candidates with a fresher weather bulletin](fresher_bulletin_2027.md) | Nothing: withdrawn on 27 December 2026, before any was made. The evening and same-day forecasts now use the fresher bulletin themselves |
 
 ## Studies on past years
@@ -71,7 +72,7 @@ Roughly in the order they were made. A pass changes no forecast by itself. 2026 
 | [Each holiday by itself](each_holiday.md) | **Failed, narrowly.** A mark for each holiday and each kind of day off school lowered the range loss by 2.6% (0.7 to 4.6) on those days, but the statistic was 1.9 where 2.0 was asked. The page also takes apart the miss of Christmas 2026, half of which was already in NYISO's forecast | 2015 to 2019, then 2025 and 2026, seen |
 | [The days around a holiday](holiday_windows.md) | **Failed.** Around five holidays the city uses the same or up to 3% less electricity, not more. Heavy rain raises use, by about 1% and on days off by 2%, but no more than that around a holiday. Marks for these days, with or without storms and heat, made the forecast 0.2% worse there, where 2% better was asked | 2003 to 2008 and 2010, then 2025 and 2026, seen |
 | [More weather data on heavy weather days](heavy_weather.md) | **One of four passes:** the forecast of rain and snow cuts the range loss at 10:00 by 3.2% (1.5 to 5.0) on heavy weather days, part of it a plain correction. Weather fetched more often, more stations, and rain and thunder during the day are not established | 2015 to 2019 |
-| [A forecast updated at noon](noon_forecast.md) | **Passes:** for 13:00 to 23:00 it cuts the range loss of the 06:00 forecast by 23.1% (20.3 to 25.9), and leads NYISO's forecast updated at noon by 16.5% (14.5 to 18.6), or by 9.1% at its strongest. It does not run | 2005 to 2008 |
+| [A forecast updated at noon](noon_forecast.md) | **Passes:** for 13:00 to 23:00 it cuts the range loss of the 06:00 forecast by 23.1% (20.3 to 25.9), and leads NYISO's forecast updated at noon by 16.5% (14.5 to 18.6), or by 9.1% at its strongest. [Built for every day](noon_2027.md) | 2005 to 2008 |
 
 ## Feasibility and the battery
 

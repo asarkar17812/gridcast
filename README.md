@@ -67,7 +67,7 @@ Every page in `docs/`, with its answer: [index](docs/README.md).
 |---|---|---|
 | Data pipeline | Collects electricity use, prices and weather forecasts, with each file's publication time | [data/README.md](data/README.md) |
 | Load model | Averages three models of electricity use ("load"): ridge regression, boosted trees and a weather-driven one | [docs/load_model.md](docs/load_model.md), [load_models/](src/gridcast/load_models) |
-| Later forecasts | Two more, not in the results above: from 21:00 the evening before and 06:00 on the day. Each corrects the one before by the latest misses and newer weather. Their public records count from 2027 | [Evening](docs/evening_forecast.md), [same day](docs/today_forecast.md) |
+| Later forecasts | Three more, not in the results above: from 21:00 the evening before, and 06:00 and 12:00 on the day. Each corrects the one before by the latest misses, the first two also by newer weather. Their public records count from 2027 | [Evening](docs/evening_forecast.md), [same day](docs/today_forecast.md), [noon](docs/noon_2027.md) |
 | Bayesian filter | Another next-day forecast, not in the results above: a Kalman filter with parameters sampled by MCMC. Weaker than the main one in 2025 | [docs/data_assimilation.md](docs/data_assimilation.md) |
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [Rules and results](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours), [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
 | Daily run | Forecasts, backs up, and publishes the forecasts and their checksums, on a schedule | [docs/daily_run.md](docs/daily_run.md) |
