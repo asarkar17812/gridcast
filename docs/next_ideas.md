@@ -1,6 +1,49 @@
 # Four untried ideas for the next forecast
 
-*Plan of 28 December 2026. Results follow on this page. The frozen model, its [2027 test](../forecasts/README.md) and the [mix recorded in 2027](mix_2027.md) are not touched. A pass here changes no forecast by itself.*
+*Plan and results of 28 December 2026. [The plan](#the-plan) and the settings were on GitHub before any score on the judged years. The frozen model, the [forecast of record for 2027](combined_2027.md) and the [mix recorded in 2027](mix_2027.md) are not touched. A pass here changes no forecast by itself.*
+
+**In short:** @@INSHORT@@
+
+[Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. Brackets are 95% intervals from resampled weeks. The *statistic* had to reach 2.5.
+
+## Results
+
+### The mix, carried on to 21:00 and 06:00
+
+The mix is the average of Gridcast's weather-driven part, a neural network and Chronos, a pretrained time-series model. Until now it was only a forecast of 10:00. Here it is moved by the load seen since, in the way of the live forecasts, and compared with Gridcast's average of three parts moved in the same way.
+
+| Made at | 31 January 2005 to 2008 | Statistic | 16 January 2025 to November 2026 | Statistic | 2025 and 2026 apart |
+|---|---|---|---|---|---|
+| **21:00** | **16.5% (14.8 to 18.3)** | 10.7 | **6.8% (4.7 to 8.8)** | 4.1 | 3.4 and 9.8% |
+| **06:00** | **15.1% (13.3 to 17.0)** | 9.9 | **4.1% (1.9 to 6.2)** | 2.6 | -0.3 and 8.0% |
+
+- **Shown at both hours.** June to August gains 13.7 and 12.9% in the old years, 7.5 and 5.7% in the recent ones.
+- **At 06:00 all of the recent gain comes from 2026.** In 2025 the two were level. Why is not known.
+- **It is the middle that improves.** On recent days the mean error falls from 101.1 to 93.3 MW at 21:00 and from 100.2 to 95.4 MW at 06:00.
+- **It does not hang on perfect load.** With an error of 28 MW in every hour read, or the last two hours missing, the lead on 2012 to 2014 stays as it was: between 13.5 and 13.6% at 21:00, and between 11.3 and 11.6% at 06:00.
+- **With the weather news** and the corrections of 10:00 on both sides, as in the live forecasts, it is 6.6% (4.5 to 8.7) and 4.3% (2.0 to 6.6) on the recent days.
+
+This is now part of the [forecast of record for 2027](combined_2027.md), which was [tested as a whole](together.md) by another study of the same day.
+
+### Chronos run again with the newer load
+
+The new run takes the place of the run of 10:00. The two other members are moved by the load as before.
+
+| Made at, against | 31 January 2005 to 2008 | Statistic | 16 January 2025 to November 2026 | Statistic | Verdict |
+|---|---|---|---|---|---|
+| **21:00,** today's way | 20.1% (18.1 to 22.1) | 10.8 | 6.6% (4.3 to 8.8) | 3.9 | |
+| the mix of 10:00, moved | 4.2% (3.4 to 5.0) | 7.0 | **-0.2% (-1.4 to 0.9)** | -0.3 | **Dropped** |
+| its members, each moved | 3.9% (3.1 to 4.6) | 6.6 | -0.5% (-1.6 to 0.6) | -0.7 | |
+| **06:00,** today's way | 17.6% (15.9 to 19.4) | 11.5 | 5.8% (3.9 to 7.7) | 4.0 | |
+| the mix of 10:00, moved | 2.9% (2.4 to 3.5) | 7.6 | **1.8% (0.6 to 2.9)** | 2.4 | **Shown** |
+| its members, each moved | 2.2% (1.8 to 2.7) | 6.6 | 1.3% (0.2 to 2.3) | 1.9 | |
+
+- **At 21:00 the gain has not carried over.** It was clear in the old years, and nothing of it is left since January 2025.
+- **At 06:00 it has,** in both years. But June to August is a tie there (0.5 and 0.0%), and on the 5% of hours forecast highest the new run is behind by 2.5% (-6.3 to 1.6), which is not established.
+- **Faulty load is not the reason.** With errors or missing hours, the lead over the moved mix on 2012 to 2014 stays at 2.3 to 2.6% at 21:00 (2.1% without) and 3.0 to 3.2% at 06:00 (3.7% without).
+- **Beside the forecast of record for 2027,** which also uses newer weather: moved by the same difference, it gains 1.7% (0.4 to 2.8) at 06:00 and 0.2% (-1.0 to 1.3) at 21:00. Averaging the new run in as a fourth voice adds nothing at 06:00 (0.1% with a weight of 0.1, -1.4% with 0.33). So the run of 10:00 has to be taken out. This was looked at after the verdict.
+
+@@REST@@
 
 ## The plan
 
