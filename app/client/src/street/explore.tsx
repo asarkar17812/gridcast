@@ -5,12 +5,12 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import type { Real, Year } from '../api';
-import { backToTop, Button, Inside, Quiet, Section, T } from '../parts/basics';
+import { backToTop, Button, Inside, Quiet, Section, T, upTo } from '../parts/basics';
 import { Compared, Pair, RULE } from '../parts/compare';
 import { Curb, Marks } from '../parts/days';
 import { Months } from '../parts/months';
 import { Where } from '../parts/where';
-import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
+import { PAPER, size, useRoom, useScreenKnown, useWide } from '../theme';
 import { type Kind, useChoice, WEATHER } from './choice';
 import { last, Moment, near, newYork, useStill } from './moment';
 import { Picture, type PictureProps, topFor } from './picture';
@@ -19,7 +19,7 @@ import { averaged, usePast } from './year';
 
 /** What one side puts on the street, and around it. */
 export type Side = {
-  picture: Omit<PictureProps, 'path' | 'title' | 'moment' | 'still'>;
+  picture: Omit<PictureProps, 'number' | 'path' | 'title' | 'moment' | 'still'>;
   button?: ReactNode; words: string; caution?: string; // on the dark strip under the street, larger and smaller
   none: (month: string, kind: Kind) => string; // the start of a sentence, when a month had no such day
   asks: ReactNode; below: ReactNode; // what the reader may open below it, and what then opens
@@ -31,7 +31,7 @@ const KINDS = WEATHER.map(([name, words]) => ({ name, words })), COLUMNS = ['28%
 
 export function Explore({ path, title, year, real }: { path: string; title: string; year: Year; real: Real }) {
   const wide = useWide(), still = useStill(), known = useScreenKnown(), here = usePathname() === path, four = useRoom(350);
-  const [side, setSide] = useState<'gridcast' | 'past'>('gridcast'), back = useRef<ViewInstance>(null);
+  const [side, setSide] = useState<'gridcast' | 'past'>('gridcast'), back = useRef<ViewInstance>(null), number = useRef<ViewInstance>(null);
   const [moment] = useState(() => new Moment(year.months[6].kinds[0].peak));
   useEffect(() => { moment.still = still; }, [moment, still]);
   useEffect(() => () => moment.stop(), [moment]);
@@ -45,7 +45,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const choice = useChoice(names, has, known, still), { season, month, wish, kind, went } = choice;
   const ofPast = months[month].kinds.some((each) => each.kind === wish) ? wish : 'normal';
   const day = real.months[month].days.find((each) => each.kind === kind) ?? real.months.flatMap(({ days }) => days).at(-1)!; // only before December's first day is over
-  const forecast = useReal(real, useMemo(() => onStreet(day, month), [day, month]), moment, still, () => backToTop(path, still ? 'fade' : 'glide', wide ? 40 : 0)), average = usePast(year, useMemo(() => averaged(months[month], ofPast), [months, month, ofPast]), moment);
+  const forecast = useReal(real, useMemo(() => onStreet(day, month), [day, month]), moment, still, () => (wide ? backToTop(path, still ? 'fade' : 'glide', 40) : upTo(number.current, still))), average = usePast(year, useMemo(() => averaged(months[month], ofPast), [months, month, ofPast]), moment);
   const now = side === 'past' ? average : forecast, all = real.kinds[kind];
   const most = useMemo(() => topFor(Math.max(...real.months.flatMap(({ days }) => days.flatMap(({ levels, used }) => [...levels.map(([,, q95]) => q95), ...used])))), [real]); // the same for all days, so that they can be compared
   const leads = useMemo(() => [...real.months.flatMap(({ days }) => days.map(leadOf)), ...months.flatMap(({ kinds }) => kinds.map(({ lead }) => lead))].sort((a, b) => b.length - a.length).slice(0, 3), [real, months]);
@@ -57,18 +57,18 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const kinds = <T kind="small">Hot days reached 90°F. Stormy days stayed below that and had at least half an inch of rain and no measurable snow. Snowy days had at least a tenth of an inch of snow. All other days are normal ones.</T>;
   return (
     <>
-      <Picture {...now.picture} {...(!known && { lead: "Gridcast's forecast of the city's electricity use on a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known} most={most}/>
+      <Picture {...now.picture} number={number} {...(!known && { lead: "Gridcast's forecast of the city's electricity use on a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known} most={most}/>
       <Curb first={(
+        <>
         <View style={wide ? styles.row : styles.said}>
           <Marks label="Weather" options={KINDS} chosen={went ? wish : kind} onChoose={choice.choose} large={wide} onRoad width={wide ? undefined : (i) => (four ? COLUMNS[i] : '50%')}/>
           {wide && <View style={styles.push}/>}
           {now.button ?? <Button ref={back} onRoad label="Back to Gridcast's forecast" onPress={() => change('gridcast')}/>}
         </View>
+        <T aria-live="polite" color={PAPER} style={[styles.words, { minHeight: size(25 * (wide ? 2 : 4)) }]}>{now.words}</T>
+        </>
       )} full={<Months months={months} moment={season} onMove={choice.moved}/>}>
-        <View style={styles.said}>
-          <T aria-live="polite" color={PAPER} style={styles.words}>{now.words}</T>
-          {reason}
-        </View>
+        {reason}
         <View>
           {side === 'gridcast' && <Quiet label="Show the average of past days instead" kind="small" color={PAPER} onPress={() => change('past')}/>}
           <Where/>

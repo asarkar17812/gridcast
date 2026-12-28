@@ -108,11 +108,17 @@ export function told({ title, kinds, state, score, why }: Line) {
 }
 
 /** What the windows mean, on the dark strip below a street or a house. `lines` are the days that are lit there. */
-export function Legend({ lines, wide }: { lines: Line[]; wide: boolean }) {
+/** "5 PM", "Dec 27" and "rain 0.23 in" stay on one line. */
+export const whole = (text: string) => text.replace(/ (?=[AP]M|MW)/g, '\u00a0').replace(/\b([A-Z][a-z]{2}) (?=\d)/g, '$1\u00a0').replace(/(rain|snow) ([\d.]+) in/, '$1\u00a0$2\u00a0in');
+
+export function Legend({ lines, wide, note }: { lines: Line[]; wide: boolean; note?: string }) {
   const w = wide ? 46 : 42, h = wide ? 44 : 38, gap = 18, at = (i: number) => 4 + i * (w + gap), some = (which: Line['state']) => lines.some(({ state }) => state === which);
   return (
-    <View style={styles.legend}>
-      <T color={PAPER}><T kind="strong" color={PAPER}>Each window is a day.</T> The lower its shade, the further off the forecast was.</T>
+    <View style={wide ? styles.wideLegend : styles.legend}>
+      <View style={styles.told}>
+        <T color={PAPER}><T kind="strong" color={PAPER}>Each window is a day.</T> The lower its shade, the further off the forecast was.</T>
+        {note && <T kind="small" color={PAPER}>{note}</T>}
+      </View>
       <View style={styles.scale}>
         <View role="img" aria-label="Open: off by less than 100 megawatts. Then one step for each 100. Shut: 400 or more">
           <Svg width={at(5) + 24} height={h + 10} aria-hidden>
@@ -140,6 +146,8 @@ const State = ({ look, children }: { look: Look; children: string }) => (
 
 const styles = StyleSheet.create({
   legend: { gap: 10 },
+  wideLegend: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 48 },
+  told: { gap: 4, flexShrink: 1 },
   scale: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 48, rowGap: 14 },
   limits: { height: 22 },
   limit: { position: 'absolute', width: 80, textAlign: 'center' },

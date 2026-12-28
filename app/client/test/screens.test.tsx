@@ -298,13 +298,13 @@ test('the record opens on the newest week, and says what was saved in advance', 
 
 test('a letter shows the public forecast, how far off it was, and what the city used', async () => {
   const first = ANSWERS['/api/record'], band = Array.from({ length: 24 }, () => [4900, 5000, 5100]);
-  const scored = { state: 'scored', why: null, over: true, weather: 'High 41°F', kinds: ['surge'], score: { gridcast: 81, simple_rule: 88, operator: 95 }, band, used: Array(24).fill(5050), trial: null, others: Array.from({ length: 24 }, () => [4950, 4980]), peak: 'Busiest hour 5 PM, 5,000 MW', public: { when: 'Jan 1, 9:40 AM', in_time: true, file: 'a' } }; // made up
+  const scored = { state: 'scored', why: null, over: true, weather: 'High 41°F', kinds: ['surge'], score: { gridcast: 81, simple_rule: 88, operator: 95 }, band, used: Array(24).fill(5050), trial: null, others: Array.from({ length: 24 }, () => [4950, 4980]), peak: 'Forecast peak: 5,000 MW at 5 PM', public: { when: 'Jan 1, 9:40 AM', in_time: true, file: 'a' } }; // made up
   ANSWERS['/api/record'] = { ...first, newest: first.newest.map((letter: Letter, i: number) => (i ? letter : { ...letter, ...scored })) };
   await render(<Record/>);
   await screen.findByText(/ Public Jan 1, 9:40 AM\.$/);
-  for (const text of ['Busiest hour 5\u00a0PM, 5,000\u00a0MW', '81 MW off on average', 'Grid operator, NYISO', 'Simple rule']) expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+  for (const text of ['Forecast peak: 5,000\u00a0MW at 5\u00a0PM', '81\u00a0MW off', 'Grid operator, NYISO', 'Simple rule']) expect(screen.getAllByText(text).length).toBeGreaterThan(0);
   expect(screen.getByLabelText('Average miss in megawatts: Gridcast 81, Simple rule 88, Grid operator 95. Lower is better')).toBeOnTheScreen();
-  expect(screen.getByText(/^The dashed line is the forecast of New York's grid operator, from NYISO's website\./)).toBeOnTheScreen();
+  expect(screen.getByText(/^The dashed line is the forecast of NYISO, New York's grid operator\./)).toBeOnTheScreen();
   expect(within(screen.getByLabelText('Saved forecasts, newest first')).getByLabelText('Sudden surge')).toBeOnTheScreen();
   expect(screen.getByText(/^The red line is what the city used, from the U\.S\. Energy Information Administration\..* can differ\.$/)).toBeOnTheScreen();
   ANSWERS['/api/record'] = first;
@@ -346,7 +346,7 @@ test('the days of one kind stand together, with three averages, their number and
   await fireEvent.press(screen.getByRole('button', { name: 'Show the worst first' }));
   expect(found()[0]).toContain(`Gridcast ${Math.max(...stormy.map(({ score }) => score!.gridcast))} megawatts off`);
   await fireEvent.press(screen.getByRole('button', { name: found()[0] }));
-  expect(await screen.findByText(`${Math.max(...stormy.map(({ score }) => score!.gridcast))} MW off on average`)).toBeOnTheScreen(); // its letter opens below it
+  expect(await screen.findAllByText(`${Math.max(...stormy.map(({ score }) => score!.gridcast))}\u00a0MW off`)).toHaveLength(2); // in its row, and in the letter below it
   expect(screen.getAllByText("These forecasts weren't saved in advance.")).toHaveLength(2); // above the days, and beside the comparison
 });
 
@@ -358,7 +358,7 @@ test('a month shows each day as a window, and a letter for the chosen one', asyn
   const house = within(screen.getByLabelText('Days of July 2026'));
   expect(house.getAllByRole('radio')).toHaveLength(31);
   await fireEvent.press(house.getByRole('radio', { name: /^Thu, Jul 16\. Sudden drop\. Gridcast 636 megawatts off/ }));
-  expect(await screen.findByText('636 MW off on average')).toBeOnTheScreen();
+  expect(await screen.findByText('636\u00a0MW off')).toBeOnTheScreen();
   expect(screen.getByLabelText(/Gridcast 636, Simple rule 623, Grid operator 653/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Worst days' }));
   expect(screen.getByText('The 5 worst days')).toBeOnTheScreen();

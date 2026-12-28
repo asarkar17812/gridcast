@@ -9,7 +9,7 @@ import { lightAt } from '../street/light';
 import { COAL, PAPER, RED, TEAL, useRoom, YELLOW } from '../theme';
 import { T } from './basics';
 import { Score } from './score';
-import { KINDS, Mark } from './window';
+import { KINDS, Mark, whole } from './window';
 
 const EVE = 16; // hours of the day before on a wide letter's edge. A narrow one has room for all 24
 
@@ -74,16 +74,16 @@ function Clock({ at, before }: { at: number; before: number }) {
   );
 }
 
-/** "5 PM" and "Dec 27" stay on one line. */
-const whole = (text: string) => text.replace(/ (?=[AP]M|MW)/g, '\u00a0').replace(/\b([A-Z][a-z]{2}) (?=\d)/g, '$1\u00a0');
-
-/** The date with the marks of its kinds, and when the forecast was saved and made public. */
-function Head({ letter: { title, kinds, saved, public: shown }, checked, large }: { letter: Data; checked?: Checked[string]; large: boolean }) {
+/** The date with the marks of its kinds, and when the forecast was saved and made public. Where the score lies further down, its main number
+    stands beside the date. */
+function Head({ letter: { title, kinds, saved, public: shown, score, trial }, checked, large, off }: { letter: Data; checked?: Checked[string]; large: boolean; off: boolean }) {
+  const far = off && (score ?? trial);
   return (
     <View style={styles.few}>
       <View style={styles.name}>
         <T kind={large ? 'sign' : 'phoneSign'} color={COAL} role="heading" aria-level={3}>{title}</T>
         {kinds.map((kind) => <View key={kind} role="img" aria-label={KINDS[kind].name}><Mark of={kind} size={large ? 22 : 18}/></View>)}
+        {far && <T kind={large ? 'unit' : 'phoneSign'} color={COAL} style={styles.far}>{far.gridcast}{'\u00a0'}MW off</T>}
       </View>
       {saved && (
         <T kind="small" color={COAL}>
@@ -96,11 +96,12 @@ function Head({ letter: { title, kinds, saved, public: shown }, checked, large }
 }
 
 /** The day's score, or why there is none. */
-function Off({ letter: { score, trial, state, why, weather, over }, large }: { letter: Data; large: boolean }) {
+function Off({ letter: { score, trial, state, why, weather, over }, main, alone }: { letter: Data; main: boolean; alone: boolean }) {
   const far = score ?? trial, soon = over ? 'No score yet.' : 'Not over yet. The score comes the morning after.';
   return (
     <View style={styles.few}>
-      {far && <T kind={large ? 'unit' : 'phoneSign'} color={COAL}>{far.gridcast} MW off on average</T>}
+      {far && main && <T kind="unit" color={COAL}>{far.gridcast} MW off on average</T>}
+      {far && alone && <T kind="small" color={COAL}>Average miss in megawatts. <T kind="smallStrong" color={COAL}>Lower is better.</T></T>}
       {far && <Score score={far}/>}
       {state === 'practice' ? <T kind="small" color={COAL}>{why} {trial ? "It doesn't count." : soon}</T> : !score && <T kind="small" color={COAL}>{why ?? soon}</T>}
       {over && weather && <T kind="small" color={COAL}>{whole(weather)}</T>}
@@ -135,17 +136,17 @@ export function Letter({ letter, checked, scale, room }: { letter: Data; checked
   const alone = room === 'card', wide = useRoom(1000) && !alone, before = wide ? EVE : 24, { saved, band } = letter;
   const curve = band && (
     <View style={wide && styles.day}>
-      <T kind="small" color={COAL} style={styles.inset}>{whole(letter.peak ?? '')}</T>
+      <T kind="small" color={COAL} style={styles.inset}>{whole(letter.peak ?? '')}{!letter.used && (letter.score ?? letter.trial) ? ". What the city used isn't in yet." : ''}</T>
       <Curve {...{ band, used: letter.used, others: letter.others, ...scale }} height={wide ? 168 : 132}/>
     </View>
   );
-  const off = <Off letter={letter} large={wide || alone}/>;
+  const off = <Off letter={letter} main={wide} alone={alone}/>;
   return (
     <View role={alone ? undefined : 'listitem'} style={styles.letter}>
       {saved && <Edge {...letter} before={before}/>}
       {saved && <View aria-hidden style={[styles.midnight, { left: `${(100 * before) / (before + 24)}%` }]}/>}
       <View style={wide && styles.beside}>
-        <View style={[styles.words, wide && styles.eve]}><Head letter={letter} checked={checked} large={wide || alone}/>{wide && off}</View>
+        <View style={[styles.words, wide && styles.eve]}><Head letter={letter} checked={checked} large={wide || alone} off={!wide}/>{wide && off}</View>
         {curve}
       </View>
       {alone && band && <View style={[styles.words, styles.meaning]}><Keys letters={[letter]} color={COAL}/>{saved && <T kind="small" color={COAL}>{STRIP}</T>}</View>}
@@ -188,6 +189,7 @@ const styles = StyleSheet.create({
   edge: { borderBottomWidth: 2, borderColor: COAL },
   clock: { position: 'absolute', top: -7, marginLeft: -15 },
   midnight: { position: 'absolute', top: 0, height: 16, width: 3, marginLeft: -1.5, backgroundColor: PAPER },
+  far: { marginLeft: 'auto' },
   name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 7 },
   shrink: { flexShrink: 1 },
   key: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },

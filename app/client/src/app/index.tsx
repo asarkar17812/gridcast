@@ -5,7 +5,7 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { type Hour, type Live as Data, type LiveDay, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
 import { Accuracy } from '../parts/accuracy';
-import { Button, Inside, Out, Part, Quiet, Screen, T, toTop, Waiting } from '../parts/basics';
+import { Inside, Out, Part, Quiet, Screen, T, toTop, Waiting } from '../parts/basics';
 import { Bill } from '../parts/bill';
 import { Curb, Switch } from '../parts/days';
 import { Purpose, What } from '../parts/purpose';
@@ -85,7 +85,7 @@ function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data:
       <Curb>
         <View style={wide && styles.row}>
           {named.length > 1 ? <Switch label="Day" options={named.map(({ date }, i) => [date, i ? 'Tomorrow' : 'Today'] as const)} chosen={day.date} onChoose={choose}/> : next && <T kind="strong" color={PAPER} style={wide && styles.next}>{next}</T>}
-          {wide ? <>{back}<View style={styles.push}/><Button onRoad label="What is Gridcast?" onPress={more}/></>
+          {wide ? <>{back}<View style={styles.push}/><Quiet label="What is Gridcast?" color={PAPER} onPress={more}/></>
             : <View style={styles.links}><Quiet label="What is Gridcast?" color={PAPER} onPress={more}/>{back}</View>}
         </View>
         <T aria-live="polite" color={PAPER} style={styles.words}>

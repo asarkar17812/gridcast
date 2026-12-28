@@ -140,12 +140,12 @@ function Name({ x, y, strong, children }: { x: number; y: number; strong?: boole
 
 type Box = { x: number; y: number; w: number; h: number };
 
-/** The scale's numbers stand where nothing else is, all of them on one side. */
+/** The scale's numbers stand on their lines where nothing else is: at one edge, or from there as far along the line as they must. */
 function useNumbers({ at, place: town, hours, shown, scale }: { at: Frame; place?: Place | null; hours: Hour[]; shown: Shown; scale: number }) {
-  const last = useRef<{ of: unknown[]; words: Words[] }>(undefined);
+  const last = useRef<{ of: unknown[]; right: boolean }>(undefined);
   return useMemo(() => {
-    const of = [hours, shown, scale, at.width, at.street, at.top], before = last.current?.of.every((each, i) => each === of[i]) ? last.current.words : undefined; // only the place is another one: the side can stay
-    const { narrow, width, x, y, street, plan, marks } = at, sx = width / plan.base;
+    const of = [hours, shown, scale, at.width, at.street, at.top], before = last.current?.of.every((each, i) => each === of[i]) ? last.current.right : undefined; // only the place is another one: the side can stay
+    const { width, x, y, street, plan, marks } = at, sx = width / plan.base;
     const levels = (['q05', 'q95', ...(shown.outcome ? ['outcome'] as const : []), ...(shown.normal ? ['baseline'] as const : [])] as const);
     const chart = hours.map((hour) => { const all = levels.map((level) => y(hour[level]!)); return [Math.min(...all), Math.max(...all)]; });
     const houses: Box[] = town && at.town ? [...town.skyline.map((up, i) => ({ x: i * 24, up: 0, w: 24, h: up + 4 })), ...(town.flock ? [town.flock] : [])].map(({ x: from, up, w, h }) => (
@@ -154,22 +154,23 @@ function useNumbers({ at, place: town, hours, shown, scale }: { at: Frame; place
       const box = (from: number, long: number, up: number) => ({ x: (each.x + from) * sx, y: street - up * at.sy, w: long * sx, h: up * at.sy });
       return [box(0, each.w, roof), ...(each.tanks ?? []).map(([middle, w, h]) => box(middle - w / 2 - 6, w + 12, roof + h))];
     });
-    const line = 20 * scale, side = narrow ? 8 : 16;
+    const line = 20 * scale, side = at.narrow ? 8 : 16;
     const all = (right: boolean) => marks.map((mark, i): Words => {
-      const text = mw(mark) + (i ? '' : ' MW'), w = (text.length * 8.2 + 22) * scale, left = right ? width - side - w : side, over = y(mark) - line - 1, under = y(mark) + 1;
-      const free = (narrow ? [under, over] : [over, under]).find((up) => up > at.top - (narrow ? 24 : 32) * scale
-        && hours.every((_, n) => x(n) < left - at.cell || x(n) > left + w + at.cell || up + line < chart[n][0] - 5 || up > chart[n][1] + 5)
-        && houses.every((house) => left + w <= house.x || house.x + house.w <= left || up + line <= house.y));
-      return { text, right, x: left, y: free ?? over, w, h: line, lost: free === undefined }; // better no number than one that covers the band
+      const text = mw(mark) + (i ? '' : ' MW'), w = (text.length * 8.2 + 22) * scale, edge = right ? width - side - w : side, up = y(mark) - line - 1;
+      const free = (left: number) => hours.every((_, n) => x(n) < left - at.cell || x(n) > left + w + at.cell || up + line < chart[n][0] - 5 || up > chart[n][1] + 5)
+        && houses.every((house) => left + w <= house.x || house.x + house.w <= left || up + line <= house.y);
+      const ways = Array.from({ length: Math.floor((width - side - w) / STEP) }, (_, step) => step * STEP), away = ways.find((far) => free(right ? edge - far : edge + far));
+      return { text, right, x: right ? edge - (away ?? 0) : edge + (away ?? 0), y: up, w, h: line, lost: away === undefined, away: away ?? width }; // better no number than one that covers the band
     });
-    const worth = (words: Words[]) => words.filter(({ lost }) => !lost).length + (words[0]?.right === before?.[0]?.right ? 1.5 : 0); // rather one number less than all of them on the other side
-    const right = all(true), left = all(false), words = worth(left) > worth(right) ? left : right;
-    last.current = { of, words };
+    const cost = (words: Words[]) => words.reduce((sum, { away }) => sum + away, words[0]?.right === before ? 0 : width / 3); // rather a number further in than all of them on the other side
+    const right = all(true), left = all(false), words = cost(left) < cost(right) ? left : right;
+    last.current = { of, right: words[0]?.right };
     return words;
   }, [at, town, hours, shown, scale]);
 }
 
-type Words = Box & { text: string; lost: boolean; right: boolean };
+type Words = Box & { text: string; lost: boolean; right: boolean; away: number }; // from the edge
+const STEP = 12;
 /** A number of the scale. Where something passes behind it, it stands on a piece of sky. */
 function Label({ place: { x, y, w, h, text, lost, right }, of, still, at, hours, moment, ink, back }: { place: Words; of?: string; still: boolean; at: Frame; hours: Hour[]; moment: Moment; ink: string; back: { dry: string; sky: string } }) {
   const crossed = useMoment(moment, (now) => at.x(now) > x - 3 && at.x(now) < x + w + 3 && y + h > at.y(between(hours.map((hour) => hour.q50), now)));
@@ -260,13 +261,13 @@ export type PictureProps = {
   label: string; // what the slider moves through, for a screen reader
   plain?: boolean; // not a forecast of Gridcast's
   band?: string; compared?: string; // what the band and the dotted line are called beside their numbers
-  slider?: Ref<ViewInstance>;
+  slider?: Ref<ViewInstance>; number?: Ref<ViewInstance>; // the large one, with its keys
   bare?: boolean; // the street alone, before there are numbers
   time?: number; // the clock, while the picture shows this very moment
   most?: number; // megawatts at the top of the picture
 };
 
-export function Picture({ path, title, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, band = 'Likely', compared = 'Normal day', slider, bare = false, time, most = 10000 }: PictureProps) {
+export function Picture({ path, title, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, band = 'Likely', compared = 'Normal day', slider, number, bare = false, time, most = 10000 }: PictureProps) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const here = usePathname() === path, moves = useLinger(here);
@@ -277,7 +278,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
   const [numbers, setNumbers] = useState(''); // the lines of the scale that have their number: the others aren't drawn
   const now = useMorph(hours, still, bare), count = now.length, paint = usePaint(plain, still);
   const at = useMemo(() => (box && head !== undefined
-    ? frame(box.width, box.height, head + (wide ? 40 : 20), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
+    ? frame(box.width, box.height, head + (wide ? 40 : 26), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky));
   const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint}/>;
@@ -295,7 +296,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
           <Steady all={titles} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && styles.lowerTitle}>{title}</Steady>
           {lead && <Steady all={leads} kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</Steady>}
         </View>
-        <View style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>
+        <View ref={number} style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>
       </View>
       <View style={[styles.air, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
       {at && !bare && <Labels at={at} place={place} still={still || !moves} hours={hours} moment={moment} lights={lights} shown={shown} onNumbers={setNumbers}/>}

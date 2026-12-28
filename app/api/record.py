@@ -78,11 +78,11 @@ def when(at):
 
 
 def _peak(day, hours):
-    """'Busiest hour 5 PM, 6,150 MW', by the middle of the forecast."""
+    """'Forecast peak: 6,150 MW at 5 PM', by the middle of the forecast."""
     middle, begins = [hour[1] for hour in hours], midnight(day)
     top = middle.index(max(middle))
     names = service._hour_names([new_york(begins + timedelta(hours=h)) for h in range(len(middle))])
-    return f"Busiest hour {names[top].replace('12 PM', 'noon').replace('12 AM', 'midnight')}, {service.about(middle[top])} MW"
+    return f"Forecast peak: {service.about(middle[top])} MW at {names[top].replace('12 PM', 'noon').replace('12 AM', 'midnight')}"
 
 
 # One day ---------------------------------------------------------------------------------------------------------------------
@@ -162,7 +162,7 @@ def _letter(line, saved, public, seen, now, beside=None):
                             "hours": round((made - midnight(day)).total_seconds() / 3600, 2)},  # from the day's first moment: negative is before it
         "public": public and {"when": when(moment(public["published_at"])), "in_time": moment(public["published_at"]) < midnight(day), "file": public["file"]},
         "band": public and public["hours"], "peak": public and _peak(day, public["hours"]),
-        "used": seen["used"] if public and seen else None,  # only over a forecast
+        "used": seen["used"] if public and seen and any(seen["used"]) else None,  # only over a forecast, and once the first hour is out
         "others": beside if public and over else None,  # the same, and only once the day is over
     }
 

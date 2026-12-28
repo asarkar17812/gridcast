@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { type Average, type DayKind, type Days, type Letter as Data, type Line, type Saved, useApi } from '../api';
 import type { Checked } from '../check';
 import { useStill } from '../street/moment';
-import { COAL, PAPER, ROAD, useColors, useRoom, useTextScale, useWalls, useWide } from '../theme';
+import { COAL, ROAD, useColors, useRoom, useTextScale, useWalls, useWide } from '../theme';
 import { Block } from './block';
 import { intoView, Quiet, Sub, T, toView, Waiting } from './basics';
 import { Shape } from './daily';
@@ -58,10 +58,12 @@ function Arrow({ back, label, off, onPress }: { back?: boolean; label: string; o
 
 const COLUMNS = ['28%', '25%', '26%', '21%'] as const; // as wide as their words need on a phone
 
-function Wishes({ wish, choose }: { wish: Wish; choose: (wish: Wish) => void }) {
+/** In a week there is nothing to pick from, so there they lead to a whole year. */
+function Wishes({ wish, year, choose }: { wish: Wish; year?: number; choose: (wish: Wish) => void }) {
   const large = useRoom(1180), four = useRoom(430), three = useRoom(350);
-  return <Marks label="Which days" options={WISHES.map((name) => ({ name, words: nameOf(name, !large), said: nameOf(name, false) }))} chosen={wish} onChoose={choose} large={large}
+  const marks = <Marks label={year ? `Find days of ${year}` : 'Which days'} options={WISHES.filter((name) => !year || name !== 'all').map((name) => ({ name, words: nameOf(name, !large), said: nameOf(name, false) }))} chosen={wish} onChoose={choose} large={large}
     width={large ? undefined : (i) => (four ? COLUMNS[i % 4] : three ? '33.3%' : '50%')}/>;
+  return year ? <View style={styles.find}><T aria-hidden>Or find days of {year}:</T>{marks}</View> : marks;
 }
 
 /** What comes into view glides in from its side: the left is earlier, as on the edge of a letter. The page never goes empty in
@@ -116,7 +118,7 @@ function Card({ day, checked }: { day: string; checked: Checked }) {
 }
 
 const RED = "The red line is what the city used, from the U.S. Energy Information Administration. Recent hours can change. Scores use the grid operator's files and can differ.";
-const OTHERS = "The dashed line is the forecast of New York's grid operator, from NYISO's website. The dotted line is the simple rule, which is that forecast corrected for its recent misses. Gridcast's is made at the same time as the simple rule, and about two and a half hours after the operator's.";
+const OTHERS = "The dashed line is the forecast of NYISO, New York's grid operator. The dotted line is the simple rule, which is NYISO's forecast corrected for its recent misses. Gridcast's own is made at the same time as the simple rule, and about two and a half hours after NYISO's.";
 
 function Week({ data, back, checked }: { data: Saved; back: number; checked: Checked }) {
   const wide = useWide(), last = shift(data.last!, -7 * back), first = shift(last, -6);
@@ -201,7 +203,7 @@ function Month({ data, month, wish, day, checked, go }: { data: Days; month: str
   const choose = (next?: string) => { asked.current = true; go(next); };
   const head = (color?: string) => <MonthHead {...{ data, month, wish, lines: some, color }}/>, words = (color?: string) => <MonthWords {...{ data, month, wish, color }}/>;
   const card = chosen && <View ref={own}><Card day={chosen} checked={checked}/></View>, above = !beside && wish !== 'all'; // before the house, because it answers the question
-  if (large) return <View style={[styles.inside, wide && styles.wideInside]}><View style={styles.around}>{head()}{words()}<Found lines={inOrder} chosen={day} choose={go} card={(each) => <Card day={each} checked={checked}/>}/></View></View>;
+  if (large) return <View style={[styles.inside, wide && styles.wideInside]}><View style={styles.around}>{head()}{words()}<Found of={wish} lines={inOrder} chosen={day} choose={go} card={(each) => <Card day={each} checked={checked}/>}/></View></View>;
   return (
     <>
       {above && <View style={[styles.inside, wide && styles.wideInside, styles.first]}>{head()}</View>}
@@ -241,7 +243,7 @@ function Year({ data, wish, turned, day, checked, go, open }: { data: Days; wish
           {wish !== 'worst' && <T>{turned ? 'Worst first.' : 'Newest first.'}</T>}
           <Quiet label={other} onPress={() => go({ turned: !turned, day: undefined })}/>
         </View>
-        <Found key={`${data.year}${wish}${turned}`} lines={some} chosen={day} choose={(next) => go({ day: next })} card={(each) => <Card day={each} checked={checked}/>}/>
+        <Found key={`${data.year}${wish}${turned}`} of={wish} lines={some} chosen={day} choose={(next) => go({ day: next })} card={(each) => <Card day={each} checked={checked}/>}/>
       </View>
     </View>
   );
@@ -264,7 +266,7 @@ function Year({ data, wish, turned, day, checked, go, open }: { data: Days; wish
       </View>
       {!wide && list}
       {!large && <Block data={data} found={found} open={open}/>}
-      {!large && <Curb><View style={styles.legend}><Legend lines={data.days.filter((line) => found.has(line.day))} wide={wide}/><T kind="small" color={PAPER}>{wish === 'worst' && some.length > 20 ? `The windows show only the 20 ${turned ? 'best' : 'worst'}. ` : ''}Choose a house to open its month.</T></View></Curb>}
+      {!large && <Curb><Legend lines={data.days.filter((line) => found.has(line.day))} wide={wide} note={`${wish === 'worst' && some.length > 20 ? `The windows show only the 20 ${turned ? 'best' : 'worst'}. ` : ''}Choose a house to open its month.`}/></Curb>}
       {wide && list}
       <View style={inside}>
         {wish === 'all' && rows.length > 0 && (
@@ -308,13 +310,13 @@ export function Views({ data, checked, top }: { data: Saved; checked: Checked; t
         <View ref={begin} role="group" aria-label={name} tabIndex={-1} {...{ dataSet: { part: '' } }} style={inside}>
           <View style={[styles.bar, wide && styles.wideBar]}>
             <Switch label="Show by" options={VIEWS} chosen={view} onChoose={show} onPage/>
-            <View style={[styles.when, !wide && styles.wholeWhen]}>
+            <View style={[styles.when, !wide && styles.wholeWhen, !wide && !some && styles.lower]}>
               {some && <Arrow back label={`Earlier ${view}`} off={off(-1)} onPress={() => turn(-1)}/>}
-              <View aria-live="polite" style={[styles.period, wide && { minWidth: beside ? 300 : 260 }]}><T kind={wide ? 'sign' : 'phoneSign'} style={styles.center}>{name}</T></View>
+              <View aria-live="polite" style={[styles.period, wide && { minWidth: !some ? 0 : beside ? 300 : 260 }]}><T kind={wide ? 'sign' : 'phoneSign'} style={styles.center}>{name}</T></View>
               {some && <Arrow label={`Later ${view}`} off={off(1)} onPress={() => turn(1)}/>}
             </View>
           </View>
-          <Wishes wish={wish} choose={(next) => go({ wish: next, day: undefined, turned: false, ...(view === 'week' && { view: 'year' as const, year: data.opens.year }) })}/>
+          <Wishes wish={wish} year={view === 'week' ? data.opens.year : undefined} choose={(next) => go({ wish: next, day: undefined, turned: false, ...(view === 'week' && { view: 'year' as const, year: data.opens.year }) })}/>
         </View>
         <Arrive mark={`${view} ${name} ${wish} ${turned}`} from={from}>
           {view === 'week' ? <View style={inside}><Week data={data} back={back} checked={checked}/></View>
@@ -335,11 +337,13 @@ const styles = StyleSheet.create({
   wideBar: { flexDirection: 'row', alignItems: 'center', gap: 28 },
   when: { flexDirection: 'row', alignItems: 'center' },
   wholeWhen: { justifyContent: 'space-between' },
+  lower: { marginTop: 12 },
   period: { alignItems: 'center', flexShrink: 1 },
   center: { textAlign: 'center' },
   arrow: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   letter: { marginTop: 2, marginBottom: 6 }, // on a phone, the chosen day's letter lies right below the house
   first: { paddingBottom: 14 },
+  find: { gap: 4 },
   above: { paddingTop: 6 },
   arrive: Platform.select<object>({ web: { overflowX: 'clip' }, default: { overflow: 'hidden' } }), // nothing may cut off a focus ring below
   view: { gap: 0 },
@@ -363,7 +367,6 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   lead: { gap: 14, paddingBottom: 18 },
   wideLead: { flexDirection: 'row', gap: 72 },
-  legend: { gap: 8 },
   sort: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, marginBottom: -14, zIndex: 1 },
   listed: { paddingBottom: 20 },
 });

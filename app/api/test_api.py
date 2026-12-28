@@ -592,7 +592,7 @@ def test_the_record_shows_the_forecasts_that_are_public():
     public = json.dumps(late | record.public_days(listed, {}, files.get)).encode()
     newest = record.record(lambda name: {service.PUBLIC: public, service.LEDGER: saved}.get(name) or local.read(name), NOON)["newest"]
     assert [entry["public"] and (entry["public"]["when"], entry["public"]["in_time"]) for entry in newest] == [("Dec 26, 9:42 AM", True), ("Dec 27, 6:00 AM", False), None]
-    assert re.fullmatch(r"Busiest hour (\d+ [AP]M|noon|midnight), \d,\d{3} MW", newest[0]["peak"]) and len(newest[0]["band"]) == 24 and newest[2]["band"] is None
+    assert re.fullmatch(r"Forecast peak: \d,\d{3} MW at (\d+ [AP]M|noon|midnight)", newest[0]["peak"]) and len(newest[0]["band"]) == 24 and newest[2]["band"] is None
 
 
 def in_2027(scores, days, now):

@@ -6,11 +6,12 @@ import type { Letter as Data, Line } from '../api';
 import { useStill } from '../street/moment';
 import { COAL, PAPER, useColors, useRoom, useTextScale } from '../theme';
 import { COMES, intoView, Quiet, T } from './basics';
-import { lookOf, Mark, told, Window } from './window';
+import { lookOf, Mark, told, whole, Window, type Wish } from './window';
 
 const MORE = 7;
 
-export function Found({ lines, chosen, choose, card }: { lines: Line[]; chosen?: string; choose: (day?: string) => void; card: (day: string) => React.ReactNode }) {
+/** Where all days are of one kind (`of`), only the other kinds have their marks. */
+export function Found({ lines, of, chosen, choose, card }: { lines: Line[]; of?: Wish; chosen?: string; choose: (day?: string) => void; card: (day: string) => React.ReactNode }) {
   const beside = useRoom(900), wide = useRoom(600), colors = useColors(), large = useTextScale() >= 1.3;
   const [many, setMany] = useState(MORE);
   const shown = lines.slice(0, Math.max(many, lines.findIndex(({ day }) => day === chosen) + 1)), open = chosen ?? (beside ? shown[0]?.day : undefined);
@@ -48,9 +49,9 @@ export function Found({ lines, chosen, choose, card }: { lines: Line[]; chosen?:
                       <View style={styles.day}>
                         <View style={styles.name}>
                           <T kind="strong" color={ink}>{line.title}</T>
-                          <View style={styles.marks}>{line.kinds.map((kind) => <View key={kind} style={styles.mark}><Mark of={kind} size={16}/></View>)}</View>
+                          <View style={styles.marks}>{line.kinds.filter((kind) => kind !== of).map((kind) => <View key={kind} style={styles.mark}><Mark of={kind} size={16}/></View>)}</View>
                         </View>
-                        {line.weather && <T kind="small" color={ink}>{line.weather}</T>}
+                        {line.weather && <T kind="small" color={ink}>{whole(line.weather)}</T>}
                       </View>
                       <View style={large ? undefined : styles.miss}>
                         <T kind="phoneSign" color={ink}>{line.score ? `${line.score.gridcast}\u00a0MW off` : line.state === 'wait' ? 'No score yet' : 'No score'}</T>

@@ -81,6 +81,12 @@ export function toView(view: ViewInstance | null, still: boolean, done?: () => v
   return at.node.focus({ preventScroll: true });
 }
 
+/** On a phone, the page moves until this stands at its top, with what is below it. The keyboard stays where it is. */
+export function upTo(view: ViewInstance | null, still: boolean) {
+  const at = inPage(view);
+  if (at) moveTo(at.main, () => at.node.getBoundingClientRect().top - at.main.getBoundingClientRect().top + at.main.scrollTop - 8, still ? 'fade' : 'glide');
+}
+
 /** Moves the page just so far that something lies in it whole, if it doesn't yet. */
 export function intoView(view: ViewInstance | null, still: boolean) {
   const at = inPage(view);
