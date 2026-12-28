@@ -204,6 +204,8 @@ def check(tmp_path, monkeypatch):
             pass
 
         def line(self, command, *rest):
+            if command == "ls-tree":
+                return rest[-1] if module.there[rest[-2].split("/")[-1]] is not None else ""
             return "main" if command == "rev-parse" else "abc" if rest[-1].split("/")[-1] in module.there else ""
 
         def __call__(self, command, *rest):
@@ -272,6 +274,14 @@ def test_a_published_file_must_be_the_one_its_line_names(check):
     assert look() == []
     path.write_bytes(b"[]\n")
     assert look() == ["2027-02-10.10.json is not the one its line names"]
+
+
+def test_a_record_that_has_only_its_page_on_github_is_no_problem(check):
+    check.there["score-record"] = None
+    look = lambda: check.look_at(check.records()["score"], check.Git(None), pd.Timestamp("2027-01-01 12:00", tz=live.EASTERN))  # noqa: E731
+    assert look() == []
+    bronze.append_jsonl(check.records()["score"].ledger, {"day": "2027-01-01", "previous_line_sha256": None})
+    assert look() == ["GitHub does not have the same lines"]
 
 
 def test_a_day_without_a_score_is_told_after_a_week(check):

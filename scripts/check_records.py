@@ -75,7 +75,8 @@ def look_at(record: Record, git: Git, now: pd.Timestamp) -> list[str]:
         out.append("a line cannot be read")
     if git.line("ls-remote", "--heads", "origin", f"refs/heads/{record.branch}"):
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+refs/heads/{record.branch}:refs/remotes/origin/{record.branch}")
-        if git("cat-file", "blob", f"refs/remotes/origin/{record.branch}:{record.name}") != here:
+        started = git.line("ls-tree", "--name-only", f"refs/remotes/origin/{record.branch}", record.name)  # a new branch has its page before its first line
+        if (git("cat-file", "blob", f"refs/remotes/origin/{record.branch}:{record.name}") if started else b"") != here:
             out.append("GitHub does not have the same lines")
     elif here:
         out.append("GitHub does not have this record")
