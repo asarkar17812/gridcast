@@ -705,10 +705,10 @@ def questions(when: str, chosen: dict) -> dict[str, dict]:
     """The chosen forms on a span not used to choose them. ``chosen`` holds the ideas asked about."""
     x, made = world(when)
     now, out = mix(made), {}  # at 21:00 and 06:00 the mix itself is a question too: no later forecast was ever made from it
-    for made_at, name in ((h, n) for h, n in FRESH.items() if n in chosen):
-        e = evenings(when, made_at)
-        out[f"the mix {name}"] = {"against today's way": compared(when, e["mix, moved"], e["Gridcast"], made_at)}
-        form = chosen[name]["chosen"]
+    for made_at, name in FRESH.items():
+        e, form = evenings(when, made_at), chosen.get(name, {}).get("chosen")
+        if f"the mix {name}" in chosen:
+            out[f"the mix {name}"] = {"against today's way": compared(when, e["mix, moved"], e["Gridcast"], made_at)}
         if form:
             new = with_fresh(when, made_at, tuple(chosen[name]["fading weights, on all three years"]) if form == "fading weights" else None)
             out[name] = {n: compared(when, new, e[rival], made_at) for n, rival in RIVALS.items()}
@@ -789,7 +789,8 @@ if __name__ == "__main__":
             once("choose", {name: IDEAS[name]()})
         report(kept()["choose"])
     elif what[:1] in (["judge"], ["recent"]):
-        once(what[0], questions(what[0], {n: kept()["choose"][n] for n in what[1:] or kept()["choose"]}))
+        asked = {f"the mix {n}": {} for n in FRESH.values()} | kept()["choose"]  # the mix carried on needs no choice
+        once(what[0], questions(what[0], {n: asked[n] for n in what[1:] or asked}))
         report(kept()[what[0]])
         if what[0] == "recent":
             record("verdicts", verdicts({n: t for n, t in kept()["judge"].items() if n in kept()["recent"]}, kept()["recent"]))
