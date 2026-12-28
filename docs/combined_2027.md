@@ -53,7 +53,7 @@ On two kinds of day $s$ is the mean of the first two only, because the third [ca
 
 - **Saved once,** and never changed. A file found damaged while its forecast is still due is made again, with a line of its own, and the damaged one is kept. The ledger has one line for each forecast: when it was made, its checksum, the checksums of every file it was made from, what was missing, and the checksums of the code. Each line holds the checksum of the line before.
 - **Any forecast can be made again** from its ledger line and the files that line names, by `combined_forecast.py --again`.
-- **The ledger is public** on the branch [`combined-record`](https://github.com/asarkar17812/gridcast/tree/combined-record), and GitHub's time of each upload shows when a line became public. The checksum of the newest line is also [time-stamped](../forecasts/README.md#a-second-clock).
+- **The ledger is public** on the branch [`combined-record`](https://github.com/asarkar17812/gridcast/tree/combined-record), and GitHub's time of each upload shows when a line became public. The checksum of the newest line is also [time-stamped](../forecasts/README.md#a-second-clock). The stamps decide nothing. Their own count asks for more than this rule at 06:00: a stamp before 07:00, the first hour that is scored if the forecast is saved soon after 06:00, where the rule asks for GitHub before 10:00.
 - **Its seven levels are published** once a forecast is saved, rounded to 0.1 MW, on the branch `public-forecast-combined`. The frozen model's stay on `public-forecast`.
 - Forecasts for days in December 2026 are practice.
 
