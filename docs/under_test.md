@@ -37,7 +37,8 @@ The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts
 
 - **The programs around the models:** downloads, the runs, storage, uploads, reports, the time-stamps and the app. They may be repaired, each repair with its date on the page concerned. Every saved forecast holds the checksum of the run program that made it.
 - **The scripts that will score the two later forecasts and the three extra questions.** Each may be repaired until it is first used, with a note and the date on its page. The code that scores the main test, `load_score.py`, is frozen.
-- **The [daily score](../forecasts/README.md#the-daily-score) and the [time-stamps](../forecasts/README.md#a-second-clock).** They decide nothing.
+- **The [daily score](../forecasts/README.md#the-daily-score) and the [time-stamps](../forecasts/README.md#a-second-clock).** They decide nothing. *Added on 27 December 2026, later:* the same holds for the [line of what the city used](../forecasts/README.md#what-the-city-used-drawn-on-the-site), which the site may draw over a past day's
+  forecast of 10:00. It comes from the U.S. Energy Information Administration and not from NYISO's files, which the score uses.
 
 ## How to find this version
 
