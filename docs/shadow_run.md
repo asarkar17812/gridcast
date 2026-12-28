@@ -90,5 +90,27 @@ and Linux compute functions such as the arctangent slightly differently, so this
 the seven newest shared days, every one of them, instead of one shared day. A day that fails starts the count again and is reported all the same. It also asks for forecasts within
 1 MW and for the old run to be off first. Until all of that is shown, the Windows task stays where it is.
 
-**Not shown:** a real power cut, Amazon's own service, days with 23 or 25 hours, the first forecast of a new
+**Not shown:** a real power cut, days with 23 or 25 hours, the first forecast of a new
 month, and more than one live day.
+
+## On Amazon
+
+*Since 28 December 2026, a trial.* The same container runs on Amazon beside the Windows computer, to show whether the daily run could move there. It saves
+its own forecasts and cannot write to the official record. [`infra/trial_run.yaml`](../infra/trial_run.yaml) describes all of it, apart from the app and its Terraform.
+
+- **When:** 9:34, 10:34, 13:04, 17:04 and 21:04, New York time, three or four minutes after the tries of the Windows task. A later try does nothing if the day is saved.
+- **What runs:** the image of one commit, named in the stack and built there from this public repository. The build runs the tests of the run first. One processor, 2 GB.
+- **Where it saves:** an encrypted network disk (EFS). Only the container can reach it, and nothing can connect to the container.
+- **What it lacks on purpose:** a sign-in for GitHub, an alert and a second copy. A move needs all three.
+
+**To change it:** update the stack `gridcast-shadow` with a new template or another `Commit`, then start the build `gridcast-shadow`. Do both before the next run, because the
+run needs an image with that commit's name. The stack works through the role `gridcast-shadow-setup`, made once by hand. It may change only what carries the stack's name,
+and the parts that Amazon does not let one limit by name: network rules, disks and task descriptions.
+
+**To remove it:** empty the bucket, delete the stack, then delete that role. This deletes the trial's own forecasts and downloads, which nothing else uses.
+
+| Check on Amazon | Result |
+|---|---|
+| The disk keeps the promises that saving needs | Yes: a name that cannot be taken twice, and a lock that a second process sees |
+| NYISO and the National Weather Service answer Amazon's addresses | Yes, no download failed |
+| The complete run, before the morning files were out and thrown away afterward | Both forecasts made in 93 seconds with at most 0.62 GB of memory |

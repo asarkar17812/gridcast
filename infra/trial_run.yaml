@@ -1,0 +1,230 @@
+# The daily run in shadow on Amazon: a trial beside the Windows computer, which makes the official forecasts.
+# What it is for and how to use it: docs/shadow_run.md, "On Amazon". It is a stack of its own, apart from the app in app/infra:
+# CloudFormation keeps the list of what exists, and deleting the stack takes all of it away.
+#
+#   schedule ─ container (1 processor, 2 GB, no way in) ─┬─ NYISO and the National Weather Service
+#                                                       └─ network disk: the shadow's own forecasts, inputs and downloads
+#
+# The disk and the bucket hold NYISO's values. Neither is open to the public. The container holds no sign-in, neither for GitHub nor for
+# Amazon, so it cannot write to the official record. Nothing here is kept when the stack goes, on purpose: it only holds copies. Empty the
+# bucket first, or Amazon refuses to delete it.
+Description: Gridcast's daily run in shadow, a trial
+
+Parameters:
+  Vpc: {Type: "AWS::EC2::VPC::Id"}
+  SubnetA: {Type: "AWS::EC2::Subnet::Id"}
+  SubnetB: {Type: "AWS::EC2::Subnet::Id"}
+  Commit: {Type: String, Description: "The commit on GitHub whose container runs. The build names the image after it"}
+  Schedule: {Type: String, Default: DISABLED, AllowedValues: [ENABLED, DISABLED]}
+
+Resources:
+  # The image: built here from the public repository --------------------------------------------------------------------
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: gridcast-shadow
+      EmptyOnDelete: true
+      ImageTagMutability: IMMUTABLE
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules": [{"rulePriority": 1, "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 3}, "action": {"type": "expire"}}]}'
+
+  BuildLog: {Type: "AWS::Logs::LogGroup", Properties: {LogGroupName: /gridcast-shadow/build, RetentionInDays: 30}}
+
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: codebuild.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: build
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "ecr:GetAuthorizationToken", Resource: "*"}
+              - Effect: Allow
+                Action: ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage"]
+                Resource: !GetAtt Images.Arn
+              - {Effect: Allow, Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: !GetAtt BuildLog.Arn}
+
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: gridcast-shadow
+      ServiceRole: !GetAtt BuildRole.Arn
+      TimeoutInMinutes: 20
+      Artifacts: {Type: NO_ARTIFACTS}
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        PrivilegedMode: true # for Docker
+        EnvironmentVariables:
+          - {Name: COMMIT, Value: !Ref Commit}
+          - {Name: IMAGE, Value: !Sub "${Images.RepositoryUri}:${Commit}"}
+      LogsConfig: {CloudWatchLogs: {Status: ENABLED, GroupName: !Ref BuildLog}}
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          phases:
+            build:
+              commands:
+                - git clone --quiet https://github.com/asarkar17812/gridcast.git code && git -C code checkout --quiet "$COMMIT"
+                - aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE%%/*}"
+                - docker build --quiet --tag "$IMAGE" code
+                - docker run --rm --network none "$IMAGE" python -m pytest -q tests/test_shadow_run.py tests/test_live.py
+                - docker push --quiet "$IMAGE"
+
+  # The disk and a private bucket for files on their way in and out ------------------------------------------------------
+  Files:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+      LifecycleConfiguration: {Rules: [{Id: on-the-way, Status: Enabled, ExpirationInDays: 14}]}
+  OnlyEncrypted:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Files
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Deny, Principal: "*", Action: "s3:*", Resource: [!GetAtt Files.Arn, !Sub "${Files.Arn}/*"], Condition: {Bool: {"aws:SecureTransport": "false"}}}]
+
+  RunNetwork:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Gridcast shadow run. Nothing may connect to it
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 2049, ToPort: 2049, CidrIp: 172.31.0.0/16}
+  DiskNetwork:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Gridcast shadow disk. Only the run may connect to it
+      VpcId: !Ref Vpc
+      SecurityGroupIngress: [{IpProtocol: tcp, FromPort: 2049, ToPort: 2049, SourceSecurityGroupId: !Ref RunNetwork}]
+
+  Disk:
+    Type: AWS::EFS::FileSystem
+    Properties: {Encrypted: true, BackupPolicy: {Status: DISABLED}, FileSystemTags: [{Key: Name, Value: gridcast-shadow}]}
+  DiskInA: {Type: "AWS::EFS::MountTarget", Properties: {FileSystemId: !Ref Disk, SubnetId: !Ref SubnetA, SecurityGroups: [!Ref DiskNetwork]}}
+  DiskInB: {Type: "AWS::EFS::MountTarget", Properties: {FileSystemId: !Ref Disk, SubnetId: !Ref SubnetB, SecurityGroups: [!Ref DiskNetwork]}}
+  ShadowFolder:
+    Type: AWS::EFS::AccessPoint
+    Properties: {FileSystemId: !Ref Disk, PosixUser: {Uid: "1000", Gid: "1000"}, RootDirectory: {Path: /shadow, CreationInfo: {OwnerUid: "1000", OwnerGid: "1000", Permissions: "0750"}}}
+  BronzeFolder:
+    Type: AWS::EFS::AccessPoint
+    Properties: {FileSystemId: !Ref Disk, PosixUser: {Uid: "1000", Gid: "1000"}, RootDirectory: {Path: /bronze, CreationInfo: {OwnerUid: "1000", OwnerGid: "1000", Permissions: "0750"}}}
+  SilverFolder:
+    Type: AWS::EFS::AccessPoint
+    Properties: {FileSystemId: !Ref Disk, PosixUser: {Uid: "1000", Gid: "1000"}, RootDirectory: {Path: /silver, CreationInfo: {OwnerUid: "1000", OwnerGid: "1000", Permissions: "0750"}}}
+
+  # The run ---------------------------------------------------------------------------------------------------------------
+  Cluster: {Type: "AWS::ECS::Cluster", Properties: {ClusterName: gridcast-shadow}}
+  RunLog: {Type: "AWS::Logs::LogGroup", Properties: {LogGroupName: /gridcast-shadow/run, RetentionInDays: 90}}
+
+  StartRole: # what Amazon needs to start the container. The container itself gets no role
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: ecs-tasks.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: start
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "ecr:GetAuthorizationToken", Resource: "*"}
+              - {Effect: Allow, Action: ["ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage"], Resource: !GetAtt Images.Arn}
+              - {Effect: Allow, Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: !GetAtt RunLog.Arn}
+
+  Run:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: gridcast-shadow
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"
+      Memory: "2048"
+      ExecutionRoleArn: !GetAtt StartRole.Arn
+      Volumes:
+        - {Name: shadow, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref ShadowFolder}}}
+        - {Name: bronze, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref BronzeFolder}}}
+        - {Name: silver, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref SilverFolder}}}
+      ContainerDefinitions:
+        - Name: run
+          Image: !Sub "${Images.RepositoryUri}:${Commit}"
+          Command: [python, scripts/shadow_run.py]
+          LogConfiguration: {LogDriver: awslogs, Options: {awslogs-group: !Ref RunLog, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: run}}
+          MountPoints:
+            - {SourceVolume: shadow, ContainerPath: /shadow}
+            - {SourceVolume: bronze, ContainerPath: /app/data/bronze}
+            - {SourceVolume: silver, ContainerPath: /app/data/silver, ReadOnly: true}
+
+  Fill: # the same with the history writable: used once, by hand, to put the six tables on the disk
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: gridcast-shadow-fill
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"
+      Memory: "2048"
+      ExecutionRoleArn: !GetAtt StartRole.Arn
+      Volumes:
+        - {Name: silver, EFSVolumeConfiguration: {FilesystemId: !Ref Disk, TransitEncryption: ENABLED, AuthorizationConfig: {AccessPointId: !Ref SilverFolder}}}
+      ContainerDefinitions:
+        - Name: run
+          Image: !Sub "${Images.RepositoryUri}:${Commit}"
+          Command: [python, -c, "print('give it a command')"]
+          LogConfiguration: {LogDriver: awslogs, Options: {awslogs-group: !Ref RunLog, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: fill}}
+          MountPoints: [{SourceVolume: silver, ContainerPath: /app/data/silver}]
+
+  # When: three or four minutes after each try of the Windows task, so that both see the same files --------------------------
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: scheduler.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: run
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "ecs:RunTask", Resource: !Ref Run, Condition: {ArnEquals: {"ecs:cluster": !GetAtt Cluster.Arn}}}
+              - {Effect: Allow, Action: "iam:PassRole", Resource: !GetAtt StartRole.Arn}
+  Morning:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: gridcast-shadow-morning
+      State: !Ref Schedule
+      ScheduleExpression: cron(34 9,10 * * ? *)
+      ScheduleExpressionTimezone: America/New_York
+      FlexibleTimeWindow: {Mode: "OFF"}
+      Target:
+        Arn: !GetAtt Cluster.Arn
+        RoleArn: !GetAtt ScheduleRole.Arn
+        RetryPolicy: {MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 900}
+        EcsParameters:
+          TaskDefinitionArn: !Ref Run
+          LaunchType: FARGATE
+          NetworkConfiguration: {AwsvpcConfiguration: {Subnets: [!Ref SubnetA, !Ref SubnetB], SecurityGroups: [!Ref RunNetwork], AssignPublicIp: ENABLED}}
+  Later:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: gridcast-shadow-later
+      State: !Ref Schedule
+      ScheduleExpression: cron(4 13,17,21 * * ? *)
+      ScheduleExpressionTimezone: America/New_York
+      FlexibleTimeWindow: {Mode: "OFF"}
+      Target:
+        Arn: !GetAtt Cluster.Arn
+        RoleArn: !GetAtt ScheduleRole.Arn
+        RetryPolicy: {MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 900}
+        EcsParameters:
+          TaskDefinitionArn: !Ref Run
+          LaunchType: FARGATE
+          NetworkConfiguration: {AwsvpcConfiguration: {Subnets: [!Ref SubnetA, !Ref SubnetB], SecurityGroups: [!Ref RunNetwork], AssignPublicIp: ENABLED}}
+
+Outputs:
+  Files: {Value: !Ref Files}
+  RunNetwork: {Value: !Ref RunNetwork}
+  Fill: {Value: !Ref Fill}
+  Run: {Value: !Ref Run}
