@@ -76,6 +76,7 @@ Start the task `gridcast-daily-by-hand` in the cluster `gridcast-daily`, with on
 | Bring the code to the newest `main` | `git -C /projects/gridcast pull --ff-only origin main` |
 | Compare every file with the bucket | `/opt/venv-tools/bin/python /projects/gridcast/scripts/to_amazon.py --bucket NAME/gridcast --check` |
 | See whether saved forecasts come out again | `python /projects/gridcast/scripts/made_again.py`, and `remake_days.py --all` |
+| Check the mix on ten days of November 2026, one at a time because four at once need too much memory. Nine minutes | In `/projects/gridcast`: `$GRIDCAST_MIX_PYTHON -c "import sys; sys.path[:0] = ['src', 'scripts']; import mix_forecast as m; sys.exit(m.november(1))"` |
 
 **New packages** need a new image: update the stack with another `Commit`, then start the build `gridcast-daily`. Do both between two jobs.
 
