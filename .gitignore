@@ -25,6 +25,7 @@ data/evening/
 data/today/
 data/score/
 data/stamps/
+data/public/
 data/mix/
 
 # Of the audit output, only our own scores are tracked. The rest quotes source data or is a leftover.
