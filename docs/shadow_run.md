@@ -88,7 +88,8 @@ and Linux compute functions such as the arctangent slightly differently, so this
 
 *Changed on 28 December 2026, before the test, by the author's decision:* the rule now allows differences of up to 0.000000001 in the inputs. In return it asks for
 the seven newest shared days, every one of them, instead of one shared day. A day that fails starts the count again and is reported all the same. It also asks for forecasts within
-1 MW and for the old run to be off first. Until all of that is shown, the Windows task stays where it is.
+1 MW and for the old run to be off first. Until all of that is shown, the Windows task stays where it is. If the new run fails
+after a move, the run may go back to the old computer without new checks.
 
 **Not shown:** a real power cut, days with 23 or 25 hours, the first forecast of a new
 month, and more than one live day.
