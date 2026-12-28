@@ -170,14 +170,15 @@ def compare(official: Path) -> int:
 
 
 def mix(shadow: Path) -> int:
-    """scripts/mix_forecast.py on this run's own forecast of 10:00, in a folder of its own. It uploads nothing."""
+    """scripts/mix_forecast.py on this run's own forecast of 10:00, in a folder of its own. It uploads nothing.
+    It does not wait for that forecast, because the run that makes it has ended before."""
     import mix_forecast  # needs packages that the daily run does not have
 
     mix_forecast.home = lambda: shadow / "mix"
     try:
         if fetched := mix_forecast.get_model():
             mix_forecast.log(f"fetched and checked: {', '.join(fetched)}")
-        entry = mix_forecast.run(patience=mix_forecast.PATIENCE)
+        entry = mix_forecast.run()
     except Exception as exc:
         mix_forecast.log(f"FAILED: {exc!r}")
         return 1
