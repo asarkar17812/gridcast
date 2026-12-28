@@ -6,7 +6,7 @@ Gridcast forecasts how much electricity New York City will use in each hour of t
 It starts from the forecast that the grid operator (NYISO) publishes, learns how it tends to miss, and corrects
 it. A separate part tests whether better price forecasts earn more for a simulated battery.
 
-<a href="https://gridcastnyc.org"><img src="app/client/public/preview.png" width="820" alt="The skyline of Manhattan at sunset, drawn, under a yellow band: a test forecast of the city's electricity use for each hour of June 15, 2026."></a>
+<a href="https://gridcastnyc.org"><img src="docs/images/site_live.png" width="820" alt="The Live page of gridcastnyc.org on December 28, 2026, a rainy day. Gridcast's forecast of the city's electricity use at noon, made the day before: 5,880 megawatts, likely 5,700 to 6,080. A yellow band shows the forecast for each hour of the day, over a drawing of Lower Manhattan and the Brooklyn Bridge."></a>
 
 **See it at [gridcastnyc.org](https://gridcastnyc.org):** its forecast for this hour, for today and for tomorrow, how
 it did in 2026, and the record of its daily forecasts. For days that are over, the record also draws NYISO's forecast.
