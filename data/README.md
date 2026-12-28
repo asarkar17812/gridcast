@@ -20,6 +20,7 @@ load forecast: only the ledger with their checksums is. This project is not affi
 | `score/` | Downloads, ledger and log of the [daily score](../docs/daily_run.md#the-daily-score) |
 | `stamps/` | The signed [time-stamps](../docs/daily_run.md#the-time-stamps) of the records, with their list and log |
 | `mix/` | Forecasts, ledger and log of the [mix with two other methods](../docs/mix_2027.md), and its pretrained model |
+| `public/` | Gridcast's own levels [as they are published](../forecasts/README.md#gridcasts-own-forecast-is-public), with their ledger and log |
 | `research/` | What single studies keep: extra downloads, built tables and forecasts. [Weekend holidays](../docs/next_load_model.md) and [school days](../docs/school_days.md): load, load forecasts and temperatures of 2005 to 2019. [Data other than weather](../docs/new_data.md): buyers' orders, older weather bulletins, subway riders. [Fresher bulletins](../docs/fresher_bulletin.md), with their upload times. [Another structure](../docs/structure.md): the model's inputs for October 2008 to December 2020. [Extreme days](../docs/extreme_days.md): inputs and forecasts for 2001 to 2008. [Weather on hot days](../docs/hot_days_weather.md): tables from weather archives. Forecasts of [other methods](../docs/other_methods.md) and of [what each part adds](../docs/what_each_part_adds.md) |
 
 ## Sources and terms
