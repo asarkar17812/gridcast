@@ -1,11 +1,11 @@
 // The street, the chart above it, and the slider below the hours.
 import { usePathname } from 'expo-router';
-import { type ComponentProps, type Ref, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type Ref, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type DimensionValue, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { Hour } from '../api';
-import { CELL, GRID, T } from '../parts/basics';
+import { Steady, T } from '../parts/basics';
 import { Mark } from '../parts/mark';
 import { COAL, PAPER, PLAIN, RED, ROAD, size, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import type { Place } from '../places/all';
@@ -200,12 +200,6 @@ function Labels({ at, place, still, hours, moment, lights, shown, onNumbers }: {
   );
 }
 
-/** Words above the chart, with room for the longest of those that may come there, so that the chart stays where it is. */
-function Steady({ all, ...rest }: { all?: string[] } & ComponentProps<typeof T>) {
-  if (!all || Platform.OS !== 'web') return <T {...rest}/>;
-  return <View style={GRID}>{all.map((text) => <T key={text} {...rest} aria-hidden role="none" style={[rest.style, CELL, styles.hidden]}>{text}</T>)}<T {...rest} style={[rest.style, CELL]}/></View>;
-}
-
 /** The slider below the hours. Its thumb is the sun by day and the moon by night. */
 function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
   at: Frame; hours: Hour[]; moment: Moment; lights: Light[]; label: string; spoken: (hour: Hour) => string; onMove: () => void; ref?: Ref<ViewInstance>;
@@ -239,7 +233,7 @@ function tall(wide: boolean, row: boolean, window: number) {
 
 /** On days this busy, the band held less often than it should: so many percent of the time. That stands below the picture, which
     doesn't always have room for it. */
-export const cautionOf = (busy: number | null) => (busy ? `In 2026, the band held the real number only ${busy}% of the time on days this busy. It aims for 90%.` : '');
+export const cautionOf = (busy: number | null) => (busy ? `On days in 2026 with a forecast this high, the yellow band held the real number only ${busy}% of the time. It aims for 90%.` : '');
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);
@@ -333,7 +327,6 @@ const styles = StyleSheet.create({
   thin: { height: 7, borderColor: '#ffffff', marginTop: size(8) },
   dots: { width: 20, flexDirection: 'row', justifyContent: 'space-between', marginTop: size(9) },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#ffffff', outlineWidth: 1.4, outlineStyle: 'solid', outlineColor: COAL },
-  hidden: { visibility: 'hidden' } as object,
   centre: { alignItems: 'center' },
   right: { alignItems: 'flex-end', paddingRight: 4 },
   middle: { textAlign: 'center' },

@@ -110,9 +110,9 @@ function draw() {
 }
 
 export default {
-  id: 'bronx', name: 'Grand Concourse', where: 'Joyce Kilmer Park, the Bronx', crop: 332, draw,
+  id: 'bronx', name: 'Grand Concourse', where: 'At Joyce Kilmer Park, the Bronx', crop: 332, draw,
   text: '1930s apartment houses with corner windows, a mosaic of fish at one door, and the marble Lorelei fountain.',
-  more: 'Pigeons circle above their house on the roof.',
+  more: 'Pigeons circle above their coop on the roof.',
   flock: { x: 900, up: 210, w: 180, h: 95 },
   moments: [['Open hydrant on a hot day', { clock: 15, month: 7, weather: 'hot' }, 700], ['June evening at 8 PM', { clock: 20, month: 6, weather: 'normal' }, 540], ['Fall at 4 PM', { clock: 16, month: 10, weather: 'normal' }], ['Snow at 7 PM', { clock: 19, month: 2, weather: 'snow' }]],
 };
