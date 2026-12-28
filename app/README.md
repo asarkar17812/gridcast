@@ -80,6 +80,9 @@ The typefaces are [Overpass](https://github.com/RedHatOfficial/Overpass) and
 [Sansita](https://github.com/Omnibus-Type/Sansita), both free to use, with their licences in `client/public`.
 The picture for shared links, `client/public/preview.png`, is not made by any program here.
 
+`client/public/.well-known/security.txt` says where to report a security problem. Give it a new date before
+1 December 2027, when the present one runs out.
+
 ### The live page
 
 The street shows Gridcast's own forecast, which the [daily run](../forecasts/README.md) publishes on the branch
