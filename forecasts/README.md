@@ -66,6 +66,9 @@ The code for this is `gain`, `pinball` and `compare` in `src/gridcast/load_score
   sort by a difference. Days of 2027 are never put into one mean with the test on 2026. These groups are not questions of the test and decide nothing. Its questions are as they were.
   *Added on 27 December 2026, later still:* the kinds of day are fixed in [`app/api/kinds.py`](../app/api/kinds.py): hot, freezing, stormy, snowy, a sudden surge and a sudden drop. They come from the National Weather Service's daily report for Central Park and from EIA's hourly figures, and no forecast and no miss comes into them. The file is on the main branch
   since that evening, and the tag `test-2027` holds it as it stands on 30 December. A later change to a kind is dated in the file.
+- *Added on 28 December 2026, before the test, because the author asked for a score on each report of the record page:* **The practice days are scored too, for the page only.** From 25 to 31 December 2026 the forecast of 10:00 was saved each day as practice. `scripts/practice_score.py` works out the same three mean misses for each of these days, with the daily
+  score's own code, and writes them to `data/audit/practice_days_2026.json`. They are not lines of the daily score. They enter no mean, no question and no test, and the page shows them as practice, the simple rule beside Gridcast, with no mark for the lower one. A day in that file is not changed afterwards. Seven days say nothing about a year. These scores were first
+  made on 28 December 2026, and this line and the program were uploaded before that. The questions, the opponent and the models were fixed earlier and stay as they are.
 
 ## Gridcast's own forecast is public
 
@@ -186,4 +189,5 @@ The two daily files are not published; a public copy has the ledger and `frozen.
 - 27 December 2026, before the test: the site may [sort the days of the daily score and show its means by calendar month and by kind of day](#the-daily-score), from ten scored days on, always with the simple rule beside Gridcast and without a difference, a percentage or a mark for the lower one. The lines of the daily score are as they were. On the same day a check
   found EIA's hours [within 1 MW of NYISO's load](#what-the-city-used-drawn-on-the-site) in 3,721 hours, and the section says so.
 - 27 December 2026, before the test: the rule on sorting and groups names the file that fixes the kinds of day, [`app/api/kinds.py`](../app/api/kinds.py). The kinds are no questions of the test.
+- 28 December 2026, before the test: the practice days of 25 to 31 December 2026 are [scored for the record page](#the-daily-score), with the daily score's own code. They count for nothing. Nothing else in the rules changed, and no frozen file was touched.
 - The first ledger line (25 December 2026, `main`) was written before code checksums were added to the ledger. It is a practice day and does not enter the test.

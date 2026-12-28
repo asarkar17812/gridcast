@@ -27,6 +27,7 @@ data/score/
 data/stamps/
 data/public/
 data/mix/
+data/practice/
 
 # Of the audit output, only our own scores are tracked. The rest quotes source data or is a leftover.
 # Add each new file to the same list in .dockerignore too: a test compares the two.
@@ -43,6 +44,7 @@ data/audit/*
 !data/audit/load_days_2026.json
 !data/audit/load_by_day_2026.json
 !data/audit/load_levels_2026.json
+!data/audit/practice_days_2026.json
 !data/audit/load_frozen.txt
 !data/audit/assimilation.json
 !data/audit/filter_alternatives.json
