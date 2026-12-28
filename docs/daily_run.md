@@ -154,6 +154,7 @@ The task *Gridcast public forecast* publishes [Gridcast's own levels](../forecas
 - **A forecast is published once** and never replaced, here or on the branch. A forecast whose file is not the one its record names is not published, and the log says so.
 - **No message box and no e-mail.** Trouble is in `data/public/run.log`. A forecast that is not published counts as before.
 - **After losing the disk,** copy its second copy back to `data/public`, or take the files from the branch.
+- *Repaired on 27 December 2026:* the second copy kept its first `latest.json` and the log said at each run that the file differed. That file is a view of the newest forecasts and no record, so the copy now takes the newer one. The published files and the forecasts in the copy were right throughout.
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\public_forecast.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"

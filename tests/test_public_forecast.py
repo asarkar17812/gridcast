@@ -173,6 +173,25 @@ def test_on_the_days_the_clocks_change_every_hour_is_there(saved):
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_the_second_copy_takes_the_newer_latest_file_and_replaces_no_forecast(saved, tmp_path):
+    copy = tmp_path / "another disk"
+    pf.publish_all(at("2027-01-01 09:40"))
+    first = (pf.home() / "latest.json").read_bytes()
+    copied, problems = pf.second_copy(copy)
+    here = sorted(path.relative_to(pf.home()).as_posix() for path in pf.home().rglob("*") if path.is_file() and path.name != "run.lock")  # the lock is not copied
+    assert problems == [] and copied == len(here) and sorted(path.relative_to(copy).as_posix() for path in copy.rglob("*") if path.is_file()) == here
+    assert (copy / "latest.json").read_bytes() == first and "latest.json" in here and "ledger.jsonl" in here
+    pf.publish_all(at("2027-01-04 06:20"))  # the days in latest.json have moved on
+    newer = (pf.home() / "latest.json").read_bytes()
+    assert newer != first
+    copied, problems = pf.second_copy(copy)
+    assert problems == [] and (copy / "latest.json").read_bytes() == newer and not (copy / "latest.json.part").exists()
+    assert pf.second_copy(copy) == (0, [])
+    kept = sorted((copy / "days").iterdir())[0]
+    kept.write_bytes(b"{}\n")  # a forecast in the copy that is not the published one stays as it is, and the run says so
+    assert pf.second_copy(copy) == (0, [f"days/{kept.name} in the copy differs and was left alone"]) and kept.read_bytes() == b"{}\n"
+
+
 def test_forecasts_go_to_their_own_branch_and_a_published_one_is_never_replaced(place, monkeypatch):  # noqa: F811
     here, there = place
     monkeypatch.setattr(bronze, "ROOT", here)
