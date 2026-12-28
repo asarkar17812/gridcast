@@ -2,10 +2,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
-import type { Letter as Data, Line } from '../api';
+import { ahead, type Line } from '../api';
 import { useStill } from '../street/moment';
-import { COAL, PAPER, useColors, useRoom, useTextScale } from '../theme';
-import { COMES, intoView, Quiet, T } from './basics';
+import { COAL, DRAWN, PAPER, useColors, useRoom, useTextScale } from '../theme';
+import { intoView, Quiet, T } from './basics';
+import { Change, Comes, Opens } from './change';
 import { lookOf, Mark, told, whole, Window, type Wish } from './window';
 
 const MORE = 7;
@@ -34,14 +35,15 @@ export function Found({ lines, of, chosen, choose, card }: { lines: Line[]; of?:
     if (next.current) nodeOf(next.current)?.focus({ preventScroll: true });
     next.current = undefined;
   }, [many]);
+  useEffect(() => { ahead(shown.slice(0, MORE).map(({ day }) => `letters/${day.slice(0, 7)}`)); }, [lines]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each list
   return (
     <View style={beside && styles.beside}>
       <View style={styles.list}>
         <View role="list" style={[styles.rows, { borderColor: colors.ink }]}>
-          {shown.map((line) => (
+          <Change mark={String(shown.length)}>{shown.map((line) => (
             <View key={line.day} role="listitem">
               <Pressable ref={(view: ViewInstance | null) => { rows.current[line.day] = view; }} role="button" aria-expanded={line.day === open} aria-label={told(line)} onPress={() => press(line.day)}
-                style={({ pressed }) => [styles.row, { borderColor: colors.rule, backgroundColor: line.day === open ? PAPER : pressed ? colors.press : 'transparent' }]}>
+                style={({ pressed }) => [styles.row, line.day === open && DRAWN, { borderColor: colors.rule, backgroundColor: line.day === open ? PAPER : pressed ? colors.press : 'transparent' }]}>
                 {(({ ink }) => (
                   <>
                     <Window w={wide ? 34 : 28} h={wide ? 42 : 36} look={lookOf(line)}/>
@@ -61,11 +63,11 @@ export function Found({ lines, of, chosen, choose, card }: { lines: Line[]; of?:
                   </>
                 ))({ ink: line.day === open ? COAL : colors.ink })}
               </Pressable>
-              {!beside && line.day === open && <View ref={letter} style={[styles.below, COMES]}>{card(line.day)}</View>}
+              {!beside && <Opens open={line.day === open}><View ref={letter} style={styles.below}>{card(line.day)}</View></Opens>}
             </View>
-          ))}
+          ))}</Change>
         </View>
-        {shown.length < lines.length && <Quiet label={`Show ${Math.min(MORE, lines.length - shown.length)} more`} onPress={() => { next.current = lines[shown.length].day; setMany(shown.length + MORE); }}/>}
+        {shown.length < lines.length && <Comes key={shown.length} on={many > MORE}><Quiet label={`Show ${Math.min(MORE, lines.length - shown.length)} more`} onPress={() => { next.current = lines[shown.length].day; setMany(shown.length + MORE); }}/></Comes>}
       </View>
       {beside && open && <View style={[styles.card, Platform.OS === 'web' && ({ position: 'sticky' } as object)]}>{card(open)}</View>}
     </View>
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
   day: { flexShrink: 1 },
   name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
   marks: { flexDirection: 'row', gap: 4 },
-  mark: { width: 21, height: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: PAPER },
+  mark: { ...DRAWN, width: 21, height: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: PAPER },
   miss: { alignItems: 'flex-end' },
   below: { paddingVertical: 10 },
   card: { width: 448, top: 16 },

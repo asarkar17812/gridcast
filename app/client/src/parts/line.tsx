@@ -1,7 +1,7 @@
 // One day of Gridcast as a subway line: each stop is a time, with what happens then.
 import { StyleSheet, View } from 'react-native';
 
-import { COAL, RED, size, useColors, useRoom, useTextScale } from '../theme';
+import { COAL, DRAWN, RED, size, useColors, useRoom, useTextScale } from '../theme';
 import { T } from './basics';
 
 export function Stops({ label, stops }: { label: string; stops: [time: string, text: string][] }) {
@@ -30,8 +30,8 @@ const styles = StyleSheet.create({
   down: {},
   column: { flex: 1, gap: 12 },
   row: { flexDirection: 'row', gap: 14 },
-  track: { height: 22 },
-  side: { width: 22 },
+  track: { ...DRAWN, height: 22 },
+  side: { ...DRAWN, width: 22 },
   rail: { position: 'absolute', backgroundColor: RED },
   level: { top: 7, height: 8, right: 0 },
   upright: { left: 7, width: 8 },

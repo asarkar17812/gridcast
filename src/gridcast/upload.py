@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from gridcast.ingestion import bronze
@@ -26,7 +27,9 @@ class Git:
     def __call__(self, *arguments: str, data: bytes | None = None, index: str | None = None) -> bytes:
         # it runs unattended: fail instead of asking for a sign-in, and open no window
         env = os.environ | {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"} | ({"GIT_INDEX_FILE": index} if index else {})
-        r = subprocess.run(["git", "-C", str(self.root), *arguments], input=data if data is not None else b"", capture_output=True, env=env,
+        # core.fsync: what git writes is on the disk before anything refers to it. A computer that stops a moment later would otherwise
+        # leave empty files behind, and every later upload would fail on them
+        r = subprocess.run(["git", "-C", str(self.root), "-c", "core.fsync=all", *arguments], input=data if data is not None else b"", capture_output=True, env=env,
                            timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode:
             raise RuntimeError(f"git {arguments[0]}: {r.stderr.decode('utf-8', 'replace').strip()[-300:]}")
@@ -36,9 +39,21 @@ class Git:
         return self(*arguments, **options).decode().strip()
 
 
+def clear_old_lock(git: Git, remote: str, branch: str) -> None:
+    """A git that was killed can leave the lock of this branch's own name behind, which would stop every later upload.
+    No upload takes ten minutes, so an older one is nobody's."""
+    lock = git.root / git.line("rev-parse", "--git-common-dir") / "refs" / "remotes" / remote / f"{branch}.lock"
+    try:
+        if lock.exists() and time.time() - lock.stat().st_mtime > 600:
+            lock.unlink()
+    except OSError:
+        pass  # the upload itself will say what is wrong
+
+
 def ledger(root: Path = bronze.ROOT, remote: str = "origin", branch: str = "main") -> str | None:
     """Upload new ledger lines. Returns what was done, or None if there was nothing new."""
     git, tracked = Git(root), f"refs/remotes/{remote}/{branch}"
+    clear_old_lock(git, remote, branch)
     git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")
     parent, here = git.line("rev-parse", tracked), (root / LEDGER).read_bytes()
     there = git("cat-file", "blob", f"{parent}:{LEDGER}")
@@ -60,10 +75,13 @@ def ledger(root: Path = bronze.ROOT, remote: str = "origin", branch: str = "main
     git("push", "--quiet", remote, f"{commit}:refs/heads/{branch}")
     done = f"{lines} ledger line{'s' if lines > 1 else ''} uploaded"
 
-    # keep this computer's branch in step, if it had nothing of its own
-    if git.line("rev-parse", f"refs/heads/{branch}") != parent:
-        return done + f"; the local {branch} differs from {remote}'s and was left alone"
-    git("update-ref", f"refs/heads/{branch}", commit, parent)
-    if git.line("rev-parse", "--symbolic-full-name", "HEAD") == f"refs/heads/{branch}":
-        git("reset", "--quiet", "--", LEDGER)
+    # keep this computer's branch in step, if it had nothing of its own. The lines are public by now, so trouble here is only told
+    try:
+        if git.line("rev-parse", f"refs/heads/{branch}") != parent:
+            return done + f"; the local {branch} differs from {remote}'s and was left alone"
+        git("update-ref", f"refs/heads/{branch}", commit, parent)
+        if git.line("rev-parse", "--symbolic-full-name", "HEAD") == f"refs/heads/{branch}":
+            git("reset", "--quiet", "--", LEDGER)
+    except RuntimeError as exc:
+        return done + f"; the local {branch} was not brought along: {exc}"
     return done

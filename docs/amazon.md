@@ -1,0 +1,69 @@
+# All daily jobs on Amazon
+
+*Being set up since 28 December 2026.* Until this line is replaced by the date of the move, the official forecasts are made on the
+Windows computer ([daily_run.md](daily_run.md)), and what runs here is practice on a copy. The rules for the move are in the
+[test rules](../forecasts/README.md).
+
+[`infra/daily_run.yaml`](../infra/daily_run.yaml) describes everything below. It is a stack of its own, `gridcast-daily`, apart from the app and its Terraform.
+
+- **The project folder** is a clone of this repository on an encrypted network disk (EFS), with `data/` and `forecasts/` filled as on any other computer. The programs
+  run from it, so what runs is a commit of this repository. New code arrives only when somebody [brings it in](#by-hand).
+- **The container** brings Python and the packages (`docker build --target amazon .`): the frozen environment, that of the mix, and a small one for the copy to the bucket.
+  It is started for each job and gone afterward. Nothing can connect to it.
+- **The jobs** are groups of the same programs as on Windows, run one after another by [`scripts/run_jobs.py`](../scripts/run_jobs.py).
+
+| Job | New York time | Programs |
+|---|---|---|
+| `morning` | 9:30, 10:30, 13:00, 17:00, 21:00, 22:05, 22:50, 23:40 | Tomorrow's forecast of 10:00, the mix, then publishing and time-stamps |
+| `evening` | 21:10, 22:10, 23:10 | The forecast made from 21:00, publishing, time-stamps |
+| `today` | 6:10, 6:40, 7:10, 8:10, 9:10 | The forecast made from 06:00, publishing, time-stamps |
+| `noon` | 12:10, 12:25, 12:40, 13:10, 14:10, 15:10 | The forecast made from 12:00, publishing, time-stamps |
+| `score` | 8:05, 14:05, 20:05 | The daily score, time-stamps |
+| `operator` | 0:20, 3:20, 9:45 | The lines of the grid operator and of the simple rule, for days that are over |
+| `first` | 3:00, 11:30, 19:00 | NYISO's files as first published |
+| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening, same-day and noon forecast again and compares |
+| `again` | 2:20 | `remake_days.py` does the same for the newest forecasts of 10:00 |
+
+A later try does nothing if all is done.
+
+## The sign-in to GitHub
+
+It is a deploy key: a key that can change this one repository and nothing else. It was made on the disk, and its secret half has never left it.
+Only its public half was given to GitHub, by the owner, under
+[Settings, Deploy keys](https://github.com/asarkar17812/gridcast/settings/keys). Deleting it there ends the access at once. The container
+knows GitHub by the key that [GitHub publishes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints), so nobody can pose as it.
+
+## What is kept twice
+
+| Copy | What | How long |
+|---|---|---|
+| A second folder on the same disk | What the programs copy with `--copy-to`, checked against their ledgers | Always |
+| A private bucket, [`scripts/to_amazon.py`](../scripts/to_amazon.py) | Every file of `data/` and `forecasts/`, after every job | Always; a file that changes keeps its old versions for 180 days |
+| Amazon's own copy of the disk | Everything, once a day | 35 days |
+
+The jobs may add to the bucket and read it, but not delete there. All three are in one Amazon account: closing it loses them all.
+
+## Who notices a failure
+
+1. **A small function outside the container** reads the public records at 11:05, 15:20, 18:20, 21:20, 22:25 and 23:25. If a forecast that is due is not on GitHub, it sends an e-mail.
+   It also notices when nothing ran at all.
+2. **The jobs `check` and `again`** look deeper, at every record and at whether saved forecasts still come out of their saved files, and send an e-mail with what they find.
+3. **GitHub's [evening check](daily_run.md)** is independent of Amazon.
+
+## By hand
+
+Start the task `gridcast-daily-by-hand` in the cluster `gridcast-daily`, with one of these as its command. The log is in the group `/gridcast-daily/run`.
+
+| To | Command |
+|---|---|
+| Run a job now | `python /projects/gridcast/scripts/run_jobs.py morning --copy-to /projects/gridcast-copy` |
+| Bring the code to the newest `main` | `git -C /projects/gridcast pull --ff-only origin main` |
+| Compare every file with the bucket | `/opt/venv-tools/bin/python /projects/gridcast/scripts/to_amazon.py --bucket NAME/gridcast --check` |
+| See whether saved forecasts come out again | `python /projects/gridcast/scripts/made_again.py`, and `remake_days.py --all` |
+
+**New packages** need a new image: update the stack with another `Commit`, then start the build `gridcast-daily`. Do both between two jobs.
+
+**If the disk is lost:** clone this repository into `gridcast` on a new one, copy the bucket's folder `gridcast` over it, make a new key, and give its public half to GitHub.
+
+**To remove it:** switch the schedule off, then delete the stack and the role `gridcast-daily-setup`. The disk and the bucket stay until they are deleted by hand. They hold
+files that no download brings back.

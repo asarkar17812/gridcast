@@ -69,7 +69,7 @@ const CITY: Point[] = [
 ];
 const YOU: Point[] = [
   ['bill', 'A slightly lower bill', 'Con Edison adds no profit to what it pays for electricity, so savings could reach your bill.'],
-  ['notice', 'Earlier warning on a very hot day', "On June 24, 2025, New Yorkers were asked to cut back that same evening. A better forecast could mean more notice, but Gridcast isn't better on the busiest days."],
+  ['notice', 'Earlier warning on a very hot day', "On June 24, 2025, New Yorkers were asked to cut back that same evening. A better forecast could mean more notice, but in 2026 Gridcast wasn't clearly better on the busiest days."],
   ['washer', 'A better hour for laundry', "You could keep the washer off during tomorrow's busiest hours. That helps the grid, but saves most homes no money."],
 ];
 
@@ -111,7 +111,7 @@ export function What() {
         </View>
         <View style={[styles.words, wide && styles.half]}>
           {wide && BAND}
-          <T><T kind="strong">Not an official forecast.</T> This is a student's project. The grid operator has no part in it and doesn't use it. Gridcast covers the city as a whole, so it can't tell you about your neighborhood or building. It doesn't predict outages either.</T>
+          <T><T kind="strong">Not an official forecast.</T> The grid operator has no part in Gridcast and doesn't use it. The forecast covers the city as a whole, so it can't tell you about your neighborhood or building. It doesn't predict outages either.</T>
         </View>
       </View>
     </Inside>

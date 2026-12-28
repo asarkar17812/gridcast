@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 import requests
 
-from gridcast import evening_run, live, today_run
+from gridcast import evening_run, live, noon_run, today_run
 from gridcast.ingestion import bronze
 from gridcast.timeutil import EASTERN
 
@@ -107,6 +107,21 @@ def test_trouble_with_one_authority_does_not_cost_the_other_and_is_made_good_lat
     assert {s["authority"] for s in new} == {"digicert"} and problems == [] and len(ts.stamps()) == 6
 
 
+def test_the_combined_record_has_three_forecasts_a_day_each_stamped_by_its_own_time(records):
+    from gridcast import combined_run
+    folder, _, clock, get = records
+    for made in ("10:00", "21:00"):
+        bronze.append_jsonl(combined_run.ledger_path(), {"day": "2027-01-02", "made": made})
+    ts.stamp_all(get)  # 1 January, 10:45 in New York
+    bronze.append_jsonl(combined_run.ledger_path(), {"day": "2027-01-02", "made": "06:00"})
+    bronze.append_jsonl(combined_run.ledger_path(), {"day": "2027-01-03", "made": "10:00"})
+    clock["time"] = "20270102123000Z"  # 07:30 in New York on 2 January: too late for that day's forecast of 06:00, in time for the next day's of 10:00
+    ts.stamp_all(get)
+    combined = ts.check()["records"]["combined"]
+    assert combined["lines"] == 4 and combined["days stamped in time"] == ["2027-01-02 of 10:00", "2027-01-02 of 21:00", "2027-01-03 of 10:00"]
+    assert combined["days not stamped in time"] == ["2027-01-02 of 06:00"]
+
+
 def test_it_touches_nothing_but_its_own_folder(records):
     folder, _, _, get = records
     before = {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
@@ -130,6 +145,14 @@ def test_the_check_says_which_days_were_stamped_in_time(records):
     ts.stamp_all(get)
     out = ts.check()
     assert out["records"]["today"]["days stamped in time"] == ["2027-01-02", "2027-01-03"] and out["records"]["evening"]["days not stamped in time"] == ["2027-01-03"]
+    bronze.append_jsonl(noon_run.ledger_path(), {"day": "2027-01-03", "missing": []})
+    clock["time"] = "20270103175000Z"  # 12:50 in New York: before 13:00, from where the noon forecast is judged
+    ts.stamp_all(get)
+    bronze.append_jsonl(noon_run.ledger_path(), {"day": "2027-01-04", "missing": []})
+    clock["time"] = "20270104180500Z"  # 13:05
+    ts.stamp_all(get)
+    noons = ts.check()["records"]["noon"]
+    assert noons["days stamped in time"] == ["2027-01-03"] and noons["days not stamped in time"] == ["2027-01-04"]
     next((ts.home() / "today").glob("*.tsr")).write_bytes(b"damaged")
     assert len(ts.check()["stamps that cannot be read again"]) == 1
 

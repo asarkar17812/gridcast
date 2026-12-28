@@ -115,7 +115,7 @@ ROUTES = {
     "/api/real": lambda: real.real(read),
     "/api/scores": lambda: service.scores(read),
     "/api/method": lambda: service.method(read),
-    "/api/daily": lambda: service.daily(read),
+    "/api/daily": lambda: service.daily(read, datetime.now(timezone.utc)),
     "/api/record": lambda: record.record(read, datetime.now(timezone.utc)),
     **{f"/api/days/{year}": lambda year=year: record.days(read, year, datetime.now(timezone.utc)) for year in record.YEARS},
     **{f"/api/letters/{month}": lambda month=month: record.letters(read, month, datetime.now(timezone.utc)) for month in record.MONTHS},

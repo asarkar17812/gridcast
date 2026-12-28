@@ -26,7 +26,7 @@ PAST = "past.json"  # what the city used on each day of the 2026 test, the weath
 TESTS = "load_by_day_2026.json"  # how far off each forecast was on those days
 CURVES = "load_levels_2026.json"  # and what Gridcast forecast for them, made afterward: the middle and both ends of the band
 DAYS = "days.json"  # the same as in PAST for each day since the record began, gathered every hour by kinds.py
-BEGINS, JUDGED = "2026-12-25", "2027-01-01"  # the record's first day, and the first one that is scored
+BEGINS, JUDGED, ENDS = "2026-12-25", "2027-01-01", "2027-12-31"  # the record's first day, the first one that is scored, and the last
 PRACTICED = "practice.json"  # how far off each forecast was on the practice days of December 2026. They count for nothing
 OTHERS = "others.json"  # the grid operator's and the simple rule's forecast of each hour, for the record page only. Without the file, the page has no such lines
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
@@ -432,24 +432,32 @@ def method(read):
 # The 2027 test, day by day ---------------------------------------------------------------------------------------------
 
 WHO = ("gridcast", "operator", "simple_rule")
-SUMMER = "2027-06-01"
+SUMMER = "2027-07-01"  # with a month of summer days scored, the page no longer says that the score knows nothing about summer
+AVERAGED = 10  # scored days. The average of fewer is not shown
+VERDICT = "The result comes once, on or after March\u00a01, 2028."
 
 
-def daily(read):
-    """How far off each forecast was on each day of 2027, and on average so far."""
+def counted(number):
+    """'1 day' or '12 days', on one line."""
+    return f"{number}\u00a0{'day' if number == 1 else 'days'}"
+
+
+def daily(read, now):
+    """How far off each forecast was on each day of 2027, and on average once there are enough days. The words are right on any day."""
     lines = [json.loads(line) for line in entries(read(DAILY))]
     days = [{"day": line["day"], "title": short_date(line["day"]), "counts": line["counts"], "why": line.get("why"),
              **{who: round(miss[who]) if (miss := line.get("mean_miss_mw")) else None for who in WHO}} for line in lines]
     so_far = lines[-1]["so_far"] if lines else {}
     means, scored = so_far.get("mean_miss_mw"), sum(day["gridcast"] is not None for day in days)
-    if not means:
-        return {"words": "It starts on January 1 and runs all year. Each day's score appears here a day or more later.",
-                "so_far": None, "days": days}
-    return {
-        "words": f"This covers {'one day' if scored == 1 else f'{scored} days'} so far" + (", which says little about the year and nothing about summer" if days[-1]["day"] < SUMMER else "")
-                 + ". The score is unfinished and decides nothing. The test is judged once, after the year ends.",
-        "so_far": {**{who: round(means[who]) for who in WHO}, "days": scored}, "days": days,
-    }
+    if f"{new_york(now).date()}" > ENDS:
+        words = f"The year is over, with {counted(scored)} scored. The score is still unfinished and decides nothing."
+    elif scored:
+        words = f"So far {'one day is' if scored == 1 else f'{counted(scored)} are'} scored. "
+        words += ("That says little about a year and nothing about summer. " if days[-1]["day"] < SUMMER else "") + "The score is unfinished and decides nothing."
+    else:
+        words = "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning."
+    result = VERDICT if scored or f"{new_york(now).date()}" > ENDS else None
+    return {"words": words, "result": result, "so_far": {**{who: round(means[who]) for who in WHO}, "days": scored} if scored >= AVERAGED else None, "days": days}
 
 
 # The record of daily forecasts ---------------------------------------------------------------------------------------------

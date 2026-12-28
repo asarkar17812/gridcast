@@ -4,17 +4,19 @@
     python scripts/forecast_tomorrow.py --copy-to FOLDER    also keep a second copy there
     python scripts/forecast_tomorrow.py --upload-ledger     also push new ledger lines to the git remote
 
-This makes the official record, so it runs on Windows only. On Linux use
-shadow_run.py, which keeps its own files.
+This makes the official record, and two places that add to it would part. So on Linux it
+runs only with --official, for the one place that makes the record there (docs/amazon.md).
+To practise use shadow_run.py, which keeps its own files.
 
-Windows Task Scheduler runs this several times a day; whatever is saved already
-is left alone. Messages go to data/live/run.log. If the evening run fails and
-tomorrow has no main forecast yet, a message box says so while there is time. The
-evening run also says so if the second copy or the upload has a problem.
+A schedule runs this several times a day; whatever is saved already is left alone.
+Messages go to data/live/run.log. If the evening run fails and tomorrow has no main
+forecast yet, a warning says so while there is time: a message box on Windows, a line in
+the log elsewhere. The evening run also says so if the second copy or the upload has a
+problem.
 """
 import argparse
-import ctypes
 import os
+import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -34,8 +36,16 @@ def log(text: str) -> None:
         print(line)
 
 
+BOX = "import ctypes, sys; ctypes.windll.user32.MessageBoxW(None, sys.argv[1], 'Gridcast', 0x30)"
+
+
 def warn(text: str) -> None:
-    ctypes.windll.user32.MessageBoxW(None, text, "Gridcast", 0x30)
+    """A message box in a process of its own. Inside this one it would hold the run until somebody clicks, and Windows
+    skips the next try while a run is still open. Nobody sits at a Linux server, so there it is a line in the log."""
+    if not WINDOWS:
+        log("WARNING: " + " ".join(text.split()))
+        return
+    subprocess.Popen([sys.executable, "-c", BOX, f"{live.now():%H:%M}: {text}"])
 
 
 def warn_if_day_is_at_risk() -> None:
@@ -93,18 +103,17 @@ def main(arguments: list[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--copy-to", type=Path)
     a.add_argument("--upload-ledger", action="store_true")
+    a.add_argument("--official", action="store_true")
     options = a.parse_args(arguments)
-    if not WINDOWS:
-        a.error("the official record is written on Windows only. Use scripts/shadow_run.py here")
+    if not WINDOWS and not options.official:
+        a.error("this adds to the official record. To practise, use scripts/shadow_run.py. Only where the record is made here, add --official")
     folder, made = options.copy_to, make_forecast()
-    # all of the work comes before any message box, which waits for a click
     problems = copy(folder) if folder else []
     unsent = upload_ledger() if options.upload_ledger else []
     if not made:
         warn_if_day_is_at_risk()
     if unsent and live.now().hour >= 20:
         warn("The newest ledger lines are not on GitHub. A forecast whose line is not there by midnight does not count in the 2027 test:\n\n" + unsent[0] + "\n\nRun scripts\\forecast_tomorrow.py --upload-ledger before midnight. See data\\live\\run.log.")
-    # last, because it can wait: a box that nobody closes keeps the ones after it from being shown
     if problems and live.now().hour >= 20:
         warn(f"The second copy of the load forecasts in {folder} has a problem:\n\n" + "\n".join(problems[:5]) + "\n\nThe forecasts themselves are not affected. See data\\live\\run.log.")
     return 1 if not made else 2 if problems or unsent else 0

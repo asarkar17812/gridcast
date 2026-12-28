@@ -7,7 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import type { Hour } from '../api';
 import { Steady, T } from '../parts/basics';
 import { Mark } from '../parts/mark';
-import { COAL, PAPER, PLAIN, RED, ROAD, size, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { COAL, DRAWN, PAPER, PLAIN, RED, ROAD, size, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import type { Place } from '../places/all';
 import { inkOn, type Light, lightAt, mix, setAbove, type Skies, topOf, turned } from './light';
 import { between, last, Moment, near, useMoment } from './moment';
@@ -109,7 +109,7 @@ function Reading({ hours, moment, shown, lights, when, band, compared, row, pain
   const value = (level: (typeof LEVELS)[number]) => (at: number) => about(between(hours.map((hour) => hour[level] ?? 0), at));
   const title = useMoment(moment, when), middle = useMoment(moment, value('q50'));
   const lines: [name: string, value: string, of: 'band' | 'outcome' | 'normal'][] = [
-    [band, useMoment(moment, (at) => `${value('q05')(at)} to ${value('q95')(at)}`), 'band'],
+    [band, useMoment(moment, (at) => `${value('q05')(at)}\u00a0to\u00a0${value('q95')(at)}`), 'band'],
     [wide ? 'The city used' : 'Used', useMoment(moment, value('outcome')), 'outcome'],
     [wide ? compared : compared.replace(/ day$/, ''), useMoment(moment, value('baseline')), 'normal'],
   ];
@@ -251,7 +251,7 @@ function useLinger(now: boolean) {
 export const topFor = (highest: number, least = 10000) => Math.max(least, Math.ceil(highest * 0.0096) * 100);
 
 export type PictureProps = {
-  path: string; title: string; lead?: string; titles?: string[]; leads?: string[]; // the longest that may stand there
+  path: string; title: string; start?: string; lead?: string; titles?: string[]; leads?: string[]; // the longest that may stand there
   hours: Hour[]; skies: Skies; moment: Moment; until: Moment; shown: Shown; still: boolean;
   when: (at: number) => string; spoken: (hour: Hour) => string; onMove: () => void;
   label: string; // what the slider moves through, for a screen reader
@@ -263,7 +263,7 @@ export type PictureProps = {
   most?: number; // megawatts at the top of the picture
 };
 
-export function Picture({ path, title, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, band = 'Likely', compared = 'Normal day', slider, number, bare = false, time, most = 10000 }: PictureProps) {
+export function Picture({ path, title, start, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, band = 'Likely', compared = 'Normal day', slider, number, bare = false, time, most = 10000 }: PictureProps) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const here = usePathname() === path, moves = useLinger(here);
@@ -274,7 +274,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
   const [numbers, setNumbers] = useState(''); // the lines of the scale that have their number: the others aren't drawn
   const now = useMorph(hours, still, bare), count = now.length, paint = usePaint(plain, still);
   const at = useMemo(() => (box && head !== undefined
-    ? frame(box.width, box.height, head + (wide ? 40 : 26), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
+    ? frame(box.width, box.height, head + Math.max(wide ? 40 : 26, 20 * scale + 6), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky)), dry = useDry(moment, lights);
   const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint}/>;
@@ -289,12 +289,12 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
       <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, dry !== '' && ringed(dry), { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
         {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
-          <Steady all={titles} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && styles.lowerTitle}>{title}</Steady>
+          <Steady all={titles} start={start} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && styles.lowerTitle}>{title}</Steady>
           {lead && <Steady all={leads} kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</Steady>}
         </View>
         <View ref={number} style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>
       </View>
-      <View style={[styles.air, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
+      <View style={[styles.air, !roomy && (window.width > 620 ? styles.lowAir : styles.lowestAir), !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
       {at && !bare && <Labels at={at} place={place} still={still || !moves} hours={hours} moment={moment} lights={lights} shown={shown} onNumbers={setNumbers}/>}
       <View style={[styles.pause, { right: Math.max(4, gutter - 11) }]}><Pause color={ink}/></View>
       {at && !bare && <Slider ref={slider} label={`${label}: hour of the day`} at={at} hours={now} moment={moment} lights={lights} spoken={spoken} onMove={onMove}/>}
@@ -315,17 +315,18 @@ const styles = StyleSheet.create({
   lowerTitle: { fontSize: size(40), lineHeight: size(45) },
   pause: { position: 'absolute', top: 0 },
   air: { flexGrow: 1, flexShrink: 0, minHeight: 288 },
-  lowAir: { minHeight: 520 },
+  lowAir: { minHeight: 390 }, // large text needs more room, but the number and the slider should fit on one screen
+  lowestAir: { minHeight: 330 },
   above: { marginTop: 10 },
   unseen: { opacity: 0 }, // it still keeps its place
   beside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, minHeight: 60 },
   figures: { fontVariant: ['tabular-nums'] },
   keys: { minWidth: size(212) },
   key: { flexDirection: 'row', gap: 8 },
-  mark: { width: 20, height: 14, borderWidth: 1.5, borderColor: COAL, marginTop: size(3) },
+  mark: { ...DRAWN, width: 20, height: 14, borderWidth: 1.5, borderColor: COAL, marginTop: size(3) },
   within: { position: 'absolute', left: 0, right: 0, top: 4.2, height: 2.6, backgroundColor: COAL },
   thin: { height: 7, borderColor: '#ffffff', marginTop: size(8) },
-  dots: { width: 20, flexDirection: 'row', justifyContent: 'space-between', marginTop: size(9) },
+  dots: { ...DRAWN, width: 20, flexDirection: 'row', justifyContent: 'space-between', marginTop: size(9) },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#ffffff', outlineWidth: 1.4, outlineStyle: 'solid', outlineColor: COAL },
   centre: { alignItems: 'center' },
   right: { alignItems: 'flex-end', paddingRight: 4 },

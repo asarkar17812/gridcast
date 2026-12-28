@@ -148,6 +148,16 @@ these files. And question B gets an answer only if the rule can be made on at le
 *27 December 2026, later still, before any evening forecast was saved:* every program that reads a kept load file now reads it through one function of `evening_run.py`, in which a value that is no number is no load. Before, the run read such a value as no load, and `compare_evening.py` and `made_again.py` stopped on it. The SHA-256 of
 `compare_evening.py` is now `7e6b943a91f8006f3a94b7a89f872ff4d6a79c88f25aeeaac7d59e318d30f4b7`.
 
+## The forecast of record
+
+*Added on 28 December 2026, before the first day that counts, by the author's decision.* From 1 January 2027 this forecast is the backup of a new one, the [combined forecast](combined_2027.md) of 21:00. The model on this page, its record and the way it is saved stay as they are, and it is still made every day.
+
+- **The two questions above are now asked of the [forecast of record](combined_2027.md#the-forecast-of-record):** the combined forecast of 21:00 if it was on GitHub in time, otherwise the one on this page. In question A its opponent is the forecast of record of 10:00. The rule in question B, the days, the loss, the formula and the dates are as written. What follows from the answers then holds for the forecast of record, and
+  [`compare_combined.py`](../scripts/compare_combined.py) gives them.
+- **The forecast on this page still gets its own answers,** on all its days and against the frozen model's forecast of 10:00, by [`compare_evening.py`](../scripts/compare_evening.py) as before. They are reported and decide nothing any more.
+- **The figures and the table of chances on this page** belong to the forecast on this page. Those of the forecast of record are [on its page](combined_2027.md#what-to-expect).
+- **A correction to that table:** its chances for question B "by the second" look are too high. A second look is made only if question A is still open after the first, and then B is read again too. If A is settled at once, B keeps its first answer.
+
 ## What this can and cannot show
 
 - **A is nearly a foregone conclusion,** because a later forecast knows more. B is the fair question, and on past years it was open in summer and at high load.

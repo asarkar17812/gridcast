@@ -1,10 +1,18 @@
-# Looks every evening whether tomorrow's forecast has reached the public ledger. If not, this run fails, and GitHub
+# Looks from late morning to evening whether tomorrow's forecast has reached the public ledger. If not, this run fails, and GitHub
 # tells the author by e-mail, if their notification settings say so. What it checks: scripts/evening_check.py.
-# GitHub may start these runs late or drop one, so there are five. No e-mail is therefore no proof that all is well.
+# GitHub starts these runs hours late and drops some: of the five a day until 28 December 2026, one a day came before midnight.
+# So they begin as soon as the forecast is due, and there are twelve. No e-mail is still no proof that all is well.
 name: Evening check
 
 on:
   schedule:
+    - {cron: "23 11 * * *", timezone: America/New_York}
+    - {cron: "23 12 * * *", timezone: America/New_York}
+    - {cron: "23 13 * * *", timezone: America/New_York}
+    - {cron: "23 14 * * *", timezone: America/New_York}
+    - {cron: "23 15 * * *", timezone: America/New_York}
+    - {cron: "23 16 * * *", timezone: America/New_York}
+    - {cron: "23 17 * * *", timezone: America/New_York}
     - {cron: "23 18 * * *", timezone: America/New_York}
     - {cron: "23 19 * * *", timezone: America/New_York}
     - {cron: "23 20 * * *", timezone: America/New_York}

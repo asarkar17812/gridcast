@@ -6,8 +6,9 @@ import Svg, { G, Line, Path, Rect } from 'react-native-svg';
 
 import type { Missed, Scores } from '../api';
 import { PAINTS } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
+import { DRAWN, PAPER, RED, ROAD, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Quiet, T } from './basics';
+import { Opens } from './change';
 import { Shape, usePick } from './daily';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
@@ -76,7 +77,7 @@ export function Monthly({ months: { rows, words } }: { months: Scores['months'] 
       </View>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All months as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columns} rows={rows}/>}
+        <Opens open={table}><Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columns} rows={rows}/></Opens>
       </Inside>
     </>
   );
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
   key: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
   named: { flexShrink: 1 },
   chip: { width: 66, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
-  road: { backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
+  road: { ...DRAWN, backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
   wideRoad: { flex: 1, borderTopWidth: 3, borderColor: PAPER },
   told: { position: 'absolute', top: 10, right: 10 },
   scale: { position: 'absolute', left: 0, textAlign: 'right' },

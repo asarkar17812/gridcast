@@ -10,11 +10,11 @@ copied out of the saved forecast by a fixed list of column names. The saved file
 simple rules built from it: none of these, and no load, is ever copied. Why the forecasts are public, and since when, is in
 forecasts/README.md.
 
-- ``data/public/days/YYYY-MM-DD.HH.json``  one forecast, written once: HH is the hour it was made at, 10, 21 or 06
+- ``data/public/days/YYYY-MM-DD.HH.json``  one forecast, written once: HH is the hour it was made at, 10, 21, 06 or 12
 - ``data/public/latest.json``              the forecasts for yesterday, today and tomorrow that exist so far
 - ``data/public/ledger.jsonl``             one line for each published forecast, with its checksum; each line holds the checksum of the one before
 
-It has its own folder, lock, log and ledger and only reads from the three forecasts. Nothing that makes a forecast imports it, and
+It has its own folder, lock, log and ledger and only reads from the four forecasts. Nothing that makes a forecast imports it, and
 a forecast that is not published counts as before. Messages go to data/public/run.log.
 """
 import argparse
@@ -30,16 +30,16 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
-from gridcast import evening_run, evening_upload, live, today_run  # noqa: E402
+from gridcast import evening_run, live, noon_run, today_run  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
-from gridcast.upload import Git  # noqa: E402
+from gridcast.upload import Git, clear_old_lock  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # The hour a forecast is made at, as it is named in a file: what it is called, and the only columns that are ever copied.
 # No other column of a saved forecast is read here.
-MADE = {"10": ("10:00", "model"), "21": ("21:00", "evening"), "06": ("06:00", "today")}
+MADE = {"10": ("10:00", "model"), "21": ("21:00", "evening"), "06": ("06:00", "today"), "12": ("12:00", "noon")}
 BRANCH = "public-forecast"
 NOTE = b"""# Gridcast: its own forecasts, as they were made
 
@@ -47,7 +47,8 @@ This branch holds Gridcast's forecasts of New York City's hourly electricity use
 5% to the 95% level. The fourth is the forecast, and the first and last are its 90% range.
 
 - `days/YYYY-MM-DD.10.json` is the forecast made at 10:00 on the day before, `.21.json` the one made at 21:00 on the day
-  before, and `.06.json` the one made at 06:00 on the day itself, for the hours from 06:00. A file is written once.
+  before, `.06.json` the one made at 06:00 on the day itself, for the hours from 06:00, and `.12.json` the one made at 12:00
+  on the day itself, for the hours from 13:00. A file is written once.
 - `latest.json` holds the forecasts for yesterday, today and tomorrow that exist so far.
 - `ledger.jsonl` lists each published file with its checksum. Each line holds the checksum of the line before.
 
@@ -72,24 +73,25 @@ def published() -> list[dict]:
 # --- what is saved ------------------------------------------------------------
 
 
-def same_day_forecast(day: pd.Timestamp) -> tuple[pd.DataFrame, dict] | None:
-    """The same-day forecast for ``day`` and its ledger line, if the file is the one a line names."""
-    path = today_run.file_of(f"{day:%Y-%m-%d}")
+def noon_forecast(day: pd.Timestamp) -> tuple[pd.DataFrame, dict] | None:
+    """The noon forecast for ``day`` and its ledger line, if the file is the one a line names."""
+    path = noon_run.file_of(f"{day:%Y-%m-%d}")
     if not path.exists():
         return None
     sha = live.sha(path.read_bytes())
-    for entry in today_run.ledger():
+    for entry in noon_run.ledger():
         if entry["day"] == f"{day:%Y-%m-%d}" and entry["forecast_sha256"] == sha:
             return pd.read_csv(path, index_col=0, parse_dates=True), entry
     return None
 
 
-SAVED = {"10": evening_run.saved_forecast, "21": today_run.evening_forecast, "06": same_day_forecast}
+SAVED = {"10": evening_run.saved_forecast, "21": today_run.evening_forecast, "06": noon_run.morning_forecast, "12": noon_forecast}
 
 
 def recorded() -> list[tuple[str, str]]:
-    """Every day and hour of making that one of the three records has a line for, oldest day first."""
-    days = {"10": {e["day"] for e in live.ledger() if e.get("set") == "main"}, "21": {e["day"] for e in evening_run.ledger()}, "06": {e["day"] for e in today_run.ledger()}}
+    """Every day and hour of making that one of the four records has a line for, oldest day first."""
+    days = {"10": {e["day"] for e in live.ledger() if e.get("set") == "main"}, "21": {e["day"] for e in evening_run.ledger()}, "06": {e["day"] for e in today_run.ledger()},
+            "12": {e["day"] for e in noon_run.ledger()}}
     return sorted((day, made) for made, found in days.items() for day in found)
 
 
@@ -174,7 +176,7 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
     branch's first page, ``once`` further files that are added once and never replaced, and ``what`` the word for a file of ``days``."""
     place = folder or home()
     git, tracked = Git(root or bronze.ROOT), f"refs/remotes/{remote}/{branch}"
-    evening_upload._clear_old_lock(git, remote, branch)
+    clear_old_lock(git, remote, branch)
     parent, there = None, {}
     if git.line("ls-remote", "--heads", remote, f"refs/heads/{branch}"):
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")

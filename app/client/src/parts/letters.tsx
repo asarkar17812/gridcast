@@ -6,8 +6,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type { Letter as Data } from '../api';
 import type { Checked } from '../check';
 import { lightAt } from '../street/light';
-import { COAL, PAPER, RED, TEAL, useRoom, YELLOW } from '../theme';
-import { T } from './basics';
+import { COAL, DRAWN, PAPER, RED, TEAL, useRoom, YELLOW } from '../theme';
+import { COMES, T } from './basics';
 import { Score } from './score';
 import { KINDS, Mark, whole } from './window';
 
@@ -87,17 +87,17 @@ function Head({ letter: { title, kinds, saved, public: shown, score, trial }, ch
       </View>
       {saved && (
         <T kind="small" color={COAL}>
-          Saved {whole(saved.made)}{saved.in_time ? '' : ', too late'}. {!shown ? 'Not public yet.' : shown.in_time ? `Public ${whole(shown.when)}.` : `Public late, ${whole(shown.when.split(',')[0])}.`}
+          Saved {whole(saved.made)}{saved.in_time ? '' : ', too late'}. {!shown ? 'Not public yet.' : shown.in_time ? `Public ${whole(shown.when)}.` : `Made public late, on ${whole(shown.when.split(',')[0])}.`}
         </T>
       )}
-      {checked && <T kind="smallStrong" color={COAL}>{checked.good ? `Matches the list. Code\u00a0${checked.code.slice(0, 8)}` : "Its code doesn't match the list"}</T>}
+      {checked && <T kind="smallStrong" color={COAL} style={COMES}>{checked.good ? `Matches the list. Code\u00a0${checked.code.slice(0, 8)}` : "Its code doesn't match the list"}</T>}
     </View>
   );
 }
 
 /** The day's score, or why there is none. */
 function Off({ letter: { score, trial, state, why, weather, over }, main, alone }: { letter: Data; main: boolean; alone: boolean }) {
-  const far = score ?? trial, soon = over ? 'No score yet.' : 'Not over yet. The score comes the morning after.';
+  const far = score ?? trial, soon = over ? 'No score yet.' : 'The score comes once the day is over, usually the next morning.';
   return (
     <View style={styles.few}>
       {far && main && <T kind="unit" color={COAL}>{far.gridcast} MW off on average</T>}
@@ -136,7 +136,7 @@ export function Letter({ letter, checked, scale, room }: { letter: Data; checked
   const alone = room === 'card', wide = useRoom(1000) && !alone, before = wide ? EVE : 24, { saved, band } = letter;
   const curve = band && (
     <View style={wide && styles.day}>
-      <T kind="small" color={COAL} style={styles.inset}>{whole(letter.peak ?? '')}{!letter.used && (letter.score ?? letter.trial) ? ". What the city used isn't in yet." : ''}</T>
+      <T kind="small" color={COAL} style={styles.inset}>{whole(letter.peak ?? '')}{!letter.used && (letter.score ?? letter.trial) ? ". The line of what the city used comes later, from another source." : ''}</T>
       <Curve {...{ band, used: letter.used, others: letter.others, ...scale }} height={wide ? 168 : 132}/>
     </View>
   );
@@ -177,7 +177,7 @@ export function Letters({ letters, checked }: { letters: Data[]; checked: Checke
 const styles = StyleSheet.create({
   pile: { gap: 16 },
   top: { gap: 10 },
-  letter: { backgroundColor: PAPER, borderWidth: 2, borderColor: COAL },
+  letter: { ...DRAWN, backgroundColor: PAPER, borderWidth: 2, borderColor: COAL },
   beside: { flexDirection: 'row', gap: 0 },
   eve: { width: `${(100 * EVE) / (EVE + 24)}%`, paddingRight: 28 },
   day: { flex: 1, paddingTop: 10, paddingBottom: 8 },

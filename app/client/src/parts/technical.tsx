@@ -6,9 +6,10 @@ import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { type Method, useApi } from '../api';
-import { COAL, PAPER, ROAD, useColors, useRoom, useTextScale, YELLOW } from '../theme';
+import { COAL, DRAWN, PAPER, ROAD, useColors, useRoom, useTextScale, YELLOW } from '../theme';
 import { useStill } from '../street/moment';
-import { Button, COMES, Inside, Out, Part, Quiet, Sub, T, toTop, toView, Unseen } from './basics';
+import { Button, Inside, Out, Part, Quiet, Sub, T, toTop, toView, Unseen } from './basics';
+import { Change, CURVE, Opens, Words } from './change';
 import { Switch } from './days';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
@@ -116,12 +117,13 @@ function Intervals<Choice extends string>({ title, options, chosen, onChoose, na
   title: string; options: readonly (readonly [Choice, string])[]; chosen: Choice; onChoose: (choice: Choice) => void; names: [string, string];
   rows: { name: string; values: number[] }[]; from: number; to: number; ticks: number[]; unit: '%' | 'MW'; sides?: [string, string];
 }) {
-  const wide = useRoom(900), scale = useTextScale();
+  const wide = useRoom(900), scale = useTextScale(), still = useStill();
+  const travels = Platform.OS === 'web' && !still && ({ transition: `left 550ms ${CURVE}, right 550ms ${CURVE}` } as object); // the same row with other results
   const half = (unit === '%' ? 24 : 14) * scale; // of a number below the chart
   const at = (x: number) => `${(100 * (x - from)) / (to - from)}%` as const, share = (x: number) => (100 * (x - from)) / (to - from);
   return (
     <View style={styles.cuts}>
-      <View><T kind="strong" color={PAPER}>{title}</T><T kind="small" color={PAPER}>Upright mark: the result. Bar: its 95% interval.</T></View>
+      <View><Words mark={title}><T kind="strong" color={PAPER}>{title}</T></Words><T kind="small" color={PAPER}>Upright mark: the result. Bar: its 95% interval.</T></View>
       <Switch label="What is compared" options={options} chosen={chosen} onChoose={onChoose}/>
       <View role="table" aria-label={title}>
         <View role="row" style={styles.hidden}>{names.map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}</View>
@@ -131,7 +133,7 @@ function Intervals<Choice extends string>({ title, options, chosen, onChoose, na
             <View style={styles.sides}><T kind="small" color={PAPER} style={[styles.worse, { width: at(0) }]}>{sides[0]}</T><T kind="small" color={PAPER} style={styles.better}>{sides[1]}</T></View>
           </View>
         )}
-        {rows.map(({ name, values }) => (
+        <Change words mark={rows.map(({ name }) => name).join()}>{rows.map(({ name, values }) => (
           <View key={name} role="row" style={wide ? styles.lane : styles.stacked}>
             <View style={wide ? styles.label : styles.beside}>
               <T role="rowheader" kind={wide ? 'body' : 'small'} color={PAPER} style={!wide && styles.fit}>{name}</T>
@@ -139,11 +141,11 @@ function Intervals<Choice extends string>({ title, options, chosen, onChoose, na
             </View>
             <View aria-hidden style={[styles.plot, wide && styles.widePlot]}>
               {ticks.map((x) => <View key={x} style={[x ? styles.tick : styles.zero, { left: at(x) }]}/>)}
-              <View style={[styles.interval, { left: at(values[1]), right: `${100 - share(values[2])}%` }]}/>
-              <View style={[styles.mark, { left: at(values[0]) }]}/>
+              <View style={[styles.interval, { left: at(values[1]), right: `${100 - share(values[2])}%` }, travels]}/>
+              <View style={[styles.mark, { left: at(values[0]) }, travels]}/>
             </View>
           </View>
-        ))}
+        ))}</Change>
         <View aria-hidden style={wide && styles.lane}>
           {wide && <View style={styles.label}/>}
           <View style={[wide && styles.axis, { height: 26 * scale }]}>{ticks.map((x) => <T key={x} kind="small" color={PAPER} style={[styles.number, { left: at(x), width: 2 * half, marginLeft: -half }]}>{signed(x, 0)}{unit === '%' && '%'}</T>)}</View>
@@ -173,7 +175,7 @@ function Adds({ adds }: { adds: Method['adds'] }) {
     <>
       <Intervals title={`Megawatts taken off the ${way === 'inputs' ? "operator's" : "simple rule's"} average miss, 2025 and 2026`} options={WAYS} chosen={way} onChoose={setWay}
         names={['Part', 'Gain, with its 95% interval']} rows={adds[way].map(({ name, adds: values }) => ({ name, values }))} from={-2} to={22} ticks={[0, 5, 10, 15, 20]} unit="MW"/>
-      <T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> {way === 'inputs' ? 'The three models were fitted again with every combination of inputs hidden.' : 'Every combination of the three models was averaged.'} Each part has its average gain over every order in which the parts can be added, so the parts add up to the whole. 2026 ends in November.{way === 'inputs' && " Some of the calendar's part is the usual weather of the season."}</T>
+      <Change words mark={way}><T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> {way === 'inputs' ? 'The three models were fitted again with every combination of inputs hidden.' : 'Every combination of the three models was averaged.'} Each part has its average gain over every order in which the parts can be added, so the parts add up to the whole. 2026 ends in November.{way === 'inputs' && " Some of the calendar's part is the usual weather of the season."}</T></Change>
     </>
   );
 }
@@ -216,7 +218,7 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
       <Row jump={jump(4)} title="Does the range hold?" text={<>In 2026 as a whole, nearly: {all.held[2]}% of hours fell inside the 90% range. On the {busiest.days} days expected to be busiest it was {busiest.held[2]}%, and {method.below}% came in below. The operator's forecast ran too high in the busiest hours, and Gridcast's higher still. {method.weakest.month} held only {method.weakest.inside_90}%. In stand-in forecasts for 2010 to 2019, with other weather data, the range held 91% on the busiest days. <Out href={`${CODE}/docs/range_width.md`} inline>Study of the range</Out></>}>
         <Table title="Hours inside each range in 2026" about="The closer to the percentage above the column, the better." columns={held} rows={method.held}/>
       </Row>
-      <Row jump={jump(5)} title="Each model alone" text="The average was chosen, narrowly, for its range loss in 2024 and 2025. Alone, the weather-driven model had a smaller average miss in 2024 and 2026, but switching to it now would mean choosing on the test. Most of the skill is the operator's: in 2025 a plain model without its forecast missed by 50% more than the operator did.">
+      <Row jump={jump(5)} title="Each model alone" text="The average was chosen, narrowly, for its range loss in 2024 and 2025. Alone, the weather-driven model had a smaller average miss in 2024 and 2026, but switching to it after that would mean choosing on the test. Most of the skill is the operator's: in 2025 a plain model without its forecast missed by 50% more than the operator did.">
         <Table title="Average miss in megawatts" about="Lower is better. The operator's forecast is fixed about two and a half hours earlier, with less information." columns={parts} rows={method.parts} at={method.parts.length - 1}/>
       </Row>
       <Row jump={jump(6)} title="What each part adds" text={<>In 2025 and 2026 Gridcast missed by {megawatts(method.adds.whole)} less than the operator, partly because it runs about two and a half hours later. About half of that is a fixed correction: the operator's forecast has a steady error for each hour of the day. Past misses, the operator's other forecasts and the boosted trees add too little to be sure of. 2025 was used to build the model. In 2026 alone the gain was {megawatts(method.adds.tested)}. In June to August of both years it was {megawatts(method.adds.summers)}. <Out href={`${CODE}/docs/what_each_part_adds.md`} inline>Study of the parts</Out></>}>
@@ -261,7 +263,7 @@ export function Technical({ path }: { path: string }) {
       <Inside style={styles.all}>
         <T style={styles.lines}>You don't need this to follow the forecast. It covers inputs, models, tests, where the ranges fail, and the rules for 2027.</T>
         <Button ref={button} outlined label={open ? 'Hide the technical details' : 'Show the technical details'} aria-expanded={open} onPress={() => setOpen(!open)}/>
-        {shown && <Details method={data} hide={hide}/>}
+        <View style={styles.details}><Opens open={shown}>{data && <Details method={data} hide={hide}/>}</Opens></View>
       </Inside>
     </Part>
   );
@@ -285,7 +287,7 @@ const styles = StyleSheet.create({
   whole: { gap: 18 },
   pair: { flexDirection: 'row', gap: 72 },
   half: { flex: 1 },
-  map: { backgroundColor: ROAD, paddingHorizontal: 28, paddingVertical: 24 },
+  map: { ...DRAWN, backgroundColor: ROAD, paddingHorizontal: 28, paddingVertical: 24 },
   mapNarrow: { paddingHorizontal: 14, paddingTop: 18, paddingBottom: 0 },
   words: { flex: 1, gap: 6, paddingBottom: 20 },
   across: { flexDirection: 'row', alignItems: 'baseline', gap: 14, paddingBottom: 0 },
@@ -316,7 +318,7 @@ const styles = StyleSheet.create({
   begins: { top: 2 },
   both: { bottom: 8, left: 25, width: 29 },
   meet: { position: 'absolute', top: 1, left: 0, width: 53, height: 18, borderRadius: 9, borderWidth: 3, borderColor: COAL, zIndex: 1 },
-  cuts: { backgroundColor: ROAD, padding: 16, gap: 12 },
+  cuts: { ...DRAWN, backgroundColor: ROAD, padding: 16, gap: 12 },
   hidden: { position: 'absolute' },
   lane: { flexDirection: 'row', alignItems: 'stretch', gap: 18 },
   stacked: { paddingTop: 8 },
