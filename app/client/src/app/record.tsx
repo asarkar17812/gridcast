@@ -5,6 +5,7 @@ import { type Saved, useApi } from '../api';
 import { check, type Result } from '../check';
 import { page } from '../page';
 import { Button, Inside, Out, Screen, Section, T, Waiting } from '../parts/basics';
+import { Compare } from '../parts/compare';
 import { Letters } from '../parts/letters';
 import { Mailbox } from '../street/mailbox';
 import { COAL, useRoom, useWide } from '../theme';
@@ -86,6 +87,7 @@ export default function Record() {
           </View>
         ) : <>{mailbox}{letters}{codes}{test}</>}
       </Inside>
+      <Compare/>
     </Screen>
   );
 }

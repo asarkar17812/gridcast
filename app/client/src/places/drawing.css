@@ -4,6 +4,7 @@
 .place .bare,.place.plain .round{display:none}
 .place.plain .bare{display:inline}
 .place.still *{animation-play-state:paused!important}
+.place .even{transform:scaleX(var(--even,1))}
 .place .layer,.place .own{position:absolute;left:0;top:0;overflow:visible;display:block}
 .place .if{transition:opacity .4s,visibility .4s}
 .place .if.off{opacity:0;visibility:hidden}

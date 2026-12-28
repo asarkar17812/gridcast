@@ -101,6 +101,7 @@ def test_the_scores_are_the_ones_in_the_readme():
         ("Summer, June to August", 197, 196, "No clear difference"),
         ("The 5% of hours expected to be busiest", 317, 325, "No clear difference"),
     ]
+    assert [g["simple_mw"] for g in got["groups"]] == [125, 97, 199, 315]
     assert got["summary"] == ("In a test on January to November 2026, Gridcast's misses were on average 8% smaller than the grid operator's and 4% smaller than "
                               "a simple rule's. There was no clear difference in summer or in the busiest hours.")
     assert got["simple_rule"] == {"verdict": "4% smaller", "interval": "3 to 6%"}

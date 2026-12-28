@@ -4919,6 +4919,7 @@
    {
     "name": "All hours",
     "operator_mw": 130,
+    "simple_mw": 125,
     "gridcast_mw": 119,
     "verdict": "8% smaller",
     "interval": "4 to 13%"
@@ -4926,6 +4927,7 @@
    {
     "name": "Outside summer",
     "operator_mw": 104,
+    "simple_mw": 97,
     "gridcast_mw": 90,
     "verdict": "14% smaller",
     "interval": "8 to 19%"
@@ -4933,6 +4935,7 @@
    {
     "name": "Summer, June to August",
     "operator_mw": 197,
+    "simple_mw": 199,
     "gridcast_mw": 196,
     "verdict": "No clear difference",
     "interval": "3% larger to 5% smaller"
@@ -4940,6 +4943,7 @@
    {
     "name": "The 5% of hours expected to be busiest",
     "operator_mw": 317,
+    "simple_mw": 315,
     "gridcast_mw": 325,
     "verdict": "No clear difference",
     "interval": "9% larger to 5% smaller"

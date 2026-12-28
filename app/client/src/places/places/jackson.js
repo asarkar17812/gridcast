@@ -1,23 +1,25 @@
 // Roosevelt Avenue in Jackson Heights: shops below the raised 7 line, which runs all day and all night.
-import { at, c, cap, disc, escape, far, fill, G, house, line, pane, poly, raw, rect, seg, sheet, shop, station, words } from '../draw.js';
+import { at, c, cap, disc, escape, fill, G, house, line, pane, poly, raw, rect, roundel, seg, sheet, shop, station, words } from '../draw.js';
+import { towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, stander, stay, turns, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
 
 const LOW = 92, HIGH = 116; // the steel deck
 
+/** The purple sign of the 7 between two windows, halfway from door to door. On a train to the left the drawing is a mirror image, so the number is turned back. */
+const seven = (x, flip) => `<g transform="translate(${x} -24.5)${flip ? ' scale(-1 1)' : ''}"><g class="even">${roundel('7', 5, 0.8)}</g></g>`;
 /** One car, 164 long, standing on zero. */
-/** The purple sign of the 7 between the doors. On a train to the left the drawing is a mirror image, so the number is turned back. */
-const seven = (x, flip) => `<g transform="translate(${x} -24.6)${flip ? ' scale(-1 1)' : ''}"><g class="round"><circle r="4.4" fill="#9a38a1" stroke="${COAL}" stroke-width=".8"/><text y="2.4" font-size="6.8" class="bold" fill="#ffffff">7</text></g><text y="2.8" font-size="8" class="bold bare" fill="${COAL}">7</text></g>`;
 function car(front, back, flip) {
   const w = 160, d = `M${front ? 0 : 0} 0V-34Q0 -41 7 -41H${front ? w - 12 : w - 7}Q${front ? `${w - 2} -40 ${w} -26` : `${w} -41 ${w} -34`}V0Z`;
   const box = (x, y, wide, high) => `M${x} ${y}h${wide}v${high}h${-wide}z`, glass = [];
   for (const x of [22, 72, 122]) glass.push(box(x + 1.5, -31, 6.4, 14), box(x + 10, -31, 6.4, 14));
-  for (const x of [5, 44, 58, 94, 108]) glass.push(box(x, -31, 11, 13));
+  for (const x of [5, 94, 108]) glass.push(box(x, -31, 11, 13));
+  for (const x of [42.5, 62.5]) glass.push(box(x, -31, 7, 13));
   if (front) glass.push(`M${w - 14} -31H${w - 5}L${w - 1.6} -19H${w - 14}Z`);
   const doors = [22, 72, 122].map((x) => box(x, -34, 18, 31) + `M${x + 9} -34v31`).join('');
   return fill([14, 32, w - 34, w - 16].map((x) => `M${x - 5} 2a5 5 0 1 1 10 0a5 5 0 1 1 -10 0Z`).join(''), 'tar', 1) + fill(d, 'stone', 1.3) + `<path d="M0 -6H${w}M0 -10H${w}" stroke="${COAL}" stroke-width=".7"/>` + line(doors, 1)
     + `<path d="${glass.join('')}" fill="${c('glass')}" stroke="${COAL}" stroke-width="1"/><path class="lamps" d="${glass.join('')}" fill="#ffe08a" stroke="${COAL}" stroke-width="1"/>`
-    + (front ? fill(`M${w - 6} -8h5v3h-5z`, '#fffbe8', 0.8) + `<path class="lamps" d="M${w - 2} -8L${w + 90} 6V-24Z" fill="#fff3c42e"/>` : '') + (back ? fill('M-0.6 -8h4v3h-4z', 'red', 0.8) : '') + seven(83, flip);
+    + (front ? fill(`M${w - 6} -8h5v3h-5z`, '#fffbe8', 0.8) + `<path class="lamps" d="M${w - 2} -8L${w + 90} 6V-24Z" fill="#fff3c42e"/>` : '') + (back ? fill('M-0.6 -8h4v3h-4z', 'red', 0.8) : '') + seven(56, flip);
 }
 const train = (flip) => `<svg class="own" width="1" height="1">${[0, 1, 2, 3, 4].map((i) => `<g transform="translate(${-164 * (5 - i)} 0)">${car(i === 4, i === 0, flip)}</g>`).join('')}</svg>`;
 
@@ -30,7 +32,9 @@ const crates = (s, x, count) => { for (let i = 0; i < count; i++) { const left =
 
 function draw() {
   const back = sheet(), s = sheet(), deck = sheet(), front = sheet();
-  back.add(far([[0, 70, 196], [110, 50, 224], [220, 60, 206], [420, 54, 232], [520, 60, 200], [690, 60, 226], [860, 60, 206], [960, 46, 236], [1090, 64, 212], [1200, 60, 230], [1290, 60, 200]]));
+  // Manhattan, across the river
+  back.add(towers([['trade', 40, 262], [70, 30, 214], [104, 40, 226], [150, 30, 210], [330, 40, 248, 'steps'], ['empire', 420, 292], [466, 40, 232, 'steps'], [512, 34, 250, 'plain'], ['vanderbilt', 580, 282], ['chrysler', 646, 280], [676, 40, 236, 'steps'], [724, 36, 252, 'mast'], ['citi', 800, 264], [830, 34, 236, 'steps'], ['park432', 888, 296], [910, 36, 240, 'plain'], ['steinway', 972, 290], ['central', 1012, 300], [1040, 36, 238, 'steps'], [1084, 44, 222, 'plain'], [1250, 40, 230, 'steps']], { farther: true }));
+  back.add(towers([[0, 60, 204, 'tank'], [116, 44, 216, 'steps'], [222, 52, 208, 'plain'], [452, 52, 214, 'tank'], [520, 44, 206, 'plain'], [700, 50, 222, 'plain'], [860, 48, 212, 'steps'], [1016, 60, 208, 'tank'], [1100, 48, 214, 'plain'], [1252, 50, 212, 'tank'], [1310, 44, 200, 'plain']], { low: 160 }));
   const row = [ // x, width, floors, columns, storey, wall, words and colours of the shop
     [4, 118, 3, 5, 38, 'brick', { cornice: 'steel', lintel: 'trim' }, { board: 'ox', stripe: 'ox', text: 'Pan de Luna', tx: 42 }],
     [122, 96, 3, 4, 33, 'tan', { cornice: 'ox', lintel: 'brick', sill: 'brick' }, { board: 'blue', text: 'Ring Ring', stripe: 'yellow' }],

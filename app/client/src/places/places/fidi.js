@@ -1,5 +1,6 @@
 // The Financial District: Trinity Church, Federal Hall, the Stock Exchange, and tables on the cobbles of Stone Street.
-import { at, c, cap, columns, disc, far, fill, G, house, lamp, line, pane, pediment, poly, raw, rect, seg, sheet, shop, steps, subway, tree, words } from '../draw.js';
+import { at, c, cap, columns, disc, fill, G, house, lamp, line, pane, pediment, poly, raw, rect, seg, sheet, shop, steps, subway, tree, words } from '../draw.js';
+import { backs, towers } from '../behind.js';
 import { beasts, bolts, chess, drifting, go, layer, LOOKS, only, put, stander, stay, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
 
@@ -64,9 +65,9 @@ const parasol = (a, b, color, coat) => `<path d="M0 -12V-47" stroke="${COAL}" st
 
 function draw() {
   const back = sheet(), s = sheet(), front = sheet(), F = 'mid';
-  back.add(far([[-4, 40, 176], [40, 30, 150], [196, 44, 226], [330, 36, 196], [372, 40, 250], [560, 56, 214], [622, 34, 262], [724, 60, 204], [800, 40, 236], [900, 50, 176], [968, 36, 214], [1060, 60, 158], [1130, 40, 196], [1210, 66, 168], [1290, 60, 226]]));
-  // One World Trade Center, a few streets away
-  back.add(`<path d="M452 ${G}V${G - 66}L466 ${G - 288}H498L512 ${G - 66}V${G}ZM480 ${G - 288}h3v-46h-3Z" fill="var(--far)"/>`);
+  back.add(towers([[84, 40, 208, 'steps'], [240, 34, 254, 'mast'], [470, 30, 226, 'steps'], ['spruce', 574, 276], [612, 34, 246, 'plain'], [770, 40, 232, 'plain'], [874, 34, 252, 'mast'], [920, 40, 214, 'plain'], [1006, 44, 236, 'steps'], [1110, 34, 224, 'plain'], [1228, 40, 214, 'mast'], [1318, 40, 246, 'plain']], { farther: true }));
+  back.add(towers([[-6, 40, 190, 'steps'], [38, 34, 152, 'tank'], ['woolworth', 172, 262], [214, 40, 214, 'steps'], [346, 36, 216, 'slant'], ['trade', 414, 334], [550, 44, 206, 'tank'], [600, 32, 226, 'plain'], [736, 44, 218, 'steps'], ['pine', 824, 298], [872, 50, 182, 'tank'], [930, 40, 216, 'steps'], [980, 44, 178, 'plain'], [1050, 50, 206, 'peak'], [1124, 44, 214, 'steps'], [1184, 50, 186, 'tank'], [1262, 54, 230, 'steps']], { low: 100 }));
+  backs(back, 88, 240, 4, { low: 88, high: 124 }); backs(back, 764, 1046, 9, { low: 92, high: 136 });
   // 40 Wall Street behind Federal Hall
   let top = house(back, { x: 266, w: 82, floors: 13, cols: 8, storey: 13.4, shop: 6, wall: 'lime', kind: F, margin: 4, split: false, sill: null, fat: 0.46, coolers: 0, crown: 'lime' });
   top = house(back, { x: 278, w: 58, floors: 3, cols: 5, storey: 13, shop: 4, foot: top, wall: 'lime', kind: F, margin: 4, split: false, sill: null, fat: 0.46, coolers: 0, crown: 'lime', parapet: 3 });

@@ -182,7 +182,9 @@ export function Drawing({ at, place, skies, lights, moment, homes, still, here, 
 
   const { x, y, left } = at.town!;
   useLayoutEffect(() => {
-    all.current.at(-1)!.node.style.transform = `translate(${(-left * x).toFixed(2)}px,${(at.street - 440 * y).toFixed(2)}px) scale(${x.toFixed(4)},${y.toFixed(4)})`;
+    const { style } = all.current.at(-1)!.node;
+    style.setProperty('--even', (y / x).toFixed(4)); // circles stay round
+    style.transform = `translate(${(-left * x).toFixed(2)}px,${(at.street - 440 * y).toFixed(2)}px) scale(${x.toFixed(4)},${y.toFixed(4)})`;
   }, [place, x, y, left, at.street]);
   useEffect(() => { // the leaves turn together with the sky
     const { month: before } = months.current;

@@ -40,7 +40,7 @@ type Change = { verdict: string; interval: string };
 export type Missed = { name: string; gridcast: number; operator: number };
 export type Scores = {
   summary: string;
-  groups: (Change & { name: string; operator_mw: number; gridcast_mw: number })[];
+  groups: (Change & { name: string; operator_mw: number; simple_mw: number; gridcast_mw: number })[];
   simple_mw: number; // the simple rule's average miss
   months: { rows: Missed[]; words: string; note: string };
   simple_rule: Change; hottest: { days: number; inside_90: number };

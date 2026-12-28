@@ -1,5 +1,6 @@
 // The Grand Concourse near Joyce Kilmer Park: apartment houses of the 1930s and the marble Lorelei fountain.
-import { at, bench, c, cap, disc, far, fill, G, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, tank, tree, woods, words } from '../draw.js';
+import { at, bench, c, cap, disc, fill, G, lamp, line, pane, poly, raw, rect, seg, sheet, shop, subway, tank, tree, woods, words } from '../draw.js';
+import { backs, towers } from '../behind.js';
 import { beasts, bolts, chess, child, drifting, go, layer, LOOKS, only, put, stander, stay, turns, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
 
@@ -52,9 +53,21 @@ const ices = line('M0 -30V-60', 1.8) + ['#cf4a34', '#e2b13c', '#5d8a4a', '#3f6a8
 const hydrant = fill('M-5 0V-19H5V0ZM-7 0V-4H7V0ZM5 -10H10V-16H5Z', 'stone') + fill('M-6 -19a6 6 0 0 1 12 0Z', 'red');
 const spray = (long) => { const d = [1, 0.8, 0.58].map((part, i) => `M10 ${-14 + i}q${long * part * 0.45} ${-15 * part - i} ${long * part} ${13 - i}`).join(''); return `<path d="${d}" fill="none" stroke="${COAL}" stroke-width="4.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#e4f6fa" stroke-width="2.6" stroke-linecap="round"/>`; };
 
+/** The ballpark two streets away: a wall with tall arches, and the white frieze along the top of the stands. */
+function stadium(s, from, to) {
+  const w = to - from, arches = [], teeth = [], step = w / 10, tooth = w / 17;
+  for (let i = 0; i < 10; i++) arches.push(`M${from + step * (i + 0.24)} ${G - 60}V${G - 122}a${step * 0.26} ${step * 0.26} 0 0 1 ${step * 0.52} 0V${G - 60}Z`);
+  for (let i = 0; i < 17; i++) teeth.push(`M${from + tooth * i} ${G - 178}h${tooth}v14q${-tooth / 2} -15 ${-tooth} 0Z`);
+  s.add(fill(rect(from, 0, w, 144), 'lime', 0.8, 'haze'), fill(arches.join(''), 'glass', 0, 'haze'), fill(rect(from - 2, 142, w + 4, 5), 'trim', 0.7, 'haze'), fill(rect(from + 5, 147, w - 10, 24), 'blue', 0.7, 'haze'), fill(teeth.join(''), 'marble', 0.7, 'haze'), fill(rect(from - 2, 177, w + 4, 5), 'marble', 0.7, 'haze'),
+    fill([0.14, 0.38, 0.62, 0.86].map((part) => rect(from + w * part - 1, 182, 2, 7) + rect(from + w * part - 13, 188, 26, 8)).join(''), 'steel', 0.7, 'haze'));
+  s.snow(fill(rect(from - 2, 182, w + 4, 3), 'snow', 0, 'haze'));
+}
+
 function draw() {
   const back = sheet(), s = sheet(), front = sheet();
-  back.add(far([[230, 60, 190], [480, 50, 168], [540, 60, 146], [610, 46, 196], [668, 60, 160], [740, 50, 186], [800, 64, 150], [1060, 40, 200]]));
+  back.add(towers([[210, 40, 216, 'plain'], [470, 40, 214, 'plain'], [534, 34, 226, 'tank'], [600, 44, 198, 'plain'], [716, 40, 220, 'plain'], [800, 40, 206, 'steps'], [1070, 40, 222, 'plain']], { farther: true }));
+  back.add(towers([[232, 40, 208, 'plain'], [488, 40, 186, 'plain'], [566, 38, 202, 'plain'], [636, 44, 176, 'tank'], [694, 36, 194, 'plain'], ['highbridge', 764, 198], [796, 46, 172, 'steps'], [844, 40, 196, 'plain'], [1076, 32, 206, 'plain']], { low: 90 }));
+  stadium(back, 484, 712); backs(back, 712, 872, 6, { low: 92, high: 128 });
   woods(back, 690, 870, 0, 78, 12, ['linden', 'maple', 'cherry']);
   tank(s, 60, 196); tank(s, 1300, 190, 30, 50);
   deco(s, { x: 4, w: 236, floors: 6, storey: 25, wall: 'tan', band: 'brick', bays: [[2, 46, -1], [66, 98], [138, 170], [190, 234, 1]], piers: [[104, 132]], steps: [[88, 148, 14]], door: 118 });

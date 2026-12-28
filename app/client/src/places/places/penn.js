@@ -1,6 +1,7 @@
 // Penn Station: the colonnade of Moynihan Train Hall, the round Garden above the tracks, the glass entrance on 33rd Street,
 // and the Empire State Building one avenue on.
-import { awning, c, cap, columns, disc, far, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, station, steps, tree, words } from '../draw.js';
+import { awning, c, cap, columns, disc, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, station, steps, tree, words } from '../draw.js';
+import { backs, towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, runner, stander, stay, steam, turns, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
 
@@ -61,7 +62,9 @@ const cart = `<path d="M-20 -8V-24H18V-8Z" fill="${c('marble')}" stroke="${COAL}
 
 function draw() {
   const back = sheet(), s = sheet(), front = sheet();
-  back.add(far([[8, 60, 150], [84, 40, 196], [140, 56, 172], [214, 40, 214], [270, 64, 184], [350, 44, 206], [404, 40, 168], [700, 56, 190], [764, 44, 226], [824, 60, 176], [890, 34, 204], [1064, 44, 188], [1116, 60, 150], [1190, 40, 204], [1244, 60, 176], [1310, 50, 212]]));
+  back.add(towers([[40, 50, 182], [118, 30, 236, 'mast'], [206, 34, 200], [304, 46, 232, 'steps'], [452, 50, 194, 'tank'], [520, 40, 216, 'steps'], [592, 54, 186, 'plain'], ['vanderbilt', 690, 268], [828, 40, 216, 'plain'], [936, 40, 224, 'steps'], [1052, 36, 236, 'mast'], [1150, 40, 226, 'plain'], [1250, 50, 206, 'steps']], { farther: true }));
+  back.add(towers([[4, 56, 170, 'tank'], [72, 40, 206, 'steps'], ['yorker', 166, 216], ['yards', 256, 252], [306, 40, 188, 'plain'], [354, 44, 214, 'mast'], [406, 38, 176, 'tank'], [708, 34, 200, 'plain'], [820, 34, 184, 'tank'], ['chrysler', 886, 262], [1062, 44, 194, 'steps'], [1112, 60, 160, 'tank'], [1184, 44, 212, 'steps'], [1236, 56, 178, 'plain'], [1300, 48, 218, 'peak']], { low: 92 }));
+  backs(back, 818, 958, 3, { low: 96, high: 138 }); backs(back, 1050, 1350, 8);
   back.add(vaults(92));
   empire(back, 1002);
   farley(s, 14);

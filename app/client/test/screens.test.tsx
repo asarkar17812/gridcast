@@ -309,6 +309,24 @@ test('the record shows public forecasts', async () => {
   ANSWERS['/api/record'] = first;
 });
 
+test('the record compares the three forecasts in the test on 2026, and in 2027 once there are scores', async () => {
+  const first = ANSWERS['/api/daily'], { groups } = ANSWERS['/api/scores'], figures = (table: ReturnType<typeof screen.getByLabelText>) => within(table).getAllByRole('cell').map(({ children }) => children.join(''));
+  const tested = groups.flatMap((group: { gridcast_mw: number; simple_mw: number; operator_mw: number }) => [group.gridcast_mw, group.simple_mw, group.operator_mw].map(String));
+  const view = await render(<Record/>);
+  await screen.findByText('How the forecasts compare in 2026');
+  expect(screen.getByText(/^This isn't a score of the forecasts saved above\./)).toBeOnTheScreen();
+  expect(figures(screen.getByLabelText('Average miss from January to November 2026, in megawatts. Lower is better'))).toEqual(tested);
+  expect(screen.queryByText('2027 so far')).toBeNull();
+  await view.unmount();
+  ANSWERS['/api/daily'] = { words: 'This covers two days so far. It decides nothing.', so_far: { gridcast: 80, operator: 95, simple_rule: 88, days: 2 }, days: [] }; // made-up
+  await render(<Record/>);
+  await screen.findByText('2027 so far');
+  expect(screen.getByText(/decides nothing/)).toBeOnTheScreen();
+  expect(figures(screen.getByLabelText('Average miss so far in 2027, in megawatts. Lower is better'))).toEqual(['80', '88', '95']);
+  expect(figures(screen.getByLabelText('Average miss from January to November 2026, in megawatts. Lower is better'))).toEqual(tested);
+  ANSWERS['/api/daily'] = first;
+});
+
 test('the check on the website finds a changed file and a changed list', async () => {
   Object.defineProperty(global, 'crypto', { configurable: true, value: webcrypto });
   const code = (text: string) => createHash('sha256').update(text).digest('hex');
