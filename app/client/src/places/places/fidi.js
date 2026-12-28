@@ -118,6 +118,7 @@ function draw() {
 
 export default {
   id: 'fidi', name: 'Financial District', where: 'Wall Street and Stone Street, Manhattan', crop: 536, draw,
-  text: 'Trinity Church, Federal Hall with Washington on its steps, and the Stock Exchange. When it\'s warm, the tables on Stone Street stay full until late. After that, the street belongs to a cat.',
+  text: 'Trinity Church, Federal Hall with Washington on its steps, and the Stock Exchange.',
+  more: 'When it\'s warm, the tables on Stone Street stay full until late. After that, the street belongs to a cat.',
   moments: [['Tables in June', { clock: 19, month: 6, weather: 'normal' }, 700], ['Tree in December', { clock: 17, month: 12, weather: 'normal' }], ['Fall at 4 PM', { clock: 16, month: 10, weather: 'normal' }, 0], ['Cat at 3 AM', { clock: 3, month: 9, weather: 'normal' }, 640]],
 };

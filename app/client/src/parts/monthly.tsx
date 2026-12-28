@@ -1,12 +1,12 @@
 // How far off the three forecasts were in each month of the test: Gridcast dotted, the grid operator dashed. Only the misses are
 // shown, not the forecasts. The red line is what happened, as on the road below.
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { G, Line, Path, Rect } from 'react-native-svg';
 
 import type { Missed, Scores } from '../api';
 import { PAINTS } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { PAPER, RED, ROAD, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Quiet, T } from './basics';
 import { Shape, usePick } from './daily';
 import { AZURE } from './road';
@@ -62,7 +62,7 @@ const columns: Column<Missed>[] = [['Month', ({ name }) => name, 1.3], ...WHO.to
 
 export function Monthly({ months: { rows, words } }: { months: Scores['months'] }) {
   const wide = useWide(), colors = useColors();
-  const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
+  const margin = useMargin();
   const [table, setTable] = useState(false);
   return (
     <>

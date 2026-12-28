@@ -1,12 +1,12 @@
 // The three forecasts beside each other: how far off each was on average. As in the charts on the Live page, the red line is
 // what happened, and each line ends as far from it as that forecast missed.
 import { Fragment, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { type Daily, type Scores, useApi } from '../api';
 import { PAINTS } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Section, Sub, T } from './basics';
 import { Shape } from './daily';
 import { AZURE } from './road';
@@ -34,7 +34,7 @@ function Lines({ row, most }: { row: Row; most: number }) {
 /** Numbers and lines in one table. `when` tells one table from the other to somebody who can't see them. */
 export function Compared({ when, rows, most }: { when: string; rows: Row[]; most: number }) {
   const colors = useColors(), wide = useWide(), beside = useRoom(900), scale = useTextScale();
-  const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
+  const margin = useMargin();
   const figures = beside ? 108 * scale : undefined, words = beside && { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin };
   return (
     <View style={styles.compared}>

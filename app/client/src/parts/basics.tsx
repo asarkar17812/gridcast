@@ -1,6 +1,6 @@
 import { type Href, Link } from 'expo-router';
 import Head from 'expo-router/head';
-import { type ReactNode, type Ref, useEffect, useRef } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { type Face, face } from '../fonts';
@@ -142,7 +142,7 @@ export function Screen({ path, tab, children }: { path: string; tab: string; chi
     return () => { screens.delete(path); };
   }, [path]);
   return (
-    <ScrollView ref={own} role="main" style={{ backgroundColor: colors.page }} contentContainerStyle={styles.screen}>
+    <ScrollView ref={own} role="main" style={[styles.scrolls, { backgroundColor: colors.page }]} contentContainerStyle={styles.screen}>
       <Head><title>{tab}</title></Head>
       {children}
     </ScrollView>
@@ -168,6 +168,12 @@ export function Button({ label, onPress, onRoad, outlined, ...rest }: { label: s
 
 /** Things laid over each other on the website, so that the place is as high as the highest of them and nothing below moves. */
 export const GRID = { display: 'grid' } as object, CELL = { gridArea: '1 / 1' } as object;
+
+/** Words with room for the longest of those that may take their place, so that nothing below moves. */
+export function Steady({ all, ...rest }: { all?: string[] } & ComponentProps<typeof T>) {
+  if (!all || Platform.OS !== 'web') return <T {...rest}/>;
+  return <View style={GRID}>{all.map((text) => <T key={text} {...rest} aria-hidden aria-live={undefined} role="none" style={[rest.style, CELL, styles.hidden]}>{text}</T>)}<T {...rest} style={[rest.style, CELL]}/></View>;
+}
 
 /** What a button opens fades in, on the website. */
 export const COMES = Platform.OS === 'web' && ({ animation: 'come 220ms ease-out' } as object);
@@ -203,7 +209,9 @@ export function Waiting({ failed, onRoad, retry }: { failed: boolean; onRoad?: b
 }
 
 const styles = StyleSheet.create({
+  scrolls: Platform.OS === 'web' ? ({ overflowY: 'scroll' } as object) : {}, // also on a short page, so that all are equally wide
   screen: { width: '100%', flexGrow: 1 },
+  hidden: { visibility: 'hidden' } as object,
   inside: { width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 16 },
   wideInside: { paddingHorizontal: 40 },
   block: { marginTop: 28, paddingTop: 8 },

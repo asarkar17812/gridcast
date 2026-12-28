@@ -10,7 +10,7 @@ import { T, toPart, toTop } from '../parts/basics';
 import { Mark } from '../parts/mark';
 import { useAbove } from '../street/light';
 import { useStill, WALK } from '../street/moment';
-import { PAPER, RED, ROAD, useColors, useGutter, useRoom, useScreenKnown, useTextScale, useWide } from '../theme';
+import { PAPER, RED, ROAD, useBar, useColors, useGutter, useRoom, useScreenKnown, useTextScale, useWide } from '../theme';
 
 const STREET = ['/', '/how-it-works', '/record', '/about']; // the screens, side by side in this order
 const NAMES = STREET.map((path) => path.slice(1) || 'index');
@@ -161,12 +161,12 @@ function Behind() {
 function Bar({ children, ...list }: TabListProps) {
   const colors = useColors();
   const wide = useWide(), large = useTextScale() >= 1.3;
-  const gutter = useGutter(), ink = useInk(), turn = useTurn('color, stroke'), here = usePathname() === '/', still = useStill();
+  const gutter = useGutter(), scrolls = useBar(), ink = useInk(), turn = useTurn('color, stroke'), here = usePathname() === '/', still = useStill();
   const { bottom } = useSafeAreaInsets();
   return (
     <View {...list} role="navigation" style={!wide && { backgroundColor: colors.bar, paddingBottom: Platform.OS === 'web' ? 0 : bottom }}>
       {wide && <Behind/>}
-      <View style={wide ? [styles.barWide, { paddingHorizontal: gutter }] : styles.bar}>
+      <View style={wide ? [styles.barWide, { paddingLeft: gutter, paddingRight: gutter + scrolls }] : styles.bar}>
         {wide && (
           <Link href="/" asChild onPress={() => toTop('/', here ? (still ? 'fade' : 'glide') : undefined)}>
             <Pressable aria-label="Gridcast, to the Live page" style={styles.name}><Mark size={34} edge={ink} turn={turn}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></Pressable>

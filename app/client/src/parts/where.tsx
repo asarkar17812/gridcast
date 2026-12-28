@@ -4,7 +4,7 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { useStill } from '../street/moment';
 import { another, useTown, useComing } from '../street/town';
-import { PAPER, useWide } from '../theme';
+import { PAPER, size, useRoom, useWide } from '../theme';
 import { Quiet, T } from './basics';
 
 /** Other words don't jump into place: the old ones go, and then the new ones come. */
@@ -32,7 +32,7 @@ function Words({ mark, children }: { mark: string; children: ReactNode }) {
 
 const line = ({ name, where }: { name: string; where: string }) => <><T kind="smallStrong" color={PAPER}>{name}.</T> {where}. The numbers are for the whole city.</>;
 
-/** On the dark strip: a button for the next place, this one, and whose numbers these are. The button comes first, so it never moves. */
+/** On How it works: a button for the next place, this one, and whose numbers these are. The button comes first, so it never moves. */
 export function Where() {
   const place = useTown(), coming = useComing(), wide = useWide();
   if (!place) return null;
@@ -46,14 +46,31 @@ export function Where() {
   );
 }
 
-/** Below it: what there is to see. */
-export function Sights() {
-  const place = useTown(), wide = useWide();
-  return place && <Words mark={place.id}><T kind="small">{place.text}{wide && place.more && ` ${place.more}`}</T></Words>;
+/** On the Live page: the place and what there is to see. The text keeps the room of the longest, so that the button stays where it is. */
+export function Place() {
+  const place = useTown(), coming = useComing(), wide = useWide(), room = useRoom(1200), some = useRoom(wide ? 912 : 358);
+  if (!place) return null;
+  const mark = coming ?? place.id, lines = wide ? (room ? 3 : some ? 4 : 5) : some ? 4 : 5;
+  const button = <Quiet label="Show another place" kind="small" color={PAPER} onPress={another}/>;
+  return (
+    <View style={wide && styles.place}>
+      <View style={!wide && styles.head}>
+        <Words mark={mark}><T kind="strong" color={PAPER}>{coming === 'on' ? 'Getting another place' : coming ? "That didn't load" : place.name}</T></Words>
+        {!wide && button}
+      </View>
+      <View aria-live="polite" style={[wide && styles.sights, { minHeight: size(20 * lines) }]}>
+        <Words mark={mark}><T kind="small" color={PAPER}>{coming ? (coming === 'on' ? ' ' : 'Check your connection.') : `${place.where}. ${place.text}${wide && place.more ? ` ${place.more}` : ''}`}</T></Words>
+      </View>
+      {wide && button}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   line: { columnGap: 24 },
   wide: { flexDirection: 'row', alignItems: 'center' },
   words: { flexShrink: 1 },
+  place: { flexGrow: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 16, minHeight: 44 },
+  sights: { marginTop: 4, flexGrow: 1 },
 });

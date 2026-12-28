@@ -161,7 +161,7 @@ test('without a forecast for today, the main page shows a rough estimate and cal
   await measure();
   expect(slider()).toHaveAccessibleName('Rough estimate for today: hour of the day');
   expect(screen.getByText("There's no forecast from Gridcast for today. This is a rough estimate from public data.")).toBeOnTheScreen();
-  expect(screen.getByText(/^The estimate averages the last three Mondays and adjusts for temperature\..* published up to Day -1\. How it is estimated\.$/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Today's rough estimate averages the last three Mondays and adjusts for temperature\..* which run to Day -1\. How it is estimated\.$/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'All hours as a table' }));
   expect(screen.getByLabelText('Day 0: rough estimate, in megawatts')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Tomorrow' }));
@@ -182,11 +182,12 @@ test('as long as tomorrow has no forecast, the main page says when it comes', as
 test('the main page says what Gridcast is for, and that it has not happened yet', async () => {
   await render(<Live/>);
   await screen.findByRole('radio', { name: 'Tomorrow' });
-  const order = ['What is Gridcast?', 'What it tries to improve', 'How far off is Gridcast?', 'What better forecasts could do', 'For all of New York City', 'For you', 'What electricity costs at home'];
+  const order = ['What is Gridcast?', 'How far off is Gridcast?', 'What better forecasts could do', 'For all of New York City', 'For you', 'What electricity costs at home'];
   expect(screen.getAllByRole('heading').map((each) => each.props.children).filter((name) => order.includes(name))).toEqual(order);
   expect(screen.getByText(/average miss was 8% smaller than the grid operator's and 4% smaller than a simple rule's\. There was no clear difference in summer/)).toBeOnTheScreen();
   expect(screen.getByText(/the yellow band held the real number 75% of the time\. It aims for 90%\./)).toBeOnTheScreen();
   expect(screen.getByText(/the operator doesn't use Gridcast/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Not an official forecast\. This is a student's project\./)).toBeOnTheScreen();
 });
 
 test('the months show all three misses, also where Gridcast was no better', async () => {

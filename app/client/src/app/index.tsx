@@ -5,12 +5,12 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { type Hour, type Live as Data, type LiveDay, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
 import { Accuracy } from '../parts/accuracy';
-import { Inside, Out, Part, Quiet, Screen, T, toTop, Waiting } from '../parts/basics';
+import { Inside, Out, Part, Quiet, Screen, Steady, T, toTop, Waiting } from '../parts/basics';
 import { Bill } from '../parts/bill';
 import { Curb, Switch } from '../parts/days';
 import { Purpose, What } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
-import { Sights, Where } from '../parts/where';
+import { Place } from '../parts/where';
 import { Moment, near, newYork, useMoment, useStill } from '../street/moment';
 import { about, called, cautionOf, mw, Picture, topFor } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
@@ -72,7 +72,7 @@ function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data:
     if (date !== now.day.date) moment.glide(named.find((each) => each.date === date)!.peak, 550);
   };
   const leads = days.some(({ made }) => !made) ? [FORECAST, NEXT, ROUGH] : [FORECAST, NEXT];
-  const peak = day.hours[day.peak];
+  const said = ({ date, made, hours, peak: top, busy }: LiveDay) => `${date === now.day.date ? 'Today' : 'Tomorrow'}'s ${made ? 'forecast' : 'estimate'} for the whole city is highest around ${called(hours[top]).replace('Noon', 'noon')}, at about ${about(hours[top].q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${made && busy ? ` ${cautionOf(busy)}` : ''}`;
   const time = clockOf(now.day.hours, seconds);
   const back = !here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>;
   return (
@@ -83,32 +83,34 @@ function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data:
         when={(at) => { const each = day.hours[near(at, day.hours)]; return `${here && Math.abs(at - now.at) < 0.02 ? time : called(each)}, ${weather(each)}`; }}
         spoken={spoken} onMove={() => setMoved(true)} label={`${day.made ? "Gridcast's forecast" : 'Rough estimate'} for ${today ? 'today' : 'tomorrow'}`}/>
       <Curb>
-        <View style={wide && styles.row}>
-          {named.length > 1 ? <Switch label="Day" options={named.map(({ date }, i) => [date, i ? 'Tomorrow' : 'Today'] as const)} chosen={day.date} onChoose={choose}/> : next && <T kind="strong" color={PAPER} style={wide && styles.next}>{next}</T>}
-          {wide ? <>{back}<View style={styles.push}/><Quiet label="What is Gridcast?" color={PAPER} onPress={more}/></>
-            : <View style={styles.links}><Quiet label="What is Gridcast?" color={PAPER} onPress={more}/>{back}</View>}
+        <View style={wide && styles.columns}>
+          <View style={wide && [styles.half, styles.row]}>
+            {named.length > 1 ? <Switch label="Day" options={named.map(({ date }, i) => [date, i ? 'Tomorrow' : 'Today'] as const)} chosen={day.date} onChoose={choose}/> : next && <T kind="strong" color={PAPER} style={wide && styles.half}>{next}</T>}
+          </View>
+          <View style={[styles.links, wide && styles.half]}><Quiet label="What is Gridcast?" color={PAPER} onPress={more}/>{back}</View>
         </View>
-        <T aria-live="polite" color={PAPER} style={styles.words}>
-          {`${day.made ? 'The forecast' : 'This estimate'} for ${today ? 'today' : 'tomorrow'} is highest around ${called(peak).replace('Noon', 'noon')}, at about ${about(peak.q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${day.made && day.busy ? ` ${cautionOf(day.busy)}` : ''}`}
-        </T>
-        <Where/>
+        <View style={wide ? styles.columns : styles.column}>
+          <View style={wide && styles.half}>
+            <View style={styles.said}>
+              <Steady aria-live="polite" color={PAPER} all={named.map(said)}>{said(day)}</Steady>
+              <T kind="small" color={PAPER}>Weather for Central Park, from the <Out href="https://www.weather.gov/okx/" inline color={PAPER}>National Weather Service</Out>.</T>
+            </View>
+            <Quiet label={table ? 'Hide the table' : 'All hours as a table'} kind="small" color={PAPER} aria-expanded={table} onPress={() => setTable(!table)}/>
+          </View>
+          <View style={wide && styles.half}><Place/></View>
+        </View>
       </Curb>
-      <Inside style={styles.below}>
-        <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
+      {(table || rough) && <Inside style={styles.below}>
         {table && <Table title={`${day.title}: ${day.made ? "Gridcast's forecast" : 'rough estimate'}, in megawatts`} columns={columns(room, day.made ? 'Forecast' : 'Estimate')} rows={day.hours} at={hour}/>}
-        {rough && <T style={styles.text}>The estimate averages the last three {now.day.weekday}s and adjusts for temperature. It uses the <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. government's figures</Out> for the city, published up to {until}. {rough}</T>}
-        <View style={[styles.notes, wide && styles.wideNotes]}>
-          <View style={[styles.text, wide && styles.half]}><Sights/></View>
-          <T kind="small" style={[styles.text, wide && styles.half]}>Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>
-        </View>
-      </Inside>
+        {rough && <T style={styles.text}>Today's rough estimate averages the last three {now.day.weekday}s and adjusts for temperature. It uses <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. government figures</Out> for the city, which run to {until}. {rough}</T>}
+      </Inside>}
     </>
   );
 }
 
 /** The street at this hour, while its numbers are on their way or don't come. */
 function Street({ year, failed, retry }: { year?: Year; failed: boolean; retry: () => void }) {
-  const still = useStill(), known = useScreenKnown(); // the website's page is written in advance, at no hour in particular
+  const wide = useWide(), still = useStill(), known = useScreenKnown(); // the website's page is written in advance, at no hour in particular
   const [clock, month] = useMemo(() => {
     const now = known ? newYork() : { month: 6, clock: 12 };
     return [now.clock, now.month];
@@ -122,7 +124,7 @@ function Street({ year, failed, retry }: { year?: Year; failed: boolean; retry: 
     <>
       <Picture path="/" title={TITLE} lead={FORECAST} hours={day.hours} skies={day} bare moment={moment} until={NEVER} shown={SHOWN} still={still}
         when={() => ' '} spoken={() => ''} onMove={() => {}} label=""/>
-      <Curb><View style={styles.wait}>{failed ? <Waiting failed onRoad retry={retry}/> : <T color={PAPER}>Getting the latest numbers.</T>}</View></Curb>
+      <Curb><View style={[styles.wait, wide && styles.wideWait]}>{failed ? <Waiting failed onRoad retry={retry}/> : <T color={PAPER}>Getting the latest numbers.</T>}</View></Curb>
     </>
   );
 }
@@ -151,15 +153,14 @@ export default function Live() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 24, minHeight: 48 },
-  next: { alignSelf: 'center' },
-  words: { minHeight: 26, maxWidth: 640 },
-  links: { flexDirection: 'row', justifyContent: 'space-between' }, // always there, so that nothing below it jumps
-  wait: { minHeight: 92 },
-  below: { paddingTop: 12, gap: 6 },
-  notes: { gap: 6 },
-  wideNotes: { flexDirection: 'row', gap: 72 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  links: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', columnGap: 16 }, // always there, so that nothing below it jumps
+  columns: { flexDirection: 'row', gap: 72 },
+  column: { gap: 2 },
+  said: { gap: 8, flexGrow: 1 },
+  wait: { minHeight: 398 }, // as high as what comes
+  wideWait: { minHeight: 208 },
+  below: { paddingTop: 24, gap: 12 },
   half: { flex: 1 },
-  text: { gap: 10, maxWidth: 600 },
-  push: { flexGrow: 1 },
+  text: { maxWidth: 600 },
 });

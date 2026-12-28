@@ -124,7 +124,7 @@ const at0 = (inner, k) => stay(inner, k);
 
 export default {
   id: 'promenade', name: 'Brooklyn Promenade', where: 'Brooklyn Heights, above the East River', crop: 634, draw,
-  text: 'Lower Manhattan and the Brooklyn Bridge from the walk above the harbor. After dark the towers light their windows, and the bridge its cables.',
+  text: 'Lower Manhattan and the Brooklyn Bridge across the water. After dark the towers light their windows, and the bridge its cables.',
   flock: { x: 135, up: 145, w: 185, h: 102 },
   moments: [['Sunset in September', { clock: 19, month: 9, weather: 'normal' }], ['Lights at 9 PM', { clock: 21, month: 6, weather: 'normal' }, 640], ['Runners at 8 AM', { clock: 8, month: 4, weather: 'normal' }, 640], ['Snow at 3 PM', { clock: 15, month: 1, weather: 'snow' }]],
 };
