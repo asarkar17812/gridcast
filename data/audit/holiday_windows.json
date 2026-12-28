@@ -1,0 +1,74 @@
+{
+ "days of 2003 to 2019 and 2023 to November 2026": {
+  "Memorial Day": {
+   "days": 105,
+   "not marked in the frozen calendar": 84,
+   "an inch of rain": 4,
+   "two inches of rain": 0,
+   "an inch of snow": 0,
+   "six inches of snow": 0,
+   "90 degrees": 3,
+   "95 degrees": 0
+  },
+  "Independence Day": {
+   "days": 189,
+   "not marked in the frozen calendar": 147,
+   "an inch of rain": 7,
+   "two inches of rain": 0,
+   "an inch of snow": 0,
+   "six inches of snow": 0,
+   "90 degrees": 40,
+   "95 degrees": 10
+  },
+  "Labor Day": {
+   "days": 105,
+   "not marked in the frozen calendar": 84,
+   "an inch of rain": 2,
+   "two inches of rain": 1,
+   "an inch of snow": 0,
+   "six inches of snow": 0,
+   "90 degrees": 8,
+   "95 degrees": 0
+  },
+  "Thanksgiving": {
+   "days": 147,
+   "not marked in the frozen calendar": 105,
+   "an inch of rain": 7,
+   "two inches of rain": 1,
+   "an inch of snow": 1,
+   "six inches of snow": 0,
+   "90 degrees": 0,
+   "95 degrees": 0
+  },
+  "year end": {
+   "days": 261,
+   "not marked in the frozen calendar": 80,
+   "an inch of rain": 11,
+   "two inches of rain": 0,
+   "an inch of snow": 9,
+   "six inches of snow": 2,
+   "90 degrees": 0,
+   "95 degrees": 0
+  },
+  "all windows": {
+   "days": 807,
+   "not marked in the frozen calendar": 500,
+   "an inch of rain": 31,
+   "two inches of rain": 2,
+   "an inch of snow": 10,
+   "six inches of snow": 2,
+   "90 degrees": 51,
+   "95 degrees": 10
+  },
+  "other days": {
+   "days": 6832,
+   "not marked in the frozen calendar": 6589,
+   "an inch of rain": 261,
+   "two inches of rain": 59,
+   "an inch of snow": 146,
+   "six inches of snow": 29,
+   "90 degrees": 270,
+   "95 degrees": 50
+  }
+ }
+}
