@@ -1,0 +1,72 @@
+{
+ "weather": {
+  "June to August": {
+   "days": 901,
+   "bulletin errors, day to day": [
+    0.3455095176655041,
+    0.3145248442264707
+   ],
+   "misses, day to day": 0.3551043357043397,
+   "share of the miss that the bulletin explains": 0.3048032251992897,
+   "carried to the next day": {
+    "explained by the bulletin": 0.37858919642690037,
+    "the rest": 0.3377914560306785
+   },
+   "of the next day's variance foreseen": {
+    "misses whole": 0.1260990892360202,
+    "split": 0.12646167677640374
+   }
+  },
+  "December to February": {
+   "days": 880,
+   "bulletin errors, day to day": [
+    0.34939100123465344,
+    0.326483339870026
+   ],
+   "misses, day to day": 0.38811029479034753,
+   "share of the miss that the bulletin explains": 0.1993939783750095,
+   "carried to the next day": {
+    "explained by the bulletin": 0.3529422308069363,
+    "the rest": 0.3973922414210387
+   },
+   "of the next day's variance foreseen": {
+    "misses whole": 0.15062960092225064,
+    "split": 0.15094433058629086
+   }
+  },
+  "other months": {
+   "days": 1738,
+   "bulletin errors, day to day": [
+    0.36750560180100983,
+    0.3311834196402917
+   ],
+   "misses, day to day": 0.3939088428686249,
+   "share of the miss that the bulletin explains": 0.01896352692290848,
+   "carried to the next day": {
+    "explained by the bulletin": 0.20353929935157802,
+    "the rest": 0.40012562879985264
+   },
+   "of the next day's variance foreseen": {
+    "misses whole": 0.15516417649009884,
+    "split": 0.1558741468103193
+   }
+  },
+  "all": {
+   "days": 3519,
+   "bulletin errors, day to day": [
+    0.3614082599074307,
+    0.3343493891744429
+   ],
+   "misses, day to day": 0.38276638411651115,
+   "share of the miss that the bulletin explains": 0.0025055852349906704,
+   "carried to the next day": {
+    "explained by the bulletin": -0.11158383418302092,
+    "the rest": 0.3839474684440346
+   },
+   "of the next day's variance foreseen": {
+    "misses whole": 0.14651010480962856,
+    "split": 0.14712400697888128
+   }
+  }
+ }
+}

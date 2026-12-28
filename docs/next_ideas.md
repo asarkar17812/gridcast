@@ -1,0 +1,67 @@
+# Four untried ideas for the next forecast
+
+*Plan of 28 December 2026. Results follow on this page. The frozen model, its [2027 test](../forecasts/README.md) and the [mix recorded in 2027](mix_2027.md) are not touched. A pass here changes no forecast by itself.*
+
+## The plan
+
+### Where the ideas come from
+
+Three searches on 27 December 2026, through open forecasting projects, papers on electricity load and other fields such as flood warning, ended in ranked lists that nobody had tested. This study takes the ideas that at least two lists name or that need little new data, and tests them against the best forecast there is: the [mix](other_methods.md) of Gridcast's weather-driven part, a neural network and Chronos, a pretrained time-series model, a third each.
+
+| Idea | What changes |
+|---|---|
+| **1. Later runs** | Today the forecasts of 21:00 and 06:00 move the forecast of 10:00 by the load seen since. Instead, Chronos runs again with that load, and is averaged with the two other members, each moved as today |
+| **2. A better-fed Chronos** | It reads 44 months of load, the most it can, in place of 22. Or it is told how warm the last 24 and 72 hours were. Or it gets separate marks for Saturday, Sunday, holidays and bridge days in place of one mark for all days off |
+| **3. A network taught on all zones** | The network learns from the days of all eleven zones of New York State, with a mark for the zone, and still forecasts only the city. This gives it eleven times as many examples. Other zones as *inputs* [did not help](new_data.md), which is another question |
+| **4. A second pretrained model** | The mean of Chronos and [t0-gamma](https://huggingface.co/theforecastingcompany/t0-gamma), a free model from another maker, takes the place of Chronos. It had the lowest error on electricity load, with weather known ahead, in [a public comparison](https://arxiv.org/abs/2611.07784) |
+
+**Left out:** averaging the ranges by probability, which was [tested the day before](disagreement.md) without gain. Fine-tuning, which Chronos-3 does not offer. One stretch number for the mix's ranges, which can wait for the record of 2027.
+
+**Closed before the plan, from weather records and years already used:** taking the error of the weather bulletin out of the misses that the evening forecast carries forward. It would help if a wrong bulletin said little about the next one. But on 3,519 days of 2010 to 2019 the bulletin's errors in warmth resemble those of the next day (correlation 0.36) as much as the load's misses do (0.38). Splitting the misses into the bulletin's share and the rest foresees 12.6% of the next day's variance in summer, and so do the whole misses.
+
+### The years
+
+| Years | Use |
+|---|---|
+| 2011 to 2014 | Choosing the settings below. For Chronos every third day of 2012 to 2014, for the network every third month, on the ten *other* zones |
+| **31 January 2005 to 2008** | **The judgement, once.** The city's load was measured by itself from that day on. No forecast of 21:00 or 06:00 was ever made for these years. The mix at 10:00 was [scored on them](extreme_days.md), and ideas about its [ranges](disagreement.md) too. Studies of [weekend holidays](next_load_model.md), [days off school](school_days.md) and [each holiday](each_holiday.md) looked at their load, which bears on the marks of idea 2. So for ideas 2 to 4 these years are used, but not for these questions |
+| 16 January 2025 to November 2026 | Whether it carries over. Seen many times, so it can only speak against an idea. Chronos learnt from public data up to the day before. Its makers name no load of New York before July 2015, so the judged years should be new to it |
+
+2021 and 2022 stay closed.
+
+- **What a day's forecast may know** is what was known at its hour: load up to two hours before, and the weather bulletin of 10:00 the day before, also for the later runs. The live forecasts of 21:00 and 06:00 use a newer bulletin as well. That is left out on both sides, and so are the corrections for weather that Gridcast adds at 10:00.
+- **Load before 31 January 2005** is that of the city and Long Island together. Chronos reads it in the first 22 or 44 months. It gets the city's share, hour by hour, from NYISO's forecast of the day before. For February 2005 to 2006, where the truth is known, that stand-in is 0.2% off on average, against 2.1% for the fixed share of the earlier studies. So Chronos as it is now runs again up to December 2006.
+- **The load is NYISO's final version** throughout. That matters most for the later runs, which read hours only two hours old. Live values are first versions. The comparison at 21:00 and 06:00 is therefore made again on 2012 to 2014 with errors of 28 MW in the last hours, as in [the evening study](evening_hourly.md), and shown.
+- **44 months cannot be tested on the recent days.** The record begins in January 2023, so there it means "everything since then": 24 months in January 2025, 44 from September 2026 on.
+- **Idea 3 has no inputs for the ten other zones after 2014.** They are built for 2023 to 2026 only if the idea reaches a statistic of 1 or more on the judged years.
+
+### What is chosen, and how
+
+1. **Later runs:** a plain third each. Or a weight for the new run that fades with the hours since the last known load, if that cuts the range loss by at least 1% more, each year by numbers from the other two. It must be ahead of the three rivals below.
+2. **Better-fed Chronos:** the one setting of the three whose mix has the lowest range loss.
+3. **Network:** five ways of teaching are compared by the mean cut over the ten other zones, against a network taught on the zone itself: 300 or 1,000 steps, 128 or 256 neurons, and 100 last steps on the zone's own days. The best one is judged on the city. A network taught longer on the city alone is not among them, so a gain would belong to the way of teaching as a whole. If the idea passes, that control is run and shown.
+4. **Second model:** reading 22 or 11 months, whichever makes the better mix.
+
+If no form of an idea is ahead on these years, the idea ends there and the judged years are not spent on it.
+
+### The rule
+
+Range loss, its cut with a 95% interval, and the statistic are those of [the mix's own test](mix_2027.md): weekly savings over their standard error, which is made 1.3 times as large because weeks are not independent.
+
+- **What an idea must beat.** Ideas 2 to 4: the mix. Idea 1, at 21:00 and at 06:00 each: *today's way*, which is the average of Gridcast's three parts moved by the load since, *the mix of 10:00 moved the same way*, and *its three members each moved, then averaged*. The last two need no new run of Chronos. They are the ones that count: beating only today's way would show that a mix helps in the evening too, not that the new run does. All gains are fitted every month on the days before: from June 2002 on for the judged years, on 2011 to 2019 and 2025 on for the recent ones.
+- **Shown:** a statistic of 2.5 or more on the judged years against every rival, a cut above zero on the recent days, and June to August not worse in either.
+- **Taken along:** ahead of every rival in both, with a statistic of 1 or more on the judged years, and June to August not clearly worse. This is no proof. It says the change may go into the next version, which is then tested as a whole.
+- **Dropped:** everything else.
+- **Idea 4 can at most be taken along.** The maker of t0-gamma does not say what it learnt from, so it may have seen any of these years.
+
+That makes five questions: 21:00, 06:00, and ideas 2 to 4. By a simulation with weekly savings that have heavy tails and hang together, a change that does nothing is "shown" in less than one of 100 cases. It is "taken along" in 5 to 10 of 100 (ideas 2 to 4), or in 2 to 4 (idea 1). **At least one of the five is taken along by luck in about one case of four.**
+
+**What cannot be seen.** One year can show a changed member only if it cuts the mix's range loss by 5 to 7%, so four years about 3%. The lists expect 0 to 2% from ideas 2 to 4. So "dropped" will mostly mean "not seen", not "shown to be useless".
+
+Everything taken along is then put together and described as one forecast at 10:00, 21:00 and 06:00. That is a description, because its parts were picked on the same years.
+
+Shown as description, deciding nothing: the fresh run by itself, the results without the power cut in Queens of July 2006, and intervals from blocks of four weeks.
+
+### Changes before the judgement
+
+Two independent checks read this plan and its program before anything was scored on the judged years. They replaced later load and weather with nonsense and found that no forecast changed. They also found faults, all mended here: idea 1 had no rule for stopping before the judgement, the third rival was missing, new runs for November and December 2008 used another table of weather than their rivals, t0-gamma read missing weather as 0 °C, the four terms at 06:00 learnt from evening forecasts that had not been moved themselves, and the chance of taking something along by luck was not stated.
