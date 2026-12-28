@@ -13,7 +13,7 @@ import { Sights, Where } from '../parts/where';
 import { PAPER, useScreenKnown, useWide } from '../theme';
 import { type Kind, useChoice, WEATHER, weather } from './choice';
 import { last, Moment, near, newYork, useStill } from './moment';
-import { Picture, type PictureProps } from './picture';
+import { Picture, type PictureProps, topFor } from './picture';
 import { leadOf, onStreet, useReal } from './real';
 import { averaged, usePast } from './year';
 
@@ -51,13 +51,14 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const buttons = useMemo(() => WEATHER.map(([each, name]) => ({
     ...months[month], date: each, name, hot: each === 'hot', snow: each === 'snowy', hours: CLOCKS.map((clock) => ({ clock, sky: weather(each, month + 1, clock) })),
   })), [months, month]);
+  const most = useMemo(() => topFor(Math.max(...real.months.flatMap(({ days }) => days.flatMap(({ levels, used }) => [...levels.map(([,, q95]) => q95), ...used])))), [real]); // the same for all days, so that they can be compared
   const leads = useMemo(() => [...real.months.flatMap(({ days }) => days.map(leadOf)), ...months.flatMap(({ kinds }) => kinds.map(({ lead }) => lead))].sort((a, b) => b.length - a.length).slice(0, 3), [real, months]);
   const why = went ? month !== went.to ? '' : `${now.none(names[went.from], wish)}, so this is ${names[went.to]}.` : kind !== wish ? `${now.none(names[month], wish)}, so this is a ${kind} one.` : '';
   const change = (next: typeof side) => { now.leave(); setSide(next); choice.moved(); };
   const such = `${all.days} ${kind} days`, score = side === 'gridcast' ? day.score : null;
   return (
     <>
-      <Picture brief below={wide ? 300 : 210} least={wide ? 490 : 560} {...now.picture} {...(!known && { lead: "Gridcast's forecast for a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known}/>
+      <Picture brief below={wide ? 300 : 210} least={wide ? 490 : 560} {...now.picture} {...(!known && { lead: "Gridcast's forecast for a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known} most={most}/>
       <Curb first={<Switch label="What the street shows" options={SIDES} chosen={side} onChoose={change}/>} full={<Months months={months} moment={season} onMove={choice.moved}/>}>
         <View style={wide && styles.row}>
           <Days label="Weather" days={buttons} day={buttons.find(({ date }) => date === (went ? wish : kind))!} onDay={(next) => choice.choose(next.date)}/>

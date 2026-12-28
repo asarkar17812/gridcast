@@ -12,7 +12,7 @@ import { Purpose, What } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
 import { Sights, Where } from '../parts/where';
 import { Moment, near, newYork, useMoment, useStill } from '../street/moment';
-import { about, bandOf, called, cautionOf, mw, Picture } from '../street/picture';
+import { about, bandOf, called, cautionOf, mw, Picture, topFor } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
 const TITLE = "New York City's electricity use right now";
@@ -62,7 +62,7 @@ function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; mo
   }, []);
 
   const named = days.slice(days.indexOf(now.day)).map((each, i) => ({ ...each, name: i ? 'Tomorrow' : 'Today' }));
-  const most = days.some(({ hours }) => hours.some(({ q95 }) => q95 > 7600)) ? 10000 : 8000; // on cool days the picture ends lower, so that the band stands above the roofs
+  const highest = Math.max(...days.flatMap(({ hours }) => hours.map(({ q95 }) => q95))), most = topFor(highest, highest > 7600 ? 10000 : 8000);
   const day = named.find((each) => each.date === chosen) ?? named[0], today = day.date === now.day.date, here = today && !moved;
   useEffect(() => { if (here) moment.glide(now.at, 600); }, [here, now.at, moment]);
   const hour = useMoment(moment, (at) => near(at, day.hours));

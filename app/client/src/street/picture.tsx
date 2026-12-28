@@ -314,6 +314,10 @@ function useLinger(now: boolean) {
   return now || was;
 }
 
+/** How many megawatts the picture shows, for the highest value on it. On cool days it ends lower, so that the band stands above
+    the roofs. On the hottest ones it ends higher, so that the band stays below the numbers over it. */
+export const topFor = (highest: number, least = 10000) => Math.max(least, Math.ceil(highest * 0.0096) * 100);
+
 type Note = { hour: number; text: string }; // words beside the curve, at some hour. A phone has no room for them
 export type Board = { title: string; text: string; brief: string; ask: string; asks: string }; // the billboard: with room for its words, and else with a few of them and a question that opens it, as seen and in full
 
