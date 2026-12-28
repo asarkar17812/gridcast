@@ -19,6 +19,7 @@ a forecast that is not published counts as before. Messages go to data/public/ru
 """
 import argparse
 import json
+import os
 import sys
 import tempfile
 import traceback
@@ -219,6 +220,23 @@ def log(text: str) -> None:
         print(line)
 
 
+def second_copy(folder: Path) -> tuple[int, list[str]]:
+    """Bring a second copy of ``data/public`` up to date. Returns how many files were copied and the problems found.
+
+    The forecasts and the lists are kept as ``evening_run.copy`` keeps them: nothing is replaced, and a list only by a longer one
+    that begins with the old. ``latest.json`` is no record but a view of the newest forecasts, so the copy takes the newer one."""
+    copied, problems = evening_run.copy(folder, home())
+    stale = "latest.json in the copy differs and was left alone"
+    if stale in problems:
+        target = Path(folder) / "latest.json"
+        draft = target.with_name("latest.json.part")
+        live._write(draft, (home() / "latest.json").read_bytes())
+        os.replace(draft, target)
+        problems.remove(stale)
+        copied += 1
+    return copied, problems
+
+
 def main(arguments: list[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--copy-to", type=Path)
@@ -247,7 +265,7 @@ def main(arguments: list[str] | None = None) -> int:
             log(f"UPLOAD: {exc!r}")
     if options.copy_to:
         try:
-            copied, trouble = evening_run.copy(options.copy_to, home())
+            copied, trouble = second_copy(options.copy_to)
             if copied:
                 log(f"second copy in {options.copy_to}: {copied} file{'s' if copied > 1 else ''}")
         except Exception as exc:  # trouble with the copy never touches what is published
