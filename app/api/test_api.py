@@ -753,6 +753,7 @@ def test_each_day_of_the_record_gets_its_weather_and_use(aws, monkeypatch):
 
 def test_both_functions_get_all_the_code_they_need():
     setup = (local.ROOT / "app/infra/api.tf").read_text(encoding="utf-8")
+    assert 'route_key = "GET /api/{name+}"' in setup and any(path.count("/") > 2 for path in local.ROUTES)  # without the plus, Amazon lets only /api/one-part through
     assert all(f'"{name}"' in setup or f"/{name}" in setup for name in publish.CODE)
 
 
@@ -807,4 +808,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/record"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 7
+    assert len(publish.outdated(built, address)) == 8

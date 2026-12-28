@@ -78,7 +78,7 @@ def outdated(folder, address):
     expected = {
         "/": (folder / "website/index.html").read_bytes(),
         **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("how-it-works", "record", "about")},
-        **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/year", "/api/scores", "/api/method")},
+        **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/year", "/api/scores", "/api/method", "/api/letters/2026-07")},
     }
     return [path for path, answer in expected.items() if get(address + path) != answer]
 
