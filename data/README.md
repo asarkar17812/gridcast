@@ -18,6 +18,7 @@ load forecast: only the ledger with their checksums is. This project is not affi
 | `live/` | Exact inputs of each daily forecast, monthly training tables, the times GitHub gives the uploads, and the run log |
 | `evening/`, `today/` | Downloads, forecasts, ledger and log of the [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts |
 | `score/` | Downloads, ledger and log of the [daily score](../docs/daily_run.md#the-daily-score) |
+| `practice/` | NYISO's load files for the practice days of December 2026, kept by `scripts/practice_score.py` |
 | `stamps/` | The signed [time-stamps](../docs/daily_run.md#the-time-stamps) of the records, with their list and log |
 | `mix/` | Forecasts, ledger and log of the [mix with two other methods](../docs/mix_2027.md), and its pretrained model |
 | `public/` | Gridcast's own levels [as they are published](../forecasts/README.md#gridcasts-own-forecast-is-public), with their ledger and log |
