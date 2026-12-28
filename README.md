@@ -69,7 +69,7 @@ I've also wanted more exposure to actual logistics and end-to-end software, rath
 |---|---|
 | [Data collection](data/README.md) | pandas, with each file's publication time |
 | [Tomorrow's forecast](docs/load_model.md), scored above | Average of [three models](src/gridcast/load_models): ridge regression, boosted trees (LightGBM) and a weather-driven one |
-| [Evening and same-day forecasts](docs/README.md#how-the-forecasts-work) | Each corrects the one before |
+| [Evening, same-day and noon forecasts](docs/README.md#how-the-forecasts-work) | Each corrects the one before |
 | [Another forecast, by data assimilation](docs/data_assimilation.md) | Kalman filter with MCMC. Weaker in 2025 |
 | [Battery simulation](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours) | Linear and dynamic programming |
 | [Website](app/README.md) | React Native pages, fed by Python on AWS Lambda |
