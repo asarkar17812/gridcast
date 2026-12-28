@@ -62,9 +62,10 @@ export function useRoom(points: number) {
 export const useWide = () => useRoom(820);
 
 /** The distance of text from the window's edge. On a very large display everything stands in the middle. */
+export const gutterOf = (width: number, wide: boolean) => (wide ? Math.max(40, (width - 1280) / 2 + 40) : 16);
 export function useGutter() {
   const { width } = useWindowDimensions();
-  return useWide() ? Math.max(40, (width - 1280) / 2 + 40) : 16;
+  return gutterOf(width, useWide());
 }
 
 /** Text grows with the reader's own setting: phones do that by themselves, browsers only for sizes in rem. */

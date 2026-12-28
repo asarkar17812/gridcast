@@ -210,7 +210,7 @@ function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
 }) {
   const light = lights[useMoment(moment, (now) => near(now, hours))], r = 16;
   return (
-    <Rail ref={ref} label={label} place={at} stops={hours} moment={moment} long={({ clock }) => clock % 6 === 0} page={3} spoken={spoken} onMove={onMove} style={{ position: 'absolute', left: 0, right: 0, top: at.height - THUMB - 2 }}>
+    <Rail ref={ref} label={label} place={at} stops={hours} moment={moment} marked={({ clock }) => clock % (at.narrow ? 6 : 3) === 0} page={3} spoken={spoken} onMove={onMove} style={{ position: 'absolute', left: 0, right: 0, top: at.height - THUMB - 2 }}>
       <Circle r={r} fill={light.moon || light.clouds ? '#fffbe8' : YELLOW} stroke={COAL} strokeWidth={2.6}/>
       {light.moon && <Path d={`M${r * 0.25} ${1.6 - r}A${r - 1.4} ${r - 1.4} 0 0 1 ${r * 0.25} ${r - 1.6}A${r * 1.25} ${r * 1.25} 0 0 0 ${r * 0.25} ${1.6 - r}Z`} fill="#b8c4b8"/>}
     </Rail>

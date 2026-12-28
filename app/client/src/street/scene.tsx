@@ -6,7 +6,7 @@ import Svg, { Circle, G, Line, Path, Rect, Text } from 'react-native-svg';
 import type { Hour } from '../api';
 import { face } from '../fonts';
 import type { Place } from '../places/all';
-import { COAL, PAPER, RED, ROAD, YELLOW } from '../theme';
+import { COAL, gutterOf, PAPER, RED, ROAD, YELLOW } from '../theme';
 import { Fade } from './fade';
 import { brightness, type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
@@ -17,14 +17,11 @@ import { Drift, Fall, Heat } from './weather';
 
 /** Where everything is on this screen. The street is zero on the scale, so twice as high is twice as much electricity. */
 export type Frame = {
-  width: number; height: number; street: number; top: number; plan: Plan; narrow: boolean; sy: number; strip: number; cell: number;
+  width: number; height: number; street: number; top: number; plan: Plan; narrow: boolean; sy: number; strip: number; cell: number; edge: number;
   marks: number[]; // the megawatts that have a line across the sky
   town?: { x: number; y: number; left: number }; // points for each unit of today's drawing, and the unit at the left edge
   x: (hour: number) => number; y: (mw: number) => number; hourAt: (x: number) => number;
 };
-const EDGE = 24; // the first and the last hour stay this far from the edge, so that a thumb can reach them
-/** Where the track of a day's hours begins. */
-export const trackEdge = (width: number) => Math.max(EDGE, width / 48);
 
 const HIGH = 37; // units of a drawing of a real place for each 1,000 megawatts
 /** How much of today's drawing this screen shows, and how large. The houses keep about the same share of the chart's height
@@ -37,12 +34,12 @@ function townOn({ crop }: Place, width: number, street: number, narrow: boolean,
 
 export function frame(width: number, height: number, top: number, hours: number, narrow: boolean, below: number, scale: number, most: number, place?: Place | null): Frame {
   const plan = width <= 620 ? NARROW : WIDE, street = height - below, perMegawatt = (street - top) / most, sy = (perMegawatt * 1000) / plan.rise;
-  const margin = Math.max(0, (EDGE - width / hours / 2) / (1 - 1 / hours)), cell = (width - 2 * margin) / hours;
+  const edge = gutterOf(width, !narrow), cell = (width - 2 * edge) / hours; // the hours lie between the margins of the text
   return {
-    width, height, street, top, narrow, plan, sy, cell, marks: [10000, 8000, 6000].filter((mw) => mw <= most), strip: narrow ? 16 : 18, town: place ? townOn(place, width, street, narrow, scale) : undefined,
-    x: (hour) => margin + (hour + 0.5) * cell,
+    width, height, street, top, narrow, plan, sy, cell, edge, marks: [10000, 8000, 6000].filter((mw) => mw <= most), strip: narrow ? 16 : 18, town: place ? townOn(place, width, street, narrow, scale) : undefined,
+    x: (hour) => edge + (hour + 0.5) * cell,
     y: (mw) => street - mw * perMegawatt,
-    hourAt: (x) => Math.max(0, Math.min((x - margin) / cell - 0.5, hours - 1)),
+    hourAt: (x) => Math.max(0, Math.min((x - edge) / cell - 0.5, hours - 1)),
   };
 }
 
