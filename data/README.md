@@ -25,6 +25,7 @@ The [commands to reproduce the results](../docs/reproduce.md#the-commands-in-ord
 | `combined/` | Gridcast's [forecast of record](../docs/combined_2027.md) for 2027 |
 | `mix/` | Forecasts and pretrained model of the [mix with two other methods](../docs/mix_2027.md) |
 | `public/` | Gridcast's own levels [as published](../forecasts/README.md#gridcasts-own-forecast-is-public) |
+| `public_combined/` | The combined forecast's levels as published, and the list of the [forecast of record](../forecasts/README.md#the-forecast-of-record) |
 | `others/` | NYISO's forecast and the simple rule for days that are over, [as published](../forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) |
 | `research/` | Downloads, tables and forecasts of single [studies](../docs/README.md#studies-on-past-years), whose pages name the data. Most hold NYISO's load and load forecasts, from 2000 to 2020 |
 
