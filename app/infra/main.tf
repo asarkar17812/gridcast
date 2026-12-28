@@ -16,7 +16,7 @@ terraform {
 }
 
 variable "email" {
-  description = "Where Amazon writes if the month gets expensive"
+  description = "Where Amazon writes if the month gets expensive or the hourly gathering stays broken"
   type        = string
 }
 
