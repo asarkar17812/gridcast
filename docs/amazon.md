@@ -50,6 +50,22 @@ The jobs may add to the bucket and read it, but not delete there. All three are 
 2. **The jobs `check` and `again`** look deeper, at every record and at whether saved forecasts still come out of their saved files, and send an e-mail with what they find.
 3. **GitHub's [evening check](daily_run.md)** is independent of Amazon.
 
+## If an e-mail comes
+
+Until 23:40 the jobs try again by themselves, so one e-mail in the morning often settles itself. If a second one comes, take the first of these ways that works. A day without a line on GitHub before midnight, New York time, is lost and stays lost.
+
+1. **Ask Claude in the project**, from any device: "Gridcast's alarm came, please look." It can read the logs, repair the code and start a job by hand, on Amazon and without the Windows computer. It needs the connector to Amazon,
+   whose sign-in lasts twelve hours. If it has run out, Claude shows a button to renew it.
+2. **Start the job yourself,** as [below](#by-hand).
+3. **Go back to the Windows computer,** if Amazon itself is the trouble for longer. The [test rules](../forecasts/README.md) allow it without new checks. It must be on and signed in. The order matters, because two computers that write lines would break the record:
+   - Switch the schedule off, by the stack's parameter `Schedule` set to `DISABLED`. Then look in the cluster `gridcast-daily` that no task is running. A job that seems dead is often only slow.
+   - In PowerShell, in the project folder: `git pull --ff-only origin main`, then `aws login`, then `aws s3 sync s3://NAME/gridcast . --exclude forecasts/ledger.jsonl` with the bucket's name. The daily ledger comes with the code, from GitHub.
+   - `python scripts/check_records.py` must name nothing but forecasts that are due. If it says that GitHub has other lines, stop there.
+   - Switch the tasks on again: `Get-ScheduledTask "Gridcast*" | Enable-ScheduledTask`.
+   - Note the day and the reason in the test rules.
+
+A file is in the bucket a minute or two after its line is on GitHub. If a job dies in between, the file is still on Amazon's disk, and the next job brings it to the bucket. The way back to the computer misses it if no job runs anymore.
+
 ## By hand
 
 Start the task `gridcast-daily-by-hand` in the cluster `gridcast-daily`, with one of these as its command. The log is in the group `/gridcast-daily/run`.

@@ -186,6 +186,13 @@ def test_one_file_that_cannot_be_sent_does_not_stop_the_others(amazon, project):
     assert copied == 1 and len(problems) == 1 and "no connection" in problems[0]
 
 
+def test_an_alarm_says_what_to_do_and_the_page_it_names_has_that_part(amazon):
+    sent = []
+    amazon.alarm(types.SimpleNamespace(publish=lambda **k: sent.append(k)), "topic", "- daily: no main forecast for 2027-02-11")
+    assert sent[0]["Message"].startswith("- daily: no main forecast") and "docs/amazon.md#if-an-e-mail-comes" in sent[0]["Message"]
+    assert "\n## If an e-mail comes\n" in (SCRIPTS.parent / "docs" / "amazon.md").read_text(encoding="utf-8")
+
+
 # ---- the look over all records ----
 
 

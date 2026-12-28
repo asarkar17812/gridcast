@@ -309,7 +309,8 @@ Resources:
           PLACE = "https://raw.githubusercontent.com/asarkar17812/gridcast/"
           SUBJECT = "Gridcast: a forecast is not on GitHub"
           HELP = """There is time until midnight, New York time. The jobs on Amazon try again by themselves, the last time at 23:40.
-          To see why it failed: the log group /gridcast-daily/run, or ask Claude in the project. How to run a job by hand: docs/amazon.md."""
+          If a second e-mail comes, ask Claude in the project: "Gridcast's alarm came, please look." That works from any device.
+          What else to do: https://github.com/asarkar17812/gridcast/blob/main/docs/amazon.md#if-an-e-mail-comes"""
 
           def on_github(path):
               for pause in (0, 20, 60):

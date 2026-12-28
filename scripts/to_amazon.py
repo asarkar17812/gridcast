@@ -23,6 +23,10 @@ import boto3
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = "data", "forecasts"
 SUBJECT = "Gridcast: something needs a look"
+HELP = """
+
+The jobs try again by themselves. If a second e-mail comes, ask Claude in the project: "Gridcast's alarm came, please look."
+What else to do: https://github.com/asarkar17812/gridcast/blob/main/docs/amazon.md#if-an-e-mail-comes"""
 LONGEST = 200_000  # characters. A topic takes 256 KB
 
 
@@ -92,7 +96,7 @@ def check(s3, bucket: str, folder: str, root: Path = ROOT) -> tuple[int, list[st
 
 
 def alarm(sns, topic: str, text: str) -> None:
-    sns.publish(TopicArn=topic, Subject=SUBJECT, Message=text[-LONGEST:] or "No details were given.")
+    sns.publish(TopicArn=topic, Subject=SUBJECT, Message=(text[-LONGEST:] or "No details were given.") + HELP)
 
 
 def main(arguments: list[str] | None = None) -> int:
