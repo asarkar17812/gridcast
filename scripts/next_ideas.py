@@ -8,6 +8,7 @@
     python scripts/next_ideas.py judge              each question once, by name if wanted: the city from 31 January 2005 to 2008, by the rule on the page
     python scripts/next_ideas.py series recent      16 January 2025 to November 2026
     python scripts/next_ideas.py recent             whether it carries over to those days, seen before. Then news: the same with the weather news that the live forecasts use
+    python scripts/next_ideas.py combined FOLDER    would the later runs add to the forecast of record for 2027? Its past forecasts are in FOLDER
     python scripts/next_ideas.py weather            does tomorrow's weather bulletin err as today's did? Weather records only
 
 It needs first_years.py, older_years.py and all_zones.py up to their inputs, the forecasts kept from docs/other_methods.md and
@@ -702,6 +703,21 @@ def with_news(asked: list[str]) -> dict:
     return out
 
 
+def beside_combined(folder: Path) -> dict:
+    """Would the later runs add to the forecast of record for 2027? Its forecasts of the recent days, with weights learnt month by month, are in
+    ``folder`` as recent_21.parquet and recent_06.parquet. Two ways: move it by what the new run changes in the plain moved mix, or average the new run in."""
+    x, out = world("recent")[0], {}
+    for made_at, name in FRESH.items():
+        now, e = pd.read_parquet(folder / f"recent_{made_at:02d}.parquet").reindex(x.index).set_axis(NAMES, axis=1), evenings("recent", made_at)
+        c = kept()["choose"][name]
+        new = with_fresh("recent", made_at, tuple(c["fading weights, on all three years"]) if c["chosen"] == "fading weights" else None)
+        moved = pd.DataFrame(np.sort((now + (new - e["mix, moved"])).to_numpy(), axis=1), x.index, NAMES)
+        fresh = run_of(name, x.index)
+        out[name] = {"the combined forecast, next to the plain moved mix": compared("recent", now, e["mix, moved"], made_at), "moved by the same difference": compared("recent", moved, now, made_at)}
+        out[name] |= {f"the new run averaged in, weight {w}": compared("recent", mean([now, fresh], [1 - w, w]), now, made_at) for w in (0.1, 0.2, 0.33)}
+    return out
+
+
 def questions(when: str, chosen: dict) -> dict[str, dict]:
     """The chosen forms on a span not used to choose them. ``chosen`` holds the ideas asked about."""
     x, made = world(when)
@@ -780,6 +796,9 @@ if __name__ == "__main__":
     elif what[:1] == ["news"]:
         once("recent days with the evening's weather news", with_news(what[1:] or [f"the mix {n}" for n in FRESH.values()] + [n for n in FRESH.values() if kept()["choose"][n]["chosen"]]))
         report(kept()["recent days with the evening's weather news"])
+    elif what[:1] == ["combined"] and len(what) == 2:
+        once("beside the forecast of record for 2027", beside_combined(Path(what[1])))
+        report(kept()["beside the forecast of record for 2027"])
     elif what == ["networks", "judge"]:
         networks([kept()["choose"]["taught on all zones"]["chosen"]], [str(m) for m in pd.period_range("2005-01", "2008-12", freq="M")], [az.CITY], "first")
     elif what == ["weather"]:
