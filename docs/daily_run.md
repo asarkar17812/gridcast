@@ -3,7 +3,7 @@
 The daily forecast is made by a Windows task ([test rules](../forecasts/README.md)). This page is about what happens when
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
-The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00 and 21:00 and logs to `data/live/run.log`.
+The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00, 21:00, 22:05, 22:50 and 23:40 and logs to `data/live/run.log`.
 To pause it, or one of the eight tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
 `Enable-ScheduledTask` starts it again.
 
@@ -11,9 +11,9 @@ To pause it, or one of the eight tasks below, run `Disable-ScheduledTask -TaskNa
 
 | Trouble | What happens | When you hear of it |
 |---|---|---|
-| A download or model fails | The next run tries again. If the main forecast is still missing after the 21:00 run, a message box. The evening check too | 21:00, or when the evening check runs |
+| A download or model fails | The next run tries again. If the main forecast is still missing after a run from 21:00 on, a message box. The evening check too | from 21:00, or when the evening check runs |
 | Only the filter's forecast is missing | The next run tries again. No message box, only the evening check | planned hourly from 11:23 to 22:23, in fact hours later |
-| The upload or the second copy fails | The next run tries again. At 21:00 a message box, the upload's first. The evening check sees a missing upload, not a missing copy | the same |
+| The upload or the second copy fails | The next run tries again. From 21:00 on a message box. The evening check sees a missing upload, not a missing copy | the same |
 | The computer is off, signed out or offline, or the task does not start | Evening check | the same |
 | The ledger shows that a forecast would not count: changed code, other package versions, made too late, a line that does not fit | Evening check | the same |
 
@@ -29,6 +29,11 @@ evening was due at 18:23. On 26 December 2026 it began at 21:41, and on 27 Decem
 is known in the afternoon. A real loss can bring up to twelve e-mails, and a morning on which a source cannot be reached some, though the later runs then mend it. The check does nothing in a repository
 of another name. It cannot see when a line arrived or whether a forecast file is damaged: `scripts/live_report.py`, on the computer with
 the files, checks both.
+
+**The last tries.** Until 28 December 2026 the last run was that of 21:00, and Windows ended any run after one hour. If NYISO's servers accept a request and never answer, a run from 20:00 on, which makes do without them, needs
+more than an hour (tried with made-up servers), so Windows would have ended it before it saved anything. Now a run may take two hours, and there are three more tries before midnight. One of them is skipped if the run before is still going. The message box is a program of its own, so an open box holds nothing up.
+
+**An upload that was cut off.** If the computer stops while git writes, it can leave a lock or an empty file behind, and until 28 December 2026 every later upload would have failed on it. Now a lock older than ten minutes is removed, and git forces its files to the disk.
 
 ## What is kept twice
 
@@ -225,8 +230,8 @@ decide which forecasts count, or replace a replay.
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\forecast_tomorrow.py --copy-to "FOLDER" --upload-ledger' -WorkingDirectory "$PWD"
-$times = '9:30', '10:30', '13:00', '17:00', '21:00' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
-$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$times = '9:30', '10:30', '13:00', '17:00', '21:00', '22:05', '22:50', '23:40' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Trigger $times -Settings $rules
 ```
 
