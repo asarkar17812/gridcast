@@ -19,7 +19,7 @@ The [commands to reproduce the results](../docs/reproduce.md#the-commands-in-ord
 | `silver/` | Parquet tables: the parsed sources, one row per source row, and tables joined from them |
 | `audit/` | Results behind the reports: Gridcast's own scores, in git, and data audits, which quote source values and are not |
 | `live/` | Exact inputs of each daily forecast, monthly training tables, upload times from GitHub |
-| `evening/`, `today/` | The [evening](../docs/evening_forecast.md) and [same-day](../docs/today_forecast.md) forecasts, with their downloads |
+| `evening/`, `today/`, `noon/` | The [evening](../docs/evening_forecast.md), [same-day](../docs/today_forecast.md) and [noon](../docs/noon_2027.md) forecasts, with their downloads |
 | `score/`, `practice/` | NYISO's load files for the [daily score](../docs/daily_run.md#the-daily-score) and the practice days of December 2026 |
 | `stamps/` | Signed [time-stamps](../docs/daily_run.md#the-time-stamps) of the records |
 | `mix/` | Forecasts and pretrained model of the [mix with two other methods](../docs/mix_2027.md) |

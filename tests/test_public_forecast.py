@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gridcast import evening, evening_run, live, today_run
+from gridcast import evening, evening_run, live, noon_run, today_run
 from gridcast.ingestion import bronze
 from gridcast.load_score import LEVELS
 from gridcast.timeutil import EASTERN
@@ -110,6 +110,21 @@ def test_the_same_day_forecast_is_published_from_six_and_the_evening_forecast_wh
     morning, evening = (json.loads((pf.home() / "days" / name).read_text()) for name in ("2027-01-01.06.json", "2027-01-02.21.json"))
     assert morning["made"] == "06:00" and [h["hour"] for h in morning["hours"]] == list(range(6, 24)) and morning["hours"][0]["start"] == "2027-01-01T11:00:00Z"
     assert evening["made"] == "21:00" and len(evening["hours"]) == 24 and evening["hours"][5]["mw"][3] == 5105.0 and evening["made_at"] == "2027-01-01T21:10:30-05:00"
+
+
+def test_the_noon_forecast_is_published_from_one_o_clock_and_only_as_its_record_has_it(saved):
+    save_later(noon_run, "noon", "2027-01-01", "2027-01-01T12:10:20-05:00", first=13, level=5150.0)
+    new, problems = pf.publish_all(at("2027-01-01 12:20"))
+    assert problems == [] and ("2027-01-01", "12:00") in [(e["day"], e["made"]) for e in new]
+    noon = json.loads((pf.home() / "days" / "2027-01-01.12.json").read_text())
+    assert noon["made"] == "12:00" and [h["hour"] for h in noon["hours"]] == list(range(13, 24)) and noon["hours"][0] == {"start": "2027-01-01T18:00:00Z", "hour": 13, "mw": [5013.0, 5063.0, 5113.0, 5163.0, 5213.0, 5263.0, 5313.0]}
+    assert noon["record_sha256"] == live.sha(noon_run.file_of("2027-01-01").read_bytes()) and noon["made_at"] == "2027-01-01T12:10:20-05:00"
+    latest = json.loads((pf.home() / "latest.json").read_text())
+    assert [(f["day"], f["made"]) for f in latest["forecasts"]][-3:] == [("2027-01-01", "10:00"), ("2027-01-01", "06:00"), ("2027-01-01", "12:00")]
+    save_later(noon_run, "noon", "2027-01-02", "2027-01-02T12:10:20-05:00", first=13)
+    path = noon_run.file_of("2027-01-02")
+    path.write_bytes(path.read_bytes() + b"\n")  # changed after it was recorded
+    assert pf.publish_all(at("2027-01-02 12:20")) == ([], ["2027-01-02, 12:00: its file is not the one its record names"])
 
 
 def test_a_forecast_is_published_once_and_each_line_vouches_for_the_one_before(saved):
