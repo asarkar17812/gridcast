@@ -82,11 +82,13 @@ export function lightAt({ month, sunrise, sunset, hot, hours }: Skies, at: numbe
 
 /** How far the light of one hour has turned into the next one's: it holds for a while, and turns in the middle. */
 export const turned = (part: number) => { const share = Math.max(0, Math.min(1, (part - 0.3) / 0.4)); return share * share * (3 - 2 * share); };
-/** The colour for words on a sky between two others: the one that is easier to read. */
-export const inkOn = (sky: string) => {
+/** How bright a sky is, from 0 to 1. */
+export const brightness = (sky: string) => {
   const [r, g, b] = parts(sky).map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.195 ? COAL : PAPER;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+/** The colour for words on a sky between two others: the one that is easier to read. */
+export const inkOn = (sky: string) => (brightness(sky) > 0.195 ? COAL : PAPER);
 
 /** The colour at the very top of the picture. */
 export const topOf = ({ sky, clouds }: Light) => clouds?.[1] ?? sky;

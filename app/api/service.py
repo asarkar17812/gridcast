@@ -4,8 +4,9 @@ One function for each part of the app: `year`, `live`, `scores`, `method` and `d
 works (real.py) have their own files. Each function takes `read`, which returns a file by name, so the same code runs on a laptop
 (local.py, reading this repository) and on Amazon (aws.py, reading a bucket).
 
-No value of NYISO's files is in the answers. The forecasts are Gridcast's own, what the city used comes from the US government
-(city.py and typical.py), and the scores and the record are already public.
+Of NYISO's files, the answers hold one thing: its forecast of days that are over, and the simple rule made from it, as two lines on the
+record page (see OTHERS). The other forecasts are Gridcast's own, what the city used comes from the US government (city.py and
+typical.py), and the scores and the record are already public.
 """
 import hashlib
 import json
@@ -26,6 +27,8 @@ TESTS = "load_by_day_2026.json"  # how far off each forecast was on those days
 CURVES = "load_levels_2026.json"  # and what Gridcast forecast for them, made afterward: the middle and both ends of the band
 DAYS = "days.json"  # the same as in PAST for each day since the record began, gathered every hour by kinds.py
 BEGINS, JUDGED = "2026-12-25", "2027-01-01"  # the record's first day, and the first one that is scored
+PRACTICED = "practice.json"  # how far off each forecast was on the practice days of December 2026. They count for nothing
+OTHERS = "others.json"  # the grid operator's and the simple rule's forecast of each hour, for the record page only. Without the file, the page has no such lines
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
 OPERATOR, SIMPLE = "ISO as published", "ISO, stronger simple rule"
 GRIDCAST = "FINAL MODEL (average of three)"
@@ -217,7 +220,7 @@ def live(read, now):
         "next": None if tomorrow in own else "Tomorrow's forecast comes at about 10 AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late.",
         "rough": None if today in own else f"In a test on 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's forecasts by "
                                            f"{round(whole[GRIDCAST]['mae'])}. Lower is better. The estimate's band held the real number {TESTED['inside']}% of the time, and "
-                                           f"{TESTED['inside_summer']}% in summer, not 90%.",
+                                           f"{TESTED['inside_summer']}% in summer. It aims for 90%.",
         "until": _named(new_york(max(use)).date()) if today not in own else None,  # the last day with published use, on which the estimate rests
     }
 
@@ -237,7 +240,7 @@ def _typical(month, name, kind, normal):
     button, heading = KINDS[name]
     return {
         **kind, "kind": name, "name": button, "title": f"{heading} {month} day", "peak": at(max),
-        "lead": f"Average use on {kind['days']} {button.lower()} {month} weekdays.",
+        "lead": f"The city's average use on {kind['days']} {button.lower()} {month} weekdays.",
         "note": f"Highest around {hour(at(max))}, at about {about(top)} megawatts (MW)." + (compared or f" Lowest around {hour(at(min))}, at about {about(low)}."),
     }
 
@@ -262,7 +265,7 @@ def year(read):
     return {"months": months, "home": _home(months),
             "busiest": f"A normal {busiest} weekday peaks about {_tens(peaks[busiest] / peaks[quietest] - 1)}% higher than one in {quietest}. That's largely air conditioning.",
             "night": f"At 4 AM the city still uses about {_tens(asleep)}% of what it uses in that day's busiest hour. Refrigerators, subways and hospitals keep running.",
-            "since": saved["from"], "until": _named(date.fromisoformat(saved["until"])) + f", {saved['until'][:4]}"}
+            "since": saved["from"], "until": long_date(saved["until"]).split(", ", 1)[1]}
 
 
 # What it means at home -------------------------------------------------------------------------------------------------
@@ -296,8 +299,8 @@ def _home(months):
         "rows": [{"key": key, "name": name, "use": use, "share": round(day / HOME[0][3], 4), "kwh": f"{day / 1000:.{0 if day > 9500 else 1 if day >= 995 else 2}f}",
                   "day": _money(day / 1000 * CENTS), "month": _money(30 * day / 1000 * CENTS)} for key, name, use, day in HOME],
         "cents": CENTS, "coolers": f"{each:,.0f}",
-        "city": f"One megawatt runs about {each:,.0f} window air conditioners. On a hot July afternoon the city uses about {extra:,.0f} megawatts more "
-                f"than on a normal one. That's what {extra * 1e6 / COOLER / 1e6:.1f} million of them would use.",
+        "city": f"On a hot July afternoon the city uses about {extra:,.0f} megawatts more than on a normal one, as much as "
+                f"{extra * 1e6 / COOLER / 1e6:.1f} million window air conditioners.",
     }
 
 
@@ -322,6 +325,9 @@ def _hottest(read):
     return {"days": hottest["days"], "inside_90": round(100 * hottest["model"]["cover_90"])}
 
 
+COUNTS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"]
+
+
 def _months(read):
     """How far off the three forecasts were in each month of 2026, over all its hours. In words, where Gridcast wasn't the closest."""
     days, rows, behind = json.loads(read(TESTS))["days"], [], []
@@ -331,9 +337,10 @@ def _months(read):
         rows.append({"name": f"{date.fromisoformat(f'{month}-01'):%B}", **{who: round(miss[who]) for who in WHO}})
         first = min(miss, key=miss.get)
         if first != "gridcast":
-            behind.append(f"in {rows[-1]['name']} the {'grid operator' if first == 'operator' else 'simple rule'} was closer")
-    words = "Gridcast was the closest of the three in every month." if not behind else f"{'; '.join(behind)}. In the other months Gridcast was the closest of the three."
-    return {"rows": rows, "words": f"{words[0].upper()}{words[1:]} Some gaps are only a few megawatts."}
+            behind.append(f"the {'grid operator' if first == 'operator' else 'simple rule'} was closest in {rows[-1]['name']}")
+    others = len(rows) - len(behind)
+    words = f"{'; '.join(behind)}, and Gridcast in the other {COUNTS[others]} months" if behind else "Gridcast was the closest of the three in every month"
+    return {"rows": rows, "words": f"{words[0].upper()}{words[1:]}, sometimes by only a few megawatts."}
 
 
 def scores(read):
@@ -350,7 +357,7 @@ def scores(read):
     alike = [name for key, name in (("June-August", "in summer"), ("5% of hours forecast highest", "in the busiest hours"))
              if {rule[key]["verdict"], *(group["verdict"] for group, (each, _) in zip(groups, GROUPS) if each == key)} == {"No clear difference"}]
     return {
-        "summary": f"In a test on January to November 2026, Gridcast's misses were on average {groups[0]['verdict']} than the grid operator's and {rule['all hours']['verdict']} "
+        "summary": f"In a test covering January to November 2026, Gridcast's average miss was {groups[0]['verdict']} than the grid operator's and {rule['all hours']['verdict']} "
                    f"than a simple rule's." + (f" There was no clear difference {' or '.join(alike)}." if alike else ""),
         "groups": groups,
         "simple_mw": round(simple["all hours"][SIMPLE]["mae"]),
@@ -436,7 +443,7 @@ def daily(read):
     so_far = lines[-1]["so_far"] if lines else {}
     means, scored = so_far.get("mean_miss_mw"), sum(day["gridcast"] is not None for day in days)
     if not means:
-        return {"words": "The 2027 test covers every day from January 1 to December 31. Each day's score appears here a day or more later.",
+        return {"words": "It starts on January 1 and runs all year. Each day's score appears here a day or more later.",
                 "so_far": None, "days": days}
     return {
         "words": f"This covers {'one day' if scored == 1 else f'{scored} days'} so far" + (", which says little about the year and nothing about summer" if days[-1]["day"] < SUMMER else "")

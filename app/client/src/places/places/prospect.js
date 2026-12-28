@@ -1,5 +1,5 @@
 // Prospect Park West at Grand Army Plaza: row houses, the Soldiers' and Sailors' Arch, and a meadow of the park.
-import { at, bench, c, cap, disc, drift, fill, G, house, lamp, line, P, pane, poly, rect, seg, sheet, shop, stoop, subway, tree, woods } from '../draw.js';
+import { at, bench, c, cap, disc, drift, fill, G, house, lamp, line, P, pane, poly, rect, seg, sheet, shop, slope, stoop, subway, tree, woods } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, biker, child, drifting, free, go, layer, only, picnic, put, stay, walker, weather, bolts } from '../life.js';
 
@@ -11,7 +11,7 @@ const heroes = line('M4 -40L14 -60M-7 -30L-16 -46', 1.5) + fill('M14 -60Q8 -64 2
 function arch(s, x) {
   const half = 80, hole = 37, spring = 62;
   s.add(fill(rect(x - half - 16, 0, 2 * half + 32, 6), 'stone'));
-  s.add(fill(`M${x - half} ${G - 6}V${G - 150}H${x + half}V${G - 6}H${x + hole}V${G - spring}A${hole} ${hole} 0 0 0 ${x - hole} ${G - spring}V${G - 6}Z`, 'lime'));
+  s.add(fill(`M${x - half} ${G - 6}V${G - 134}H${x + half}V${G - 6}H${x + hole}V${G - spring}A${hole} ${hole} 0 0 0 ${x - hole} ${G - spring}V${G - 6}Z`, 'lime'));
   s.add(line(`M${x + hole + 6} ${G - 6}V${G - spring}A${hole + 6} ${hole + 6} 0 0 0 ${x - hole - 6} ${G - spring}V${G - 6}`, 1));
   s.add(fill(rect(x - half - 4, 124, 2 * half + 8, 9) + rect(x - half - 7, 131, 2 * half + 14, 4), 'trim'), fill(rect(x - half + 3, 135, 2 * half - 6, 24), 'lime'), fill(rect(x - half - 2, 159, 2 * half + 4, 6), 'trim'));
   s.add(line([-52, -26, 0, 26, 52].map((dx) => rect(x + dx - 9, 140, 18, 13)).join(''), 0.8), fill(poly([x - 6, 98], [x + 6, 98], [x + 9, 114], [x - 9, 114]), 'trim'));
@@ -31,32 +31,33 @@ function eagle(s, x, h = 92) {
   s.snow(cap(x - 8, x + 8, h + 5, 2));
 }
 
-/** A corner house with a round tower. */
+/** The round tower of a corner house. */
 function tower(s, x, up, r, h, wall) {
-  s.add(fill(rect(x - r, up, 2 * r, h), wall));
+  s.add(fill(rect(x - r, 0, 2 * r, up + h), wall), pane(x - r * 0.62, 11, r * 0.42, 20), pane(x + r * 0.2, 11, r * 0.42, 20), fill(rect(x - r - 1.5, up - 7, 2 * r + 3, 4), 'trim'));
   for (const row of [0.1, 0.42, 0.72]) s.add([-0.72, -0.18, 0.36].map((part) => pane(x + r * part, up + h * row, r * 0.36, h * 0.18)).join(''), line(seg([x - r, up + h * row - 5], [x + r, up + h * row - 5]), 0.8));
   s.add(fill(rect(x - r - 3, up + h - 3, 2 * r + 6, 6), 'trim'), fill(`M${x - r - 4} ${G - up - h - 3}Q${x - r * 0.4} ${G - up - h - 20} ${x} ${G - up - h - 50}Q${x + r * 0.4} ${G - up - h - 20} ${x + r + 4} ${G - up - h - 3}Z`, 'copper'), line(seg([x, up + h + 50], [x, up + h + 60]), 1.6));
   s.snow(fill(`M${x - r * 0.62} ${G - up - h - 13}Q${x - r * 0.3} ${G - up - h - 24} ${x} ${G - up - h - 52}Q${x + r * 0.3} ${G - up - h - 24} ${x + r * 0.62} ${G - up - h - 13}q${-r * 0.3} 5 ${-r * 0.6} 0q${-r * 0.3} 5 ${-r * 0.64} 0Z`, 'snow'));
 }
 
-const HILL = [[884, 0], [960, 8], [1040, 30], [1120, 54], [1200, 72], [1290, 80], [1344, 80]];
+const HILL = [[884, 0], [960, 8], [1040, 30], [1120, 54], [1200, 72], [1290, 80], [1352, 80]];
+const ground = slope(HILL);
 function draw() {
   const back = sheet(), s = sheet(), front = sheet();
   back.add(towers([[50, 40, 214, 'steps'], [140, 40, 222, 'plain'], [318, 40, 214, 'plain'], [412, 30, 246, 'mast'], [500, 40, 220, 'steps'], [574, 36, 200, 'plain'], [742, 40, 178, 'steps'], [806, 44, 160, 'plain']], { farther: true }));
   back.add(towers([[0, 60, 204, 'tank'], [94, 40, 210, 'steps'], [190, 50, 206, 'plain'], [294, 40, 184, 'tank'], ['savings', 372, 260], [414, 44, 194, 'steps'], [468, 34, 230, 'mast'], [512, 46, 176, 'tank'], [566, 44, 190, 'plain'], [702, 46, 158, 'tank'], [760, 40, 146, 'plain']], { low: 96 }));
   backs(back, 298, 612, 7, { low: 92, high: 138 });
-  woods(back, 560, 900, 0, 62, 4); woods(back, 880, 1370, 34, 96, 9, 'linden');
-  tree(back, 1244, 176, { kind: 'maple', foot: 74, seed: 31 }); tree(back, 1064, 150, { kind: 'linden', foot: 34, seed: 8 });
+  woods(back, 560, 900, 0, 62, 4); woods(back, 890, 1370, (x) => ground(x) - 4, 84, 9, 'linden');
+  tree(back, 1244, 176, { kind: 'maple', foot: 74, seed: 31, ground }); tree(back, 1064, 150, { kind: 'linden', foot: 34, seed: 8, ground });
 
   const hill = `M884 ${G}${HILL.slice(1).map(([x, up], i) => { const [a, b] = HILL[i]; return `C${(a + x) / 2} ${G - b} ${(a + x) / 2} ${G - up} ${x} ${G - up}`; }).join('')}V${G}Z`;
   s.add(fill(hill, 'grass'), line('M1000 424q5 -5 9 0M1090 404q5 -5 9 0M1180 392q5 -5 9 0M1262 402q5 -5 9 0M1120 426q5 -5 9 0M1310 420q5 -5 9 0', 1));
-  s.snow(fill(hill, 'snow'), `<path d="M966 432Q1060 418 1130 386T1300 366M984 436Q1070 424 1140 392T1310 370" fill="none" stroke="#a9bfc4" stroke-width="1.4"/>`);
+  s.snow(fill(hill, 'snow'), `<path d="${[4, 9].map((deep) => `M${Array.from({ length: 33 }, (_, i) => `${980 + i * 10} ${(G - Math.max(2, ground(980 + i * 10) - deep)).toFixed(1)}`).join('L')}`).join('')}" fill="none" stroke="${c('#a9bfc4')}" stroke-width="1.4"/>`);
 
   house(s, { x: 4, w: 82, floors: 4, cols: 3, storey: 33, shop: 38, wall: 'brown', lintel: 'brown', cornice: 'tar', coolers: 0.2 }); stoop(s, { x: 4, w: 82, h: 40, steps: 'brown', door: 'wood' });
   house(s, { x: 86, w: 88, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'lime', arch: true, lintel: 'trim', cornice: 'lime', courses: true, coolers: 0.2 }); stoop(s, { x: 86, w: 88, h: 42, steps: 'lime', door: 'steel' });
-  house(s, { x: 174, w: 96, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'brick', arch: true, lintel: 'trim', cornice: 'steel', courses: true, coolers: 0.15 }); stoop(s, { x: 174, w: 96, h: 42, steps: 'lime', door: 'wood' });
+  house(s, { x: 174, w: 82, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'brick', arch: true, lintel: 'trim', cornice: 'steel', courses: true, coolers: 0.15 }); stoop(s, { x: 174, w: 82, h: 42, steps: 'lime', door: 'wood' });
   tower(s, 274, 42, 19, 136, 'brick');
-  // low shops, with room for a billboard on their roof
+  // low shops
   s.add(fill(rect(302, 0, 180, 50), 'ox')); s.add(fill(rect(298, 48, 188, 5), 'lime'));
   shop(s, { x: 302, w: 90, h: 46, board: 'steel', stripe: 'steel', text: 'Stoop Books', size: 12.5 }); shop(s, { x: 392, w: 90, h: 46, board: 'yellow', stripe: 'red', text: 'Schmear Here', size: 12.5, door: 1 });
   s.snow(cap(298, 486, 54, 3));
@@ -70,9 +71,9 @@ function draw() {
   front.add(at(1034, 2, fill('M-7 0V-17H7V0Z', 'steel') + line('M-4 -2V-15M0 -2V-15M4 -2V-15', 1) + fill('M-8 -17H8V-20H-8Z', 'tar'))); // a bin
 
   const road = fill(rect(-4, -40, WIDE8, 40), 'path') + fill(rect(-4, -31, WIDE8, 20), '#5f9a6a', 1) + `<path d="M0 ${G + 21}H1344" stroke="${c('trim')}" stroke-width="1.6" stroke-dasharray="16 14"/>` + `<g class="if" data-if="snow">${fill(rect(-4, -10, WIDE8, 10), 'snow', 0)}</g>`;
-  const slope = Math.atan2(74, 330) * -57.3;
+  const tilt = Math.atan2(74, 330) * -57.3;
   return layer(back.done()) + bolts() + layer(s.done())
-    + only('snow', '9-17', `<div class="at" style="transform:translate(960px,${G - 6}px) rotate(${slope}deg)">${go(330, -6, G, 62, beasts.sled(), { way: 'once', wait: 0.42, left: true })}</div>`)
+    + only('snow', '9-17', `<div class="at" style="transform:translate(960px,${G - 6}px) rotate(${tilt}deg)">${go(330, -6, G, 62, beasts.sled(), { way: 'once', wait: 0.42, left: true })}</div>`)
     + only('snow', '9-17', go(1000, 1250, 30, 11, child('pink', true), { after: 0.3, way: 'climb' }))
     + only('dry !cold', '11-19', put(1196, 44, stay(picnic, 1.05)))
     + layer(front.done() + road)
@@ -89,7 +90,6 @@ const WIDE8 = 1352;
 
 export default {
   id: 'prospect', name: 'Prospect Park', where: 'Grand Army Plaza, Brooklyn', crop: 284, draw,
-  board: { x: 306, up: 62, w: 265, h: 66 }, small: { x: 302, up: 62, w: 210, h: 82 },
-  text: 'Row houses, the arch, and the meadow behind it. Bikes keep to their green lane. Before 9 AM and after 9 PM dogs may run free here.',
+  text: 'Row houses, the arch, and the meadow behind it. Bikes keep to their green lane. Before 9 AM and after 9 PM dogs can be off-leash here.',
   moments: [['Dogs at 7 AM in May', { clock: 7, month: 5, weather: 'normal' }, 817], ['Blossom in April', { clock: 13, month: 4, weather: 'normal' }], ['Sledding in January', { clock: 15, month: 1, weather: 'snow' }, 817], ['Raccoon at 2 AM', { clock: 2, month: 9, weather: 'normal' }, 817]],
 };

@@ -9,7 +9,7 @@ it. A separate part tests whether better price forecasts earn more for a simulat
 <a href="https://gridcastnyc.org"><img src="app/client/public/preview.png" width="820" alt="The skyline of Manhattan at sunset, drawn, under a yellow band: a test forecast of the city's electricity use for each hour of June 15, 2026."></a>
 
 **See it at [gridcastnyc.org](https://gridcastnyc.org):** its forecast for this hour, for today and for tomorrow, how
-it did in 2026, and the record of its daily forecasts. NYISO's own forecast is not shown.
+it did in 2026, and the record of its daily forecasts. Each daily report draws NYISO's forecast beside Gridcast's.
 
 The models are in Python, with pandas, SciPy and LightGBM, the app in React Native on AWS.
 

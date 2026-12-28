@@ -104,7 +104,7 @@ export function LitWindow({ first, second }: { first: ReactNode; second: ReactNo
 const styles = StyleSheet.create({
   wall: { backgroundColor: '#4e2418', overflow: 'hidden' },
   stone: { backgroundColor: '#a9b39f', borderWidth: 3, borderColor: DARK, paddingHorizontal: 16, paddingVertical: 8 },
-  wider: { marginHorizontal: -8, paddingVertical: 2 },
+  wider: { marginHorizontal: -8, paddingHorizontal: 24, paddingVertical: 2 },
   frame: { backgroundColor: PAINTS.steel, borderWidth: 3, borderTopWidth: 0, borderBottomWidth: 0, borderColor: DARK, padding: 10, marginHorizontal: 8 },
   pair: { flexDirection: 'row', gap: 14 },
   widePair: { marginHorizontal: 24 },

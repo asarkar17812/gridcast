@@ -88,10 +88,12 @@ const own = (inner, k) => `<svg class="own" width="1" height="1"><g transform="s
 /** Two drawings that take turns. */
 export const turns = (draw, ms = 620, k = 1.12) => `<div class="one" style="animation-duration:${ms}ms">${own(draw(0), k)}</div><div class="two" style="animation-duration:${ms}ms">${own(draw(1), k)}</div>`;
 export const stay = (inner, k = 1.12) => own(inner, k);
+/** The app shows nothing below the street, so nobody has their feet there. */
+const floor = (up) => G - Math.max(up, 0);
 /** Somebody or something at a place. */
-export const put = (x, up, inner, left) => `<div class="at" style="left:${x}px;top:${G - up}px${left ? ';transform:scaleX(-1)' : ''}">${inner}</div>`;
+export const put = (x, up, inner, left) => `<div class="at" style="left:${x}px;top:${floor(up)}px${left ? ';transform:scaleX(-1)' : ''}">${inner}</div>`;
 /** Goes from one place to another, again and again. `after` is the share of the way that is behind them at first. */
-export const go = (from, to, up, speed, inner, { after = 0, wait = 0, way = 'go', left = from > to, style = '' } = {}) => { const secs = Math.abs(to - from) / speed / (1 - wait); return `<div class="at ${way}" style="top:${G - up}px;--a:${from}px;--b:${to}px;animation-duration:${secs.toFixed(1)}s;animation-delay:${(-after * secs).toFixed(1)}s;${style}"><div${left ? ' style="transform:scaleX(-1)"' : ''}>${inner}</div></div>`; };
+export const go = (from, to, up, speed, inner, { after = 0, wait = 0, way = 'go', left = from > to, style = '' } = {}) => { const secs = Math.abs(to - from) / speed / (1 - wait); return `<div class="at ${way}" style="top:${floor(up)}px;--a:${from}px;--b:${to}px;animation-duration:${secs.toFixed(1)}s;animation-delay:${(-after * secs).toFixed(1)}s;${style}"><div${left ? ' style="transform:scaleX(-1)"' : ''}>${inner}</div></div>`; };
 
 /** Somebody on foot, dressed for the weather. */
 export const walker = (who, { ms = 620, k = 1.12, dogs, pram, push = pram, extra: more = '' } = {}) => {

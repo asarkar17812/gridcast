@@ -72,12 +72,14 @@ const round = (x: number) => Math.round(x * 10) / 10;
 const RAYS = Array.from({ length: 16 }, (_, i) => { const r = i % 2 ? 6.6 : 11.4, turn = (i * Math.PI) / 8; return `${round(12 + r * Math.sin(turn))} ${round(12 - r * Math.cos(turn))}`; }).join('L');
 const ARM = 'M12 1.5V22.5M8.6 3.2L12 6.6L15.4 3.2M8.6 20.8L12 17.4L15.4 20.8';
 export type Wish = 'all' | 'worst' | DayKind;
+export type Marked = Wish | 'normal'; // How it works also has normal days
 
 /** The drawn mark of a kind, on a square of 24. */
-export function Drawing({ of }: { of: Wish }) {
+export function Drawing({ of }: { of: Marked }) {
   const line = { fill: 'none', stroke: COAL, strokeLinecap: 'round', strokeLinejoin: 'round' } as const, edge = { stroke: COAL, strokeWidth: 1.6, strokeLinejoin: 'round' } as const;
   switch (of) {
     case 'all': return <Path d={[[2, 1], [13, 1], [2, 13], [13, 13]].map(([x, y]) => rect(x, y, 9, 10)).join('')} fill={GLASS} {...edge}/>;
+    case 'normal': return <><Path d="M9 1.8a5.4 5.4 0 1 0 0.01 0Z" fill={PAINTS.amber} {...edge}/><Path d="M7 21.4a4.4 4.4 0 0 1 -0.4 -8.8a5.8 5.8 0 0 1 11 -1.2a5 5 0 0 1 0.4 10Z" fill={PAPER} {...edge}/></>;
     case 'worst': return <><Path d={rect(4, 1.5, 16, 21)} fill={SHADES[4]} {...edge}/><Path d="M4 18.5H20" {...line} stroke={PAPER} strokeWidth={1.6}/><Path d="M10 18.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z" fill={PAPER}/></>;
     case 'stormy': return <><Path d="M12 4V1.6M12 12V19.4a2.5 2.5 0 0 0 5 0" {...line} strokeWidth={2}/><Path d="M1.6 13.4A10.4 10.4 0 0 1 22.4 13.4Q19.8 10.6 17.2 13.4Q14.6 10.6 12 13.4Q9.4 10.6 6.8 13.4Q4.2 10.6 1.6 13.4Z" fill={PAINTS.steel} {...edge}/></>;
     case 'hot': return <Path d={`M${RAYS}Z`} fill={PAINTS.amber} {...edge}/>;
@@ -87,16 +89,16 @@ export function Drawing({ of }: { of: Wish }) {
     case 'drop': return <><Path d="M2 3.4H8.4L14 14.4" {...line} strokeWidth={3.2}/><Path d="M18.6 22.4L20.4 11.6L10 16.6Z" fill={COAL} {...edge} strokeWidth={1}/></>;
   }
 }
-export const Mark = ({ of, size }: { of: Wish; size: number }) => <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><Drawing of={of}/></Svg>;
+export const Mark = ({ of, size }: { of: Marked; size: number }) => <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><Drawing of={of}/></Svg>;
 
 /** On a button, before days, after a number of them, and the rule. The rules stand in ../api/kinds.py. */
 export const KINDS: Record<DayKind, { name: string; short: string; days: string; day: string; rule: string }> = {
-  stormy: { name: 'Stormy', short: 'Stormy', days: 'stormy days', day: 'stormy day', rule: 'A stormy day has at least half an inch of rain, no snow, and stays below 90°F.' },
+  stormy: { name: 'Stormy', short: 'Stormy', days: 'stormy days', day: 'stormy day', rule: 'A stormy day has at least half an inch of rain, no measurable snow, and stays below 90°F.' },
   hot: { name: 'Hot', short: 'Hot', days: 'hot days', day: 'hot day', rule: 'A hot day reaches 90°F in Central Park.' },
   freezing: { name: 'Freezing', short: 'Freezing', days: 'freezing days', day: 'freezing day', rule: 'A freezing day never gets above 32°F in Central Park.' },
   snowy: { name: 'Snowy', short: 'Snowy', days: 'snowy days', day: 'snowy day', rule: 'A snowy day has at least a tenth of an inch of snow.' },
-  surge: { name: 'Sudden surge', short: 'Surge', days: 'days with a sudden surge', day: 'day with a sudden surge', rule: 'The busiest hour of such a day is at least 10% above that of the day before and of the last workday (for a weekend or holiday, the last day off).' },
-  drop: { name: 'Sudden drop', short: 'Drop', days: 'days with a sudden drop', day: 'day with a sudden drop', rule: 'The busiest hour of such a day is at least 10% below that of the day before and of the last workday (for a weekend or holiday, the last day off).' },
+  surge: { name: 'Sudden surge', short: 'Surge', days: 'days with a sudden surge', day: 'day with a sudden surge', rule: 'On these days the busiest hour was at least 10% higher than on the day before and on the last workday (for a weekend or holiday, the last day off).' },
+  drop: { name: 'Sudden drop', short: 'Drop', days: 'days with a sudden drop', day: 'day with a sudden drop', rule: 'On these days the busiest hour was at least 10% lower than on the day before and on the last workday (for a weekend or holiday, the last day off).' },
 };
 
 /** A day in words, for a screen reader. */
@@ -106,11 +108,17 @@ export function told({ title, kinds, state, score, why }: Line) {
 }
 
 /** What the windows mean, on the dark strip below a street or a house. `lines` are the days that are lit there. */
-export function Legend({ lines, wide }: { lines: Line[]; wide: boolean }) {
+/** "5 PM", "Dec 27" and "rain 0.23 in" stay on one line. */
+export const whole = (text: string) => text.replace(/ (?=[AP]M|MW)/g, '\u00a0').replace(/\b([A-Z][a-z]{2}) (?=\d)/g, '$1\u00a0').replace(/(rain|snow) ([\d.]+) in/, '$1\u00a0$2\u00a0in');
+
+export function Legend({ lines, wide, note }: { lines: Line[]; wide: boolean; note?: string }) {
   const w = wide ? 46 : 42, h = wide ? 44 : 38, gap = 18, at = (i: number) => 4 + i * (w + gap), some = (which: Line['state']) => lines.some(({ state }) => state === which);
   return (
-    <View style={styles.legend}>
-      <T color={PAPER}><T kind="strong" color={PAPER}>Each window is a day.</T> The further it is shut, the further off the forecast was.</T>
+    <View style={wide ? styles.wideLegend : styles.legend}>
+      <View style={styles.told}>
+        <T color={PAPER}><T kind="strong" color={PAPER}>Each window is a day.</T> The lower its shade, the further off the forecast was.</T>
+        {note && <T kind="small" color={PAPER}>{note}</T>}
+      </View>
       <View style={styles.scale}>
         <View role="img" aria-label="Open: off by less than 100 megawatts. Then one step for each 100. Shut: 400 or more">
           <Svg width={at(5) + 24} height={h + 10} aria-hidden>
@@ -123,7 +131,7 @@ export function Legend({ lines, wide }: { lines: Line[]; wide: boolean }) {
           </View>
         </View>
         <View style={styles.states}>
-          {some('practice') && <State look={{ state: 'practice' }}>Practice, not scored</State>}
+          {some('practice') && <State look={{ state: 'practice' }}>Practice day</State>}
           {some('wait') && <State look={{ state: 'wait' }}>Forecast saved, no score yet</State>}
           {some('none') && <State look={{ state: 'none' }}>No score</State>}
         </View>
@@ -138,6 +146,8 @@ const State = ({ look, children }: { look: Look; children: string }) => (
 
 const styles = StyleSheet.create({
   legend: { gap: 10 },
+  wideLegend: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 48 },
+  told: { gap: 4, flexShrink: 1 },
   scale: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 48, rowGap: 14 },
   limits: { height: 22 },
   limit: { position: 'absolute', width: 80, textAlign: 'center' },

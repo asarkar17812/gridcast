@@ -144,15 +144,3 @@ export function Scaffold({ x, w, top, base, foot, walls }: { x: number; w: numbe
   );
 }
 
-/** The mailbox beside the number of saved days. With `full`, tomorrow's letter is in it. */
-export const LittleBox = ({ full, walls }: { full: boolean; walls: Walls }) => (
-  <>
-    <P d="M10 98H20V104H6V98ZM54 98H64V104H50V98Z" fill={walls.steel} edge={1.6}/>
-    <P d="M3 98V30Q3 2 36 2Q69 2 69 30V98Z" fill={walls.steel} edge={2}/>
-    <P d="M13 42V25Q13 11 36 11Q59 11 59 25V42Z" fill={full ? COAL : walls.steel} edge={1.5}/>
-    {full && <P d={rect(19, 18, 34, 24)} fill={PAPER} edge={1.5}/>}
-    {full && <L d="M19 18L36 32L53 18" wide={1.4}/>}
-    <P d={rect(9, 38, 54, 6)} fill={walls.stone} edge={1.5}/>
-    <P d={rect(15, 54, 42, 27)} fill={PAPER} edge={1.5}/>
-  </>
-);
