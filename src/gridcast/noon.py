@@ -44,7 +44,7 @@ def misses(load: np.ndarray, q: np.ndarray, local_hour: np.ndarray) -> np.ndarra
 def believed(miss: np.ndarray, largest: tuple[float, float] | None = None) -> tuple[np.ndarray, int | None]:
     """The eleven misses without gaps, and the hour whose reading was not believed, if any. ``largest``: the largest jumps
     believed from 09:00 to 10:00, and from 08:00 to 10:00 if 09:00 is missing."""
-    one, two = largest or NUMBERS["largest jumps"]
+    one, two = largest or NUMBERS["forecast"]["largest jumps"]
     out, last = np.zeros(len(miss)), 0.0
     for h, value in enumerate(miss):
         out[h] = last = value if np.isfinite(value) else last

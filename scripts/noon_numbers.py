@@ -20,12 +20,12 @@ import sys  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-import disagreement  # noqa: E402
+import compare_2027 as c  # noqa: E402
 import evening_hourly  # noqa: E402
 import heavy_weather  # noqa: E402
 import same_day  # noqa: E402
 import structure  # noqa: E402
-from gridcast import evening_gains, today  # noqa: E402
+from gridcast import evening_gains, noon_run, today  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast import noon as live  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
@@ -35,6 +35,7 @@ AUDIT = bronze.ROOT / "data" / "audit" / "noon_2027_past.json"
 FIRST, SHOWN, LAST = "2024-01", "2025-01", "2026-11"  # learnt from; shown from; the last month
 HOURS = range(live.FIRST_HOUR, 24)
 RULE = "the stronger simple rule, brought up to date at noon"
+TRUSTING = "the same rule if it believes every jump"
 
 
 # --- the forecasts it starts from ---------------------------------------------------
@@ -80,15 +81,16 @@ def learn(sets: list[tuple[tuple, np.ndarray]]) -> dict[int, np.ndarray]:
     return out
 
 
-def unseen(old: tuple, x: pd.DataFrame, start: pd.DataFrame) -> pd.DataFrame:
+def unseen(old: tuple, x: pd.DataFrame, start: pd.DataFrame, look: list[float] | None = None) -> pd.DataFrame:
     """``start`` moved at noon in the recent years, each month with shares from 2012 to 2019 and from the recent days that ended two days
-    before it. The ranges stay as they are."""
+    before it. The ranges stay as they are. ``look``: the largest jumps believed at 09:00 and 10:00, as the forecast runs. Without it, all."""
     now, before = day_tables(x, start), np.asarray(old[0].index >= noon.CHOSEN_ON)
+    known = noon.seen(noon.without_jumps(now[0], look)) if look else now[2]
     days, parts = now[0].index, []
     for m in pd.period_range(max(pd.Period(FIRST), days[0].to_period("M")), LAST, freq="M"):
         table = learn([(old, before), (now, np.asarray(days < m.start_time - 2 * noon.DAY))])
         rows = (days >= m.start_time) & (days <= m.end_time)
-        parts.append(pd.DataFrame({h: np.clip(g[0] + now[2][rows] @ g[1:], -noon.CAP, noon.CAP) for h, g in table.items()}, index=days[rows]))
+        parts.append(pd.DataFrame({h: np.clip(g[0] + known[rows] @ g[1:], -noon.CAP, noon.CAP) for h, g in table.items()}, index=days[rows]))
     return start.add(noon.place(x, pd.concat(parts)) * noon.quarters(start), axis=0)
 
 
@@ -110,8 +112,8 @@ def fitted(old: tuple, x: pd.DataFrame, start: pd.DataFrame) -> dict:
 def fit() -> None:
     pairs, out = starts(), {}
     old = {name: day_tables(*spans[0]) for name, spans in pairs.items()}
-    out["largest jumps"] = largest_jumps([old["forecast"][0].loc[noon.CHOSEN_ON:], day_tables(*pairs["forecast"][1])[0]])
-    out |= {name: fitted(old[name], *spans[1]) for name, spans in pairs.items()}
+    for name, spans in pairs.items():
+        out[name] = {"largest jumps": largest_jumps([old[name][0].loc[noon.CHOSEN_ON:], day_tables(*spans[1])[0]])} | fitted(old[name], *spans[1])
     text = json.dumps(out, indent=1).replace("\n    ", " ").replace("\n   ]", " ]")  # one line an hour
     FILE.write_text(text + "\n", encoding="utf-8", newline="\n")
     print(text)
@@ -120,10 +122,10 @@ def fit() -> None:
 # --- what it does on years already seen ------------------------------------------------
 
 
-def month_by_month(old: tuple, x: pd.DataFrame, start: pd.DataFrame) -> pd.DataFrame:
+def month_by_month(old: tuple, x: pd.DataFrame, start: pd.DataFrame, look: list[float] | None = None) -> pd.DataFrame:
     """2025 on, with shares and factors on the range from earlier days only."""
-    moved = unseen(old, x, start)
-    out, losses, day = moved.copy(), noon.width_losses(x, moved), x["local_day"]
+    moved = unseen(old, x, start, look)
+    out, losses, day = moved.copy(), noon.width_losses(x, unseen(old, x, start)), x["local_day"]
     for m in pd.period_range(SHOWN, LAST, freq="M"):
         past, now = (day < m.start_time - 2 * noon.DAY).to_numpy(), ((day >= m.start_time) & (day <= m.end_time)).to_numpy()
         if past.sum() >= 300 * 24:  # less than a year of recent days says too little about an hour: until then the study's factors stay
@@ -134,7 +136,14 @@ def month_by_month(old: tuple, x: pd.DataFrame, start: pd.DataFrame) -> pd.DataF
     return out
 
 
-FAULTS = noon.FAULTS | {"09:00 and 10:00 read zero": lambda load, hour, nine: load.where(~hour.isin([9, 10]), 0.0), "every hour from 06:00 missing": lambda load, hour, nine: load.where(hour < 6)}
+FAULTS = noon.FAULTS | {
+    "09:00 and 10:00 read zero": lambda load, hour, nine: load.where(~hour.isin([9, 10]), 0.0),
+    "10:00 reads 2% too high": lambda load, hour, nine: load.where(hour != 10, load * 1.02),
+    "10:00 reads 3% too high": lambda load, hour, nine: load.where(hour != 10, load * 1.03),
+    "09:00 and 10:00 read 5% too high": lambda load, hour, nine: load.where(~hour.isin([9, 10]), load * 1.05),
+    "08:00 reads 10% too high": lambda load, hour, nine: load.where(hour != 8, load * 1.1),
+    "08:00 reads 10% too high, 09:00 missing": lambda load, hour, nine: load.where(hour != 8, load * 1.1).where(hour != 9),
+    "every hour from 06:00 missing": lambda load, hour, nine: load.where(hour < 6)}
 
 
 def faults(x: pd.DataFrame, morning: pd.DataFrame) -> dict:
@@ -143,36 +152,58 @@ def faults(x: pd.DataFrame, morning: pd.DataFrame) -> dict:
     for name, change in FAULTS.items():
         made = by_live(x.assign(load=change(x["load"], x["local_hour"], nine).where(x["local_hour"] <= live.LAST_KNOWN, x["load"])), morning, live.NUMBERS["forecast"])[0]
         out[name] = float(noon.scored(x.loc[made.index], made)["range"].mean())
-        print(f"    {name:32s} {out[name]:6.2f}")
+        print(f"    {name:42s} {out[name]:6.2f}")
     return out
 
 
-def chances(x: pd.DataFrame, new: pd.DataFrame, old: pd.DataFrame) -> dict:
-    """How often the claim of docs/noon_2027.md would hold at the first look, and by the second, if nothing, half or all of the gain seen here were
-    real. Weeks are drawn in blocks of 4 and of 13."""
-    week = lambda f: (s := noon.scored(x, f)["range"]).groupby(x.loc[s.index, "local_day"].dt.to_period("W-SUN")).sum()  # noqa: E731
-    a, b = week(new).to_numpy()[1:-1], week(old).to_numpy()[1:-1]  # whole weeks only
-    seen = disagreement.c.cut(a, b)
-    gains = {"nothing": 0.0, f"half of what was seen, {seen / 2:.1%}": seen / 2, f"all that was seen, {seen:.1%}": seen}
-    drawn = [disagreement.chances(a, b, list(gains.values()), block=block) for block in (4, 13)]
-    return {name: {"first look": sorted(d[i][0] for d in drawn), "by the second": sorted(d[i][1] for d in drawn)} for i, name in enumerate(gains)}
+def chances(x: pd.DataFrame, new: pd.DataFrame, morning: pd.DataFrame, rule: pd.DataFrame, draws: int = 20_000) -> dict:
+    """How often questions A and B of docs/noon_2027.md would be answered with yes at the first look, and by the second, if nothing, half or all
+    of the gains seen here were real. Both are read in the same drawn weeks, because there is a second look only if A was left open at
+    the first. Weeks are drawn in blocks of 4 and of 13: the lower and the higher chance."""
+    week = lambda f: (s := noon.scored(x, f)["range"]).groupby(x.loc[s.index, "local_day"].dt.to_period("W-SUN")).sum().to_numpy()[1:-1]  # noqa: E731  (whole weeks only)
+    n, first, both = week(new), c.LOOKS[1][2], c.LOOKS[2][2]
+    square = lambda d: (d - d.mean(1, keepdims=True)) ** 2  # noqa: E731
+    value = lambda d: -d.sum(1) / (c.TOGETHER_MILD * np.sqrt(d.shape[1] / (d.shape[1] - 1) * square(d).sum(1)))  # noqa: E731
+    out = {"seen, on whole weeks": {"A": c.cut(n, week(morning)), "B": c.cut(n, week(rule))}}
+    for part, name in ((0.0, "nothing"), (0.5, "half of what was seen"), (1.0, "all that was seen")):
+        found = []
+        for block in (4, 13):
+            rng, yes = np.random.default_rng(0), []
+            rows = (rng.integers(0, len(n), (draws, -(-both // block)))[..., None] + np.arange(block)).reshape(draws, -1)[:, :both] % len(n)
+            for question, old in (("A", week(morning)), ("B", week(rule))):
+                d = (n + (1 - part) * c.cut(n, old) * old - old)[rows]
+                share = (square(d)[:, :first].sum(1) / square(d).sum(1)).round(2)
+                bound = {g: c.second_boundary(both, g) for g in np.unique(share)}
+                early = value(d[:, :first]) >= c.first_boundary(first)
+                if question == "A":
+                    left_open = ~early & (d[:, :first].sum(1) < 0)
+                yes += [float(early.mean()), float((early | (left_open & (value(d) >= np.array([bound[g] for g in share])))).mean())]
+            found.append(yes)
+        out[name] = {k: sorted(v) for k, v in zip(("A at the first look", "A by the second", "B at the first look", "B by the second"), zip(*found))}
+    return out
 
 
 def past() -> None:
     pairs = starts()
-    f = {name: month_by_month(day_tables(*spans[0]), *spans[1]) for name, spans in pairs.items()}
+    f = {name: month_by_month(day_tables(*spans[0]), *spans[1], live.NUMBERS[name]["largest jumps"]) for name, spans in pairs.items()}
+    f["trusting rule"] = month_by_month(day_tables(*pairs["rule"][0]), *pairs["rule"][1])
     x, morning = pairs["forecast"][1]
-    k = x["local_day"] >= pd.Period(SHOWN).start_time
+    readings = day_tables(x, morning)[0].loc[:, 6 : live.LAST_KNOWN].notna().sum(axis=1)
+    k = (x["local_day"] >= pd.Period(SHOWN).start_time) & x["local_day"].isin(readings.index[readings >= noon_run.ENOUGH])  # without enough readings none is made
     x, f, morning = x[k], {name: v.loc[x.index[k]] for name, v in f.items()}, morning[k]
     warned, out = x["local_day"].isin(heavy_weather.day_sets(x)["heavy weather"]), {}
-    for old, other in {"06:00": morning, RULE: f["rule"]}.items():
+    out["days without enough readings, left out"] = [f"{d:%Y-%m-%d}" for d in readings.index[(readings < noon_run.ENOUGH) & (readings.index >= pd.Period(SHOWN).start_time)]]
+    for old, other in {"06:00": morning, RULE: f["rule"], TRUSTING: f["trusting rule"]}.items():
         out[f"noon against {old}"] = r = noon.against(x, f["forecast"], other)
         r["days with a weather warning"] = noon.against(x[warned], f["forecast"][warned], other[warned])["all days"]
         noon.show(f"noon against {old}", r)
-        r["chance that 2027 shows it"] = chances(x, f["forecast"], other)
-        print(json.dumps(r["chance that 2027 shows it"], indent=1))
-    out["share of hours inside the 90% range"] = {"06:00": noon.inside(x, morning), "noon": noon.inside(x, f["forecast"]), RULE: noon.inside(x, f["rule"])}
-    print(out["share of hours inside the 90% range"])
+    out["chance that 2027 shows it"] = chances(x, f["forecast"], morning, f["rule"])
+    highest = x["local_day"].isin(noon.day_sets(x)["5% of days forecast highest"])
+    out["share of hours inside the 90% range"] = {name: {"all days": noon.inside(x, q), "5% of days forecast highest": noon.inside(x[highest], q[highest]),
+                                                         "13:00": noon.inside(x[x["local_hour"] == 13], q[x["local_hour"] == 13]),
+                                                         "March to May": noon.inside(x[x["local_day"].dt.month.isin([3, 4, 5])], q[x["local_day"].dt.month.isin([3, 4, 5])])}
+                                                  for name, q in {"06:00": morning, "noon": f["forecast"], RULE: f["rule"]}.items()}
+    print(json.dumps({k: v for k, v in out.items() if not k.startswith("noon against")}, indent=1))
     out["range loss in MW with a fault on every day"] = faults(x, morning)
     AUDIT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
 
@@ -192,7 +223,7 @@ def by_live(x: pd.DataFrame, start: pd.DataFrame, numbers: dict) -> tuple[pd.Dat
         one, q, hour = x.loc[rows], start.loc[rows], x.loc[rows, "local_hour"].to_numpy()
         load = one["load"].where(ls.usable(x).loc[rows]).to_numpy()
         miss = live.misses(load, q.to_numpy(), hour)
-        z, wrong = live.believed(miss)
+        z, wrong = live.believed(miss, numbers["largest jumps"])
         if np.isnan(miss).any() and np.isfinite(load[hour <= live.LAST_KNOWN]).sum() > np.isfinite(miss).sum() + (len(set(hour)) < len(hour)):
             odd["no reading"].append(f"{day:%Y-%m-%d}")
         if wrong is not None:
@@ -206,7 +237,7 @@ def check_live() -> None:
     for name, spans in starts().items():
         for x, start in spans:
             here, odd = by_live(x, start, live.NUMBERS[name])
-            gap = (here - by_study(x, start, live.NUMBERS[name], tuple(live.NUMBERS["largest jumps"])).loc[here.index]).abs().max(axis=1).groupby(x["local_day"]).max()
+            gap = (here - by_study(x, start, live.NUMBERS[name], tuple(live.NUMBERS[name]["largest jumps"])).loc[here.index]).abs().max(axis=1).groupby(x["local_day"]).max()
             print(f"{name}, {x['local_day'].iloc[0]:%Y} to {x['local_day'].iloc[-1]:%Y}: {len(gap)} days, largest difference {gap.max():.6f} MW, days that differ by more than 0.01 MW: "
                   f"{[f'{d:%Y-%m-%d}' for d in gap.index[gap > 0.01]]}; readings that count as none: {odd['no reading']}, not believed: {odd['not believed']}")
 

@@ -18,7 +18,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-gridcast = ["assimilation_posterior.json", "evening_gains.json"]
+gridcast = ["assimilation_posterior.json", "evening_gains.json", "noon.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

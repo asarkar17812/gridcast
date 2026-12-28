@@ -43,7 +43,7 @@ def test_the_page_shows_the_numbers_of_the_file():
     page = (ROOT / "docs" / "noon_2027.md").read_text(encoding="utf-8")
     for hour, shares in noon.NUMBERS["forecast"]["shares"].items():
         assert f"| {hour}:00 | " + " | ".join(f"{v:.4f}" for v in shares) + f" | {noon.NUMBERS['forecast']['widths'][hour]:.2f} |" in page
-    one, two = noon.NUMBERS["largest jumps"]
+    one, two = noon.NUMBERS["forecast"]["largest jumps"]
     assert f"jumps by more than {one} quarters" in page and f"10:00 may differ from 08:00 by {two}." in page
 
 
@@ -129,6 +129,7 @@ def test_one_day_by_hand(tmp_path, monkeypatch):
     by_hand = [[v + 40 + 45 * (a[0] + a[1] + 0.8 * a[2] + 0.6 * a[3] + 0.4 * a[4]) + rule["widths"][str(k)] * 30 * i for i in STEPS]
                for k, v, a in ((k, 5000.0 + 7 * k, rule["shares"][str(k)]) for k in range(13, 24))]
     np.testing.assert_allclose(f[cn.RULE].to_numpy(), by_hand)
+    np.testing.assert_allclose(f[cn.TRUSTING].to_numpy(), by_hand)  # no reading jumps on this day
 
     out, losses, _ = cn.measured(info, f, iso - 7)
     assert out["hours"] == PER_DAY and losses.index.min() == pd.Timestamp("2027-01-12 13:00", tz=EASTERN)
@@ -139,6 +140,17 @@ def test_one_day_by_hand(tmp_path, monkeypatch):
     next((noon_run.home() / "load" / "20270112").glob("*.csv")).unlink()
     info, f, lost = cn.forecasts([day], {day: (b"line", entry)})
     assert lost == [text] and f[cn.RULE].isna().all().all() and cn.measured(info, f, iso)[0]["scores"][cn.RULE] is None
+
+
+def test_the_rule_that_believes_every_jump_differs_only_where_one_is_refused():
+    hours = cn.ce.evening.local_day_hours(pd.Timestamp("2027-07-12"))
+    h = hours.tz_convert(EASTERN).hour.to_numpy()
+    saved = pd.DataFrame({f"strong_rule_q{round(q * 100):02d}": 8000.0 + 100 * i for q, i in zip(LEVELS, STEPS)}, index=hours)  # a quarter of the range is 150 MW
+    later, one = hours[h >= 13], noon.NUMBERS["rule"]["largest jumps"][0]
+    for jump, alike in ((one - 0.1, True), (one + 0.1, False)):
+        load = pd.Series(8000.0 + h + np.where(h == 10, 150 * jump, 0), index=hours)
+        both = [cn.rule_at_noon(saved, load, later, largest).to_numpy()[:, 3] for largest in (None, (np.inf, np.inf))]
+        assert np.allclose(*both) is alike and both[1][0] - 8000 > 150
 
 
 def test_githubs_times_are_asked_for_the_branch_of_the_noon_forecast(tmp_path, monkeypatch):

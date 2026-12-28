@@ -90,8 +90,9 @@ def with_load(monkeypatch, value):
 
 
 def test_the_numbers_are_whole():
-    assert set(noon.NUMBERS) == {"largest jumps", "forecast", "rule"} and all(1 < jump < 3 for jump in noon.NUMBERS["largest jumps"])
-    for numbers in (noon.NUMBERS["forecast"], noon.NUMBERS["rule"]):
+    assert set(noon.NUMBERS) == {"forecast", "rule"}
+    for numbers in noon.NUMBERS.values():
+        assert 1 < numbers["largest jumps"][0] < numbers["largest jumps"][1] < 3
         assert list(numbers["shares"]) == list(numbers["widths"]) == [str(h) for h in range(13, 24)]
         assert all(len(a) == 5 and a[4] > 0.4 for a in numbers["shares"].values()) and all(0.3 < c <= 1.2 for c in numbers["widths"].values())
 
@@ -147,7 +148,7 @@ def test_it_is_the_forecast_of_the_study(day, hours):
     z, _ = noon.believed(noon.misses(x["load"].to_numpy(), f.to_numpy(), local))
     late = local >= 13
     assert len(index) == hours
-    np.testing.assert_allclose(noon.forecast(f.to_numpy()[late], local[late], noon.known(z)), study.at_noon(x, f, numbers, tuple(noon.NUMBERS["largest jumps"]))[late], atol=1e-9)
+    np.testing.assert_allclose(noon.forecast(f.to_numpy()[late], local[late], noon.known(z)), study.at_noon(x, f, numbers, tuple(noon.NUMBERS["forecast"]["largest jumps"]))[late], atol=1e-9)
 
 
 # --- keeping it -----------------------------------------------------------------
@@ -199,13 +200,20 @@ def test_what_is_missing_or_not_believed_is_waited_for_until_twenty_to_one(noon_
     np.testing.assert_allclose(saved_levels()[1], expected(range(13, 24), z), atol=0.006)
 
 
-@pytest.mark.parametrize("trouble", ["NYISO is down", "only the night is out"])
-def test_with_no_load_since_six_no_forecast_is_made_and_a_later_run_can_still_make_one(noon_of, monkeypatch, trouble):
+def stuck_until_ten(h):
+    """A meter that has stood still since the evening before and is right again at 10:00."""
+    return reading(10) if h == 10 else 5900
+
+
+@pytest.mark.parametrize("trouble", [None, lambda h: reading(h) if h <= 5 else None, lambda h: reading(h) if h <= 7 else None, stuck_until_ten,
+                                     lambda h: None if h in (6, 7) else reading(h) * (1.05 if h == 10 else 1)],
+                         ids=["NYISO is down", "only the night is out", "two hours are out", "the meter was stuck", "two are missing and one is not believed"])
+def test_with_fewer_than_three_good_hours_since_six_no_forecast_is_made_and_a_later_run_can_still_make_one(noon_of, monkeypatch, trouble):
     def down(*_):
         raise requests.ConnectionError("down")
 
     with monkeypatch.context() as m:
-        m.setattr(evening_run, "load_file", down if trouble == "NYISO is down" else lambda day: Reply(csv_for(day, lambda h: reading(h) if h <= 5 else None)))
+        m.setattr(evening_run, "load_file", lambda day: Reply(csv_for(day, lambda h: trouble(h) if h <= 10 else None)) if trouble else down())
         for time in ("12:10", "12:40", "15:10"):
             with pytest.raises(RuntimeError, match="the next run tries again"):
                 noon_run.run(at(f"2027-01-12 {time}"))

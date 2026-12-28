@@ -101,6 +101,8 @@ its own forecasts and cannot write to the official record. [`infra/trial_run.yam
 
 - **When:** 9:34, 10:34, 13:04, 17:04 and 21:04, New York time, three or four minutes after the tries of the Windows task. A later try does nothing if the day is saved.
 - **What runs:** the image of one commit, named in the stack and built there from this public repository. The build runs the tests of the run first. One processor, 2 GB.
+- **Then the mix:** [the mix of three methods](mix_2027.md) from the forecast just made, with `shadow_run.py --mix`. It has an environment of its own in the image
+  (`docker build --target mix .`), with PyTorch's edition for the processor alone. It is kept in the trial's own `mix` folder and does not count for that page's comparison.
 - **Where it saves:** an encrypted network disk (EFS). Only the container can reach it, and nothing can connect to the container.
 - **What it lacks on purpose:** a sign-in for GitHub, an alert and a second copy. A move needs all three.
 
@@ -115,3 +117,7 @@ and the parts that Amazon does not let one limit by name: network rules, disks a
 | The disk keeps the promises that saving needs | Yes: a name that cannot be taken twice, and a lock that a second process sees |
 | NYISO and the National Weather Service answer Amazon's addresses | Yes, no download failed |
 | The complete run, before the morning files were out and thrown away afterward | Both forecasts made in 93 seconds with at most 0.62 GB of memory |
+
+**The mix on Linux,** 28 December 2026, not on Amazon yet: made again for that one day from the official saved inputs and training table, it differs from the official
+file by at most 0.04 MW on average over the day's hours, at any level, and by at most 0.1 MW in a single hour. The network inside it differs by up to 0.11 and 0.31 MW.
+It took 36 seconds and 1 GB of memory on four processors, download of the pretrained model included.

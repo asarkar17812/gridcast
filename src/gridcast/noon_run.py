@@ -10,8 +10,9 @@ this module, so trouble here cannot reach them.
 
 Only today's hours up to 10:00 are used, whenever the run takes place. A run before 12:00 or from 16:00 is refused. Before 12:40 a
 run that lacks one of these hours, or does not believe one, saves nothing, so that the next one can fetch the file again. From
-12:40 it saves with what it has and names what was missing. If no load from 06:00 on is known, it saves nothing at any hour: what the
-night says is in the forecast of 06:00 already.
+12:40 it saves with what it has and names what was missing. If fewer than three of the five hours from 06:00 to 10:00 have a reading that is
+believed, it saves nothing at any hour: the meter or the file is in trouble then, and what the night says is in the forecast of 06:00
+already.
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ from gridcast.timeutil import EASTERN
 MODEL = ("noon.py", "noon.json")  # a forecast counts only if these are the files its page names
 LAST_TRY = pd.Timedelta(hours=12, minutes=40)  # from this time of day a run no longer waits for what is missing
 TOO_LATE = 16  # from this hour none is made
+ENOUGH = 3  # of the five hours from 06:00 to 10:00, this many need a reading that is believed
 
 
 def home() -> Path:
@@ -123,8 +125,9 @@ def make(day: pd.Timestamp, last_try: bool = False) -> tuple[pd.DataFrame, dict]
         raise RuntimeError(f"today's load: {type(exc).__name__}, the next run tries again") from exc
     q, miss, wrong = from_load(saved, night, load)
     there = np.isfinite(miss)
-    if not there[6:].any():
-        raise RuntimeError("no load from 06:00 on yet, the next run tries again")
+    good = [h for h in range(6, noon.LAST_KNOWN + 1) if there[h] and h != wrong]
+    if len(good) < ENOUGH:  # a meter that is stuck for hours can make the one good reading after it look wrong
+        raise RuntimeError(f"only {len(good)} of the hours from 06:00 to 10:00 have a load that counts, the next run tries again")
     first = 0 if night is not None else 6
     needed = {int(h) for h in (saved.index if night is None else night.index.append(saved.index)).tz_convert(EASTERN).hour if first <= h <= noon.LAST_KNOWN}  # ten on the night the clocks go forward
     missing += [f"the load of {h:02d}:00" for h in sorted(needed) if not there[h]]

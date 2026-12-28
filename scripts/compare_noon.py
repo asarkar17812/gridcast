@@ -33,9 +33,10 @@ from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 
 # the model files that a forecast which counts was made with: the checksums on the page
-MODEL = {"noon.py": "5ee8e5697b75da2bd563c21756be131ea8609e20646d672d02616bf4c4cf1b30", "noon.json": "607c4b0572cfbcfa72e4060a76d2cfee941177e5756774252145522ba333cab9"}
+MODEL = {"noon.py": "cf3876576c2bd8f9b03b47465b6105a8783737518328532e28c5240f0a96787e", "noon.json": "ec36e7c9ab42ca9d59c2517fa2b4a4ab8f1561d3a4cf536ca5f32f41711f54cd"}
 TOGETHER, ENOUGH = 1.3, 300
 NOON, MORNING, RULE = "noon forecast", "forecast of 06:00", "simple rule brought up to date at noon"
+TRUSTING = "simple rule that believes every jump"  # shown beside it: the look at the readings can also cost the rule a real change
 LOST = "days left out of question B because the load file the run kept cannot be read"
 
 
@@ -89,21 +90,22 @@ def kept_load(sha: str) -> pd.Series | None:
     return None
 
 
-def rule_at_noon(saved: pd.DataFrame, load: pd.Series, hours: pd.DatetimeIndex) -> pd.DataFrame:
+def rule_at_noon(saved: pd.DataFrame, load: pd.Series, hours: pd.DatetimeIndex, largest: tuple[float, float] | None = None) -> pd.DataFrame:
     """The stronger simple rule as saved at 10:00 the day before, brought up to date by its own misses of this morning in the way of the
-    noon forecast, with numbers of its own learnt on the same years. Readings are looked at in the same way too."""
-    q, local = c.quantiles(saved, "strong_rule"), saved.index.tz_convert(EASTERN).hour.to_numpy()
-    z = noon.known(noon.believed(noon.misses(load.reindex(saved.index).to_numpy(), q.to_numpy(), local))[0])
-    return pd.DataFrame(noon.forecast(q.loc[hours].to_numpy(), hours.tz_convert(EASTERN).hour, z, noon.NUMBERS["rule"]), index=hours, columns=ls.LEVELS)
+    noon forecast, with numbers of its own learnt in the same way. Readings are looked at in the same way too, unless ``largest`` gives
+    other limits on a jump."""
+    q, local, numbers = c.quantiles(saved, "strong_rule"), saved.index.tz_convert(EASTERN).hour.to_numpy(), noon.NUMBERS["rule"]
+    z = noon.known(noon.believed(noon.misses(load.reindex(saved.index).to_numpy(), q.to_numpy(), local), largest or numbers["largest jumps"])[0])
+    return pd.DataFrame(noon.forecast(q.loc[hours].to_numpy(), hours.tz_convert(EASTERN).hour, z, numbers), index=hours, columns=ls.LEVELS)
 
 
 # --- forecasts and scores -----------------------------------------------------------
 
 
 def forecasts(days: list[pd.Timestamp], lines: dict) -> tuple[pd.DataFrame, dict[str, pd.DataFrame], list[str]]:
-    """For the hours of the noon forecasts of ``days``: the day, NYISO's forecast peak and when the forecast was saved; the three
-    forecasts; and the days whose kept load file cannot be read any more. On those the rule is left empty."""
-    info, parts, lost = [], {NOON: [], MORNING: [], RULE: []}, []
+    """For the hours of the noon forecasts of ``days``: the day, NYISO's forecast peak and when the forecast was saved; the forecast and
+    what it is compared with; and the days whose kept load file cannot be read any more. On those the rule is left empty."""
+    info, parts, lost = [], {NOON: [], MORNING: [], RULE: [], TRUSTING: []}, []
     for day in days:
         text = f"{day:%Y-%m-%d}"
         saved = pd.read_csv(live.file_of(text, "main"), index_col=0, parse_dates=True)
@@ -117,7 +119,8 @@ def forecasts(days: list[pd.Timestamp], lines: dict) -> tuple[pd.DataFrame, dict
             lost.append(text)
         parts[NOON].append(made[ct.names("noon")].set_axis(ls.LEVELS, axis=1))
         parts[MORNING].append(before.loc[hours, ct.names("today")].set_axis(ls.LEVELS, axis=1))
-        parts[RULE].append(pd.DataFrame(np.nan, hours, ls.LEVELS) if load is None else rule_at_noon(saved, load, hours))
+        for name, largest in ((RULE, None), (TRUSTING, (np.inf, np.inf))):
+            parts[name].append(pd.DataFrame(np.nan, hours, ls.LEVELS) if load is None else rule_at_noon(saved, load, hours, largest))
         info.append(pd.DataFrame({"local_day": day, "peak": saved["iso_forecast"].max(), "saved": pd.Timestamp(entry["made_at"]).tz_convert("UTC")}, index=hours))
     return pd.concat(info), {k: pd.concat(v) for k, v in parts.items()}, lost
 
@@ -137,7 +140,7 @@ def measured(info: pd.DataFrame, f: dict[str, pd.DataFrame], load: pd.Series) ->
     rows |= {name: (peak.ge(low) & peak.lt(high)).to_numpy() for name, (low, high) in ce.LEVELS.items()}
     cases = {name: cut(losses, MORNING, m) for name, m in rows.items()}
     out = {"days": int(day.nunique()), "hours": len(y), "scores": {k: ls.summary(y[has[k]], v[has[k]]) if has[k].any() else None for k, v in q.items()},
-           "cuts with 95% intervals from resampled weeks": {f"against the {k}": {"range loss": cut(losses, k, has[k]), "mean error": cut(miss, k, has[k])} for k in (MORNING, RULE)},
+           "cuts with 95% intervals from resampled weeks": {f"against the {k}": {"range loss": cut(losses, k, has[k]), "mean error": cut(miss, k, has[k])} for k in (MORNING, RULE, TRUSTING)},
            "cut against the forecast of 06:00 by case": cases, "better in all cases": bool(all(v is not None and v[0] > 0 for v in cases.values()))}
     return out, losses, day
 
