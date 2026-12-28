@@ -4537,7 +4537,47 @@
   "it can start at once": true,
   "a factor on the width at 10:00": false,
   "a factor on the width at 21:00": true,
-  "a factor on the width at 06:00": true
+  "a factor on the width at 06:00": true,
+  "the mix without the pretrained model": {
+   "on great holidays": true,
+   "without the bulletin": true
+  },
+  "as it will run": {
+   "2016 to 2019": {
+    "10:00, against today's": {
+     "interval above zero": true,
+     "better in each year": true,
+     "no case surely worse": true
+    },
+    "21:00, against today's": {
+     "interval above zero": true,
+     "better in each year": true,
+     "no case surely worse": true
+    },
+    "06:00, against today's": {
+     "interval above zero": true,
+     "better in each year": true,
+     "no case surely worse": true
+    }
+   },
+   "2025 and 2026": {
+    "10:00, against today's": {
+     "interval above zero": true,
+     "better in each year": true,
+     "no case surely worse": true
+    },
+    "21:00, against today's": {
+     "interval above zero": true,
+     "better in each year": true,
+     "no case surely worse": true
+    },
+    "06:00, against today's": {
+     "interval above zero": true,
+     "better in each year": true,
+     "no case surely worse": true
+    }
+   }
+  }
  },
  "the fixed numbers": {
   "mild days": {

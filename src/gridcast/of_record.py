@@ -55,15 +55,15 @@ def _whole(table: pd.DataFrame, day: pd.Timestamp, made: str) -> bool:
     return list(table.index) == list(hours_of(day, made)) and bool((q[:, 1:] >= q[:, :-1]).all())  # a missing value is not >=
 
 
-def choose(day: str | pd.Timestamp, made: str, now: pd.Timestamp | None = None, seen: tuple[dict[bytes, str], str | None] | None = None) -> dict:
+def choose(day: str | pd.Timestamp, made: str, now: pd.Timestamp | None = None, seen: tuple[dict[bytes, str], str | None] | None = None, lines: list[tuple[bytes, dict]] | None = None) -> dict:
     """The forecast of record for ``day`` made at ``made`` (one of ``HOURS``): ``day``, ``made``, ``model`` ("combined" or "frozen"), ``file``,
     ``forecast_sha256``, ``made_at``, ``public_at`` for a combined one, and ``why`` if the frozen model's stands in. ``model`` is None
-    if there is neither. ``seen`` is what ``uploads`` gives, for a program that asks about many days."""
+    if there is neither. A program that asks about many days passes ``seen``, what ``uploads`` gives, and ``lines``, the combined ledger as ``bronze.read_jsonl`` reads it."""
     if made not in HOURS:
         raise ValueError(f"made is one of {HOURS}")
     day, now = pd.Timestamp(day), now or live.now()
     text, end, why = f"{day:%Y-%m-%d}", combined_run.too_late(day, made), []
-    lines, (public, problem) = bronze.read_jsonl(combined_run.ledger_path()), seen or uploads()
+    lines, (public, problem) = bronze.read_jsonl(combined_run.ledger_path()) if lines is None else lines, seen or uploads()
     for i, (line, entry) in enumerate(lines):
         if (entry["day"], entry["made"]) != (text, made):
             continue
@@ -106,9 +106,12 @@ def choose(day: str | pd.Timestamp, made: str, now: pd.Timestamp | None = None, 
 def levels(choice: dict) -> pd.DataFrame:
     """The seven levels of the forecast that ``choose`` named, by the start of the hour."""
     day, made = pd.Timestamp(choice["day"]), choice["made"]
-    mine = choice["model"] == COMBINED
-    found = combined_run.saved(day, made) if mine else combined_run.frozen(day, made)
-    if found is None or found[1]["forecast_sha256"] != choice["forecast_sha256"]:
+    if choice["model"] == COMBINED:
+        path, prefix = combined_run.file_of(choice["day"], made), "combined"
+        table = pd.read_csv(path, index_col=0, parse_dates=True) if path.exists() and live.sha(path.read_bytes()) == choice["forecast_sha256"] else None
+    else:
+        found, prefix = combined_run.frozen(day, made), combined_run.PREFIX[made]
+        table = found[0] if found is not None and found[1]["forecast_sha256"] == choice["forecast_sha256"] else None
+    if table is None:
         raise FileNotFoundError(f"the forecast of record for {choice['day']} of {made} cannot be read")
-    prefix = "combined" if mine else combined_run.PREFIX[made]
-    return found[0][[f"{prefix}_q{round(level * 100):02d}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1)
+    return table[[f"{prefix}_q{round(level * 100):02d}" for level in ls.LEVELS]].set_axis(ls.LEVELS, axis=1)
