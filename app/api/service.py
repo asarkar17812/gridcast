@@ -15,6 +15,7 @@ from statistics import mean
 
 SCORES, HOTTEST, LEDGER = "load_2026.json", "load_days_2026.json", "ledger.jsonl"  # and examples/YYYY-MM-DD.json
 FORECAST = "forecast.json"  # Gridcast's own forecasts for yesterday, today and tomorrow, as the daily run publishes them on GitHub
+PUBLIC = "public.json"  # the published forecast of each of the newest days, for the record page
 CITY = "city.json"  # electricity use and weather, gathered every hour by city.py
 EARLIER = {"2024": "load_2024.json", "2025": "load_2025.json"}  # the same scores of the years on which the model was built
 ADDS = "what_each_part_adds.json"  # the average miss of 2025 and 2026, taken apart by scripts/what_each_part_adds.py
@@ -491,6 +492,9 @@ def daily(read):
 
 # The record of daily forecasts ---------------------------------------------------------------------------------------------
 
+NEWEST = 7  # days that its page shows
+
+
 def entries(ledger):
     """The ledger's lines, as bytes. The daily run may be adding one just now, so a cut-off last line is left out."""
     return ledger.split(b"\n")[:-1]
@@ -506,8 +510,40 @@ def broken(lines):
     return None
 
 
-def record(read, now, newest=7):
-    lines = entries(read(LEDGER))
+def public_days(body, kept, get):
+    """The newest days' forecasts as they were published, each with its line in GitHub's public list. A file is read once, and
+    one whose code isn't the one in the list is refused."""
+    if number := broken(lines := entries(body)):
+        raise ValueError(f"Line {number} of the public list does not fit the one before it")
+    listed = {line["day"]: line for line in map(json.loads, lines) if line["made"] == MADE[0]}
+    days = {}
+    for day in sorted(listed)[-NEWEST:]:
+        line = listed[day]
+        if (known := kept.get(day)) and known["code"] == line["file_sha256"]:
+            days[day] = known
+            continue
+        file = get(line["file"])
+        if hashlib.sha256(file).hexdigest() != line["file_sha256"]:
+            raise ValueError(f"The code of {line['file']} is not the one in the public list")
+        each = json.loads(file)
+        _, hours = forecasts(json.dumps(each | {"forecasts": [each]}))[day]
+        days[day] = {"file": line["file"], "code": line["file_sha256"], "published_at": line["published_at"],
+                     "hours": [[levels[name] for name in ("q05", "q50", "q95")] for levels in hours.values()]}
+    return days
+
+
+def _public(day, each):
+    """What a letter on the record page shows of a published forecast."""
+    at, begins = moment(each["published_at"]), midnight(day)
+    middle = [hour[1] for hour in each["hours"]]
+    top = middle.index(max(middle))
+    names = _hour_names([new_york(begins + timedelta(hours=h)) for h in range(len(middle))])
+    return {"when": f"{new_york(at):%b} {new_york(at).day}, {clock(new_york(at))}", "in_time": at < begins, "file": each["file"],
+            "hours": each["hours"], "peak": f"Peak {about(middle[top])} MW, {names[top]}"}
+
+
+def record(read, now):
+    lines, public = entries(read(LEDGER)), json.loads(read(PUBLIC) or b"{}")
     days = {}
     for line in map(json.loads, lines):
         if line["set"] == "main" and line["day"] not in days:  # a day's first line counts
@@ -518,6 +554,7 @@ def record(read, now, newest=7):
                 "in_time": made < midnight(line["day"]), "checksum": line["forecast_sha256"],
                 "hours": round((made - midnight(line["day"])).total_seconds() / 3600, 2),  # from the day's first moment: negative is before it
                 **dict(zip(("sunrise", "sunset"), (at.hour for at in sun(line["day"])))),
+                "public": _public(line["day"], public[line["day"]]) if line["day"] in public else None,
             }
     saved = [days[day] for day in sorted(days)]
     span = (date.fromisoformat(saved[-1]["day"]) - date.fromisoformat(saved[0]["day"])).days + 1 if saved else 0
@@ -528,5 +565,5 @@ def record(read, now, newest=7):
         "missed": span - sum(day["in_time"] for day in saved),
         "entries": len(lines),
         "broken": broken(lines),
-        "newest": saved[::-1][:newest],
+        "newest": saved[::-1][:NEWEST],
     }

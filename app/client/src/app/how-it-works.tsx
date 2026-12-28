@@ -18,7 +18,7 @@ export const generateMetadata = () => page(PATH, TAB, 'Every morning, Gridcast f
 const DAY: [string, string][] = [
   ['About 7:30 AM', "New York's grid operator publishes its own forecast for the next day."],
   ['By about 10 AM', "Three models correct that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, which then appears on the Live page."],
-  ['Before midnight', "The check code of the day's full file goes public. The file stays private, because it also holds the operator's forecast."],
+  ['Before midnight', "The forecast and its check code are public, so anyone can see later whether it was changed. The Record page shows the newest ones."],
   ['After the forecast day', 'The real numbers are out, and the day gets its score.'],
 ];
 

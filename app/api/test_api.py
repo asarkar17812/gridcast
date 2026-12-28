@@ -410,20 +410,67 @@ def test_the_daily_scores_start_empty_and_then_show_all_three():
     assert "summer" not in late and "decides nothing" in late
 
 
+def _record(saved):
+    return service.record(lambda name: saved if name == service.LEDGER else b"", NOON)
+
+
 def test_the_record_says_whether_tomorrow_is_in():
-    before = service.record(lambda name: ledger("2026-12-25", "2026-12-26"), NOON)
+    before = _record(ledger("2026-12-25", "2026-12-26"))
     assert before["tomorrow"] == {"title": "Sunday, December 27, 2026", "made": None}
-    after = service.record(lambda name: ledger("2026-12-25", "2026-12-26", "2026-12-27"), NOON)
+    after = _record(ledger("2026-12-25", "2026-12-26", "2026-12-27"))
     assert after["tomorrow"]["made"] == "Dec 26, 9:30 AM"
     assert (after["days"], after["missed"], after["broken"], after["newest"][0]["day"]) == (3, 0, None, "2026-12-27")
 
 
 def test_the_record_counts_gaps_and_late_days_and_leaves_out_a_line_still_being_written():
     saved = ledger("2027-01-01", "2027-01-03", "2027-01-04", late=["2027-01-03"]) + b'{"day": "2027-01-05", "set": "ma'
-    got = service.record(lambda name: saved, NOON)
+    got = _record(saved)
     assert (got["days"], got["entries"], got["missed"]) == (3, 3, 2)  # the 2nd is missing and the 3rd came a minute late
-    empty = service.record(lambda name: b"", NOON)
+    empty = _record(b"")
     assert (empty["days"], empty["newest"]) == (0, [])
+
+
+def published(*days, wrong=None, at=-14.3):
+    """GitHub's public list and its files, made up. The file of the day `wrong` was changed after its code was listed."""
+    lines, files, before = [], {}, None
+    for day in days:
+        for made in ("10:00", "21:00"):
+            name = f"days/{day}.{made[:2]}.json"
+            saved = json.loads(own(day))
+            files[name] = json.dumps({"levels": saved["levels"], **saved["forecasts"][0], "made": made}).encode()
+            published_at = service.new_york(service.midnight(day) + timedelta(hours=at)).isoformat()
+            line = json.dumps({"day": day, "made": made, "published_at": published_at, "file": name, "file_sha256": hashlib.sha256(files[name]).hexdigest(), "previous_line_sha256": before}).encode()
+            before = hashlib.sha256(line).hexdigest()
+            lines.append(line + b"\n")
+        if day == wrong:
+            files[f"days/{day}.10.json"] += b" "
+    return b"".join(lines), files
+
+
+def test_the_newest_public_forecasts_are_read_once_and_a_changed_one_is_refused():
+    days = [f"2027-01-0{n}" for n in range(1, 10)]
+    listed, files = published(*days)
+    asked = []
+    got = service.public_days(listed, {}, lambda name: asked.append(name) or files[name])
+    assert list(got) == days[-7:] and asked == [f"days/{day}.10.json" for day in days[-7:]]
+    assert len(got["2027-01-09"]["hours"]) == 24 and got["2027-01-09"]["hours"][0][1] == 5200
+    assert service.public_days(listed, got, None) == got  # nothing new, so nothing is asked for
+    listed, files = published(*days, wrong="2027-01-08")
+    with pytest.raises(ValueError, match="days/2027-01-08.10.json is not the one in the public list"):
+        service.public_days(listed, {}, files.get)
+    with pytest.raises(ValueError, match="does not fit"):
+        service.public_days(listed.split(b"\n", 1)[1], {}, files.get)
+
+
+def test_the_record_shows_the_forecasts_that_are_public():
+    saved = ledger("2026-12-25", "2026-12-26", "2026-12-27")
+    listed, files = published("2026-12-26", at=30)
+    late = service.public_days(listed, {}, files.get)
+    listed, files = published("2026-12-27")
+    public = json.dumps(late | service.public_days(listed, {}, files.get)).encode()
+    newest = service.record(lambda name: public if name == service.PUBLIC else saved, NOON)["newest"]
+    assert [entry["public"] and (entry["public"]["when"], entry["public"]["in_time"]) for entry in newest] == [("Dec 26, 9:42 AM", True), ("Dec 27, 6:00 AM", False), None]
+    assert re.fullmatch(r"Peak \d,\d{3} MW, \d+ [AP]M", newest[0]["public"]["peak"])
 
 
 def test_a_changed_line_shows():
@@ -544,11 +591,11 @@ def test_the_daily_scores_are_copied_from_their_first_day_on(aws, monkeypatch):
 
 def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch):
     now = datetime.now(timezone.utc)
-    monkeypatch.setattr(aws, "fetch", lambda address: {aws.LEDGER_URL: ledger("2027-01-05"), city.OWN: b"{"}.get(address, daily_scores((80, 90, 85))))  # the first is not a continuation, the second is cut off
+    monkeypatch.setattr(aws, "fetch", lambda address: {aws.LEDGER_URL: ledger("2027-01-05"), city.OWN: b"{", city.LIST: b"{}\n"}.get(address, daily_scores((80, 90, 85))))  # not a continuation, cut off, and not a list
     monkeypatch.setattr(city.gather, "__defaults__", (answers,))
     with pytest.raises(ExceptionGroup) as problems:
         aws.refresh({}, None)
-    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, OSError]
+    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, OSError]
     assert service.CITY in aws.bucket and service.DAILY in aws.bucket  # kept all the same
     aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
     assert json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"][0]["made"] is None  # a rough estimate, although the bucket has no forecast yet
@@ -566,6 +613,13 @@ def test_the_newest_forecasts_are_copied_and_a_damaged_file_is_not(aws, monkeypa
     with pytest.raises(ValueError):
         aws.refresh_forecast()
     assert aws.bucket[service.FORECAST] == own(today, tomorrow)
+
+
+def test_the_public_forecasts_are_copied_for_the_record(aws, monkeypatch):
+    listed, files = published("2026-12-25", "2026-12-26")
+    monkeypatch.setattr(aws, "fetch", lambda address: listed if address == city.LIST else files[address.removeprefix(city.PUBLIC)])
+    assert aws.refresh_public() == {"public until": "2026-12-26"}
+    assert [entry["public"]["file"] for entry in json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["newest"] if entry["public"]] == ["days/2026-12-26.10.json", "days/2026-12-25.10.json"]
 
 
 def test_both_functions_get_all_the_code_they_need():

@@ -7,7 +7,7 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 |---|---|
 | Live | Gridcast's forecast for this hour, for today and for tomorrow. How far off Gridcast was in the 2026 test and, from January 2027, on each day. What better forecasts could do, though none of that has happened: the operator does not use Gridcast. What appliances use and cost |
 | How it works | One street with a switch: real averages of past days, or an example forecast with made-up numbers. Then one day of Gridcast, the limits, and a closed part for technical readers |
-| Record | The daily forecasts saved so far, with their check codes |
+| Record | The newest daily forecasts, when each was saved and made public, and a button that checks the public files against their list |
 | About | Who made it, and why |
 
 | Folder | What it is | Made with |
@@ -34,9 +34,8 @@ cd ../..
 python app/api/local.py
 ```
 
-Open <http://127.0.0.1:8000>. Ctrl+C stops it. The Live page asks the internet for Gridcast's
-forecasts and the weather. Until the app
-is built, the address answers `not found`.
+Open <http://127.0.0.1:8000>. Ctrl+C stops it. The Live and Record pages ask the internet for Gridcast's
+forecasts and the weather. Until the app is built, the address answers `not found`.
 
 **While changing it:** keep `python app/api/local.py` running and, in a second window, run `npm start` in `app/client`. Press
 `w` for the browser. Every saved change shows at once.
@@ -91,6 +90,14 @@ the last two days. Its band is white. Yellow is Gridcast's forecast and nothing 
 it on January to November 2026, the months of Gridcast's own test: an average miss of 217 megawatts, against Gridcast's 119.
 Its band, meant to hold 90% of the hours, held 88%, and 82% in summer. That test used measured temperatures. The page
 also relies on forecast ones, so expect it to do worse. And 217 is against the EIA's figures, 119 against NYISO's.
+
+### The record
+
+Each letter is a day: when its forecast was saved, when Gridcast's numbers became public, and the forecast itself, drawn small.
+The service reads the newest seven files of the branch `public-forecast` once each, and refuses one whose checksum isn't in the
+branch's list. The button does the same in the visitor's browser, straight from GitHub and without this app's service
+([`client/src/check.ts`](client/src/check.ts)). It also checks that the lines of both lists fit together. It can't compare the
+public numbers with the full files, which stay private because they hold NYISO's forecast.
 
 ### The year
 

@@ -4,8 +4,8 @@
     python app/api/local.py --lan    also from a phone on the same network, to try the app there
     python app/api/local.py --save   only writes the answers that the app carries with it, after they have changed
 
-Once the app is built (see ../README.md), the first address shows it too. The live page alone asks the internet, at most
-once an hour, and keeps the answers in .city.json and .forecast.json. The daily scores of 2027 show if a copy of them lies in
+Once the app is built (see ../README.md), the first address shows it too. Only the live page and the record ask the internet, at
+most once an hour, and keep the answers in .city.json, .forecast.json and .public.json. The daily scores of 2027 show if a copy of them lies in
 .score.jsonl.
 """
 import json
@@ -27,6 +27,7 @@ EXAMPLES = {f"examples/{path.name}": path  # the web page's example days, and on
 
 NOW = Path(__file__).with_name(".city.json")  # electricity use and weather, asked for at most once an hour
 OWN = Path(__file__).with_name(".forecast.json")  # Gridcast's forecasts, the same
+PUBLIC = Path(__file__).with_name(".public.json")  # those of the newest days, as the record page shows them, the same
 
 
 def old(file):
@@ -40,6 +41,17 @@ def read_forecast():
         except OSError as error:
             print(f"Gridcast's forecasts: {error}")
     return OWN.read_bytes() if OWN.exists() else b""
+
+
+def read_public():
+    if old(PUBLIC):
+        kept = PUBLIC.read_bytes() if PUBLIC.exists() else b"{}"
+        try:
+            kept = json.dumps(service.public_days(city.get(city.LIST)[0], json.loads(kept), lambda name: city.get(city.PUBLIC + name)[0])).encode()
+        except (OSError, ValueError) as error:
+            print(f"The public forecasts: {error}")
+        PUBLIC.write_bytes(kept)
+    return PUBLIC.read_bytes()
 
 
 def read_city():
@@ -56,6 +68,8 @@ def read(name):
         return read_city()
     if name == service.FORECAST:
         return read_forecast()
+    if name == service.PUBLIC:
+        return read_public()
     if name == service.DAILY:
         file = Path(__file__).with_name(".score.jsonl")
         return file.read_bytes() if file.exists() else b""

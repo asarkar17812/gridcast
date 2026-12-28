@@ -65,7 +65,10 @@ export type Method = {
 export type DailyDay = { day: string; title: string; counts: boolean; why: string | null; gridcast: number | null; operator: number | null; simple_rule: number | null };
 export type Daily = { words: string; so_far: { gridcast: number; operator: number; simple_rule: number; days: number } | null; days: DailyDay[] };
 
-export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string; hours: number; sunrise: number; sunset: number }; // hours from the day's midnight
+export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string; hours: number; sunrise: number; sunset: number; // hours from the day's midnight
+  public: Published | null };
+/** The numbers of a forecast on GitHub: when they were put there, and the low end, the middle and the high end of each hour. */
+export type Published = { when: string; in_time: boolean; file: string; hours: [number, number, number][]; peak: string };
 export type Saved = {
   tomorrow: { title: string; made: string | null };
   days: number; missed: number; entries: number; broken: number | null; newest: Entry[];

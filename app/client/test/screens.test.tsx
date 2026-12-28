@@ -2,18 +2,24 @@
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Dimensions } from 'react-native';
 import { execFileSync } from 'node:child_process';
+import { createHash, webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import type { Entry } from '../src/api';
 import About from '../src/app/about';
 import HowItWorks from '../src/app/how-it-works';
 import Live from '../src/app/index';
 import Record from '../src/app/record';
+import { check } from '../src/check';
 import { last } from '../src/street/moment';
 
 const ANSWERS = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
-  ['-c', 'import json, local; print(json.dumps({path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}))'],
+  ['-c', [
+    'import json, local, service',
+    'local.read_public = lambda: b""', // tests don't ask GitHub
+    'print(json.dumps({path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}))'].join('\n')],
   { cwd: path.join(__dirname, '..', '..', 'api'), encoding: 'utf8' }));
 
 /** An answer of the live page, of the same shape as the service's: today's numbers climb by the hour, tomorrow's too. */
@@ -289,7 +295,43 @@ test('the record shows the newest entries', async () => {
   await render(<Record/>);
   await screen.findByText(/days saved/);
   expect(screen.getAllByText(ANSWERS['/api/record'].newest[0].title).length).toBeGreaterThan(0);
-  expect(screen.getByText(/ fit together/)).toBeOnTheScreen();
+  expect(screen.getByText(/changing one means changing all later ones/)).toBeOnTheScreen();
+});
+
+test('the record shows public forecasts', async () => {
+  const first = ANSWERS['/api/record'];
+  const hours = Array.from({ length: 24 }, () => [4900, 5000, 5100]);
+  ANSWERS['/api/record'] = { ...first, newest: first.newest.map((entry: object, i: number) => ({ ...entry, public: i ? null : { when: 'Jan 1, 9:40 AM', in_time: true, file: 'a', hours, peak: 'Peak 5,000 MW, 5 PM' } })) };
+  await render(<Record/>);
+  await screen.findByText('Public Jan 1, 9:40 AM');
+  expect(screen.getByText('Peak 5,000 MW, 5 PM')).toBeOnTheScreen();
+  expect(screen.getAllByText('Not public yet')).toHaveLength(first.newest.length - 1);
+  ANSWERS['/api/record'] = first;
+});
+
+test('the check on the website finds a changed file and a changed list', async () => {
+  Object.defineProperty(global, 'crypto', { configurable: true, value: webcrypto });
+  const code = (text: string) => createHash('sha256').update(text).digest('hex');
+  const list = (rows: object[]) => { // made up, and fits together
+    let before: string | null = null;
+    return rows.map((row) => { const line: string = JSON.stringify({ ...row, previous_line_sha256: before }); before = code(line); return `${line}\n`; }).join('');
+  };
+  const days = ['2027-01-01', '2027-01-02'], shown = days.map((day) => ({ day, public: { file: `days/${day}.10.json` } })) as unknown as Entry[];
+  const files: Record<string, string> = {
+    'public-forecast/days/2027-01-01.10.json': 'one', 'public-forecast/days/2027-01-02.10.json': 'two',
+    'main/forecasts/ledger.jsonl': list(days.map((day) => ({ day, forecast_sha256: code(day) }))),
+    'public-forecast/ledger.jsonl': list(days.map((day, i) => ({ day, file: `days/${day}.10.json`, file_sha256: code(['one', 'two'][i]), record_sha256: code(day) }))),
+  };
+  global.fetch = jest.fn(async (url: string) => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(files[url.split('/gridcast/')[1]]) })) as unknown as typeof fetch;
+  const good = await check(shown);
+  expect(good.answer).toBe('All 2 files match the list, and the list fits together.');
+  expect(good.checked['2027-01-02']).toEqual({ good: true, code: code('two') });
+  files['public-forecast/days/2027-01-02.10.json'] = 'too';
+  const bad = await check(shown);
+  expect(bad.answer).toBe("1 of 2 files doesn't match the list.");
+  expect([bad.checked['2027-01-01'].good, bad.checked['2027-01-02'].good]).toEqual([true, false]);
+  files['public-forecast/ledger.jsonl'] = files['public-forecast/ledger.jsonl'].replace('2027-01-01', '2027-01-03');
+  expect((await check(shown)).answer).toBe("Entry 2 of the list doesn't fit the one before it.");
 });
 
 test('without a connection the scores show, and the record says so and tries again', async () => {

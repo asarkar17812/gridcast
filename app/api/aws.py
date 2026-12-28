@@ -41,7 +41,7 @@ ROUTES = {
     "/api/scores": lambda: service.scores(read),
     "/api/method": lambda: service.method(read),
     "/api/daily": lambda: service.daily(read_new),
-    "/api/record": lambda: service.record(read, datetime.now(timezone.utc)),
+    "/api/record": lambda: service.record(lambda name: read_new(name) if name == service.PUBLIC else read(name), datetime.now(timezone.utc)),
 }
 
 
@@ -92,6 +92,12 @@ def refresh_forecast():
     return {"forecast until": max(days, default=None)}
 
 
+def refresh_public():
+    days = service.public_days(fetch(city.LIST), json.loads(read_new(service.PUBLIC) or b"{}"), lambda name: fetch(city.PUBLIC + name))
+    bucket.Object(service.PUBLIC).put(Body=json.dumps(days).encode())
+    return {"public until": max(days, default=None)}
+
+
 def refresh_city():
     new, problems = city.gather(json.loads(read(service.CITY)) if known(service.CITY) else None, datetime.now(timezone.utc))
     bucket.Object(service.CITY).put(Body=json.dumps(new).encode())
@@ -101,9 +107,9 @@ def refresh_city():
 
 
 def refresh(event, context):
-    """Each of the four runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
+    """Each of the five runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
     done, problems = {}, []
-    for step in (refresh_ledger, refresh_forecast, refresh_daily, refresh_city):
+    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_daily, refresh_city):
         try:
             done |= step()
         except Exception as error:
