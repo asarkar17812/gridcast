@@ -26,7 +26,7 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
-from gridcast import evening_run, live, noon_run, today_run  # noqa: E402
+from gridcast import combined_run, evening_run, live, noon_run, today_run  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 from gridcast.upload import Git, clear_old_lock  # noqa: E402
@@ -34,15 +34,19 @@ from gridcast.upload import Git, clear_old_lock  # noqa: E402
 AUTHORITIES = {"digicert": "http://timestamp.digicert.com", "sectigo": "http://timestamp.sectigo.com"}  # each is asked for every line
 RECORDS = {"daily": lambda: live.OUT / "ledger.jsonl", "evening": evening_run.ledger_path, "today": today_run.ledger_path, "noon": noon_run.ledger_path,
            "score": lambda: bronze.ROOT / "data" / "score" / "ledger.jsonl", "mix": lambda: bronze.ROOT / "data" / "mix" / "ledger.jsonl",
-           "public": lambda: bronze.ROOT / "data" / "public" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl"}
+           "public": lambda: bronze.ROOT / "data" / "public" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl",
+           "combined": combined_run.ledger_path, "public combined": lambda: bronze.ROOT / "data" / "public_combined" / "ledger.jsonl"}
 # What decides how the forecasts of 2027 are judged: the rules as written, and the code that applies them.
 RULES = ("forecasts/README.md", "forecasts/frozen.json", "src/gridcast/load_score.py", "src/gridcast/arrival.py", "scripts/live_report.py", "scripts/daily_score.py",
          "docs/evening_forecast.md", "docs/today_forecast.md", "docs/mild_day_2027.md", "docs/v2_2027_rule.md",
          "scripts/compare_evening.py", "scripts/compare_today.py", "scripts/compare_2027.py",
          "src/gridcast/evening_gains.py", "src/gridcast/evening_gains.json", "src/gridcast/evening.py", "src/gridcast/today.py", "src/gridcast/rain_snow_sun.py", "src/gridcast/mild_day.py",
-         "docs/mix_2027.md", "scripts/mix_model.py", "scripts/other_methods.py", "scripts/mix_forecast.py", "scripts/compare_mix.py", "requirements-mix.txt")
+         "docs/mix_2027.md", "scripts/mix_model.py", "scripts/other_methods.py", "scripts/mix_forecast.py", "scripts/compare_mix.py", "requirements-mix.txt",
+         "docs/combined_2027.md", "forecasts/combined_files.json", "src/gridcast/combined.py", "src/gridcast/combined.json", "src/gridcast/combined_run.py", "src/gridcast/of_record.py",
+         "scripts/combined_forecast.py", "scripts/compare_combined.py")
 BRANCH = "time-stamps"
-IN_TIME = {"daily": 0, "evening": 0, "today": 7, "noon": 13, "mix": 0}  # hours after midnight by which a day's line should be stamped: before the day, or before the hours the same-day and the noon forecast are judged on
+IN_TIME = {"daily": 0, "evening": 0, "today": 7, "noon": 13, "mix": 0,  # hours after midnight by which a day's line should be stamped: before the day, or before the hours the same-day and the noon forecast are judged on
+           "combined": {"10:00": 0, "21:00": 0, "06:00": 7}}  # the combined record holds three forecasts for a day, each with its own line
 QUERY = bytes.fromhex("30390201013031300d060960864801650304020105000420"), bytes.fromhex("0101ff")  # a request for a SHA-256 checksum, asking for the signer's certificate
 NOTE = b"""# Gridcast: time-stamps of the records
 
@@ -185,8 +189,10 @@ def check() -> dict:
         for raw, entry in reversed(lines):  # a stamp on a later line dates this one too
             mine = min(times.get(live.sha(raw), [None]), default=None)
             earliest = mine if earliest is None else earliest if mine is None else min(earliest, mine)
-            limit = pd.Timestamp(entry["day"]).tz_localize(EASTERN) + pd.Timedelta(hours=IN_TIME[record])
-            days[entry["day"]] = bool(earliest is not None and earliest < limit) or days.get(entry["day"], False)
+            hours = IN_TIME[record]
+            name, after = (f"{entry['day']} of {entry['made']}", hours[entry["made"]]) if isinstance(hours, dict) else (entry["day"], hours)
+            limit = pd.Timestamp(entry["day"]).tz_localize(EASTERN) + pd.Timedelta(hours=after)
+            days[name] = bool(earliest is not None and earliest < limit) or days.get(name, False)
         out["records"][record] |= {"days stamped in time": sorted(d for d, ok in days.items() if ok), "days not stamped in time": sorted(d for d, ok in days.items() if not ok)}
     return out
 

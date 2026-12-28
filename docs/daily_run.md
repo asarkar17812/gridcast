@@ -144,6 +144,22 @@ The task *Gridcast mix of three methods* records the [mix](mix_2027.md) for tomo
 - **If the log says that the ledger was changed or cut,** nothing more is uploaded until it is whole. Take `ledger.jsonl` from the branch, or from the second copy if that one is longer.
 - **After losing the disk,** copy its second copy back to `data/mix`, which also holds the pretrained model, and make the environment again. If the ledger on the branch is longer, take that one. The commands are on [its page](mix_2027.md#set-up).
 
+## The combined forecast
+
+*Added on 28 December 2026.* `scripts/combined_forecast.py` makes the [combined forecast](combined_2027.md), which is the forecast of record from 1 January 2027, for 10:00, 21:00 and 06:00. It keeps its own files under `data/combined`, has its own lock, log and ledger, and only reads what the frozen model's runs and the mix have saved. It runs in the frozen model's environment and takes a few seconds.
+
+- **It makes whatever is due and not saved yet,** so it can be started at any time and as often as you like. It belongs after every try of the mix, of the evening forecast and of the same-day forecast, with some later tries before midnight.
+- **If the mix is missing, so are all three combined forecasts of that day,** because the later ones build on the first. The frozen model's stand in, and the day counts. So the mix is worth mending on the same day.
+- **No message box and no e-mail.** Trouble is in `data/combined/run.log`.
+- **Its ledger goes to the branch `combined-record`,** never to the main branch. A push that fails is tried again by the next run.
+- **It mends what a sudden stop can leave behind:** a save cut off halfway, a damaged file, or a ledger that does not continue the one on GitHub. A damaged forecast is made again only while it is due. A ledger is replaced by GitHub's only with `--upload-ledger`, and the log then says MENDED. What was there before is kept under another name.
+- **After losing the disk,** copy its second copy back to `data/combined`. If the ledger on the branch is longer, the next run takes that one.
+
+```powershell
+.venv\Scripts\python scripts/combined_forecast.py --copy-to FOLDER --upload-ledger   # what is due
+.venv\Scripts\python scripts/combined_forecast.py --again                            # makes every saved forecast again and compares
+```
+
 ## The daily score
 
 From 1 January 2027 the task *Gridcast daily score* writes the [daily score](../forecasts/README.md#the-daily-score) of the forecast of 10:00 at 08:05, with further tries at 14:05 and 20:05: one line for each day that has ended, once its load is out. It keeps its own files under `data/score`, has its own lock, log and ledger,

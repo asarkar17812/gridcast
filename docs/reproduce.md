@@ -79,6 +79,7 @@ Nothing goes to GitHub unless you add `--upload` or `--upload-ledger`.
 | `scripts/evening_forecast.py` | Saves tomorrow's [evening forecast](evening_forecast.md), from 21:00 |
 | `scripts/today_forecast.py` | Saves the [same-day forecast](today_forecast.md) for the rest of today, from 06:00 and before 10:00 |
 | `scripts/mix_forecast.py` | Records tomorrow's [mix with two other methods](mix_2027.md), after the main forecast. Needs [its own set-up](mix_2027.md#set-up) |
+| `scripts/combined_forecast.py` | Saves Gridcast's [forecast of record](combined_2027.md) for 10:00, 21:00 and 06:00, whichever is due. Needs the mix and the three forecasts above it |
 | `scripts/daily_score.py` | From January 2027, the [score of each day](../forecasts/README.md#the-daily-score) once the city's use is known |
 | `scripts/practice_score.py` | The same for December 25 to 31, 2026, practice days that do not count. Needs the forecasts saved then |
 | `scripts/capture_nyiso.py` | Keeps the [first versions](daily_run.md#first-versions-of-other-nyiso-files) of NYISO files that the daily forecast does not save |
