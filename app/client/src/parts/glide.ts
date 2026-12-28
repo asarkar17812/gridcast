@@ -6,6 +6,9 @@ let stop: (() => void) | undefined; // ends the movement that still runs
 
 const ease = (part: number) => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
 
+/** Ends the movement that still runs, for whoever has a better place for the page. */
+export const stay = () => stop?.();
+
 /** `to` is asked again on the way, because what lies above may still grow. The reader's own hand always wins. */
 export function moveTo(page: HTMLElement, to: () => number, how: 'glide' | 'fade', done?: () => void) {
   stop?.();

@@ -4,6 +4,7 @@ import { usePathname } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { stay } from './glide';
 import type { Wish } from './window';
 
 export type View = 'week' | 'month' | 'year';
@@ -28,6 +29,9 @@ function read(begin: Place, newest: string, first?: string | null): Place {
   return view === 'month' ? { ...rest, month: of, year, day } : { ...rest, year, day };
 }
 
+/** The page as it scrolls. The other pages stay in the document too, but out of sight. */
+const page = () => [...document.querySelectorAll('main')].find((each) => each.clientHeight > 0);
+
 function write({ view, back, month, year, day, wish, turned }: Place, newest: string, step = false) {
   const words = new URLSearchParams();
   if (view !== 'week' || back) {
@@ -39,14 +43,16 @@ function write({ view, back, month, year, day, wish, turned }: Place, newest: st
   }
   const query = words.toString().replace(/=(?=&|$)/g, ''), address = PATH + (query && `?${query}`);
   if (address === window.location.pathname + window.location.search) return;
-  window.history[step ? 'pushState' : 'replaceState'](window.history.state, '', address); // the navigation's own mark in it stays, so for the navigation this is still one page
+  const { state } = window.history; // the navigation's own mark in it stays, so for the navigation this is still one page
+  if (step) window.history.replaceState({ ...state, top: page()?.scrollTop }, '');
+  window.history[step ? 'pushState' : 'replaceState'](step ? { ...state, top: undefined } : state, '', address);
 }
 
 /** Begins with the newest week, or with what the address asks for. The days come from the service, so this never runs on the
     page that was written in advance. */
 export function usePlace(begin: Place, newest: string, first?: string | null) {
   const ask = () => read(begin, newest, first), [place, setPlace] = useState(() => (WEB ? ask() : begin)), here = usePathname() === PATH;
-  const now = useRef({ place, ask, here, popped: false });
+  const now = useRef({ place, ask, here, popped: false }), came = useRef<number | null>(undefined); // where the page stood, for who goes back to it. A step forward doesn't know
   useLayoutEffect(() => { Object.assign(now.current, { place, ask, here }); });
   useEffect(() => { // Back and Forward within the page are ours, and between pages the navigation's
     if (!WEB) return undefined;
@@ -54,6 +60,7 @@ export function usePlace(begin: Place, newest: string, first?: string | null) {
       if (window.location.pathname !== PATH) return;
       if (!now.current.here) { now.current.popped = true; return; }
       event.stopImmediatePropagation();
+      came.current = event.state?.top ?? null;
       setPlace(now.current.ask());
     };
     window.addEventListener('popstate', pop, { capture: true });
@@ -78,5 +85,14 @@ export function usePlace(begin: Place, newest: string, first?: string | null) {
     setPlace(then);
     if (WEB) write(then, newest, then.view !== place.view);
   };
-  return [place, go] as const;
+  /** Once the days are there, the page goes back to where it stood. Says how it went: not a step of the browser's, back to its place, or no place known. */
+  const settle = () => {
+    const top = came.current;
+    came.current = undefined;
+    if (top === undefined) return undefined;
+    stay();
+    if (top !== null) page()!.scrollTop = top;
+    return top !== null;
+  };
+  return [place, go, settle] as const;
 }

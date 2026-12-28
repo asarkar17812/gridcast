@@ -3,9 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Hour } from '../api';
 import { useColors, useTextScale } from '../theme';
-import { COMES, T } from './basics';
+import { T } from './basics';
 
-const GAP = 6;
+const GAP = 6, SPACE = 14; // between columns, and before words that follow a number
 type Named = { name: string };
 export type Column<Row extends Named = Hour> = [name: string, value: (row: Row) => string, flex: number, words?: 'words']; // numbers stand at the right, words at the left
 
@@ -14,15 +14,15 @@ export function Table<Row extends Named = Hour>({ title, about, columns, rows, a
   const colors = useColors(), scale = useTextScale();
   const [room, setRoom] = useState(0);
   const cells = rows.map((row) => columns.map(([, value], i) => (i ? value(row) : value(row).replace(/ (?=\S+$)/, '\u00a0')))); // "12 AM" and "Jan 12" stay whole
-  const least = columns.map(([name], i) => (Math.max(...[name, ...cells.map((row) => row[i])].flatMap((text) => text.split(' ').map((word) => word.length))) * 7.6 + 5) * scale); // and so does every word
+  const least = columns.map(([name], i) => (Math.max(...[name, ...cells.map((row) => row[i])].flatMap((text) => text.split(' ').map((word) => word.length))) * 7.6 + 5) * scale + (i && columns[i][3] ? SPACE : 0)); // and so does every word
   const need = least.reduce((sum, width) => sum + width + GAP, -GAP), wider = room > 0 && need > room; // then it scrolls sideways
   const cell = (i: number) => [{ flex: columns[i][2], minWidth: least[i] }, i > 0 && (columns[i][3] ? styles.words : styles.number)];
   return (
-    <View style={[styles.table, { backgroundColor: colors.panel }, COMES]}>
+    <View style={[styles.table, { backgroundColor: colors.panel }]}>
       <T kind="strong">{title}</T>
       {about && <T kind="small">{about}</T>}
-      <ScrollView horizontal {...(wider ? { tabIndex: 0 } : {})} onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width)}>
-        <View role="table" aria-label={title} style={{ width: Math.max(room, need) }}>
+      <ScrollView horizontal contentContainerStyle={{ width: '100%', minWidth: need }} {...(wider ? { tabIndex: 0 } : {})} onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width)}>
+        <View role="table" aria-label={title} style={styles.whole}>
           <View role="row" style={[styles.row, { borderColor: colors.ink }]}>
             {columns.map(([name], i) => <T key={name} role="columnheader" kind="smallStrong" style={cell(i)}>{name}</T>)}
           </View>
@@ -38,8 +38,9 @@ export function Table<Row extends Named = Hour>({ title, about, columns, rows, a
 }
 
 const styles = StyleSheet.create({
+  whole: { width: '100%' },
   table: { padding: 14, gap: 8, maxWidth: 960 },
   row: { flexDirection: 'row', alignItems: 'center', gap: GAP, paddingVertical: 6, borderBottomWidth: 1 },
   number: { textAlign: 'right', fontVariant: ['tabular-nums'] },
-  words: { paddingLeft: 16 },
+  words: { paddingLeft: SPACE },
 });

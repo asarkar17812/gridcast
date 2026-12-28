@@ -8,6 +8,7 @@ import type { Missed, Scores } from '../api';
 import { PAINTS } from '../street/plan';
 import { DRAWN, PAPER, RED, ROAD, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Quiet, T } from './basics';
+import { Opens } from './change';
 import { Shape, usePick } from './daily';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
@@ -76,7 +77,7 @@ export function Monthly({ months: { rows, words } }: { months: Scores['months'] 
       </View>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All months as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columns} rows={rows}/>}
+        <Opens open={table}><Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columns} rows={rows}/></Opens>
       </Inside>
     </>
   );

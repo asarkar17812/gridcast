@@ -36,12 +36,13 @@ function Side({ of, name, text, mw }: { of: keyof typeof SAMPLES; name: string; 
   );
 }
 
-export function Misses({ scores: { groups: [all], simple_mw } }: { scores: Scores }) {
+/** `brief` where the 2027 test above has already said what the simple rule is. */
+export function Misses({ scores: { groups: [all], simple_mw }, brief }: { scores: Scores; brief: boolean }) {
   return (
     <View style={useWide() ? styles.row : styles.one}>
       <Side of="gridcast" name="Gridcast" mw={all.gridcast_mw} text="Its forecast is the dark line inside the yellow band."/>
-      <Side of="simple_rule" name="Simple rule" mw={simple_mw} text="The operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison."/>
-      <Side of="operator" name="Grid operator" mw={all.operator_mw} text="Its forecast helps decide which power plants run. It's fixed about two and a half hours before Gridcast's, with less information."/>
+      <Side of="simple_rule" name="Simple rule" mw={simple_mw} text={`The operator's forecast, corrected for its recent misses.${brief ? '' : " It's made at the same time as Gridcast's, so it's the fairer comparison."}`}/>
+      <Side of="operator" name="Grid operator" mw={all.operator_mw} text={`Its forecast helps decide which power plants run.${brief ? '' : " It's fixed about two and a half hours before Gridcast's, with less information."}`}/>
     </View>
   );
 }

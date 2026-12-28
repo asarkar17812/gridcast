@@ -50,7 +50,8 @@ export function usePast({ busiest, night, since, until }: Year, day: Averaged, m
         <Quiet label={which ? 'Hide which days are averaged' : 'Which days are averaged?'} aria-expanded={which} onPress={() => setWhich(!which)}/>
       </>
     ),
-    below: (
+    opens: `${which ? 'which' : ''}${table ? 'table' : ''}`,
+    below: (which || table) && (
       <>
         {which && <T style={styles.text}>All weekdays of their kind since {since}. Weekends and federal holidays are left out, because the city uses less electricity then.</T>}
         {table && <Table title={`${typical.title}, in megawatts`} columns={columns(!normal)} rows={hours} at={hour}/>}

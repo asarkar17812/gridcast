@@ -66,7 +66,7 @@ export type Method = {
 
 /** The 2027 test so far. A day that doesn't count says why, and has no numbers. */
 export type DailyDay = { day: string; title: string; counts: boolean; why: string | null; gridcast: number | null; operator: number | null; simple_rule: number | null };
-export type Daily = { words: string; so_far: { gridcast: number; operator: number; simple_rule: number; days: number } | null; days: DailyDay[] };
+export type Daily = { words: string; result: string | null; so_far: { gridcast: number; operator: number; simple_rule: number; days: number } | null; days: DailyDay[] };
 
 /** What kind of day it was, by rules that were fixed before 2027: see ../api/kinds.py. */
 export type DayKind = 'hot' | 'freezing' | 'stormy' | 'snowy' | 'surge' | 'drop';
@@ -86,6 +86,7 @@ export type Letter = Line & {
 export type Average = { days: number; miss: Three | null };
 export type Days = { year: number; days: Line[]; all: Average; months: (Average & { over: boolean })[]; kinds: Record<DayKind, Average> };
 export type Saved = {
+  test: { title: string; note: string }; // what the 2027 test has come to on this day, in words
   tomorrow: { title: string; made: string | null };
   days: number; missed: number; entries: number; broken: number | null; newest: Letter[]; first: string | null; last: string | null;
   opens: { year: number; day: string }; // where the year and the month begin
@@ -102,12 +103,22 @@ function address() {
 /** Answers that don't change while somebody looks around, so that going back to a month shows it at once. */
 const kept = new Map<string, unknown>();
 
+const asked = new Set<string>();
+/** Asks ahead, once, for what the reader is likely to want next. */
+export const ahead = (names: string[]) => names.filter((name) => !kept.has(name) && !asked.has(name)).forEach(async (name) => {
+  asked.add(name);
+  try {
+    const answer = await fetch(`${address()}/api/${name}`);
+    if (answer.ok) kept.set(name, await answer.json());
+  } catch { asked.delete(name); }
+});
+
 /** Some answers come with the app, so they show at once. The service then brings anything newer. Without a name nothing is asked for. */
 export function useApi<T>(name?: 'real' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record' | `days/${number}` | `letters/${string}`) {
   const known = () => name && (kept.get(name) ?? (saved as Record<string, unknown>)[name]) as T | undefined;
   const [got, setGot] = useState<{ name?: string; data?: T; failed?: boolean }>({});
   const load = useCallback(async () => {
-    if (!name) return;
+    if (!name || kept.has(name)) return;
     setGot((was) => (was.name === name && !was.failed ? was : { name, data: was.name === name ? was.data : undefined }));
     try {
       const response = await fetch(`${address()}/api/${name}`);

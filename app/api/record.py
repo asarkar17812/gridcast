@@ -11,14 +11,12 @@ from datetime import date, timedelta
 
 import service
 from kinds import NAMES
-from service import BEGINS, JUDGED, MADE, WHO, broken, clock, entries, forecasts, long_date, midnight, moment, new_york, short_date, sun
+from service import AVERAGED, BEGINS, ENDS, JUDGED, MADE, VERDICT, WHO, broken, clock, counted, entries, forecasts, long_date, midnight, moment, new_york, short_date, sun
 
 DAY = timedelta(days=1)
 NEWEST = 7  # days that the week shows
-AVERAGED = 10  # scored days. The average of fewer is not shown
 YEARS = (2026, 2027)
 MONTHS = [f"{year}-{month:02}" for year in YEARS for month in range(1, 13)]
-OPENS = 30  # scored days, from which on the year opens with 2027
 SHOWN = ("q05", "q50", "q95")
 PRACTICE = "Practice for the 2027 test."
 PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
@@ -129,11 +127,11 @@ def saved_lines(read):
 
 
 def _saved(read, now, first):
-    """Every day from the record's first to the newest that has a forecast."""
+    """Every day from the record's first to the newest that has a forecast. The record ends with the test."""
     seen, scores = json.loads(read(service.DAYS) or b"{}"), {line["day"]: line for line in map(json.loads, entries(read(service.DAILY)))}
     lines, today, trials = {}, f"{new_york(now).date()}", practiced(read)
     day = date.fromisoformat(min(first, default=BEGINS))
-    while f"{day}" <= max(first, default=""):
+    while f"{day}" <= min(max(first, default=""), ENDS):
         name = f"{day}"
         score, known = scores.get(name), seen.get(name)
         if name not in first:
@@ -211,6 +209,15 @@ def days(read, year, now):
     }
 
 
+def standing(scored, now):
+    """What the 2027 test has come to, for the top of the page, and what a reader has to know about its scores."""
+    today = f"{new_york(now).date()}"
+    if today < JUDGED:
+        return {"title": "The 2027 test starts on January\u00a01", "note": "The days in December are practice and count for nothing."}
+    title = f"The test year is over, with {counted(scored)} scored" if today > ENDS else f"The 2027 test: {counted(scored)} scored so far" if scored else "The 2027 test has begun"
+    return {"title": title, "note": f"Daily scores decide nothing. {VERDICT}"}
+
+
 def record(read, now):
     """The newest days, and what the page needs to begin."""
     here, lines = _letters(read, now, None), entries(read(service.LEDGER))
@@ -219,8 +226,8 @@ def record(read, now):
     made = {each["day"]: each["saved"]["made"] for each in here if each["saved"]}
     return {
         "tomorrow": {"title": long_date(tomorrow), "made": made.get(tomorrow)},
-        "days": len(made), "missed": sum(not (each["saved"] and each["saved"]["in_time"]) for each in here),
+        "test": standing(len(scored), now), "days": (in_time := sum(bool(each["saved"] and each["saved"]["in_time"]) for each in here)), "missed": len(here) - in_time,
         "entries": len(lines), "broken": broken(lines), "newest": here[::-1][:NEWEST],
         "first": here[0]["day"] if here else None, "last": here[-1]["day"] if here else None,
-        "opens": {"year": YEARS[1] if len(scored) >= OPENS else YEARS[0], "day": scored[-1] if scored else max(json.loads(read(service.PAST))["days"])},
+        "opens": {"year": YEARS[1] if len(scored) >= AVERAGED else YEARS[0], "day": scored[-1] if scored else max(json.loads(read(service.PAST))["days"])},
     }

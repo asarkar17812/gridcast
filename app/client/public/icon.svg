@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 16 16">
-<style>.edge{stroke:#122022}@media (prefers-color-scheme:dark){.edge{stroke:#f7f3e3}}</style>
-<path fill="none" stroke="#93613d" stroke-width=".8" d="M5 12.6L11 16M11 12.6L5 16"/>
-<path fill="none" stroke="#93613d" stroke-width="1.5" d="M4.75 11.5V16M11.25 11.5V16"/>
-<path fill="#ffcb2e" d="M3.5 4.5V11.5Q8 13 12.5 11.5V4.5Z"/>
-<path fill="none" stroke="#122022" stroke-width="1.15" d="M3.5 9.5H5C7 9.5 6.4 7.5 8.6 7.5H10.2C11.2 7.5 11.7 8 12.5 8.6"/>
-<path class="edge" fill="none" d="M3.5 4.5V11.5Q8 13 12.5 11.5V4.5Z"/>
-<path class="edge" fill="#b8472c" stroke-linejoin="round" d="M8 .8L14.8 4.5H1.2Z"/>
+<path fill="#a8754c" d="M4 12h2v4H4zM10 12h2v4h-2z"/>
+<path stroke="#a8754c" d="M6 12.5L10 16M10 12.5L6 16"/>
+<path fill="#122022" d="M1 4h14v1h-2v7l-1 1H4l-1-1V5H1z"/>
+<path fill="#ffcb2e" d="M4 5h8v7H4z"/>
+<path fill="none" stroke="#122022" stroke-width="2" d="M4 10H5C7 10 6.8 7 9 7C10.6 7 11 8 12 8"/>
+<path fill="#cc5233" d="M8-.2L15.5 4H.5z"/>
 </svg>

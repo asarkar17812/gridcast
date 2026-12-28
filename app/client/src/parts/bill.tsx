@@ -128,7 +128,7 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
   return (
     <Inside style={[styles.all, two && styles.two]}>
       <View style={[styles.words, two && styles.wideWords]}>
-        <T>A kilowatt-hour (kWh) costs about {cents}¢ in New York City.</T>
+        <T>A kilowatt-hour (kWh) cost about {cents}¢ in New York City in 2025.</T>
         <T>{city}</T>
         <T>Most homes pay the same price at any hour. But prices are usually highest in summer, when the city uses more and costlier power plants run.</T>
         {two && <Sources/>}
