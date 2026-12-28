@@ -13,8 +13,8 @@ tomorrow has no main forecast yet, a message box says so while there is time. Th
 evening run also says so if the second copy or the upload has a problem.
 """
 import argparse
-import ctypes
 import os
+import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -34,8 +34,13 @@ def log(text: str) -> None:
         print(line)
 
 
+BOX = "import ctypes, sys; ctypes.windll.user32.MessageBoxW(None, sys.argv[1], 'Gridcast', 0x30)"
+
+
 def warn(text: str) -> None:
-    ctypes.windll.user32.MessageBoxW(None, text, "Gridcast", 0x30)
+    """A message box in a process of its own. Inside this one it would hold the run until somebody clicks, and Windows
+    skips the next try while a run is still open."""
+    subprocess.Popen([sys.executable, "-c", BOX, f"{live.now():%H:%M}: {text}"])
 
 
 def warn_if_day_is_at_risk() -> None:
@@ -97,14 +102,12 @@ def main(arguments: list[str] | None = None) -> int:
     if not WINDOWS:
         a.error("the official record is written on Windows only. Use scripts/shadow_run.py here")
     folder, made = options.copy_to, make_forecast()
-    # all of the work comes before any message box, which waits for a click
     problems = copy(folder) if folder else []
     unsent = upload_ledger() if options.upload_ledger else []
     if not made:
         warn_if_day_is_at_risk()
     if unsent and live.now().hour >= 20:
         warn("The newest ledger lines are not on GitHub. A forecast whose line is not there by midnight does not count in the 2027 test:\n\n" + unsent[0] + "\n\nRun scripts\\forecast_tomorrow.py --upload-ledger before midnight. See data\\live\\run.log.")
-    # last, because it can wait: a box that nobody closes keeps the ones after it from being shown
     if problems and live.now().hour >= 20:
         warn(f"The second copy of the load forecasts in {folder} has a problem:\n\n" + "\n".join(problems[:5]) + "\n\nThe forecasts themselves are not affected. See data\\live\\run.log.")
     return 1 if not made else 2 if problems or unsent else 0

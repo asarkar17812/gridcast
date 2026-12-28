@@ -191,9 +191,12 @@ export function Go({ href, color, children }: { href: Href & string; color?: str
   return <Link href={href} onPress={() => toTop(href)} style={styles.go}><T kind="strong" color={color} style={styles.link}>{children}</T></Link>;
 }
 
+/** Where a link that leaves the app leads. A browser follows it by itself, to a tab of its own if it's a website. A phone has to be told. */
+export const leads = (href: string) => (Platform.OS === 'web' ? { href, ...(href.startsWith('http') && { hrefAttrs: { target: '_blank', rel: 'noopener' } }) } : { onPress: () => Linking.openURL(href) });
+
 /** A link that leaves the app, on a line of its own or within a sentence. */
 export function Out({ href, color, inline, children }: { href: string; color?: string; inline?: boolean; children: string }) {
-  return <T role="link" kind={inline ? 'smallStrong' : 'strong'} onPress={() => Linking.openURL(href)} color={color} style={[!inline && styles.go, styles.link]} {...{ href }}>{children}</T>;
+  return <T role="link" kind={inline ? 'smallStrong' : 'strong'} color={color} style={[!inline && styles.go, styles.link]} {...leads(href)}>{children}</T>;
 }
 
 /** What stands in for a screen's content until it is here. */
