@@ -31,7 +31,7 @@ load forecast: only the ledger with their checksums is. This project is not affi
 | NYISO's look-ahead, its own price forecast for the next 2.5 hours (`EXT_RTO_CTS_PRICE`, portal only) | Short-range price test. The price is that of the Hudson (HTP) line, not the zone's | As above; archive starts 6 December 2025 |
 | NWS National Blend of Models: the archive from Iowa Environmental Mesonet, the daily run's bulletins from NOAA's public bucket | Day-ahead weather forecasts | US government data; the Mesonet limits request rates |
 | Open-Meteo | ECMWF forecasts, ERA5 reanalysis | [CC BY 4.0](https://open-meteo.com/en/terms), link required wherever the data is shown; the free API is non-commercial |
-| EIA-930 | Cross-check of load; the app's [live page](../app/README.md#the-live-page) and [year](../app/README.md#the-year) | Public domain, with a dated acknowledgment |
+| EIA-930 | Cross-check of load; the app's [live page](../app/README.md#the-live-page), [real days](../app/README.md#the-real-days) and [averages of past days](../app/README.md#the-averages-of-past-days) | Public domain, with a dated acknowledgment |
 | National Weather Service API, and station readings and daily climate reports via Iowa Environmental Mesonet | The app's live page and year | US government data |
 | NWS station bulletins (GFS and NAM MOS), via Iowa Environmental Mesonet | Studies of years before the National Blend of Models | US government data |
 | NOAA's GEFS and HRRR archives, from NOAA's public buckets | [Weather on hot days](../docs/hot_days_weather.md) | US government data |

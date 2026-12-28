@@ -6,7 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Screen as Native } from 'react-native-screens';
 
 import { useAppFonts } from '../fonts';
-import { T, toTop } from '../parts/basics';
+import { T, toPart, toTop } from '../parts/basics';
 import { Mark } from '../parts/mark';
 import { useAbove } from '../street/light';
 import { useStill, WALK } from '../street/moment';
@@ -83,6 +83,7 @@ function useFocus({ to, from }: Walk) {
     if (now && now !== document.body && getComputedStyle(now).visibility !== 'hidden') return;
     const main = [...document.querySelectorAll('main')].find((each) => getComputedStyle(each).visibility !== 'hidden');
     if (!main || !document.documentElement.dataset.ready) return;
+    if (toPart(window.location.hash.slice(1))) return;
     main.tabIndex = -1;
     main.focus({ preventScroll: true });
   }, [to, from]);
@@ -94,7 +95,7 @@ function useAll() {
   useEffect(() => {
     const later = setTimeout(() => {
       setAll(true);
-      STREET.forEach((path) => router.prefetch(path as Href));
+      STREET.filter((path) => Platform.OS !== 'web' || path !== window.location.pathname).forEach((path) => router.prefetch(path as Href)); // the open one would lose the end of its address
     }, 400);
     return () => clearTimeout(later);
   }, []);
@@ -145,7 +146,7 @@ function Tab({ isFocused, children, path, onPress, ...link }: TabProps & { path:
   const still = useStill(), turn = useTurn('color');
   const { places, put } = use(PlacesContext), alone = isFocused && !places[path];
   return (
-    <Pressable {...link} onPress={(event) => { toTop(path, isFocused && !still); onPress?.(event); }} onLayout={({ nativeEvent: { layout } }) => put(path, layout)} aria-current={isFocused ? 'page' : undefined}
+    <Pressable {...link} onPress={(event) => { toTop(path, isFocused ? (still ? 'fade' : 'glide') : undefined); onPress?.(event); }} onLayout={({ nativeEvent: { layout } }) => put(path, layout)} aria-current={isFocused ? 'page' : undefined}
       style={[styles.tab, wide ? styles.tabWide : [styles.tabNarrow, { borderColor: alone ? RED : 'transparent' }]]}>
       <T kind={wide ? (isFocused ? 'strong' : 'body') : isFocused ? 'smallStrong' : 'small'} color={color} style={wide ? turn : styles.fit}>{children}</T>
       {(wide || room) && <View aria-hidden style={styles.bold}><T kind={wide ? 'strong' : 'smallStrong'}>{children}</T></View>}

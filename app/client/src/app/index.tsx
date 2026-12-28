@@ -12,16 +12,17 @@ import { Purpose, What } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
 import { Sights, Where } from '../parts/where';
 import { Moment, near, newYork, useMoment, useStill } from '../street/moment';
-import { about, bandOf, called, mw, Picture } from '../street/picture';
+import { about, bandOf, called, cautionOf, mw, Picture, topFor } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
 const TITLE = "New York City's electricity use right now";
 const FORECAST = "Gridcast's forecast, made yesterday. It isn't a measurement.", NEXT = "Gridcast's forecast, made today.";
 const ROUGH = "There's no forecast from Gridcast for today. This is a rough estimate from public data.";
+const titleOf = (day: 'today' | 'tomorrow') => `New York City's electricity use ${day}`, TITLES = [TITLE, titleOf('today'), titleOf('tomorrow')];
 const TAB = "Gridcast: New York City's electricity use right now";
 export const generateMetadata = () => page('/', TAB, "Gridcast's forecast of how much electricity New York City uses in each hour of today and tomorrow. Also: how far off its forecasts are, what better ones could do, and what appliances cost at home.");
 
-const NEVER = new Moment(0), SHOWN = { outcome: false, operator: false };
+const NEVER = new Moment(0), SHOWN = { outcome: false, normal: false };
 /** The day and the place on its scale at this moment. A number belongs to the middle of its hour. */
 function placeOf(days: LiveDay[], seconds: number) {
   const day = days.find(({ hours }) => seconds >= hours[0].start! && seconds < hours.at(-1)!.start! + 3600);
@@ -61,7 +62,7 @@ function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; mo
   }, []);
 
   const named = days.slice(days.indexOf(now.day)).map((each, i) => ({ ...each, name: i ? 'Tomorrow' : 'Today' }));
-  const most = days.some(({ hours }) => hours.some(({ q95 }) => q95 > 7600)) ? 10000 : 8000; // on cool days the picture ends lower, so that the band stands above the roofs
+  const highest = Math.max(...days.flatMap(({ hours }) => hours.map(({ q95 }) => q95))), most = topFor(highest, highest > 7600 ? 10000 : 8000);
   const day = named.find((each) => each.date === chosen) ?? named[0], today = day.date === now.day.date, here = today && !moved;
   useEffect(() => { if (here) moment.glide(now.at, 600); }, [here, now.at, moment]);
   const hour = useMoment(moment, (at) => near(at, day.hours));
@@ -70,11 +71,13 @@ function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; mo
     setMoved(false);
     if (next.date !== now.day.date) moment.glide(next.peak, 550);
   };
+  const leads = days.some(({ made }) => !made) ? [FORECAST, NEXT, ROUGH] : [FORECAST, NEXT];
   const peak = day.hours[day.peak], name = day.made ? 'Forecast' : 'Rough estimate';
   const time = clockOf(now.day.hours, seconds);
+  const back = !here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>;
   return (
     <>
-      <Picture path="/" title={here ? TITLE : `New York City's electricity use ${today ? 'today' : 'tomorrow'}`} slider={slider}
+      <Picture path="/" title={here ? TITLE : titleOf(today ? 'today' : 'tomorrow')} titles={TITLES} leads={leads} slider={slider}
         lead={!day.made ? ROUGH : today ? FORECAST : NEXT} plain={!day.made} band={bandOf(day.busy)}
         hours={day.hours} peak={day.peak} skies={day} brief least={beside ? 500 : undefined} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
         when={(at) => { const each = day.hours[near(at, day.hours)]; return `${name} for ${here && Math.abs(at - now.at) < 0.02 ? time : called(each).replace('Noon', 'noon')}: ${weather(each)}`; }}
@@ -85,11 +88,11 @@ function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; mo
       <Curb>
         <View style={wide && styles.row}>
           {named.length > 1 ? <Days label="Day" days={named} day={day} onDay={choose}/> : next && <T kind="strong" color={PAPER} style={wide && styles.next}>{next}</T>}
-          {!here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>}
-          {wide && <><View style={styles.push}/><Button onRoad label="What is Gridcast?" onPress={more}/></>}
+          {wide ? <>{back}<View style={styles.push}/><Button onRoad label="What is Gridcast?" onPress={more}/></>
+            : <View style={styles.links}>{back}<Quiet label="What is Gridcast?" color={PAPER} onPress={more} style={styles.last}/></View>}
         </View>
         <T aria-live="polite" color={PAPER} style={styles.words}>
-          {`${day.made ? 'The forecast' : 'This estimate'} for ${today ? 'today' : 'tomorrow'} is highest around ${called(peak).replace('Noon', 'noon')}, at about ${about(peak.q50)} megawatts (MW).`}
+          {`${day.made ? 'The forecast' : 'This estimate'} for ${today ? 'today' : 'tomorrow'} is highest around ${called(peak).replace('Noon', 'noon')}, at about ${about(peak.q50)} megawatts (MW).${!wide && day.made && day.busy ? ` ${cautionOf(day.busy)}` : ''}`}
         </T>
         <Where/>
       </Curb>
@@ -141,7 +144,7 @@ export default function Live() {
   const current = data && placeOf(data.days, Date.now() / 1000);
   return (
     <Screen path="/" tab={TAB}>
-      {current ? <LiveCity data={data} more={() => toTop('/#gridcast', !still)}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
+      {current ? <LiveCity data={data} more={() => toTop('/#gridcast', still ? 'fade' : 'glide')}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
       <Part path="/" name="gridcast" title="What is Gridcast?"><What/></Part>
       {scores.data && <Part path="/" name="accuracy" title="How far off is Gridcast?"><Accuracy scores={scores.data}/></Part>}
       <Part path="/" name="better" title="What better forecasts could do"><Purpose/></Part>
@@ -154,6 +157,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: 24, minHeight: 56 },
   next: { alignSelf: 'center' },
   words: { minHeight: 26, maxWidth: 1100 },
+  links: { flexDirection: 'row', justifyContent: 'space-between' }, // always there, so that nothing below it jumps
+  last: { marginLeft: 'auto' },
   wait: { minHeight: 92 },
   below: { paddingTop: 12, gap: 6 },
   asks: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 34 },

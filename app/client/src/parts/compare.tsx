@@ -7,7 +7,7 @@ import Svg, { Line } from 'react-native-svg';
 import { type Daily, type Scores, useApi } from '../api';
 import { PAINTS } from '../street/plan';
 import { PAPER, RED, ROAD, useColors, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
-import { Go, Inside, Section, Sub, T } from './basics';
+import { Inside, Section, Sub, T } from './basics';
 import { Shape } from './daily';
 import { AZURE } from './road';
 
@@ -32,14 +32,14 @@ function Lines({ row, most }: { row: Row; most: number }) {
 }
 
 /** Numbers and lines in one table. `when` tells one table from the other to somebody who can't see them. */
-function Compared({ when, rows, most }: { when: string; rows: Row[]; most: number }) {
+export function Compared({ when, rows, most }: { when: string; rows: Row[]; most: number }) {
   const colors = useColors(), wide = useWide(), beside = useRoom(900), scale = useTextScale();
   const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
   const figures = beside ? 108 * scale : undefined, words = beside && { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin };
   return (
     <>
-      <Inside><T style={styles.unit}>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
-      <View role="table" aria-label={`Average miss ${when}, in megawatts. Lower is better`}>
+      <Inside><T style={styles.unit}>Average miss in megawatts. <T kind="strong">A smaller number is better.</T></T></Inside>
+      <View role="table" aria-label={`Average miss ${when}, in megawatts. A smaller number is better`}>
         <View role="row" style={beside && styles.row}>
           <View role="columnheader" style={styles.hidden}/>
           <View style={[styles.numbers, styles.heads, words]}>
@@ -69,16 +69,16 @@ function Compared({ when, rows, most }: { when: string; rows: Row[]; most: numbe
 }
 
 /** Two short texts, beside each other where there is room. */
-function Pair({ children }: { children: [ReactNode, ReactNode] }) {
+export function Pair({ children }: { children: [ReactNode, ReactNode] }) {
   const wide = useWide();
   return <View style={wide ? styles.pair : styles.words}>{children.map((text, i) => <View key={i} style={[styles.words, wide && styles.half]}>{text}</View>)}</View>;
 }
 
-const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
-const PAST = <T><T kind="strong">This isn't a score of the forecasts saved above.</T> The test was run in December 2026, on days already past.</T>;
+export const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
+const PAST = <T><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
 
 export function Compare() {
-  const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily');
+  const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily'), wide = useWide();
   if (!scores) return null;
   const far = daily?.so_far;
   const tested = scores.groups.map(({ name, gridcast_mw, simple_mw, operator_mw }): Row => ({ name, gridcast: gridcast_mw, simple_rule: simple_mw, operator: operator_mw }));
@@ -90,18 +90,12 @@ export function Compare() {
         {far && <Sub>2027 so far</Sub>}
         {far && <Pair>{[<T key="so far">{daily.words}</T>, RULE]}</Pair>}
       </Inside>
-      {far && (
-        <>
-          <Compared when="so far in 2027" rows={[{ name: far.days === 1 ? 'The first day' : `The first ${far.days} days`, ...far }]} most={most}/>
-          <Inside><Go href="/#accuracy">Every day's score</Go></Inside>
-        </>
-      )}
-      <Inside style={styles.words}>
+      {far && <Compared when="so far in 2027" rows={[{ name: far.days === 1 ? '1 day scored' : `${far.days} days scored`, ...far }]} most={most}/>}
+      <Inside style={[styles.words, far && { paddingTop: wide ? 44 : 28 }]}>
         {far && <Sub>2026</Sub>}
         <Pair>{far ? [<T key="tested">{scores.summary}</T>, PAST] : [<Fragment key="tested"><T>{scores.summary}</T>{PAST}</Fragment>, RULE]}</Pair>
       </Inside>
       <Compared when="from January to November 2026" rows={tested} most={most}/>
-      <Inside><Go href="/#accuracy">2026, month by month</Go></Inside>
     </View>
   );
 }

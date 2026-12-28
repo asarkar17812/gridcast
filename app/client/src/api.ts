@@ -9,18 +9,12 @@ import type { Weather } from './street/light';
 export type Hour = {
   name: string; clock: number;
   q05: number; q25: number; q50: number; q75: number; q95: number;
-  baseline?: number; outcome?: number; outside?: boolean; // on the made-up days
-  start?: number; degrees?: number; sky?: Weather; words?: string; // on the live page. The start is in seconds since 1970
+  baseline?: number; outcome?: number; outside?: boolean; // a normal day's, and what the city used
+  sky?: Weather; start?: number; degrees?: number; words?: string; // the last three on the live page. The start is in seconds since 1970
 };
-export type Day = {
-  date: string; month: number; hot: boolean; name: string; title: string; note: string; caution: string | null; busy: number | null; verdict: string;
-  sunrise: number; sunset: number; storm: { clock: number; text: string } | null; // by the clock
-  odd: boolean; peak: number; worst: number; hours: Hour[]; // peak and worst count from the first hour
-};
-export type Examples = { days: Day[] };
 
 export type LiveDay = { date: string; month: number; hot: boolean; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[];
-  made: string | null; busy: number | null }; // made: when Gridcast forecast it, or null for a rough estimate. busy: as on the example days
+  made: string | null; busy: number | null }; // made: when Gridcast forecast it, or null for a rough estimate. busy: how often, in percent, the band held on days expected to be this busy
 /** `next` says when tomorrow's forecast comes, as long as it isn't there. `rough` explains today's estimate, if there is one, and `until` its data. */
 export type Live = { days: LiveDay[]; next: string | null; rough: string | null; until: string | null };
 
@@ -30,19 +24,28 @@ export type Typical = {
   all: boolean; // of few days the band holds all, and has no narrower one in it
   q05: number[]; q25?: number[]; q50: number[]; q75?: number[]; q95: number[];
 };
-export type Month = { month: number; name: string; sunrise: number; sunset: number; kinds: Typical[]; missing: string }; // the normal kind comes first. `missing` names the ones it hardly ever has
+export type Month = { month: number; name: string; sunrise: number; sunset: number; kinds: Typical[] }; // the normal kind comes first
+/** A day of 2026 with Gridcast's forecast for each hour (the low end of the band, the middle and the high end) and what the city used.
+    The practice days of December have no score. */
+export type RealDay = {
+  kind: Typical['kind']; date: string; title: string; sunrise: number; sunset: number; peak: number; worst: number; busy: number | null;
+  levels: [number, number, number][]; used: number[]; sky: Weather[]; note: string; verdict: string; made: string; score: Three | null; words: string | null;
+};
+/** For each month the days that it has to show, and for each kind of day the average misses of the whole test. `most` is the largest miss of one of the days. */
+export type Real = { year: number; months: { name: string; days: RealDay[] }[]; kinds: Record<Typical['kind'], { days: number; miss: Three }>; most: number };
+
 /** What appliances use and cost. A share is of the hungriest one's use. `coolers` says how many air conditioners one megawatt runs. */
 export type Home = { rows: { key: string; name: string; use: string; share: number; kwh: string; day: string; month: string }[]; cents: number; coolers: string; city: string };
 export type Year = { months: Month[]; busiest: string; night: string; since: number; until: string; home: Home };
 
 type Change = { verdict: string; interval: string };
-/** How far off both were in one month, in megawatts. */
-export type Missed = { name: string; gridcast: number; operator: number };
+/** How far off the three were in one month, in megawatts. */
+export type Missed = { name: string } & Three;
 export type Scores = {
   summary: string;
   groups: (Change & { name: string; operator_mw: number; simple_mw: number; gridcast_mw: number })[];
   simple_mw: number; // the simple rule's average miss
-  months: { rows: Missed[]; words: string; note: string };
+  months: { rows: Missed[]; words: string };
   simple_rule: Change; hottest: { days: number; inside_90: number };
 };
 
@@ -65,13 +68,25 @@ export type Method = {
 export type DailyDay = { day: string; title: string; counts: boolean; why: string | null; gridcast: number | null; operator: number | null; simple_rule: number | null };
 export type Daily = { words: string; so_far: { gridcast: number; operator: number; simple_rule: number; days: number } | null; days: DailyDay[] };
 
-export type Entry = { day: string; title: string; made: string; in_time: boolean; checksum: string; hours: number; sunrise: number; sunset: number; // hours from the day's midnight
-  public: Published | null };
-/** The numbers of a forecast on GitHub: when they were put there, and the low end, the middle and the high end of each hour. */
-export type Published = { when: string; in_time: boolean; file: string; hours: [number, number, number][]; peak: string };
+/** What kind of day it was, by rules that were fixed before 2027: see ../api/kinds.py. */
+export type DayKind = 'hot' | 'freezing' | 'stormy' | 'snowy' | 'surge' | 'drop';
+export type Three = { gridcast: number; operator: number; simple_rule: number }; // average misses
+/** One day of the record, or of the test on past days. Who waits for a score may have a `why`, and who will never get one has it. */
+export type Line = { day: string; title: string; state: 'scored' | 'wait' | 'practice' | 'none'; why: string | null; weather: string | null; kinds: DayKind[]; score: Three | null };
+/** The same with its hours: the low end, the middle and the high end of the forecast, and what the city used. A test on a past day has nothing `saved`. */
+export type Letter = Line & {
+  sunrise: number; sunset: number; over: boolean; peak: string | null;
+  saved: { made: string; in_time: boolean; checksum: string; hours: number } | null; // hours from the day's midnight
+  public: { when: string; in_time: boolean; file: string } | null; // when its numbers were put on GitHub
+  band: [number, number, number][] | null; used: (number | null)[] | null;
+};
+/** An average of a few days isn't there. */
+export type Average = { days: number; miss: Three | null };
+export type Days = { year: number; days: Line[]; all: Average; months: (Average & { over: boolean })[]; kinds: Record<DayKind, Average> };
 export type Saved = {
   tomorrow: { title: string; made: string | null };
-  days: number; missed: number; entries: number; broken: number | null; newest: Entry[];
+  days: number; missed: number; entries: number; broken: number | null; newest: Letter[]; first: string | null; last: string | null;
+  opens: { year: number; day: string }; // where the year and the month begin
 };
 
 /** The website and its service share an address. While developing, the service runs on the same computer, at port 8000. */
@@ -82,20 +97,27 @@ function address() {
   return `http://${computer ?? 'localhost'}:8000`;
 }
 
-/** The examples and the scores come with the app, so they show at once. The service then brings anything newer. */
-export function useApi<T>(name: 'examples' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record') {
-  const [data, setData] = useState((saved as Record<string, unknown>)[name] as T | undefined);
-  const [failed, setFailed] = useState(false);
+/** Answers that don't change while somebody looks around, so that going back to a month shows it at once. */
+const kept = new Map<string, unknown>();
+
+/** Some answers come with the app, so they show at once. The service then brings anything newer. Without a name nothing is asked for. */
+export function useApi<T>(name?: 'real' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record' | `days/${number}` | `letters/${string}`) {
+  const known = () => name && (kept.get(name) ?? (saved as Record<string, unknown>)[name]) as T | undefined;
+  const [got, setGot] = useState<{ name?: string; data?: T; failed?: boolean }>({});
   const load = useCallback(async () => {
-    setFailed(false);
+    if (!name) return;
+    setGot((was) => (was.name === name && !was.failed ? was : { name, data: was.name === name ? was.data : undefined }));
     try {
       const response = await fetch(`${address()}/api/${name}`);
       if (!response.ok) throw new Error(`${name}: ${response.status}`);
-      setData(await response.json());
+      const data = await response.json();
+      if (name.includes('/')) kept.set(name, data);
+      setGot({ name, data });
     } catch {
-      setFailed(true);
+      setGot((was) => (was.name === name ? { ...was, failed: true } : was));
     }
   }, [name]);
   useEffect(() => { load(); }, [load]);
-  return { data, failed, retry: load };
+  const mine = got.name === name ? got : {};
+  return { data: mine.data ?? (known() || undefined), failed: !!mine.failed, retry: load };
 }

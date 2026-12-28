@@ -7,7 +7,8 @@ import Svg, { Line } from 'react-native-svg';
 
 import { type Method, useApi } from '../api';
 import { COAL, PAPER, ROAD, useColors, useRoom, useTextScale, YELLOW } from '../theme';
-import { Button, Inside, Out, Part, Quiet, Sub, T, toTop, Unseen } from './basics';
+import { useStill } from '../street/moment';
+import { Button, COMES, Inside, Out, Part, Quiet, Sub, T, toTop, toView, Unseen } from './basics';
 import { Switch } from './days';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
@@ -190,17 +191,12 @@ const parts: Column<Method['parts'][number]>[] = [['Forecast', ({ name }) => nam
 const JUMPS = ['Inputs', 'Models', 'Test', 'Years', 'Ranges', 'Each model', 'Each part', '2027 rules', 'Code'];
 
 function Details({ method, hide }: { method: Method; hide: () => void }) {
-  const wide = useTwo();
+  const wide = useTwo(), still = useStill();
   const rows = useRef<(ViewInstance | null)[]>([]), jump = (i: number) => (row: ViewInstance | null) => { rows.current[i] = row; };
   const all = method.held[0], busiest = method.held.at(-1)!, [first, low, high] = method.first_rule;
-  const go = (i: number) => {
-    const row = rows.current[i] as unknown as HTMLElement;
-    row.scrollIntoView();
-    row.focus({ preventScroll: true });
-  };
   return (
     <View style={styles.details}>
-      {Platform.OS === 'web' && <View role="group" aria-label="Go to" style={styles.jumps}>{JUMPS.map((name, i) => <Quiet key={name} label={name} kind="strong" onPress={() => go(i)}/>)}</View>}
+      {Platform.OS === 'web' && <View role="group" aria-label="Go to" style={styles.jumps}>{JUMPS.map((name, i) => <Quiet key={name} label={name} kind="strong" onPress={() => toView(rows.current[i], still)}/>)}</View>}
       <Row jump={jump(0)} title="Target and inputs"><Facts facts={FORECAST}/></Row>
       <View style={styles.whole}>
         <Row jump={jump(1)} title="Three models, one average" text="All three are fitted again every month, on all days from February 2023 to two days before the month."/>
@@ -245,7 +241,7 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
 
 export function Technical({ path }: { path: string }) {
   const [open, setOpen] = useState(false), { data } = useApi<Method>('method');
-  const button = useRef<ViewInstance>(null), follows = useRef(false);
+  const still = useStill(), button = useRef<ViewInstance>(null), follows = useRef(false);
   const called = useLocalSearchParams()['#'] === 'technical' && usePathname() === path, shown = open && data !== undefined;
   useEffect(() => {
     if (called) setOpen(true);
@@ -256,11 +252,10 @@ export function Technical({ path }: { path: string }) {
     if (follows.current) toTop(`${path}#technical`);
     follows.current = false;
   }, [shown, path]);
-  const hide = () => {
+  const hide = () => toTop(`${path}#technical`, still ? 'fade' : 'glide', () => { // it closes when the reader is back at its top, so that the page doesn't jump
     setOpen(false);
     button.current?.focus();
-    toTop(`${path}#technical`);
-  };
+  });
   return (
     <Part path={path} name="technical" title="For technical readers">
       <Inside style={styles.all}>
