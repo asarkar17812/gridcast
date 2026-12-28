@@ -71,7 +71,7 @@ def weather(seen):
 
 
 def _line(day, seen, state, why=None, miss=None, hours=0):
-    """What a list or a calendar shows of a day. `state` is scored, wait or none. The misses keep their decimals for the averages."""
+    """What a list or a calendar shows of a day. `state` is scored, wait, practice or none. The misses keep their decimals for the averages."""
     return {"day": day, "title": short_date(day), "state": state, "why": why, "weather": weather(seen), "kinds": seen["kinds"] if seen else [],
             "miss": miss, "hours": hours}
 
@@ -82,15 +82,10 @@ def _light(line):
 
 
 def _tested(read):
-    """The days of 2026 up to the end of November, forecast in December 2026, and those up to the first day of the record."""
+    """The days of 2026 up to the end of November, forecast in December 2026. From then to the record's first day there is no forecast."""
     past = json.loads(read(service.PAST))["days"]
     scored = {each["day"]: each for each in json.loads(read(service.TESTS))["days"]}
-    lines = {day: _line(day, seen, "scored", None, scored[day]["mean_miss_mw"], scored[day]["hours"]) for day, seen in past.items()}
-    day = date.fromisoformat(max(past)) + DAY
-    while f"{day}" < BEGINS:
-        lines[f"{day}"] = _line(f"{day}", None, "none", "No forecast. The test on past days ended on November 30, and the record begins on December 25.")
-        day += DAY
-    return lines
+    return {day: _line(day, seen, "scored", None, scored[day]["mean_miss_mw"], scored[day]["hours"]) for day, seen in past.items()}
 
 
 def _ledger(read):
@@ -113,7 +108,7 @@ def _saved(read, now, first):
         if name not in first:
             lines[name] = _line(name, known, "none", "No forecast was saved.")
         elif name < JUDGED:
-            lines[name] = _line(name, known, "none", PRACTICE)
+            lines[name] = _line(name, known, "practice", PRACTICE)
         elif score and score["counts"] and score["mean_miss_mw"]:
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:

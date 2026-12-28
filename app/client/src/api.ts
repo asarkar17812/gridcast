@@ -69,7 +69,7 @@ export type Daily = { words: string; so_far: { gridcast: number; operator: numbe
 export type DayKind = 'hot' | 'freezing' | 'stormy' | 'snowy' | 'surge' | 'drop';
 export type Three = { gridcast: number; operator: number; simple_rule: number }; // average misses
 /** One day of the record, or of the test on past days. Who waits for a score may have a `why`, and who will never get one has it. */
-export type Line = { day: string; title: string; state: 'scored' | 'wait' | 'none'; why: string | null; weather: string | null; kinds: DayKind[]; score: Three | null };
+export type Line = { day: string; title: string; state: 'scored' | 'wait' | 'practice' | 'none'; why: string | null; weather: string | null; kinds: DayKind[]; score: Three | null };
 /** The same with its hours: the low end, the middle and the high end of the forecast, and what the city used. A test on a past day has nothing `saved`. */
 export type Letter = Line & {
   sunrise: number; sunset: number; over: boolean; peak: string | null;

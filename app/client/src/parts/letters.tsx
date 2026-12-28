@@ -1,6 +1,5 @@
 // The saved forecasts as letters. The striped edge is time: the day before, midnight, and the day that is forecast. What came
 // after, how far off the forecast was, stands at the end.
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -56,9 +55,9 @@ function Clock({ at }: { at: number }) {
 const whole = (text: string) => text.replace(/ (?=[AP]M|MW|\d+(,|$))/g, '\u00a0');
 
 /** The date, and the marks of its kinds. */
-export function Name({ letter, large }: { letter: Pick<Data, 'title' | 'kinds'>; large: boolean }) {
+function Name({ letter, large, row }: { letter: Pick<Data, 'title' | 'kinds'>; large: boolean; row: boolean }) {
   return (
-    <View role="rowheader" style={styles.name}>
+    <View role={row ? 'rowheader' : undefined} style={styles.name}>
       <T kind={large ? 'sign' : 'phoneSign'} color={COAL}>{letter.title}</T>
       {letter.kinds.map((kind) => <View key={kind} role="img" aria-label={KINDS[kind].name}><Mark of={kind} size={large ? 22 : 18}/></View>)}
     </View>
@@ -66,17 +65,16 @@ export function Name({ letter, large }: { letter: Pick<Data, 'title' | 'kinds'>;
 }
 
 /** How far off the forecasts were, or why nobody can say. */
-export function Off({ letter, large, children }: { letter: Data; large?: boolean; children?: ReactNode }) {
+function Off({ letter, large, row }: { letter: Data; large?: boolean; row: boolean }) {
   const { score, why, weather, over } = letter;
   return (
     <View style={styles.off}>
       <Window w={large ? 34 : 24} h={large ? 46 : 34} look={lookOf(letter)}/>
-      <View role="cell" style={styles.miss}>
+      <View role={row ? 'cell' : undefined} style={styles.miss}>
         {score && <T kind={large ? 'unit' : 'phoneSign'} color={COAL}>{score.gridcast} MW off</T>}
         {score && <T kind="small" color={COAL}>Simple rule {score.simple_rule}, grid operator {score.operator}</T>}
         {!score && <T kind={why ? 'body' : 'small'} color={COAL}>{why ?? 'Not over yet. What the city used comes the morning after.'}</T>}
         {over && weather && <T kind="small" color={COAL}>{whole(weather)}</T>}
-        {children}
       </View>
     </View>
   );
@@ -91,10 +89,22 @@ export function scaleOf(letters: Data[]): Scale {
 
 /** One day. A test on a past day has no clock and no sky, because nobody saved it before the day began. */
 export function Letter({ letter, checked, scale, room }: { letter: Data; checked?: Checked[string]; scale: Scale; room: 'pile' | 'card' }) {
-  const wide = useRoom(1100) && room === 'pile', { saved, public: shown, band } = letter;
+  const row = room === 'pile', wide = useRoom(1100) && row, cell = row ? 'cell' : undefined, { saved, public: shown, band } = letter;
   const half = [styles.half, wide && styles.wideHalf];
+  if (!saved && band) {
+    return (
+      <View style={styles.letter}>
+        <View style={[styles.half, styles.words, styles.sheet]}>
+          <Name letter={letter} large row={row}/>
+          <T kind="small" color={COAL}>{whole(letter.peak ?? '')}. Run in December 2026, after the day was over.</T>
+        </View>
+        <Curve {...{ band, used: letter.used, ...scale }} height={96}/>
+        <View style={[styles.under, styles.high]}><Off letter={letter} large row={row}/></View>
+      </View>
+    );
+  }
   return (
-    <View role="row" style={[styles.letter, wide && styles.beside]}>
+    <View role={row ? 'row' : undefined} style={[styles.letter, wide && styles.beside]}>
       <View style={wide && styles.main}>
         {saved ? <Edge {...letter}/> : null}
         {saved && <View aria-hidden style={[styles.midnight, { backgroundColor: COAL }]}/>}
@@ -102,25 +112,25 @@ export function Letter({ letter, checked, scale, room }: { letter: Data; checked
           <View style={half}>
             {saved ? (
               <>
-                <T role="cell" kind={wide ? 'body' : 'small'} color={COAL}>{whole(saved.made)}{saved.in_time ? '' : ', too late'}</T>
-                <View role="cell">
+                <T role={cell} kind={wide ? 'body' : 'small'} color={COAL}>{whole(saved.made)}{saved.in_time ? '' : ', too late'}</T>
+                <View role={cell}>
                   <T kind="small" color={COAL}>{!shown ? 'Not public yet' : shown.in_time ? `Public ${whole(shown.when)}` : `Public late, ${whole(shown.when.split(',')[0])}`}</T>
                   {checked && <T kind="smallStrong" color={COAL}>{checked.good ? `Matches the list. Code\u00a0${checked.code.slice(0, 8)}` : "Its code doesn't match the list"}</T>}
                 </View>
               </>
-            ) : <T role="cell" kind="small" color={COAL}>{letter.band ? 'Run in December 2026, after the day was over' : 'Nothing was saved'}</T>}
+            ) : <T role={cell} kind="small" color={COAL}>Nothing was saved</T>}
           </View>
           <View style={styles.right}>
             <View style={[half, styles.words]}>
-              <Name letter={letter} large={wide}/>
-              <T role="cell" kind="small" color={COAL}>{whole(letter.peak ?? '')}</T>
+              <Name letter={letter} large={wide} row={row}/>
+              <T role={cell} kind="small" color={COAL}>{whole(letter.peak ?? '')}</T>
             </View>
             {band && <Curve {...{ band, used: letter.used, ...scale }} height={wide ? 60 : 48}/>}
           </View>
         </View>
         {saved && <Clock at={saved.hours}/>}
       </View>
-      <View style={wide ? styles.end : styles.under}><Off letter={letter} large={wide}/></View>
+      <View style={wide ? styles.end : styles.under}><Off letter={letter} large={wide} row={row}/></View>
     </View>
   );
 }
@@ -165,6 +175,8 @@ const styles = StyleSheet.create({
   lastHead: { paddingLeft: 16 },
   inner: { marginRight: LAST },
   under: { borderTopWidth: 1.5, borderColor: COAL, paddingHorizontal: 8, paddingVertical: 6 },
+  sheet: { paddingTop: 12, paddingHorizontal: 14 },
+  high: { marginTop: 10, paddingHorizontal: 12, paddingVertical: 10 },
   edge: { borderBottomWidth: 2, borderColor: COAL },
   clock: { position: 'absolute', top: -7, marginLeft: -15 },
   halves: { flexDirection: 'row' },

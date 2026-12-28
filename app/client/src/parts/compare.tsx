@@ -7,7 +7,7 @@ import Svg, { Line } from 'react-native-svg';
 import { type Daily, type Scores, useApi } from '../api';
 import { PAINTS } from '../street/plan';
 import { PAPER, RED, ROAD, useColors, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
-import { Go, Inside, Section, Sub, T } from './basics';
+import { Inside, Section, Sub, T } from './basics';
 import { Shape } from './daily';
 import { AZURE } from './road';
 
@@ -38,8 +38,8 @@ function Compared({ when, rows, most }: { when: string; rows: Row[]; most: numbe
   const figures = beside ? 108 * scale : undefined, words = beside && { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin };
   return (
     <>
-      <Inside><T style={styles.unit}>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
-      <View role="table" aria-label={`Average miss ${when}, in megawatts. Lower is better`}>
+      <Inside><T style={styles.unit}>Average miss in megawatts. <T kind="strong">A smaller number is better.</T></T></Inside>
+      <View role="table" aria-label={`Average miss ${when}, in megawatts. A smaller number is better`}>
         <View role="row" style={beside && styles.row}>
           <View role="columnheader" style={styles.hidden}/>
           <View style={[styles.numbers, styles.heads, words]}>
@@ -75,7 +75,7 @@ function Pair({ children }: { children: [ReactNode, ReactNode] }) {
 }
 
 const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
-const PAST = <T><T kind="strong">This isn't a score of the forecasts saved above.</T> The test was run in December 2026, on days already past.</T>;
+const PAST = <T><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
 
 export function Compare() {
   const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily');
@@ -93,7 +93,6 @@ export function Compare() {
       {far && (
         <>
           <Compared when="so far in 2027" rows={[{ name: far.days === 1 ? 'The first day' : `The first ${far.days} days`, ...far }]} most={most}/>
-          <Inside><Go href="/#accuracy">Every day's score</Go></Inside>
         </>
       )}
       <Inside style={styles.words}>
@@ -101,7 +100,6 @@ export function Compare() {
         <Pair>{far ? [<T key="tested">{scores.summary}</T>, PAST] : [<Fragment key="tested"><T>{scores.summary}</T>{PAST}</Fragment>, RULE]}</Pair>
       </Inside>
       <Compared when="from January to November 2026" rows={tested} most={most}/>
-      <Inside><Go href="/#accuracy">2026, month by month</Go></Inside>
     </View>
   );
 }

@@ -27,7 +27,7 @@ function outlines(x: number, y: number, w: number, h: number, { state, miss = 0 
   if (state === 'off') return [{ d: rect(x, y, w, h), fill: COAL, clear: 0.34 }];
   if (state === 'ahead') return [{ d: rect(x + 0.5, y + 0.5, w - 1, h - 1), line: 1, paint: PAPER, clear: 0.5 }];
   const frame: Drawn = { d: rect(x - trim, y - trim, w + 2 * trim, h + 2 * trim), fill: PAPER, edge: big ? 1.2 : 0 };
-  if (state === 'wait') return [frame, { d: rect(x, y, w, h), fill: YELLOW, edge }, { d: `M${x} ${y + h / 2}h${w}${big ? '' : `M${x + w / 2} ${y}v${h}`}`, line: big ? 2 : 1.2 }];
+  if (state === 'wait' || state === 'practice') return [frame, { d: rect(x, y, w, h), fill: YELLOW, edge }, { d: `M${x} ${y + h / 2}h${w}${big ? '' : `M${x + w / 2} ${y}v${h}`}`, line: big ? 2 : 1.2 }];
   if (state === 'none') return [frame, { d: rect(x, y, w, h), fill: BOARD, edge }, { d: `M${x} ${y}l${w} ${h}M${x + w} ${y}l${-w} ${h}`, line: big ? 2.2 : 1.3 }];
   const step = stepOf(miss), shut = step === 4, down = Math.max(big ? 4 : 2, Math.round(h * SHUT[step]));
   const cord = y + down - (shut ? 5 : 0);
@@ -106,8 +106,8 @@ export function told({ title, kinds, state, score, why }: Line) {
 }
 
 /** What the windows mean, on the dark strip below a street or a house. */
-export function Legend({ waits, wide }: { waits: boolean; wide: boolean }) {
-  const w = wide ? 46 : 42, h = wide ? 44 : 38, gap = 18, at = (i: number) => 4 + i * (w + gap);
+export function Legend({ lines, wide }: { lines: Line[]; wide: boolean }) {
+  const w = wide ? 46 : 42, h = wide ? 44 : 38, gap = 18, at = (i: number) => 4 + i * (w + gap), some = (which: Line['state']) => lines.some(({ state }) => state === which);
   return (
     <View style={styles.legend}>
       <T color={PAPER}><T kind="strong" color={PAPER}>Each window is a day.</T> The further it is shut, the further off the forecast was.</T>
@@ -123,8 +123,9 @@ export function Legend({ waits, wide }: { waits: boolean; wide: boolean }) {
           </View>
         </View>
         <View style={styles.states}>
-          {waits && <State look={{ state: 'wait' }}>Forecast saved, no score yet</State>}
-          <State look={{ state: 'none' }}>No score</State>
+          {some('practice') && <State look={{ state: 'practice' }}>Practice, not scored</State>}
+          {some('wait') && <State look={{ state: 'wait' }}>Forecast saved, no score yet</State>}
+          {some('none') && <State look={{ state: 'none' }}>No score</State>}
         </View>
       </View>
     </View>
