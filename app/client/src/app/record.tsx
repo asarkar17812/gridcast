@@ -5,18 +5,18 @@ import Svg from 'react-native-svg';
 import { type Saved, useApi } from '../api';
 import { check, type Result } from '../check';
 import { page } from '../page';
-import { Button, closing, COMES, Inside, Out, Quiet, Screen, Section, T, Waiting } from '../parts/basics';
+import { Button, CELL, closing, COMES, GRID, Inside, Out, Quiet, Screen, Section, T, Waiting } from '../parts/basics';
 import { Compare } from '../parts/compare';
 import { LittleBox } from '../parts/masonry';
 import { Views } from '../parts/views';
 import { useStill } from '../street/moment';
-import { useWalls, useWide } from '../theme';
+import { useTextScale, useWalls, useWide } from '../theme';
 
 const TAB = 'Record of saved forecasts | Gridcast';
 export const generateMetadata = () => page('/record', TAB, "See Gridcast's forecasts by week, month and year, how far off they were, and check the files yourself.");
 const TITLE = "Gridcast's record, day by day";
 
-const GITHUB = 'https://github.com/asarkar17812/gridcast';
+const GITHUB = 'https://github.com/asarkar17812/gridcast', web = Platform.OS === 'web';
 
 /** What was changed later, if anything: the reader's own browser works it out. */
 function Unchanged({ data, result: { answer, how }, run }: { data: Saved; result: Result; run: () => void }) {
@@ -26,7 +26,7 @@ function Unchanged({ data, result: { answer, how }, run }: { data: Saved; result
       <Section>Was anything changed later?</Section>
       <T style={styles.line}>Each forecast is a public file, and a public list holds its check code, worked out from the whole file. Change one digit, and they no longer match.</T>
       {data.broken && <T kind="strong">Entry {data.broken} of the list of full files doesn't fit the one before it. One of them was changed or damaged.</T>}
-      {Platform.OS === 'web' && open > 0 && ( // phones have no such code calculator built in
+      {web && open > 0 && ( // phones have no such code calculator built in
         <View style={styles.check}>
           <Button label={open === 1 ? 'Check the newest file' : `Check the newest ${open} files`} onPress={run}/>
           <View aria-live="polite">{answer !== '' && <T kind="strong">{answer}</T>}{how && <T>{how}</T>}</View>
@@ -52,7 +52,7 @@ function Unchanged({ data, result: { answer, how }, run }: { data: Saved; result
 }
 
 export default function Record() {
-  const wide = useWide(), walls = useWalls();
+  const wide = useWide(), walls = useWalls(), large = useTextScale() >= 1.3;
   const { data, failed, retry } = useApi<Saved>('record');
   const [result, setResult] = useState<Result>({ answer: '', checked: {} });
   const title = <T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T>;
@@ -67,20 +67,23 @@ export default function Record() {
       <Views data={data} checked={result.checked} top={(tested) => (
         <Inside style={styles.top}>
           {title}
-          {tested ? (
-            <View style={styles.tested}>
-              <T kind={wide ? 'large' : 'unit'}>These forecasts weren't saved in advance.</T>
-              <T>These days were forecast in December 2026, after they were over.</T>
-            </View>
-          ) : (
-            <View style={[styles.saved, wide && styles.wideSaved]}>
-              <Svg width={wide ? 86 : 64} height={wide ? 125 : 93} viewBox="0 0 72 105" aria-hidden><LittleBox full={tomorrow.made !== null} walls={walls}/></Svg>
-              <View style={styles.words}>
-                <T kind={wide ? 'large' : 'unit'}>{data.days} {data.days === 1 ? 'day' : 'days'} saved in advance, {data.missed ? `${data.missed} ${data.missed === 1 ? 'day' : 'days'} skipped` : 'none skipped'}</T>
-                <T>{tomorrow.made ? "Tomorrow's is included." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."} All of 2027 is a test against a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules</Out></T>
+          <View style={web && GRID}>
+            {(web || tested) && (
+              <View style={[styles.tested, web && CELL, web && !tested && styles.gone]}>
+                <T kind={wide ? 'large' : 'unit'}>These forecasts weren't saved in advance.</T>
+                <T>These days were forecast in December 2026, after they were over.</T>
               </View>
-            </View>
-          )}
+            )}
+            {(web || !tested) && (
+              <View style={[styles.saved, wide && styles.wideSaved, large && styles.high, web && CELL, web && tested && styles.gone]}>
+                <Svg width={wide ? 86 : 64} height={wide ? 125 : 93} viewBox="0 0 72 105" aria-hidden><LittleBox full={tomorrow.made !== null} walls={walls}/></Svg>
+                <View style={styles.words}>
+                  <T kind={wide ? 'large' : 'unit'}>{data.days} {data.days === 1 ? 'day' : 'days'} saved in advance, {data.missed ? `${data.missed} ${data.missed === 1 ? 'day' : 'days'} skipped` : 'none skipped'}</T>
+                  <T>{tomorrow.made ? "Tomorrow's is included." : "Tomorrow's isn't saved yet. The first try is at 9:30 AM."} All of 2027 is a test against a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules</Out></T>
+                </View>
+              </View>
+            )}
+          </View>
         </Inside>
       )}/>
       <View style={styles.next}><Compare/></View>
@@ -91,9 +94,11 @@ export default function Record() {
 
 const styles = StyleSheet.create({
   top: { paddingTop: 4, paddingBottom: 22, gap: 16 },
-  tested: { minHeight: 93, gap: 6, justifyContent: 'center', maxWidth: 720 }, // as high as the letter box
+  tested: { gap: 6, justifyContent: 'center', maxWidth: 720 },
+  gone: { visibility: 'hidden' } as object, // keeps its place, so that the buttons below stay under the reader's finger
   saved: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   wideSaved: { gap: 24 },
+  high: { alignItems: 'flex-start' },
   words: { flex: 1, gap: 6, maxWidth: 720 },
   next: { paddingTop: 48 },
   codes: { gap: 10, paddingBottom: 56 },

@@ -153,6 +153,9 @@ export function Button({ label, onPress, onRoad, outlined, ...rest }: { label: s
   );
 }
 
+/** Things laid over each other on the website, so that the place is as high as the highest of them and nothing below moves. */
+export const GRID = { display: 'grid' } as object, CELL = { gridArea: '1 / 1' } as object;
+
 /** What a button opens fades in, on the website. */
 export const COMES = Platform.OS === 'web' && ({ animation: 'come 220ms ease-out' } as object);
 

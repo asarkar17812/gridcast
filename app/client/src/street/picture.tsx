@@ -5,7 +5,7 @@ import { type DimensionValue, type KeyDownEvent, Platform, StyleSheet, useWindow
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { Hour } from '../api';
-import { COMES, Quiet, T } from '../parts/basics';
+import { CELL, GRID, COMES, Quiet, T } from '../parts/basics';
 import { Mark } from '../parts/mark';
 import { COAL, FORECAST, PAPER, PLAIN, RED, ROAD, size, type Tones, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import type { Place } from '../places/all';
@@ -250,7 +250,6 @@ function Steady({ all, ...rest }: { all?: string[] } & ComponentProps<typeof T>)
   if (!all || Platform.OS !== 'web') return <T {...rest}/>;
   return <View style={GRID}>{all.map((text) => <T key={text} {...rest} aria-hidden role="none" style={[rest.style, CELL, styles.hidden]}>{text}</T>)}<T {...rest} style={[rest.style, CELL]}/></View>;
 }
-const GRID = { display: 'grid' } as object, CELL = { gridArea: '1 / 1' } as object;
 
 /** The slider below the hours. Its thumb is the sun by day and the moon by night. */
 function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
