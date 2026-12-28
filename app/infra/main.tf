@@ -4,7 +4,8 @@
 #                         └─ /api/* ─ API Gateway ─ Lambda ─ data bucket
 #                             once an hour ─ Lambda ─ copies the public ledger, electricity use and weather into the data bucket
 #
-# No bucket is open to the public, and nothing here holds a value of NYISO's.
+# No bucket is open to the public. Of NYISO's values the data bucket holds one: the middle of its forecast for days that are over,
+# in others.json, which the record page draws.
 
 terraform {
   required_version = ">= 1.10"

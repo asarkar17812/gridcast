@@ -16,6 +16,9 @@ python -m venv .venv
 - **Linux:** GitHub also runs the tests there, with Python 3.12, and a [container](container.md) made the first two saved days
   again, byte for byte. Only `forecast_tomorrow.py`, which writes the official record, needs Windows.
 - **Mac:** nothing has been run on one.
+- **Last tried from a fresh copy on 28 December 2026,** on Linux with Python 3.12. All tests passed, and the data was downloaded again. The scores of 2026 (`load_2026.json`),
+  the battery's of 2025 (`shortrange_2025.json`) and those of the simple forecasts (`baselines.json`) came out the same to at least twelve digits. The commands up to
+  `load_check.py --year 2026` took about an hour on four cores. `skill_check.py` could not be run that day, because Open-Meteo's daily limit was reached.
 - **The mix** with two other methods needs a second environment, on Python 3.12 with its own list of packages,
   `requirements-mix.txt`: see [its set-up](mix_2027.md#set-up).
 
@@ -24,6 +27,10 @@ python -m venv .venv
 Start every command on this page from the project folder. Downloads are cached in `data/bronze`, so only the first run is
 slow: about 340 MB in some 6,000 small requests to NYISO, NOAA, Open-Meteo and the Iowa Environmental Mesonet. Some of them
 limit request rates; see [data/README.md](../data/README.md).
+
+Open-Meteo also limits the requests of a day. If `backfill_weather.py` stops with error 429, go on with the other commands:
+what the load model needs is there by then. Of the commands below only `skill_check.py` needs the rest, and so do some of the
+[studies](README.md#studies-on-past-years). Run it again the next day: it keeps what it has.
 
 | Command (prefix with `.venv\Scripts\python`) | What it does |
 |---|---|
@@ -36,6 +43,7 @@ limit request rates; see [data/README.md](../data/README.md).
 | `scripts/shortrange_check.py` | Does a 1 to 4 hour price forecast earn more? Our forecasts on 2025, NYISO's on December 2025 to November 2026. `--year 2024` gives the development year |
 | `scripts/build_load_inputs.py` | Weather, solar and calendar inputs of the load model, with posting-time checks |
 | `scripts/load_check.py --year 2026` | Scores the day-ahead load model and its ranges. Also run it with `--year 2024` and `--year 2025`, the development years |
+| `scripts/look_ahead_check.py` | Spoils everything published after 10:00 on the day before and checks that [no input of the load model changes](load_model.md#no-use-of-later-data), for each day of the 2026 test |
 | `scripts/load_days.py --year 2026` | The same scores by how high the day's load is expected to peak |
 | `scripts/load_by_day.py --year 2026` | The same test day by day: each day's mean miss of the model, of NYISO's forecast and of the stronger simple rule. It stops if its means over all hours are not those of `load_check.py` |
 | `scripts/load_levels.py --year 2026` | The model's own forecast for each hour of that test: its 5%, 50% and 95% levels, rounded to 1 MW, for the pages that show a past day. Nothing of NYISO's is in it |

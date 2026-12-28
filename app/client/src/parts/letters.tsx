@@ -136,7 +136,7 @@ export function Letter({ letter, checked, scale, room }: { letter: Data; checked
   const alone = room === 'card', wide = useRoom(1000) && !alone, before = wide ? EVE : 24, { saved, band } = letter;
   const curve = band && (
     <View style={wide && styles.day}>
-      <T kind="small" color={COAL} style={styles.inset}>{whole(letter.peak ?? '')}{!letter.used && (letter.score ?? letter.trial) ? ". What the city used isn't in yet." : ''}</T>
+      <T kind="small" color={COAL} style={styles.inset}>{whole(letter.peak ?? '')}{!letter.used && (letter.score ?? letter.trial) ? ". The line of what the city used comes later, from another source." : ''}</T>
       <Curve {...{ band, used: letter.used, others: letter.others, ...scale }} height={wide ? 168 : 132}/>
     </View>
   );
