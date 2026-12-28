@@ -57,7 +57,7 @@ def marked(days: pd.DatetimeIndex) -> np.ndarray:
 
 # --- telling the model ----------------------------------------------------------------------------------------------------------
 
-WAYS = ("one window", "each window", "storms", "storms and windows")
+WAYS = ("one window", "each window", "storms", "storms and windows", "storms and days off")
 
 
 def columns(x: pd.DataFrame, way: str, storms: pd.DataFrame) -> dict[str, np.ndarray]:
@@ -68,6 +68,7 @@ def columns(x: pd.DataFrame, way: str, storms: pd.DataFrame) -> dict[str, np.nda
     - "each window": such a mark for each of the five windows
     - "storms": rain and snow on every day of the year, no window. It shows what storms are worth by themselves
     - "storms and windows": "each window" and "storms", and heat, rain and snow once more inside the windows only
+    - "storms and days off": "storms", and rain and snow once more on weekends and holidays only, when most people are at home anyway
     """
     day = x["local_day"]
     days = pd.DatetimeIndex(day.unique())
@@ -87,4 +88,7 @@ def columns(x: pd.DataFrame, way: str, storms: pd.DataFrame) -> dict[str, np.nda
         inside = of(name.ne("").astype(float))
         z["heat in a window"] = inside * np.maximum(x["blend_tmean"].fillna(0.0).to_numpy() - 18, 0.0)
         z["rain in a window"], z["snow in a window"] = inside * z["rain"], inside * z["snow"]
+    if way == "storms and days off":
+        off = np.maximum(x["weekday"].to_numpy() >= 5, x["holiday"].to_numpy())
+        z["rain on a day off"], z["snow on a day off"] = off * z["rain"], off * z["snow"]
     return z

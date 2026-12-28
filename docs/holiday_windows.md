@@ -81,3 +81,18 @@ It *carries over* if the range loss on the window days of 2025 to November 2026 
 is taken.
 
 Another study made at the same time judges other forecasting methods on 2005 to 2008. Neither uses the other's results.
+
+### Added on 28 December 2026, before anything was judged
+
+Electricity use has been measured by now, and the four ways were compared on 2011 to 2019. Change in range loss on the 351 window days there, average of three parts:
+
+| Way | Window days | Statistic | Other days |
+|---|---|---|---|
+| One window | 0.6% better (0.1 to 1.1) | 1.6 | no change |
+| **Each window** | 0.7% better (0.1 worse to 1.5 better) | 1.3 | no change |
+| Storms | no change | 0.4 | 0.2% better |
+| Storms and windows | 0.5% better (0.4 worse to 1.5 better) | 0.9 | 0.2% better |
+
+By the plan, "each window" and "storms and windows" are judged. "Storms" is shown beside them. A gain of 2% is not in sight, but the rule stays as it is.
+
+One more way was tried after rain had turned out to raise electricity use about twice as much on days off: storms, with an extra effect on weekends and holidays. On 2011 to 2019 it was no better than storms alone on window days (0.1%) and hardly better on the others (0.3%). It does not go on.
