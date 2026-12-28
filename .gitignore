@@ -65,6 +65,7 @@ data/audit/*
 !data/audit/evening_hourly.json
 !data/audit/what_each_part_adds.json
 !data/audit/disagreement.json
+!data/audit/why_simple_works.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
 !data/audit/compare_mix_2027.json
