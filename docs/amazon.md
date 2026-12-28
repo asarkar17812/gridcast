@@ -19,12 +19,12 @@ Windows computer ([daily_run.md](daily_run.md)), and what runs here is practice 
 | `today` | 6:10, 6:40, 7:10, 8:10, 9:10 | The forecast made from 06:00, the combined one, publishing, time-stamps |
 | `noon` | 12:10, 12:25, 12:40, 13:10, 14:10, 15:10 | The forecast made from 12:00, publishing, time-stamps |
 | `score` | 8:05, 14:05, 20:05 | The daily score, time-stamps |
-| `operator` | 0:20, 3:20, 9:45 | The lines of the grid operator and of the simple rule, for days that are over |
+| `operator` | 0:20, 3:20, 9:45 | The lines of the grid operator and of the simple rule, for days that are over. Then `public_combined.py`, which notes after midnight which forecasts for the new day are the ones of record |
 | `first` | 3:00, 11:30, 19:00 | NYISO's files as first published |
-| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening, same-day and noon forecast again and compares, and `combined_forecast.py --again` every combined one |
+| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening, same-day, noon and combined forecast again and compares |
 | `again` | 2:20 | `remake_days.py` does the same for the newest forecasts of 10:00 |
 
-A later try does nothing if all is done.
+Publishing means `public_forecast.py` and, where the combined forecast is made, `public_combined.py` after it. A later try does nothing if all is done.
 
 ## The sign-in to GitHub
 
