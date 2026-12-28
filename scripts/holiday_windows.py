@@ -154,7 +154,10 @@ def regress(r: pd.DataFrame, y: pd.DataFrame, extra: pd.DataFrame) -> pd.DataFra
         s = np.zeros((week.max() + 1, a.shape[1]))
         np.add.at(s, week, a * left[:, [j]])
         out[c] = pd.DataFrame({"effect": b[:, j], "error": np.sqrt(np.diag(inverse @ (s.T @ s) @ inverse) * len(s) / (len(s) - 1))}, index=z.columns).div(z.std(), axis=0)
-    return pd.concat(out, axis=1)
+    result = pd.concat(out, axis=1)
+    hot = park()["95 degrees"].reindex(y.index).eq(True).to_numpy()  # how far a single day usually lies from what the regression expects
+    result.attrs["spread"] = {"any day": dict(zip(y.columns, left.std(axis=0))), "95 degrees or more": dict(zip(y.columns, left[hot].std(axis=0)))}
+    return result
 
 
 def described(days: pd.DatetimeIndex, temp: pd.Series) -> pd.DataFrame:
@@ -203,7 +206,7 @@ def single_days(r: pd.DataFrame) -> dict:
     extra = described(r.index, r["temp"])
     extra = extra[[c for c in extra if "in a" not in c]]
     great = (hw.windows(r.index) != "") & (d["six inches of snow"].eq(True) | d["two inches of rain"].eq(True) | d["95 degrees"].eq(True))
-    out = {}
+    out = {f"usual spread of a single day, {k}": {f"{b}, %": v for b, v in s.items()} for k, s in regress(r, load, extra).attrs["spread"].items()}
     for day in r.index[great]:  # each day by itself, as one more column
         alone = pd.Series((r.index == day).astype(float), r.index, name="this day")
         e = regress(r, load, extra.join(alone))
