@@ -87,8 +87,8 @@ and to object storage around each run was the other choice. It would need its ow
 and Linux compute functions such as the arctangent slightly differently, so this image will keep giving the same answer.
 
 *Changed on 28 December 2026, before the test, by the author's decision:* the rule now allows differences of up to 0.000000001 in the inputs. In return it asks for
-seven shared days instead of one, with every one of them reported, for forecasts within 1 MW and for the old run to be off first. Until all of that is shown, the Windows task
-stays where it is.
+the seven newest shared days, every one of them, instead of one shared day. A day that fails starts the count again and is reported all the same. It also asks for forecasts within
+1 MW and for the old run to be off first. Until all of that is shown, the Windows task stays where it is.
 
 **Not shown:** a real power cut, Amazon's own service, days with 23 or 25 hours, the first forecast of a new
 month, and more than one live day.

@@ -34,7 +34,7 @@ from gridcast.second_copy import files_of  # noqa: E402
 
 LIMIT = 1.0  # MW, mean absolute difference for each day, level and method: the rule in forecasts/README.md
 ROUNDING = 1e-9  # the same rule: a table that differs by no more was computed alike, and is reported as "equal up to rounding", never as equal
-SHARED = 7  # days that both runs made, the same rule
+SHARED = 7  # the newest days that both runs made, every one of them: the same rule
 HERE = f"{platform.system()} {platform.machine()}"
 FROZEN = live.OUT / "frozen.json"
 
@@ -115,6 +115,7 @@ def broken(files: dict[str, Path], line: dict) -> list[str]:
 def compare(official: Path) -> int:
     """The two checks for a move, day by day: the inputs built here, and the forecasts made from them."""
     theirs, mine, codes = official_lines(official), {(e["day"], e["set"]): e for e in reversed(live.ledger())}, []
+    agreed = set()  # the forecasts that pass both checks
     for (day, name), line in sorted(mine.items()):
         said = f"{day} {name:7s}"
         if (day, name) not in theirs:
@@ -134,7 +135,10 @@ def compare(official: Path) -> int:
         a, b = (pd.read_csv(f["forecast_sha256"], index_col=0) for f in (ours, saved))
         same_shape = list(a.index) == list(b.index) and list(a) == list(b)
         gap = float((a - b).abs().mean(skipna=False).max(skipna=False)) if same_shape else float("inf")
-        codes += [code_inputs, code_table, 0 if gap <= LIMIT else 1]
+        here = [code_inputs, code_table, 0 if gap <= LIMIT else 1]
+        codes += here
+        if 1 not in here:
+            agreed.add((day, name))
         same = ours["forecast_sha256"].read_bytes() == saved["forecast_sha256"].read_bytes()
         t = theirs[day, name]
         print(f"{said} inputs {inputs}; training table {table}; forecasts within {gap:.4f} MW" + (", same file byte for byte" if same else "")
@@ -144,13 +148,19 @@ def compare(official: Path) -> int:
     lacking = [f"{d} {n}" for d, n in theirs if d in days and (d, n) not in mine]
     alone = len([k for k in mine if k not in theirs])
     print(f"{len(mine) - alone} of {len(mine)} shadow forecasts have an official partner" + (f"; the shadow lacks {', '.join(lacking)}" if lacking else ""))
+    shared = sorted(days & {d for d, _ in theirs}, reverse=True)
+    if missed := sorted({d for d, _ in theirs if min(days) < d < max(days)} - days) if days else []:
+        print(f"Days in between that only the official run made: {', '.join(missed)}")
+    # The rule asks for the newest shared days, every one of them: a day with a forecast that fails or is missing starts the count again.
+    in_a_row = next((n for n, d in enumerate(shared) if any(k not in agreed for k in theirs if k[0] == d)), len(shared))
+    print(f"The newest {in_a_row} of {len(shared)} shared days agree without a break. The rule for a move asks for {SHARED}: "
+          + ("met here. The saved days must be made again as well (scripts/remake_days.py)." if in_a_row >= SHARED else "NOT MET yet."))
     if 1 in codes:
         print("Something differs from the official run.")
         return 1
     if not codes or lacking or len(codes) < 3 * (len(mine) - alone):
         return 2
     print("Everything compared agrees" + (", the inputs up to rounding, as the rule for a move allows." if 3 in codes else "."))
-    print(f"Shared days: {len(days & {d for d, _ in theirs})}. The rule for a move asks for at least {SHARED}, and for the saved days to be made again (scripts/remake_days.py).")
     return 3 if 3 in codes else 0
 
 

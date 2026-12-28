@@ -34,6 +34,7 @@ the files, checks both.
 more than an hour (tried with made-up servers), so Windows would have ended it before it saved anything. Now a run may take two hours, and there are three more tries before midnight. One of them is skipped if the run before is still going. The message box is a program of its own, so an open box holds nothing up.
 
 **An upload that was cut off.** If the computer stops while git writes, it can leave a lock or an empty file behind, and until 28 December 2026 every later upload would have failed on it. Now a lock older than ten minutes is removed, and git forces its files to the disk.
+On the author's computer the same holds for every other git command in this repository, since 28 December 2026: `git config --local core.fsync all`. A commit made by hand a moment before a sudden stop is then whole as well. `git config --local --unset core.fsync` takes it back.
 
 ## What is kept twice
 
@@ -177,7 +178,7 @@ to the branch `operator-and-rule`, apart from everything else.
 - **Only two named columns leave a saved file,** and only after the day has ended. No range, no other rule, nothing of the filter, no input and no load is copied.
 - **A day is published once** and never replaced, here or on the branch. A day whose file is not the one its record names is not published, and the log says so.
 - **No message box and no e-mail.** Trouble is in `data/others/run.log`. A day that is not published counts as before.
-- **To take it all away,** disable the task and delete the branch `operator-and-rule` on GitHub. Nothing else depends on it. Copies that others made by then stay with them.
+- **To take it all away,** disable the task and delete the branch `operator-and-rule` on GitHub. Nothing else depends on it. The site reads the branch once an hour and stops drawing the two lines at its next reading. Copies that others made by then stay with them.
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\operator_and_rule.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"

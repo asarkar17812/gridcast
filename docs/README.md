@@ -21,7 +21,7 @@ The forecasts of 21:00 and 06:00 are described on their pages [below](#rules-fix
 | [Reproduce the results](reproduce.md) | Setup, the commands behind the numbers on the front page, the daily programs, and the rules the code enforces |
 | [Alerts, copies and recovery](daily_run.md) | The scheduled tasks and their hours, who notices a failure, what is kept twice, and what to do after losing the disk |
 | [Linux container](container.md) | Made the first two saved days again, byte for byte. On 26 December 2026 the rule for moving the daily run was not met |
-| [Daily run in shadow on Linux](shadow_run.md) | Gave the same forecasts as Windows on one live day. Inputs were equal only up to rounding. The rule for a move allows that since 28 December 2026 and asks for seven shared days, so the official run stays on Windows for now |
+| [Daily run in shadow on Linux](shadow_run.md) | Gave the same forecasts as Windows on one live day. Inputs were equal only up to rounding. The rule for a move allows that since 28 December 2026 and asks for the seven newest shared days, every one of them, so the official run stays on Windows for now |
 | [The app](../app/README.md) | What it shows, how to run it and put it on Amazon, and what is not done |
 | [The first web page](../demo/README.md) | Example forecasts with made-up numbers. How to run it and where it is online |
 
