@@ -382,6 +382,8 @@ def main() -> None:
         verdict[f"a factor on the width at {hour:02d}:00"] = all(c["cut"][1] > 0 and c["cut"][0] >= LEAST_FACTOR for c in found.values())
         out[f"a factor on the width at {hour:02d}:00"] = found
     out["days that the pretrained model cannot read"] = cannot_read(spans)
+    lower = {n: r["loss"]["two parts"] < r["loss"]["the mix"] for n, r in out["days that the pretrained model cannot read"].items()}
+    verdict["the mix without the pretrained model"] = {"on great holidays": all(v for n, v in lower.items() if n.startswith("great holidays")), "without the bulletin": lower.get("days made as if the bulletin had been missing, not looked at before")}
     out["as it will run"] = {w.name: as_it_runs(w, {10: w.final["both"], **later(w, w.final["both"], "final")}) for w in spans}
     verdict["as it will run"] = {n: {k: holds(c) for k, c in r.items() if k.endswith("today's")} for n, r in out["as it will run"].items()}
     out["as it will run, without the pretrained model on any day"] = {w.name: as_it_runs(w, {10: w.without["both"], **later(w, w.without["both"], "without")}) for w in spans}

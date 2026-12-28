@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 import requests
 
-from gridcast import evening_run, live, today_run
+from gridcast import evening_run, live, noon_run, today_run
 from gridcast.ingestion import bronze
 from gridcast.timeutil import EASTERN
 
@@ -130,6 +130,14 @@ def test_the_check_says_which_days_were_stamped_in_time(records):
     ts.stamp_all(get)
     out = ts.check()
     assert out["records"]["today"]["days stamped in time"] == ["2027-01-02", "2027-01-03"] and out["records"]["evening"]["days not stamped in time"] == ["2027-01-03"]
+    bronze.append_jsonl(noon_run.ledger_path(), {"day": "2027-01-03", "missing": []})
+    clock["time"] = "20270103175000Z"  # 12:50 in New York: before 13:00, from where the noon forecast is judged
+    ts.stamp_all(get)
+    bronze.append_jsonl(noon_run.ledger_path(), {"day": "2027-01-04", "missing": []})
+    clock["time"] = "20270104180500Z"  # 13:05
+    ts.stamp_all(get)
+    noons = ts.check()["records"]["noon"]
+    assert noons["days stamped in time"] == ["2027-01-03"] and noons["days not stamped in time"] == ["2027-01-04"]
     next((ts.home() / "today").glob("*.tsr")).write_bytes(b"damaged")
     assert len(ts.check()["stamps that cannot be read again"]) == 1
 

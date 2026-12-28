@@ -1,6 +1,8 @@
 # Is a forecast updated at noon better?
 
-*Plan and results of 28 December 2026. [The plan](#the-plan) was committed before any forecast of 2005 to 2008 was made at noon, at 06:00 or in the evening. It is unchanged but for one rounded number, marked there. Exploratory where it uses 2025 and 2026, which have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md), the record and the forecasts that run every day are not touched. No noon forecast runs today.*
+*Plan and results of 28 December 2026. [The plan](#the-plan) was committed before any forecast of 2005 to 2008 was made at noon, at 06:00 or in the evening. It is unchanged but for one rounded number, marked there. Exploratory where it uses 2025 and 2026, which have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md), the record and the forecasts that run every day are not touched.*
+
+*Added on 28 December 2026, after the results: a noon forecast was built from this to run every day from the end of December 2026, with numbers learnt again, a stricter check on readings, and [a rule and a record of its own](noon_2027.md). The text below is as it was.*
 
 **In short:**
 
@@ -87,6 +89,8 @@ It takes most of the harm away, not all: a reading of 10:00 that is 5% too high,
 **Weeks are alike.** For question A a factor of 1.2 to 1.5 fits better than 1.3. Even with 1.5 its statistic is 8.
 
 ### If it were to run every day
+
+*Added on 28 December 2026:* all four points are part of [the forecast that was built](noon_2027.md).
 
 - It needs no new data, no new source and seconds of computing: the forecast of 06:00 and this morning's load.
 - It needs the check above. A 10:00 value equal to that of 09:00 should count as missing too, and with no load after 05:00 it should save nothing.

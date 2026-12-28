@@ -6,7 +6,7 @@ Start with the main forecast: [what it does](load_model.md), [when to trust it](
 
 ## How the forecasts work
 
-The [evening](evening_forecast.md) and [same-day](today_forecast.md) forecasts are explained with their rules.
+The [evening](evening_forecast.md), [same-day](today_forecast.md) and [noon](noon_2027.md) forecasts are explained with their rules.
 
 | Page | In short |
 |---|---|
@@ -38,6 +38,7 @@ These rules are not reworded; anything added carries its date. No final score co
 | [A mix with two other methods](mix_2027.md) | Whether the plain average of the weather-driven model, a neural network and a pretrained time-series model beats the main forecast |
 | [Evening forecast](evening_forecast.md) | The forecast of tomorrow made from 21:00, against that of 10:00 and a simple rule made at 21:00 |
 | [Same-day forecast](today_forecast.md) | The forecast of today made from 06:00, against the evening forecast and a simple rule made at 06:00 |
+| [Noon forecast](noon_2027.md) | The forecast of today made from 12:00, against that of 06:00 and a simple rule brought up to date at noon |
 | [Two candidates with a fresher bulletin](fresher_bulletin_2027.md) | Nothing: withdrawn on 27 December 2026, before any was made. The two later forecasts now use that bulletin |
 
 ## Studies on past years
@@ -72,7 +73,7 @@ A pass changes no forecast by itself. 2026 means January to November.
 | [Should the model learn each holiday by itself?](each_holiday.md) | **Failed, narrowly.** Range loss on those days fell by 2.6% (0.7 to 4.6), but the statistic was 1.9 where 2.0 was asked. Also takes apart Christmas 2026's miss | 2015–2019; 2025–2026, seen |
 | [Should the days around holidays be marked?](holiday_windows.md) | **Failed.** Range loss there was 0.2% higher (-0.6 to 0.9), where 2% lower was asked. Electricity use is the same or up to 3% lower | 2003–2008 and 2010; 2025–2026, seen |
 | [Does more weather data help in heavy weather?](heavy_weather.md) | **One of four ideas passed.** Expected rain and snow cut range loss at 10:00 by 3.2% (1.5 to 5.0) on such days, or 2.5% (0.9 to 4.2) beyond a plain correction | 2015–2019; 2025–October 2026, seen |
-| [Is a forecast updated at noon better?](noon_forecast.md) | **Yes,** for 13:00 to 23:00, but none runs: 23.1% (20.3 to 25.9) better than at 06:00, and 13.4% (9.8 to 16.8) in 2025–2026. It led the strongest simple rule at noon by 9.1% (7.4 to 11.0), but by little in summer | 2005–2008; 2025–2026, seen |
+| [Is a forecast updated at noon better?](noon_forecast.md) | **Yes,** for 13:00 to 23:00, and [one was built](noon_2027.md): 23.1% (20.3 to 25.9) better than at 06:00, and 13.4% (9.8 to 16.8) in 2025–2026. It led the strongest simple rule at noon by 9.1% (7.4 to 11.0), but by little in summer | 2005–2008; 2025–2026, seen |
 
 ## Feasibility and the battery
 

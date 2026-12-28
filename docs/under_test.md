@@ -24,6 +24,15 @@
 - **Three more questions are asked of the forecast of 10:00,** each with its own fixed rule. Two are answered after the year from the same saved files: [one model instead of three](v2_2027_rule.md) and [a correction for mild days](mild_day_2027.md). The third is a [mix with two other methods](mix_2027.md), which a program of its own
   records every morning. None of them can change the answer of the main test.
 
+## The noon forecast
+
+*Added on 28 December 2026.* A fourth forecast, of today from 13:00 on, made at 12:00.
+
+- **Fixed:** two files, `noon.py` and `noon.json`, with their checksums [on its page](noon_2027.md#files), and for good from 1 January 2027. All its numbers are in the second one, and nothing is fitted when a forecast is made.
+- **What it may know:** the forecasts of 06:00 and of the evening before, and load up to the hour that starts at 10:00. No newer weather.
+- **Record:** the branch [`noon-record`](https://github.com/asarkar17812/gridcast/tree/noon-record). Each saved forecast names the checksums of its model files, the run program, the two forecasts and the load file it used. Its own levels are on the branch `public-forecast`, `.12.json`.
+- **Judged by** [its own rule](noon_2027.md#how-it-will-be-judged), once, after the year.
+
 ## A candidate recorded beside them
 
 The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts. It is a candidate, recorded from 1 January 2027 to see whether it would have done better than the forecast of 10:00.
