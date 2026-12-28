@@ -71,7 +71,7 @@ One change is plain without it. The late curve ended at the start of June 2016. 
 
 | Explanation | What was found | |
 |---|---|---|
-| The model's age | A stand-in model, refitted every June on four years, has better and worse years together with NYISO's (correlation 0.61, 0.21 to 0.84, 18 years without the pandemic). But its error has the opposite sign in 10 of the 18, But its error has the opposite sign in 10 of the 18, and its 24 hourly errors look like NYISO's in 2020 only | **Not shown** |
+| The model's age | A stand-in model, refitted every June on four years, has better and worse years together with NYISO's (correlation 0.61, 0.21 to 0.84, 18 years without the pandemic). But its error has the opposite sign in 10 of the 18, and its 24 hourly errors look like NYISO's in 2020 only | **Not shown** |
 | Losses | Load is above the forecast in ten of eleven zones since 2023. But losses grow with load, and in the city the error is near zero in summer, when load is highest | Does not explain the city |
 | Weather forecasts | On the 545 days when the temperature forecast was right the forecast was too low by 62 MW, on all days by 66. Forecasts made up to six days ahead are too low as well, by 91 to 112 | **No** |
 | The clock | Yes until May 2016. Since 2023 about 1 minute | Not now |
