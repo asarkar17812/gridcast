@@ -110,9 +110,10 @@ also relies on forecast ones, so expect it to do worse. And 217 is against the E
 
 ### The record
 
-Each letter is a day: when its forecast was saved, when Gridcast's numbers became public, the forecast itself, drawn small, and
-what the city used. The month is a house with a window for each day, the year a street of twelve houses. What a visitor chose
-stands in the address, so a link opens the same days.
+Each report is a day: when its forecast was saved, when Gridcast's numbers became public, the forecast itself, drawn small, and
+what the city used. Once the day is over, it also draws the grid operator's forecast (dashed) and the simple rule's (dotted), and
+gives how far off all three were, as soon as that is known. The month is a house with a window for each day, the year a street
+of twelve houses. What a visitor chose stands in the address, so a link opens the same days.
 
 The service reads each file of the branch `public-forecast` once, and refuses one whose checksum isn't in the
 branch's list. [`api/record.py`](api/record.py) puts the days together. It gives an average only for ten days or more, never one
@@ -238,13 +239,29 @@ first [hourly gathering](#the-hourly-gathering).
 ### The hourly gathering
 
 EventBridge Scheduler starts the function `gridcast-refresh` at 50 minutes past every hour, New York time. It writes
-`ledger.jsonl`, `forecast.json`, `public.json`, `score.jsonl`, `practice.json`, `others.json`, `city.json` and `days.json` to the data
-bucket. If one part fails, the others still run, the error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger or a list of
-scores on GitHub that does not continue the copy is refused, and so is a damaged forecast: the copy stays. The grid operator's
-forecast and the simple rule's, the dashed and the dotted line on the record page, are in `others.json` only. **To take both lines down,**
-delete the branch `operator-and-rule`: the next hourly run empties the file, and the page has no such lines within minutes. **Nobody is told:** `infra` sets up no alarm,
-so look at the pages. To stop it, disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
-`terraform apply` turns it on again.
+eight files to the data bucket:
+
+| File | What it holds | From |
+|---|---|---|
+| `ledger.jsonl` | The public list of saved forecasts | This repository, `main` |
+| `forecast.json` | Gridcast's newest forecasts | Branch `public-forecast` |
+| `public.json` | Gridcast's forecast for each day of the record | Branch `public-forecast` |
+| `score.jsonl` | The daily scores of 2027 | Branch `score-record` |
+| `practice.json` | The scores of the practice days in December 2026 | This repository, `main` |
+| `others.json` | The grid operator's forecast and the simple rule's, for days that are over | Branch `operator-and-rule` |
+| `city.json` | The city's electricity use and the weather, for the live page | EIA, National Weather Service, Iowa State University |
+| `days.json` | What the city used on each day of the record, and its kind of day | EIA, Iowa State University |
+
+- **If one part fails,** the others still run. The error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14
+  days, and Amazon tries again.
+- **Nobody is told:** `infra` sets up no alarm, so look at the pages.
+- **What is refused:** a ledger or a list of scores on GitHub that does not continue the copy, and a damaged forecast. The copy
+  then stays.
+- **To take the dashed and the dotted line off the record page,** disable the
+  [task that fills the branch](../docs/daily_run.md#the-operators-forecast-and-the-simple-rule) `operator-and-rule` and delete
+  the branch. The next hourly run empties `others.json`, the only file that holds them, and minutes later the page has no such lines.
+- **To stop the gathering,** disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
+  `terraform apply` turns it on again.
 
 ### Give it an address of your own
 

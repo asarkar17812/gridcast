@@ -9,7 +9,7 @@ it. A separate part tests whether better price forecasts earn more for a simulat
 <a href="https://gridcastnyc.org"><img src="app/client/public/preview.png" width="820" alt="The skyline of Manhattan at sunset, drawn, under a yellow band: a test forecast of the city's electricity use for each hour of June 15, 2026."></a>
 
 **See it at [gridcastnyc.org](https://gridcastnyc.org):** its forecast for this hour, for today and for tomorrow, how
-it did in 2026, and the record of its daily forecasts. Each daily report draws NYISO's forecast beside Gridcast's.
+it did in 2026, and the record of its daily forecasts. For days that are over, the record also draws NYISO's forecast.
 
 The models are in Python, with pandas, SciPy and LightGBM, the app in React Native on AWS.
 
@@ -44,7 +44,8 @@ flow*, not achievable profit: wear, fees, outages, the battery's cost and more a
   checksum, a fingerprint of the file, is uploaded here (since 25 December) and
   [time-stamped by two public authorities](forecasts/README.md#a-second-clock) (since 27 December). Gridcast's own numbers are
   [public](forecasts/README.md#gridcasts-own-forecast-is-public) too, once each forecast is saved (since 27 December).
-  For days that are over, the grid operator's forecast and the simple rule are [public](forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) as well (since 28 December).
+  For days that are over, the grid operator's forecast and the simple rule's are
+  [public](forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) as well (since 28 December).
 - **The test that counts is 2027.** Nothing outside this repository proves that the model was frozen before it
   was scored on 2026. So it [stays frozen](docs/under_test.md) through 2027, under
   [rules fixed beforehand](forecasts/README.md). From January, a
@@ -66,7 +67,7 @@ Every page in `docs/`, with its answer: [index](docs/README.md).
 | Later forecasts | Two more, not in the results above: from 21:00 the evening before and 06:00 on the day. Each corrects the one before by the latest misses and newer weather. Their public records count from 2027 | [Evening](docs/evening_forecast.md), [same day](docs/today_forecast.md) |
 | Bayesian filter | Another next-day forecast, not in the results above: a Kalman filter with parameters sampled by MCMC. Weaker than the main one in 2025 | [docs/data_assimilation.md](docs/data_assimilation.md) |
 | Battery simulator | Plans charging by linear programming, or sets bids by dynamic programming | [Rules and results](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours), [battery.py](src/gridcast/battery.py), [dispatch.py](src/gridcast/dispatch.py) |
-| Daily run | Forecasts, backs up, and publishes Gridcast's numbers and the checksums, on a schedule | [docs/daily_run.md](docs/daily_run.md) |
+| Daily run | Forecasts, backs up, and publishes the forecasts and their checksums, on a schedule | [docs/daily_run.md](docs/daily_run.md) |
 | App | The website, and phone versions (in no app store). Its service is Python on AWS Lambda, set up with Terraform | [app/README.md](app/README.md), [first web page](demo/README.md) |
 | Tests | About 950, all offline, run by GitHub on every pull request | [tests/](tests) |
 
