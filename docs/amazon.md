@@ -20,7 +20,8 @@ Windows computer ([daily_run.md](daily_run.md)), and what runs here is practice 
 | `score` | 8:05, 14:05, 20:05 | The daily score, time-stamps |
 | `operator` | 0:20, 3:20, 9:45 | The lines of the grid operator and of the simple rule, for days that are over |
 | `first` | 3:00, 11:30, 19:00 | NYISO's files as first published |
-| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records |
+| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over all records. `made_again.py` makes every saved evening and same-day forecast again and compares |
+| `again` | 2:20 | `remake_days.py` does the same for the newest forecasts of 10:00 |
 
 A later try does nothing if all is done.
 
@@ -45,7 +46,7 @@ The jobs may add to the bucket and read it, but not delete there. All three are 
 
 1. **A small function outside the container** reads the public records at 11:05, 15:20, 18:20, 21:20, 22:25 and 23:25. If a forecast that is due is not on GitHub, it sends an e-mail.
    It also notices when nothing ran at all.
-2. **The `check` job** looks deeper, at every record, and sends an e-mail with what it finds.
+2. **The jobs `check` and `again`** look deeper, at every record and at whether saved forecasts still come out of their saved files, and send an e-mail with what they find.
 3. **GitHub's [evening check](daily_run.md)** is independent of Amazon.
 
 ## By hand

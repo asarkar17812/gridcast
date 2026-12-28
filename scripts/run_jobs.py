@@ -3,10 +3,10 @@
     python scripts/run_jobs.py morning                    tomorrow's forecast of 10:00, the mix, then what follows from them
     python scripts/run_jobs.py evening | today            the forecast made from 21:00, and the one made from 06:00
     python scripts/run_jobs.py score | operator | first   the daily score, the lines of others, NYISO's files as first published
-    python scripts/run_jobs.py check                      look over all records and raise the alarm if something is wrong
+    python scripts/run_jobs.py check | again              look over all records, or make the newest saved days again
     python scripts/run_jobs.py morning --copy-to FOLDER   also keep a second copy, each program's in a folder of its own there
     python scripts/run_jobs.py morning --bucket NAME/MINE afterwards also copy every private file to this folder of a bucket (to_amazon.py)
-    python scripts/run_jobs.py check --alarm TOPIC        send what is wrong to this topic (to_amazon.py)
+    python scripts/run_jobs.py check --alarm TOPIC        with these two: send what is wrong to this topic (to_amazon.py)
     python scripts/run_jobs.py --list                     the groups and their programs
 
 Every program is safe to run again: what is saved is left alone, and an upload that failed is made good. So a group is started
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STEPS = {  # program: its options, the folder of its second copy, the minutes it may take, the program whose failure makes it useless
-    "forecast_tomorrow": (["--official", "--upload-ledger"], "forecasts", 40, None),
+    "forecast_tomorrow": (["--official", "--upload-ledger"], "forecasts", 120, None),  # with servers that never answer, a late run takes over an hour
     "mix_forecast": (["--upload-ledger"], "mix", 30, "forecast_tomorrow"),
     "evening_forecast": (["--upload-ledger"], "evening", 20, None),
     "today_forecast": (["--upload-ledger"], "today", 20, None),
@@ -35,6 +35,8 @@ STEPS = {  # program: its options, the folder of its second copy, the minutes it
     "capture_nyiso": ([], "first", 30, None),
     "time_stamps": (["--upload"], "stamps", 10, None),
     "check_records": ([], None, 20, None),
+    "made_again": ([], None, 60, None),
+    "remake_days": ([], None, 60, None),
 }
 JOBS = {
     "morning": ["forecast_tomorrow", "mix_forecast", "public_forecast", "time_stamps"],
@@ -43,8 +45,10 @@ JOBS = {
     "score": ["daily_score", "time_stamps"],
     "operator": ["operator_and_rule"],
     "first": ["capture_nyiso"],
-    "check": ["check_records"],
+    "check": ["check_records", "made_again"],
+    "again": ["remake_days"],
 }
+FINE = {("remake_days", 2)}  # codes that name no trouble: all is well, but fewer days are saved than the rule for a move asks for
 STOPPED = 124  # what a program that took too long counts as
 
 
@@ -84,7 +88,8 @@ def run_job(job: str, copy_to: Path | None) -> tuple[dict[str, int], str]:
         if copy_to and folder:
             copy_to.mkdir(parents=True, exist_ok=True)
             command += ["--copy-to", str(copy_to / folder)]
-        codes[name], out = run(command, minutes, name)
+        code, out = run(command, minutes, name)
+        codes[name] = 0 if (name, code) in FINE else code
         said += out
     return codes, said
 
@@ -105,7 +110,7 @@ def main(arguments: list[str] | None = None) -> int:
     if options.bucket:
         codes["to_amazon"], out = run([*amazon, "--bucket", options.bucket], 30, "to_amazon")
         said += out if codes["to_amazon"] else ""
-    if options.alarm and options.job == "check" and any(codes.values()):
+    if options.alarm and options.job in ("check", "again") and any(codes.values()):
         codes["alarm"], _ = run([*amazon, "--alarm", options.alarm], 5, "alarm", data=said)
     return min((c for c in codes.values() if c), default=0)
 

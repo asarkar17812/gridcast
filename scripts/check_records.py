@@ -2,10 +2,10 @@
 
     python scripts/check_records.py
 
-It looks at the daily, evening, same-day, mix and score records, the published forecasts, the lines of others and the time-stamps:
+It looks at the daily, evening, same-day, mix and score records, and at the lists of published forecasts, lines of others and time-stamps:
 - each record is whole, its lines hold together, and GitHub has the same lines
 - the newest files are those that the lines name
-- the forecasts that are due by now are saved, published and stamped
+- the forecasts that are due by now are saved, published and stamped, and days long over are scored
 - the project folder holds main's code, unchanged
 
 Lines of today's logs that name trouble are shown as notes: most of it is made good by a later run, and what is not shows above.
@@ -25,10 +25,11 @@ import public_forecast  # noqa: E402
 import time_stamps  # noqa: E402
 from gridcast import evening_run, live, today_run  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
-from gridcast.upload import Git  # noqa: E402
+from gridcast.upload import LEDGER, Git  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 NEWEST = 14  # lines whose files are read again each time
+FIRST_SCORED = pd.Timestamp("2027-01-01")
 TROUBLE = "FAILED", "UPLOAD", "SECOND COPY", "NOT PUBLISHED", "NO STAMP", "WARNING", "AT RISK"
 
 
@@ -37,17 +38,22 @@ class Record(NamedTuple):
     branch: str  # on GitHub
     name: str  # of the ledger there
     file: Callable[[dict], Path] | None = None  # the file that a line names
+    checksum: str = "forecast_sha256"  # the line's field with the file's checksum
+    chained: bool = True  # each line holds the checksum of the one before
     due: tuple[tuple[int, int], ...] = ()  # (hour, days ahead): from this hour on the forecast for that day must be there
 
 
 def records() -> dict[str, Record]:
     mix = bronze.ROOT / "data" / "mix"
     return {
-        "daily": Record(live.OUT / "ledger.jsonl", "main", "forecasts/ledger.jsonl", lambda e: live.file_of(e["day"], e["set"]), ((0, 0), (11, 1))),
-        "mix": Record(mix / "ledger.jsonl", "mix-record", "ledger.jsonl", lambda e: mix / "forecasts" / f"{e['day']}.csv", ((0, 0), (12, 1))),
-        "evening": Record(evening_run.ledger_path(), "evening-record", "ledger.jsonl", lambda e: evening_run.file_of(e["day"]), ((0, 0), (22, 1))),
-        "same-day": Record(today_run.ledger_path(), "today-record", "ledger.jsonl", lambda e: today_run.file_of(e["day"]), ((0, -1), (8, 0))),
+        "daily": Record(live.OUT / "ledger.jsonl", "main", "forecasts/ledger.jsonl", lambda e: live.file_of(e["day"], e["set"]), due=((0, 0), (11, 1))),
+        "mix": Record(mix / "ledger.jsonl", "mix-record", "ledger.jsonl", lambda e: mix / "forecasts" / f"{e['day']}.csv", due=((0, 0), (12, 1))),
+        "evening": Record(evening_run.ledger_path(), "evening-record", "ledger.jsonl", lambda e: evening_run.file_of(e["day"]), due=((0, 0), (22, 1))),
+        "same-day": Record(today_run.ledger_path(), "today-record", "ledger.jsonl", lambda e: today_run.file_of(e["day"]), due=((0, -1), (8, 0))),
         "score": Record(bronze.ROOT / "data" / "score" / "ledger.jsonl", "score-record", "ledger.jsonl"),
+        "published forecasts": Record(public_forecast.ledger_path(), public_forecast.BRANCH, "ledger.jsonl", lambda e: public_forecast.home() / e["file"], "file_sha256"),
+        "lines of others": Record(operator_and_rule.ledger_path(), operator_and_rule.BRANCH, "ledger.jsonl", lambda e: operator_and_rule.home() / e["file"], "file_sha256"),
+        "time-stamps": Record(time_stamps.index_path(), time_stamps.BRANCH, time_stamps.index_path().name, lambda e: time_stamps.home() / e["file"], "reply_sha256", chained=False),
     }
 
 
@@ -59,7 +65,7 @@ def broken_chain(lines: list[tuple[bytes, dict]]) -> list[str]:
 def look_at(record: Record, git: Git, now: pd.Timestamp) -> list[str]:
     """What is wrong with one record."""
     lines = bronze.read_jsonl(record.ledger)
-    out = broken_chain(lines)
+    out = broken_chain(lines) if record.chained else []
     here = record.ledger.read_bytes() if record.ledger.exists() else b""
     if len(lines) != len(here.splitlines()):
         out.append("a line cannot be read")
@@ -73,9 +79,9 @@ def look_at(record: Record, git: Git, now: pd.Timestamp) -> list[str]:
         return out
     for _, e in lines[-NEWEST:]:
         path = record.file(e)
-        if not path.exists() or live.sha(path.read_bytes()) != e["forecast_sha256"]:
-            others = [x for _, x in lines if x is not e and (x["day"], x.get("set")) == (e["day"], e.get("set"))]  # a save that was cut off is made again
-            if not (path.exists() and any(live.sha(path.read_bytes()) == x["forecast_sha256"] for x in others)):
+        if not path.exists() or live.sha(path.read_bytes()) != e[record.checksum]:
+            others = [x for _, x in lines if x is not e and record.file(x) == path]  # a save that was cut off is made again, with a line of its own
+            if not (path.exists() and any(live.sha(path.read_bytes()) == x[record.checksum] for x in others)):
                 out.append(f"{path.name} is {'not the one its line names' if path.exists() else 'missing'}")
     have = {(e["day"], e.get("set")) for _, e in lines}
     today = now.tz_localize(None).normalize()
@@ -92,6 +98,13 @@ def not_published(now: pd.Timestamp) -> list[str]:
     return out + ([f"the lines of others for {', '.join(waiting)} are not published"] if now.hour >= 7 and (waiting := operator_and_rule.waiting(now)) else [])
 
 
+def scoring(now: pd.Timestamp) -> list[str]:
+    """NYISO's load for a day is sometimes late, but not by a week."""
+    due = now.tz_localize(None).normalize() - 8 * DAY
+    have = [e["day"] for _, e in bronze.read_jsonl(records()["score"].ledger)]
+    return [f"no score for {due:%Y-%m-%d} yet"] if due >= FIRST_SCORED and f"{due:%Y-%m-%d}" not in have else []
+
+
 def stamping() -> list[str]:
     out = time_stamps.check()["stamps that cannot be read again"]
     have = {(s["line_sha256"], s["authority"]) for s in time_stamps.stamps()}
@@ -101,6 +114,7 @@ def stamping() -> list[str]:
 
 def code(git: Git) -> list[str]:
     changed = [line[3:] for line in git("status", "--porcelain", "--untracked-files=no").decode().splitlines()]
+    changed = [name for name in changed if name != LEDGER]  # it has its lines before they are uploaded, and is compared with GitHub's above
     out = [f"changed here: {', '.join(changed)}"] if changed else []
     return out if git.line("rev-parse", "--abbrev-ref", "HEAD") == "main" else [*out, "the folder is not on the branch main"]
 
@@ -118,7 +132,7 @@ def look_over(now: pd.Timestamp) -> list[str]:
     """Everything that is wrong. A check that fails itself is named and does not stop the others."""
     git = Git(bronze.ROOT)
     checks = {name: lambda r=record: look_at(r, git, now) for name, record in records().items()}
-    checks |= {"published": lambda: not_published(now), "stamps": stamping, "code": lambda: code(git)}
+    checks |= {"published": lambda: not_published(now), "scores": lambda: scoring(now), "stamps": stamping, "code": lambda: code(git)}
     out = []
     for name, check in checks.items():
         try:

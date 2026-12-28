@@ -93,6 +93,13 @@ def test_a_missing_python_is_a_failure_and_not_a_crash(jobs, monkeypatch):
     assert jobs.main(["morning"]) == 1 and [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "public_forecast", "time_stamps"]
 
 
+def test_too_few_saved_days_for_a_move_is_no_trouble(jobs, monkeypatch, tmp_path):
+    monkeypatch.setenv("CODES", '{"remake_days": 2}')
+    assert jobs.main(["again", "--alarm", "topic"]) == 0 and not (tmp_path / "mail.txt").exists()
+    monkeypatch.setenv("CODES", '{"remake_days": 1}')
+    assert jobs.main(["again", "--alarm", "topic"]) == 1 and (tmp_path / "mail.txt").exists()
+
+
 def test_the_alarm_is_sent_only_when_the_check_finds_something(jobs, monkeypatch, tmp_path):
     assert jobs.main(["check", "--alarm", "topic"]) == 0 and not (tmp_path / "mail.txt").exists()
     monkeypatch.setenv("CODES", '{"check_records": 1}')
@@ -234,6 +241,39 @@ def test_damage_and_a_missing_upload_are_told(check):
     lines = (live.OUT / "ledger.jsonl").read_bytes().splitlines(keepends=True)
     (live.OUT / "ledger.jsonl").write_bytes(b"".join([lines[0], *lines[2:]]))
     assert any("does not fit" in text for text in check.daily(12))
+
+
+def test_the_ledger_may_be_ahead_of_the_code_but_no_other_file_may_change(check):
+    class Git(check.Git):
+        changed = b" M forecasts/ledger.jsonl\n"
+
+        def __call__(self, command, *rest):
+            return self.changed if command == "status" else super().__call__(command, *rest)
+
+    git = Git(None)
+    assert check.code(git) == []
+    git.changed += b" M src/gridcast/live.py\n"
+    assert check.code(git) == ["changed here: src/gridcast/live.py"]
+
+
+def test_a_published_file_must_be_the_one_its_line_names(check):
+    record = check.records()["published forecasts"]
+    (check.public_forecast.home() / "days").mkdir(parents=True)
+    path = check.public_forecast.home() / "days" / "2027-02-10.10.json"
+    path.write_bytes(b"{}\n")
+    bronze.append_jsonl(record.ledger, {"day": "2027-02-10", "file": "days/2027-02-10.10.json", "file_sha256": live.sha(b"{}\n"), "previous_line_sha256": None})
+    check.there["public-forecast"] = record.ledger.read_bytes()
+    look = lambda: check.look_at(record, check.Git(None), pd.Timestamp("2027-02-10 12:00", tz=live.EASTERN))  # noqa: E731
+    assert look() == []
+    path.write_bytes(b"[]\n")
+    assert look() == ["2027-02-10.10.json is not the one its line names"]
+
+
+def test_a_day_without_a_score_is_told_after_a_week(check):
+    at = lambda day: check.scoring(pd.Timestamp(f"{day} 12:00", tz=live.EASTERN))  # noqa: E731
+    assert at("2027-01-08") == [] and at("2027-01-09") == ["no score for 2027-01-01 yet"]
+    bronze.append_jsonl(check.records()["score"].ledger, {"day": "2027-01-01"})
+    assert at("2027-01-09") == [] and at("2027-01-10") == ["no score for 2027-01-02 yet"]
 
 
 def test_a_check_that_fails_is_a_problem_and_the_others_go_on(check, monkeypatch):

@@ -43,6 +43,7 @@ Mappings:
     First: {Job: first, When: "cron(0 3,19 * * ? *)"}
     FirstNoon: {Job: first, When: "cron(30 11 * * ? *)"}
     Check: {Job: check, When: "cron(20 8,12,22 * * ? *)"}
+    Again: {Job: again, When: "cron(20 2 * * ? *)"}
   # What must be on GitHub by then: a file there, how many days ahead, and the sets its lines name
   Looks:
     LookNoon: {When: "cron(5 11 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["today-record/ledger.jsonl", 0, [""]]]'}
@@ -196,7 +197,7 @@ Resources:
       RequiresCompatibilities: [FARGATE]
       NetworkMode: awsvpc
       Cpu: "1024"
-      Memory: "3072"
+      Memory: "2048"
       ExecutionRoleArn: !GetAtt StartRole.Arn
       TaskRoleArn: !GetAtt RunRole.Arn
       Volumes:
@@ -218,7 +219,7 @@ Resources:
       RequiresCompatibilities: [FARGATE]
       NetworkMode: awsvpc
       Cpu: "1024"
-      Memory: "3072"
+      Memory: "2048"
       ExecutionRoleArn: !GetAtt StartRole.Arn
       TaskRoleArn: !GetAtt RunRole.Arn
       Volumes:
@@ -248,7 +249,7 @@ Resources:
 
   Fn::ForEach::Jobs:
     - Name
-    - [Morning, MorningLater, MorningLast1, MorningLast2, MorningLast3, Evening, Today, TodayAgain, Score, Operator, OperatorLater, First, FirstNoon, Check]
+    - [Morning, MorningLater, MorningLast1, MorningLast2, MorningLast3, Evening, Today, TodayAgain, Score, Operator, OperatorLater, First, FirstNoon, Check, Again]
     - "Job${Name}":
         Type: AWS::Scheduler::Schedule
         Properties:

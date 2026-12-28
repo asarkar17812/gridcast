@@ -4,8 +4,8 @@
 
 Each forecast is made again from the files whose checksums its ledger line names, step by step as its run program made it, and
 compared with the forecast that was saved. Nothing is scored and no load of the forecast hours is read, so this may be run at
-any time. A difference, or a file that can no longer be read, is named. It reads only; the three forecasts and their records
-are not touched.
+any time. A difference, or a file that can no longer be read, is named, and it then ends with 1. It reads only; the three
+forecasts and their records are not touched.
 """
 import json
 import sys
@@ -179,4 +179,6 @@ def check() -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(), indent=1))
+    result = check()
+    print(json.dumps(result, indent=1))
+    sys.exit(int(any(r["days that differ by more than 0.01 MW"] or r["days with a file that cannot be read"] for r in result.values())))
