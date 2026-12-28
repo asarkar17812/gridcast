@@ -91,7 +91,7 @@ export const Mark = ({ of, size }: { of: Wish; size: number }) => <Svg width={si
 
 /** On a button, before days, after a number of them, and the rule. The rules stand in ../api/kinds.py. */
 export const KINDS: Record<DayKind, { name: string; short: string; days: string; day: string; rule: string }> = {
-  stormy: { name: 'Stormy', short: 'Stormy', days: 'stormy days', day: 'stormy day', rule: 'A stormy day has at least half an inch of rain, no snow, and stays below 90°F.' },
+  stormy: { name: 'Stormy', short: 'Stormy', days: 'stormy days', day: 'stormy day', rule: 'A stormy day has at least half an inch of rain, no measurable snow, and stays below 90°F.' },
   hot: { name: 'Hot', short: 'Hot', days: 'hot days', day: 'hot day', rule: 'A hot day reaches 90°F in Central Park.' },
   freezing: { name: 'Freezing', short: 'Freezing', days: 'freezing days', day: 'freezing day', rule: 'A freezing day never gets above 32°F in Central Park.' },
   snowy: { name: 'Snowy', short: 'Snowy', days: 'snowy days', day: 'snowy day', rule: 'A snowy day has at least a tenth of an inch of snow.' },

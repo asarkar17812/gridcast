@@ -11,6 +11,9 @@ No forecast and no miss, Gridcast's or anybody's, comes in here. The kinds are n
     kinds       a day can be of several, and three in four are of none. How it works calls a day normal if it is neither hot, stormy nor snowy
     changes     a day's kinds are decided anew every hour until it has been over for three days. From then on they stay, whatever the
                 sources correct later. A kind that a missing figure could change is unknown, for up to 30 days, and then stays unknown
+
+A later change to a kind of day is written here, with its date:
+    28 December 2026    only the words for stormy: "no measurable snow" instead of "no snow", because a trace has always counted as none
 """
 import json
 from datetime import date, datetime, timedelta
@@ -32,7 +35,7 @@ SHOWN = ["normal", "hot", "stormy", "snowy"]  # on How it works
 RULES = {  # the record page says the same (client/src/parts/window.tsx)
     "hot": "It reached 90°F in Central Park.",
     "freezing": "It never got above 32°F in Central Park.",
-    "stormy": "At least half an inch of rain, no snow, and below 90°F.",
+    "stormy": "At least half an inch of rain, no measurable snow, and below 90°F.",
     "snowy": "At least a tenth of an inch of snow.",
     "surge": "Its busiest hour was at least 10% above that of the day before and of the last workday (for a weekend or holiday, the last day off).",
     "drop": "Its busiest hour was at least 10% below that of the day before and of the last workday (for a weekend or holiday, the last day off).",

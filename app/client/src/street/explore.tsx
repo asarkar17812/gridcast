@@ -84,7 +84,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
       <Inside style={[styles.notes, wide && now.facts ? styles.two : styles.one]}>
         {now.facts && <View style={[styles.text, wide && styles.half]}>{now.facts}</View>}
         <View style={[styles.text, wide && now.facts ? styles.half : undefined]}>
-          <T kind="small">Hot days reached 90°F. Stormy days stayed below that and had at least half an inch of rain and no snow. Snowy days had at least a tenth of an inch of snow. All other days are normal ones.</T>
+          <T kind="small">Hot days reached 90°F. Stormy days stayed below that and had at least half an inch of rain and no measurable snow. Snowy days had at least a tenth of an inch of snow. All other days are normal ones.</T>
           {now.notes}
           <T kind="small">The street is zero, so twice as high is twice as much electricity. One megawatt runs about {year.home.coolers} window air conditioners. The windows and the people are only drawn.</T>
           <Sights/>
