@@ -1,13 +1,13 @@
 // The three forecasts beside each other: how far off each was on average. As in the charts on the Live page, the red line is
 // what happened, and each line ends as far from it as that forecast missed.
 import { Fragment, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { type Daily, type Scores, useApi } from '../api';
 import { PAINTS } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
-import { Inside, Section, Sub, T } from './basics';
+import { DRAWN, PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
+import { Inside, Section, Sub, T, Unseen } from './basics';
 import { Shape } from './daily';
 import { AZURE } from './road';
 
@@ -41,13 +41,13 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
       <Inside><T>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
       <View role="table" aria-label={`Average miss ${when}, in megawatts. Lower is better`}>
         <View role="row" style={beside && styles.row}>
-          <View role="columnheader" style={styles.hidden}/>
+          <View role="columnheader" style={styles.hidden}><Unseen>Averaged over</Unseen></View>
           <View style={[styles.numbers, styles.heads, words]}>
             {beside && <View style={styles.name}/>}
             {WHO.map(([who, name]) => (
               <View key={who} role="columnheader" style={[styles.head, figures ? { width: figures } : styles.third]}>
                 <View style={styles.chip}><Svg width={26} height={22} viewBox="-13 -11 26 22" aria-hidden><Shape who={who} r={7}/></Svg></View>
-                <T kind="smallStrong">{name}</T>
+                <T kind="smallStrong" style={!beside && styles.fits}>{name}</T>
               </View>
             ))}
           </View>
@@ -113,13 +113,14 @@ const styles = StyleSheet.create({
   heads: { paddingHorizontal: 16, paddingBottom: 8, alignItems: 'flex-end' },
   head: { gap: 5, alignItems: 'flex-start' },
   third: { flex: 1 },
+  fits: Platform.OS === 'web' ? ({ fontSize: `min(${15 / 16}rem, 5vw)` } as object) : {}, // the longest word in a third of a phone, also where text is large
   chip: { width: 34, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   name: { flex: 1, paddingRight: 16 },
   stack: { gap: 2 },
   line: { paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1.5 },
   middle: { alignItems: 'center' },
   figure: { fontVariant: ['tabular-nums'] },
-  asphalt: { backgroundColor: ROAD, paddingVertical: 10, borderTopWidth: 6, borderColor: PAINTS.stone },
+  asphalt: { ...DRAWN, backgroundColor: ROAD, paddingVertical: 10, borderTopWidth: 6, borderColor: PAINTS.stone },
   wideAsphalt: { flex: 1, borderTopWidth: 3, borderColor: PAPER, justifyContent: 'center' },
   red: { position: 'absolute', top: -10, bottom: -10, left: 0, width: START, backgroundColor: RED, borderColor: '#ffffff', borderRightWidth: 2 },
   road: { position: 'absolute', left: START, right: 13, top: 0, bottom: 0 },

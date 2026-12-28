@@ -262,6 +262,13 @@ test('the averages of past days keep the month, the weather and the hour of the 
   expect(slider()).toHaveAccessibilityValue({ now: at });
 });
 
+test('the two ends of the likely range stay on one line', async () => {
+  await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  await measure();
+  expect(screen.getByText(/^Likely\s[\d,]+\u00a0to\u00a0[\d,]+$/, { includeHiddenElements: true, normalizer: String })).toBeOnTheScreen();
+});
+
 test('nothing moves until asked to where the device asks for less movement', async () => {
   await render(<Live/>);
   await screen.findByRole('radio', { name: 'Tomorrow' });

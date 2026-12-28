@@ -6,7 +6,7 @@ import Svg, { G, Line, Path, Rect } from 'react-native-svg';
 
 import type { Missed, Scores } from '../api';
 import { PAINTS } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
+import { DRAWN, PAPER, RED, ROAD, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Quiet, T } from './basics';
 import { Shape, usePick } from './daily';
 import { AZURE } from './road';
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   key: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
   named: { flexShrink: 1 },
   chip: { width: 66, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
-  road: { backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
+  road: { ...DRAWN, backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
   wideRoad: { flex: 1, borderTopWidth: 3, borderColor: PAPER },
   told: { position: 'absolute', top: 10, right: 10 },
   scale: { position: 'absolute', left: 0, textAlign: 'right' },
