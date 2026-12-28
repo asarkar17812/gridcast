@@ -5,7 +5,7 @@ import { AccessibilityInfo } from 'react-native';
 
 import { keep, kept } from './keep';
 
-export const WALK = 420; // milliseconds from one screen to the next
+export const WALK = 320; // milliseconds from one screen to the next
 export const ease = (part: number) => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
 
 export class Moment {

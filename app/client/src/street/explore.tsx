@@ -20,7 +20,7 @@ import { averaged, usePast } from './year';
 /** What one side puts on the street, and around it. */
 export type Side = {
   picture: Omit<PictureProps, 'path' | 'title' | 'moment' | 'still'>;
-  button?: ReactNode; words: string; caution?: string; // on the dark strip under the street, and what a phone's picture has no room for
+  button?: ReactNode; words: string; caution?: string; // on the dark strip under the street, larger and smaller
   none: (month: string, kind: Kind) => string; // the start of a sentence, when a month had no such day
   asks: ReactNode; below: ReactNode; // what the reader may open below it, and what then opens
   facts?: ReactNode; notes: ReactNode; // what stands there, larger and smaller
@@ -58,7 +58,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const such = `${all.days} ${kind} days`, score = side === 'gridcast' ? day.score : null;
   return (
     <>
-      <Picture brief below={wide ? 300 : 210} least={wide ? 490 : 560} {...now.picture} {...(!known && { lead: "Gridcast's forecast for a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known} most={most}/>
+      <Picture {...now.picture} {...(!known && { lead: "Gridcast's forecast for a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known} most={most}/>
       <Curb first={<Switch label="What the street shows" options={SIDES} chosen={side} onChoose={change}/>} full={<Months months={months} moment={season} onMove={choice.moved}/>}>
         <View style={wide && styles.row}>
           <Days label="Weather" days={buttons} day={buttons.find(({ date }) => date === (went ? wish : kind))!} onDay={(next) => choice.choose(next.date)}/>
@@ -67,7 +67,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
         </View>
         <T aria-live="polite" color={PAPER} style={[styles.words, wide && styles.wordsWide]}>{now.words}</T>
         {!wide && now.button}
-        <T kind="small" aria-live="polite" color={PAPER} style={styles.why}>{[why, !wide && now.caution].filter(Boolean).join(' ')}</T>
+        <T kind="small" aria-live="polite" color={PAPER} style={styles.why}>{[why, now.caution].filter(Boolean).join(' ')}</T>
         <Where/>
       </Curb>
       <Inside style={styles.below}>

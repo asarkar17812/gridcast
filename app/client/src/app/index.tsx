@@ -46,7 +46,7 @@ const columns = (room: boolean, name: string): Column[] => [
 ];
 
 function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; more: () => void }) {
-  const wide = useWide(), room = useRoom(350), beside = useRoom(1160), still = useStill();
+  const wide = useWide(), room = useRoom(350), still = useStill();
   const [seconds, setSeconds] = useState(() => Date.now() / 1000);
   const now = placeOf(days, seconds)!;
   const [moment] = useState(() => new Moment(now.at));
@@ -79,7 +79,7 @@ function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; mo
     <>
       <Picture path="/" title={here ? TITLE : titleOf(today ? 'today' : 'tomorrow')} titles={TITLES} leads={leads} slider={slider}
         lead={!day.made ? ROUGH : today ? FORECAST : NEXT} plain={!day.made} band={bandOf(day.busy)}
-        hours={day.hours} peak={day.peak} skies={day} brief least={beside ? 500 : undefined} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
+        hours={day.hours} peak={day.peak} skies={day} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
         when={(at) => { const each = day.hours[near(at, day.hours)]; return `${name} for ${here && Math.abs(at - now.at) < 0.02 ? time : called(each).replace('Noon', 'noon')}: ${weather(each)}`; }}
         spoken={spoken} onMove={() => setMoved(true)}
         board={day.made
@@ -92,7 +92,7 @@ function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; mo
             : <View style={styles.links}>{back}<Quiet label="What is Gridcast?" color={PAPER} onPress={more} style={styles.last}/></View>}
         </View>
         <T aria-live="polite" color={PAPER} style={styles.words}>
-          {`${day.made ? 'The forecast' : 'This estimate'} for ${today ? 'today' : 'tomorrow'} is highest around ${called(peak).replace('Noon', 'noon')}, at about ${about(peak.q50)} megawatts (MW).${!wide && day.made && day.busy ? ` ${cautionOf(day.busy)}` : ''}`}
+          {`${day.made ? 'The forecast' : 'This estimate'} for ${today ? 'today' : 'tomorrow'} is highest around ${called(peak).replace('Noon', 'noon')}, at about ${about(peak.q50)} megawatts (MW).${day.made && day.busy ? ` ${cautionOf(day.busy)}` : ''}`}
         </T>
         <Where/>
       </Curb>
@@ -123,7 +123,7 @@ function Street({ year, failed, retry }: { year?: Year; failed: boolean; retry: 
   const moment = useMemo(() => new Moment(clock), [clock]);
   return (
     <>
-      <Picture path="/" title={TITLE} lead={FORECAST} hours={day.hours} peak={clock} skies={day} brief bare moment={moment} until={NEVER} shown={SHOWN} still={still}
+      <Picture path="/" title={TITLE} lead={FORECAST} hours={day.hours} peak={clock} skies={day} bare moment={moment} until={NEVER} shown={SHOWN} still={still}
         when={() => ' '} spoken={() => ''} onMove={() => {}} board={{ title: '', text: '', brief: '', ask: '', asks: '' }}/>
       <Curb><View style={styles.wait}>{failed ? <Waiting failed onRoad retry={retry}/> : <T color={PAPER}>Getting the latest numbers.</T>}</View></Curb>
     </>

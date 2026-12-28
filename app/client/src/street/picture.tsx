@@ -156,8 +156,7 @@ function useBoxes({ at, place: town, hours, shown, peak, scale, texts: { band, n
         const box = (from: number, long: number, up: number) => ({ x: (each.x + from) * sx, y: street - up * at.sy, w: long * sx, h: up * at.sy });
         return [box(0, each.w, roof), ...(each.tanks ?? []).map(([middle, w, h]) => box(middle - w / 2 - 6, w + 12, roof + h))];
       })),
-      ...marks.map((mark) => ({ x: mark > 6000 ? at.reading : 0, y: y(mark) - 1, w: width, h: 2 })),
-      ...(at.reading ? [{ x: 0, y: at.top - 12, w: at.reading, h: 156 * scale }] : []),
+      ...marks.map((mark) => ({ x: 0, y: y(mark) - 1, w: width, h: 2 })),
       { ...at.sign },
       { x: x(peak) - 4, y: chart[peak][0], w: 8, h: street - chart[peak][0] }, // the line down to the hour that shows first
     ];
@@ -268,7 +267,7 @@ function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
 function Billboard({ at, board }: { at: Frame; board: Board }) {
   const wide = useWide(), scale = useTextScale();
   const [open, setOpen] = useState(false);
-  const { x, y, w, h } = at.sign, whole = w > 230 && h >= 112 * scale, flat = h < 56 && !open;
+  const { x, y, w, h } = at.sign, whole = w > 230 && h >= 112 * scale, flat = h < 56 && !open, brief = w > 280 * scale;
   const title = <T kind={w > 230 && !flat ? 'sign' : 'phoneSign'} color={COAL}>{board.title}</T>;
   if (whole) return <View style={[styles.sign, styles.wholeSign, { left: x + 16, top: y + 4, width: w - 24, height: h - 8 }]}>{title}<T kind="small" color={COAL}>{board.text}</T></View>;
   const place = open ? { left: x, bottom: at.height - y - h, width: wide ? Math.max(w, 330) : at.width - 2 * x } : { left: x, top: y, width: w, height: h };
@@ -276,7 +275,7 @@ function Billboard({ at, board }: { at: Frame; board: Board }) {
     <View {...(open && Platform.OS === 'web' ? { onKeyDown: (event: KeyDownEvent) => { if (event.nativeEvent.key === 'Escape') setOpen(false); } } : {})} style={[styles.sign, styles.smallSign, flat && styles.flatSign, open && styles.openSign, { paddingHorizontal: wide ? 12 : 10 }, place]}>
       {title}
       {open && <T kind="small" color={COAL} aria-live="polite">{board.text}</T>}
-      <View style={open ? styles.openShort : flat ? undefined : w > 230 ? styles.short : styles.corner}>{!open && !flat && w > 230 && <T kind="small" color={COAL}>{board.brief}</T>}<Quiet label={open ? 'Close' : board.ask} aria-label={open ? undefined : board.asks} kind="small" color={COAL} aria-expanded={open} onPress={() => setOpen(!open)}/></View>
+      <View style={open ? styles.openShort : flat ? undefined : brief ? styles.short : styles.corner}>{!open && !flat && brief && <T kind="small" color={COAL}>{board.brief}</T>}<Quiet label={open ? 'Close' : board.ask} aria-label={open ? undefined : board.asks} kind="small" color={COAL} aria-expanded={open} onPress={() => setOpen(!open)}/></View>
     </View>
   );
 }
@@ -289,19 +288,24 @@ function Above({ moment, lights, here }: { moment: Moment; lights: Light[]; here
   return null;
 }
 
-// On the website a style may say how high the window is, which holds before any script has run.
-const tall = (wide: boolean, window: number, below = wide ? 176 : 196, least = wide ? 600 : 560) => (Platform.OS === 'web'
-  ? `clamp(${least}px, calc(100svh - ${below}px), ${wide ? 'max(830px, 44vw)' : '730px'})` as DimensionValue // a very wide street is taller too
-  : Math.max(least, Math.min(window - below, wide ? 830 : 730)));
+/** How high the picture is: the same on every page, so that the street stays where it is when the reader goes to another one.
+    Below it there is room for the switches of How it works, and above the street for the longest title. On the website a style may
+    say how high the window is, which holds before any script has run. */
+function tall(wide: boolean, row: boolean, window: number) {
+  const below = wide ? 260 : 210, least = row ? 520 : wide ? 560 : 592;
+  return Platform.OS === 'web'
+    ? `clamp(${least}px, calc(100svh - ${below}px), ${wide ? 'max(830px, 44vw)' : '730px'})` as DimensionValue // a very wide street is taller too
+    : Math.max(least, Math.min(window - below, wide ? 830 : 730));
+}
 
-/** What the band is called beside its numbers, and what it means, with little room and with more. Without the short
-    words, a picture that has no room for the long ones does without. */
-export type Band = { name: string; short?: string; long: string };
+/** What the band is called beside its numbers, and what it means, with little room and with more. Without the words, the
+    picture does without. */
+export type Band = { name: string; short?: string; long?: string };
 const LIKELY: Band = { name: 'Likely', short: '9 times out of 10, the real number should land in the band', long: '9 times out of 10, the real number should land in the band.' };
-/** On days this busy, the band held less often than it should: so many percent of the time. A phone has no room for that on the
-    picture, so there it stands below. */
+/** On days this busy, the band held less often than it should: so many percent of the time. That stands below the picture, which
+    doesn't always have room for it. */
 export const cautionOf = (busy: number | null) => (busy ? `In 2026, the band held only ${busy}% of the time on days this busy, not 90%.` : '');
-export const bandOf = (busy: number | null) => (busy ? { name: 'Likely', long: cautionOf(busy) } : undefined);
+export const bandOf = (busy: number | null) => (busy ? { name: 'Likely' } : undefined);
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);
@@ -327,25 +331,23 @@ export type PictureProps = {
   when: (at: number) => string; spoken: (hour: Hour) => string; onMove: () => void; board: Board; note?: Note;
   plain?: boolean; // not a forecast of Gridcast's
   band?: Band; compared?: string; // what the band and the dotted line stand for
-  brief?: boolean; // the heading is short, so that on a wide screen the numbers fit beside it
-  below?: number; least?: number; // points of the window to leave for what stands around the picture, and how low it may get
   slider?: Ref<ViewInstance>;
   bare?: boolean; // the street alone, before there are numbers
   time?: number; // the clock, while the picture shows this very moment
   most?: number; // megawatts at the top of the picture
 };
 
-export function Picture({ path, title, lead, titles, leads, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, plain = false, band = LIKELY, compared = 'Normal day', brief = false, below, least, slider, bare = false, time, most = 10000 }: PictureProps) {
+export function Picture({ path, title, lead, titles, leads, hours, peak, skies, moment, until, shown, still, when, spoken, onMove, board, note, plain = false, band = LIKELY, compared = 'Normal day', slider, bare = false, time, most = 10000 }: PictureProps) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const here = usePathname() === path, moves = useLinger(here);
   const window = useWindowDimensions(), place = useTown(moves);
-  const roomy = scale < 1.3, row = useRoom(least === undefined ? 1160 : 1040) && brief, inside = wide && roomy && !row && least === undefined; // otherwise the numbers stand above the chart, not in it
+  const roomy = scale < 1.3, row = useRoom(1040), large = useRoom(1160); // the numbers fit beside the title, and beside a large one
   const [box, setBox] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
   const now = useMorph(hours, still, bare), count = now.length, paint = usePaint(plain, still);
   const at = useMemo(() => (box && head !== undefined
-    ? frame(box.width, box.height, head + (wide ? 40 : 20), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, inside ? Math.max(box.width * 0.36, gutter + 360 * scale) : 0, scale, most, place) : undefined), [box, head, count, wide, scale, inside, gutter, most, place]);
+    ? frame(box.width, box.height, head + (wide ? 40 : 20), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky));
   const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint}/>;
@@ -353,22 +355,21 @@ export function Picture({ path, title, lead, titles, leads, hours, peak, skies, 
   useFront(path, moment, here);
   useLayoutEffect(() => (here ? () => { last.clock = hours[near(moment.bound, hours)].clock; } : undefined), [here, hours, moment]);
   return (
-    <View testID="picture" style={[styles.picture, { backgroundColor: sky, minHeight: tall(wide, window.height, below, least) }]}
+    <View testID="picture" style={[styles.picture, { backgroundColor: sky, minHeight: tall(wide, row, window.height) }]}
       onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>
       <Above moment={moment} lights={lights} here={here}/>
       {at && <Scene at={at} place={place} hours={now} skies={skies} lights={drawn} soft={lights} time={time} moment={moment} shown={shown} until={until} still={still} sign={roomy && !bare && place !== undefined} here={moves} bare={bare} paint={paint}/>}
       <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
         {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
-          <Steady all={titles} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide && styles.narrowTitle}>{title}</Steady>
+          <Steady all={titles} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && !large && styles.lowerTitle}>{title}</Steady>
           {lead && <Steady all={leads} kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</Steady>}
           {!roomy && !bare && <T kind="strong" color={ink}>{board.title}. {board.text}</T>}
         </View>
-        {!inside && <View style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>}
+        <View style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>
       </View>
-      <View style={[styles.air, wide && styles.wideAir, least !== undefined && (row || !wide) && styles.briefAir, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
+      <View style={[styles.air, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
       {at && !bare && <Labels at={at} place={place} still={still || !moves} moves={now !== hours} hours={hours} peak={peak} moment={moment} lights={lights} shown={shown} note={note} band={band}/>}
-      {at && inside && !bare && <View pointerEvents="none" style={[styles.reading, { left: gutter, top: at.top - 8, maxWidth: at.reading - gutter - 12 }]}>{reading}</View>}
       {at && roomy && !bare && place !== undefined && <Ride of={place?.id} x={at.sign.x} y={at.sign.y} width={at.width} still={still || !moves} open><Billboard key={board.title} at={at} board={board}/></Ride>}
       <View style={[styles.pause, { right: Math.max(4, gutter - 11) }]}><Pause color={ink}/></View>
       {at && !bare && <Slider ref={slider} label={`${board.title}: hour of the day`} at={at} hours={now} moment={moment} lights={lights} spoken={spoken} onMove={onMove}/>}
@@ -386,12 +387,10 @@ const styles = StyleSheet.create({
   row: { columnGap: 24 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   narrowTitle: { marginTop: 4 },
+  lowerTitle: { fontSize: size(38), lineHeight: size(43) },
   pause: { position: 'absolute', top: 0 },
-  air: { flexGrow: 1, flexShrink: 0, minHeight: 374 },
-  wideAir: { minHeight: 440 },
-  briefAir: { minHeight: 300 },
+  air: { flexGrow: 1, flexShrink: 0, minHeight: 288 },
   lowAir: { minHeight: 520 },
-  reading: { position: 'absolute' },
   above: { marginTop: 10 },
   unseen: { opacity: 0 }, // it still keeps its place
   beside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, minHeight: 44 },

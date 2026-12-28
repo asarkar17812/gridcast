@@ -1,5 +1,6 @@
 // The drawings of real places in the city: npm test
 import { anyBut, LONGEST, type Place, PLACES, SKYLINES } from '../src/places/all';
+import { frame } from '../src/street/scene';
 
 test('a visit begins at any place but the last one', () => {
   const rolls = Array.from({ length: 100 }, (_, i) => i / 100);
@@ -20,5 +21,13 @@ test.each(PLACES)('%s is drawn whole, has a name, and has room for the billboard
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + w).toBeLessThanOrEqual(1344);
     expect(up + h).toBeLessThan(200); // below the lowest line of the chart
+  }
+});
+
+test.each(PLACES)('%s stands in the same spot on every page, however long its title is and however high its scale goes', (id) => {
+  const place: Place = jest.requireActual(`../src/places/places/${id}.js`).default;
+  for (const [width, height, narrow] of [[1280, 520, false], [1536, 604, false], [2560, 1040, false], [390, 634, true], [320, 592, true]] as const) {
+    const [live, how] = [[narrow ? 252 : 187, 8000], [narrow ? 200 : 133, 10600]].map(([top, most]) => frame(width, height, top, 24, narrow, 98, 1, most, place));
+    expect([how.town, how.sign, how.street]).toEqual([live.town, live.sign, live.street]);
   }
 });

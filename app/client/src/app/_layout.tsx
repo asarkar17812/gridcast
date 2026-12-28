@@ -16,7 +16,7 @@ const STREET = ['/', '/how-it-works', '/record', '/about']; // the screens, side
 const NAMES = STREET.map((path) => path.slice(1) || 'index');
 const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
 
-const STEP = 28; // points that the new screen glides
+const CURVE = 'cubic-bezier(0.65, 0, 0.35, 1)'; // of everything that changes during a walk, so that the menu's sky and the screen's stay one
 type Walk = { from?: number; to: number };
 const WalkContext = createContext<Walk & { all: boolean }>({ to: 0, all: false });
 
@@ -33,46 +33,22 @@ function useWalk(): Walk {
   return walk;
 }
 
-/** The drawing of the city on a website's screen, if it is in sight and at rest. */
-function drawn(page: HTMLElement) {
-  const all = page.querySelectorAll('.place'), box = all[0]?.getBoundingClientRect();
-  return all.length === 1 && box.bottom > 160 && box.top + box.height * 0.9 < window.innerHeight ? box : undefined;
-}
-/** Moves a screen so that its drawing lies on the other one. */
-function onto(page: HTMLElement, own: DOMRect, other: DOMRect) {
-  const { left, top } = page.getBoundingClientRect(), x = other.width / own.width, y = other.height / own.height;
-  return `translate(${other.left - left - x * (own.left - left)}px, ${other.top - top - y * (own.top - top)}px) scale(${x}, ${y})`;
-}
-const pages: Record<string, HTMLElement> = {};
-
-/** The new screen fades in over the old one, and glides the last bit into its place: from the right if it is further along in
-    the menu. Where both show the city, they move together instead, so that there is only one street, which goes on. Who asked for
-    less movement only sees it fade. */
-function useArrival(name: string, side: number, from?: string) {
-  const screen = useRef<ViewInstance>(null), still = useStill(), [way] = useState(() => new Animated.Value(1));
+/** The new screen fades in over the old one and covers all of it, so nothing of the old one stays behind at an edge. Where both
+    show the city, the street stands in the same place on both, and seems to go on. */
+function useArrival(arrives: boolean) {
+  const screen = useRef<ViewInstance>(null), [way] = useState(() => new Animated.Value(1));
   useLayoutEffect(() => {
-    if (Platform.OS === 'web' && screen.current) pages[name] = screen.current as unknown as HTMLElement;
-    if (!side) return;
-    const far = still ? 0 : side * STEP;
-    if (Platform.OS === 'web') { // the browser moves it by itself, also while the street behind is still being drawn
-      const page = pages[name], before = from === undefined ? undefined : pages[from], glide = { duration: WALK, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
-      [page, before].forEach((each) => each?.getAnimations().forEach((old) => old.cancel()));
-      page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' });
-      const here = drawn(page), there = before && drawn(before);
-      if (here && there && !still) {
-        page.animate([{ transform: onto(page, here, there) }, { transform: 'none' }], glide);
-        const goes = before.animate([{ transform: 'none' }, { transform: onto(before, there, here) }], glide), behind = before.parentElement!.style;
-        const sky = getComputedStyle(before.querySelector('[data-testid="picture"]')!).backgroundColor, street = there.top + there.height * (440 / 474) - before.getBoundingClientRect().top;
-        behind.background = `linear-gradient(${sky} ${street}px, ${ROAD} 0)`; // where the old screen leaves an edge open
-        goes.onfinish = goes.oncancel = () => { behind.background = ''; };
-      } else if (far) page.animate([{ transform: `translateX(${far}px)` }, { transform: 'none' }], glide);
-    } else {
-      way.setValue(0);
-      Animated.timing(way, { toValue: 1, duration: WALK, easing: Easing.bezier(0.2, 0, 0, 1), useNativeDriver: true }).start();
+    if (!arrives) return undefined;
+    if (Platform.OS === 'web') { // the browser does it by itself, also while the street behind is still being drawn
+      const fade = (screen.current as unknown as HTMLElement).animate([{ opacity: 0 }, { opacity: 1 }], { duration: WALK, easing: CURVE });
+      return () => fade.cancel();
     }
-  }, [side]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each arrival
-  const style = Platform.OS !== 'web' && { opacity: way, transform: [{ translateX: still ? 0 : way.interpolate({ inputRange: [0, 1], outputRange: [side * STEP, 0] }) }] };
-  return { screen, style };
+    way.setValue(0);
+    const fade = Animated.timing(way, { toValue: 1, duration: WALK, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: true });
+    fade.start();
+    return () => { fade.stop(); way.setValue(1); };
+  }, [arrives, way]);
+  return { screen, style: Platform.OS !== 'web' && { opacity: way } };
 }
 
 /** Whoever followed a link with the keyboard goes on from the new screen, not from one that has gone. */
@@ -104,9 +80,9 @@ function useAll() {
 
 /** One screen's place on the street. */
 function Stop({ name, isFocused, loaded, children }: { name: string; isFocused: boolean; loaded: boolean; children: ReactNode }) {
-  const { from, to, all } = use(WalkContext), colors = useColors();
+  const { from, all } = use(WalkContext), colors = useColors();
   const here = NAMES.indexOf(name), leaving = here >= 0 && here === from && !isFocused, arrives = isFocused && from !== undefined;
-  const { screen, style } = useArrival(name, arrives ? Math.sign(to - from) : 0, arrives ? NAMES[from] : undefined);
+  const { screen, style } = useArrival(arrives);
   if (!loaded && !isFocused && !all) return null;
   const place = <Animated.View ref={screen} style={[styles.screen, { backgroundColor: colors.page }, style]}>{children}</Animated.View>;
   // A browser lays out what is only invisible. So a picture there knows its size before anybody comes.
@@ -124,7 +100,7 @@ function useInk() {
 }
 
 /** While the walk is on, the menu changes together with the screens. */
-const useTurn = (what: 'color' | 'background-color' | 'transform') => use(WalkContext).from !== undefined && Platform.OS === 'web' && ({ transition: `${what} ${WALK}ms cubic-bezier(0.2, 0, 0, 1)` } as object);
+const useTurn = (what: 'color, stroke' | 'color' | 'background-color' | 'transform') => (use(WalkContext).from !== undefined && Platform.OS === 'web' ? { transition: what.split(', ').map((each) => `${each} ${WALK}ms ${CURVE}`).join(', ') } as object : undefined);
 
 type Place = { x: number; y: number; width: number };
 const PlacesContext = createContext<{ places: Record<string, Place>; put: (path: string, place: Place) => void }>({ places: {}, put: () => {} });
@@ -166,13 +142,13 @@ function Behind() {
 function Bar({ children, ...list }: TabListProps) {
   const colors = useColors();
   const wide = useWide(), large = useTextScale() >= 1.3;
-  const gutter = useGutter(), ink = useInk(), turn = useTurn('color');
+  const gutter = useGutter(), ink = useInk(), turn = useTurn('color, stroke');
   const { bottom } = useSafeAreaInsets();
   return (
     <View {...list} role="navigation" style={!wide && { backgroundColor: colors.bar, paddingBottom: Platform.OS === 'web' ? 0 : bottom }}>
       {wide && <Behind/>}
       <View style={wide ? [styles.barWide, { paddingHorizontal: gutter }] : styles.bar}>
-        {wide && <View style={styles.name}><Mark size={34} edge={ink}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></View>}
+        {wide && <View style={styles.name}><Mark size={34} edge={ink} turn={turn}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></View>}
         <View style={wide ? styles.tabsWide : [styles.tabs, large && styles.rows]}>{children}<Line/></View>
       </View>
     </View>
@@ -217,7 +193,7 @@ export default function Layout() {
 const styles = StyleSheet.create({
   app: { flex: 1 },
   slot: { flex: 1, overflow: 'hidden' },
-  screen: { flex: 1, transformOrigin: '0 0' },
+  screen: { flex: 1 },
   away: { visibility: 'hidden' } as object,
   over: { zIndex: 1 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },

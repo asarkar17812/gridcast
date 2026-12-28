@@ -19,7 +19,6 @@ import { Drift, Fall, Heat } from './weather';
 export type Frame = {
   width: number; height: number; street: number; top: number; plan: Plan; narrow: boolean; sy: number; strip: number; cell: number;
   marks: number[]; // the megawatts that have a line across the sky
-  reading: number; // up to here the numbers stand in the chart, on a wide screen
   sign: { x: number; y: number; w: number; h: number }; town?: { x: number; y: number; left: number }; // points for each unit of today's drawing, and the unit at the left edge
   x: (hour: number) => number; y: (mw: number) => number; hourAt: (x: number) => number;
 };
@@ -28,9 +27,11 @@ const EDGE = 24; // the first and the last hour stay this far from the edge, so 
 export const trackEdge = (width: number) => Math.max(EDGE, width / 48);
 
 const HIGH = 37; // units of a drawing of a real place for each 1,000 megawatts
-/** How much of today's drawing this screen shows, and how large. The houses keep about the same share of the chart's height everywhere. */
-function townOn({ board, small, crop }: Place, width: number, street: number, top: number, perMegawatt: number, scale: number) {
-  const whole = width / 1344, fits = (street - top) / 10 / HIGH; // as high as on the usual scale of 10,000 megawatts
+/** How much of today's drawing this screen shows, and how large. The houses keep about the same share of the chart's height
+    everywhere. They don't ask how long this page's title is or how high its scale goes, so all pages show the same street. */
+function townOn({ board, small, crop }: Place, width: number, street: number, narrow: boolean, scale: number) {
+  const perMegawatt = (street - (narrow ? 200 : 133) * scale) / 10000; // on the usual scale, below a usual title
+  const whole = width / 1344, fits = (perMegawatt * 1000) / HIGH;
   const x = Math.max(whole, Math.min(fits, width / 527), 0.74), y = Math.min(x, Math.max(fits, x * 0.74)), wide = width / x; // on a phone the billboard needs a certain size
   const share = (crop * (1344 - wide)) / 817, left = wide >= 527 ? (share - board.x < 48 ? Math.min(share, board.x - 4) : share) : Math.max(small.x + small.w + 8 - wide, Math.min(crop + (527 - wide) / 2, small.x - 8));
   const seen = board.w * x >= 238 && board.x > left && board.x + board.w < left + wide, flat = wide >= 527 && width > 620 && perMegawatt * 4300 - board.up * y < 60; // in a low window it has one line, below the band
@@ -40,11 +41,11 @@ function townOn({ board, small, crop }: Place, width: number, street: number, to
   return { town: { x, y, left }, sign: { x: (box.x - left) * x, y: street - foot - h, w: box.w * x, h } };
 }
 
-export function frame(width: number, height: number, top: number, hours: number, narrow: boolean, below: number, reading: number, scale: number, most: number, place?: Place | null): Frame {
+export function frame(width: number, height: number, top: number, hours: number, narrow: boolean, below: number, scale: number, most: number, place?: Place | null): Frame {
   const plan = width <= 620 ? NARROW : WIDE, street = height - below, perMegawatt = (street - top) / most, sy = (perMegawatt * 1000) / plan.rise;
   const margin = Math.max(0, (EDGE - width / hours / 2) / (1 - 1 / hours)), cell = (width - 2 * margin) / hours;
   return {
-    width, height, street, top, narrow, plan, sy, reading, cell, marks: [10000, 8000, 6000].filter((mw) => mw <= most), strip: narrow ? 16 : 18, ...(place ? townOn(place, width, street, top, perMegawatt, scale) : { sign: placeSign(plan, width, street, sy) }),
+    width, height, street, top, narrow, plan, sy, cell, marks: [10000, 8000, 6000].filter((mw) => mw <= most), strip: narrow ? 16 : 18, ...(place ? townOn(place, width, street, narrow, scale) : { sign: placeSign(plan, width, street, sy) }),
     x: (hour) => margin + (hour + 0.5) * cell,
     y: (mw) => street - mw * perMegawatt,
     hourAt: (x) => Math.max(0, Math.min((x - margin) / cell - 0.5, hours - 1)),
@@ -76,7 +77,7 @@ const Behind = memo(({ at, drawn, light }: { at: Frame; drawn?: Street; light: L
       {[1, 2, 3].map((n) => <Rect key={n} y={haze + (n - 1) * step} width={width} height={street - haze - (n - 1) * step} fill={mix(light.sky, light.low, n / 3)}/>)}
       {light.clouds && <Path d={clouds(width, narrow ? top * 1.02 : top - 24, 5, narrow)} fill={light.clouds[0]}/>}
       {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
-      {at.marks.map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={drawn ? 0.55 : 0.3}/>)}
+      {at.marks.map((mw) => <Line key={mw} x1={0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={drawn ? 0.55 : 0.3}/>)}
       {drawn && <Path d={drawn.far} fill={light.far}/>}
       {drawn && <Shapes shapes={drawn.walls} light={light}/>}
     </Sheet>
@@ -84,12 +85,12 @@ const Behind = memo(({ at, drawn, light }: { at: Frame; drawn?: Street; light: L
 });
 
 /** Between the houses of a place the lines of the scale pass in front of the far towers, so that they can be followed. */
-function gaps({ marks, reading, width, street, y, town }: Frame, { skyline }: Place) {
+function gaps({ marks, width, street, y, town }: Frame, { skyline }: Place) {
   const { left, x, y: high } = town!, step = 24 * x;
   return marks.map((mw) => {
-    const up = (street - y(mw)) / high, from = mw > 6000 ? reading : 0;
+    const up = (street - y(mw)) / high;
     return skyline.map((roof, i) => {
-      const a = Math.max(from, i * step - left * x), b = Math.min(width, (i + 1) * step - left * x);
+      const a = Math.max(0, i * step - left * x), b = Math.min(width, (i + 1) * step - left * x);
       return roof + 3 < up && b > a ? `M${a.toFixed(1)} ${y(mw).toFixed(1)}H${b.toFixed(1)}` : '';
     }).join('');
   }).join('');
