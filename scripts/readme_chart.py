@@ -1,9 +1,10 @@
-"""Draw the README's chart from the saved scores in data/audit/load_2026.json.
+"""Draw the two figures of the READMEs: the results, and how the site runs on Amazon.
 
     python scripts/readme_chart.py
 
-It holds average misses only, none of NYISO's own values, and needs no other package. The look is that of the
-app's street. A picture on GitHub can't load a typeface, so the letters are drawn as outlines. They are kept in
+The results come from the saved scores in data/audit/load_2026.json: average misses only, none of NYISO's own
+values. The other figure shows what app/infra sets up. No other package is needed. The look is that of the app's
+street. A picture on GitHub can't load a typeface, so the letters are drawn as outlines. They are kept in
 docs/images/letters.json, taken from the app's two typefaces by
 
     python scripts/readme_chart.py --letters        (needs fonttools and brotli)
@@ -15,10 +16,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCORES = ROOT / "data" / "audit" / "load_2026.json"
 FILE = ROOT / "docs" / "images" / "misses_2026.svg"
+AMAZON = ROOT / "docs" / "images" / "amazon.svg"
 LETTERS = ROOT / "docs" / "images" / "letters.json"
 FONTS = ROOT / "app" / "client" / "public"
 FACES = {"title": ("sansita.woff2", None), "text": ("overpass.woff2", 500), "strong": ("overpass.woff2", 750)}
-CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;'()%+-\u2212"
+CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;'()/%+-\u2212"
 
 MODEL, RULE, ISO = "FINAL MODEL (average of three)", "ISO, stronger simple rule", "ISO as published"
 OPPONENTS = {RULE: "simple rule", ISO: "grid operator"}  # the names in the scores are "against ..."
@@ -30,7 +32,7 @@ GROUPS = [  # name in the scores, label, note
 ]
 
 # The app's colours: app/client/src/theme.ts
-COAL, PAPER, ROAD, YELLOW, TEAL, SKY, SOFT = "#122022", "#f7f4e6", "#2a3234", "#ffcb2e", "#0b5f6b", "#9dd0dc", "#aab5b0"
+COAL, PAPER, ROAD, YELLOW, TEAL, SKY, SOFT, GREEN = "#122022", "#f7f4e6", "#2a3234", "#ffcb2e", "#0b5f6b", "#9dd0dc", "#aab5b0", "#2d6b55"
 HOUSES = [("ours", "Gridcast", YELLOW, COAL), ("rule", "Simple rule", PAPER, COAL), ("iso", "Grid operator", TEAL, "#cfe6ea")]  # wall, windows
 
 WIDTH, HEIGHT, STREET = 720, 650, 424  # STREET: where the houses stand, which is zero
@@ -102,6 +104,22 @@ class Sheet:
         edge = f' stroke="{COAL}" stroke-width="{line:g}"' if line else ""
         self.parts.append(f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{fill}"{edge}/>')
 
+    def arrow(self, *points: tuple, colour: str = COAL):
+        """A line through the points, with a head at the last one."""
+        (a, b), (x, y) = points[-2:]
+        dx, dy = (x > a) - (x < a), (y > b) - (y < b)
+        line = [*points[:-1], (x - 7 * dx, y - 7 * dy)]
+        self.parts.append(f'<path d="M{"L".join(f"{p} {q}" for p, q in line)}" fill="none" stroke="{colour}" stroke-width="2"/>')
+        self.parts.append(f'<path d="M{x} {y}L{x - 9 * dx - 5 * dy} {y - 9 * dy - 5 * dx}L{x - 9 * dx + 5 * dy} {y - 9 * dy + 5 * dx}z" fill="{colour}"/>')
+
+    def sign(self, x: float, y: float, w: float, h: float, title: str, *lines: str, wall: str = PAPER, ink: str = COAL):
+        """A box with a title and some smaller lines, in the middle of it."""
+        self.box(x, y, w, h, wall, 1.5)
+        top = y + (h - 18 - 16 * len(lines)) / 2 + 14
+        self.write(x + w / 2, top, title, 14.5, "strong", ink, "middle")
+        for n, words in enumerate(lines):
+            self.write(x + w / 2, top + 17 + 16 * n, words, 12.5, "text", ink, "middle")
+
 
 def house(sheet: Sheet, x: float, mw: float, wall: str, window: str):
     """A house as tall as the miss, measured from the street to the top of its roof."""
@@ -153,11 +171,58 @@ def draw() -> Sheet:
     return s
 
 
-def svg() -> str:
-    s = draw()
+AMAZON_HEIGHT = 510
+AMAZON_TEXT = (
+    "How the site runs on Amazon. When someone visits: the visitor's browser asks CloudFront. It takes the pages from the website's S3 bucket, "
+    "and passes requests to /api on to API Gateway, which asks a Lambda function in Python, which reads the data's S3 bucket. "
+    "Every hour, at ten to: EventBridge Scheduler starts a second Lambda function. It gathers Gridcast's forecasts, records and scores from GitHub, "
+    "the city's electricity use from the EIA and the weather from the National Weather Service and Iowa State University, and writes them to the data's bucket."
+)
+
+
+def draw_amazon() -> Sheet:
+    """What app/infra sets up, without the budget alarm and the publishing by GitHub."""
+    s = Sheet()
+    s.box(0, 0, WIDTH, 312, SKY)
+    s.box(0, 312, WIDTH, 198, ROAD)
+    s.write(24, 44, "How the site runs on Amazon", 28, "title")
+    s.box(24, 62, 14, 14, GREEN, 1.5)
+    s.write(45, 74, "Gridcast's own Python", 13.5)
+    s.box(196, 62, 14, 14, PAPER, 1.5)
+    s.write(217, 74, "Amazon's services", 13.5)
+    s.write(24, 128, "When someone visits", 16.5, "strong")
+    s.write(24, 344, "Every hour, at ten to", 16.5, "strong", PAPER)
+    s.arrow((104, 205), (138, 205))
+    s.arrow((264, 190), (284, 190), (284, 130), (588, 130))
+    s.arrow((264, 224), (302, 224))
+    s.arrow((408, 224), (434, 224))
+    s.arrow((532, 224), (588, 224))
+    s.arrow((264, 440), (434, 440), colour=PAPER)
+    s.arrow((408, 370), (484, 370), (484, 408), colour=PAPER)
+    s.arrow((532, 440), (588, 440), colour=PAPER)
+    s.write(290, 122, "pages", 12.5)
+    s.write(269, 243, "/api", 12.5)
+    s.write(558, 216, "reads", 12.5, anchor="middle")
+    s.write(558, 432, "writes", 12.5, "text", PAPER, "middle")
+    s.sign(24, 180, 80, 50, "Visitor", wall="#c2dfd3")
+    s.sign(140, 168, 124, 74, "CloudFront", "one address, with", "copies near visitors")
+    s.sign(590, 100, 106, 60, "S3", "the website")
+    s.sign(304, 194, 104, 60, "API Gateway", "limits requests")
+    s.sign(436, 194, 96, 60, "Lambda", "answers", wall=GREEN, ink=PAPER)
+    s.sign(590, 194, 106, 276, "S3", "the data")
+    s.sign(24, 384, 240, 112, "Public sources", "GitHub: forecasts, records, scores", "EIA: the city's electricity use",
+           "National Weather Service and", "Iowa State University: weather", wall="#c2dfd3")
+    s.sign(304, 340, 104, 60, "Scheduler", "EventBridge")
+    s.sign(436, 410, 96, 60, "Lambda", "gathers", wall=GREEN, ink=PAPER)
+    return s
+
+
+def svg(s: Sheet | None = None, height: int = HEIGHT, words: str = "") -> str:
+    """The results, or another sheet with its height and its description."""
+    s = s or draw()
     return "\n".join([
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" height="{HEIGHT}" role="img" aria-labelledby="d">',
-        f'<desc id="d">{alt_text()}</desc>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" width="{WIDTH}" height="{height}" role="img" aria-labelledby="d">',
+        f'<desc id="d">{words or alt_text()}</desc>',
         "<defs>", *(f'<path id="{name}" d="M0 0{outline}"/>' for name, outline in sorted(s.used.items())), "</defs>",
         *s.parts, "</svg>"]) + "\n"
 
@@ -217,6 +282,7 @@ if __name__ == "__main__":
         lines = [f' "{face}": {{\n' + ",\n".join(f"  {json.dumps(c)}: {json.dumps(v)}" for c, v in drawn.items()) + "\n }" for face, drawn in faces.items()]
         LETTERS.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
         print(LETTERS.relative_to(ROOT).as_posix())
-    FILE.write_text(svg(), encoding="utf-8", newline="\n")
-    print(FILE.relative_to(ROOT).as_posix())
+    for file, drawn in ((FILE, svg()), (AMAZON, svg(draw_amazon(), AMAZON_HEIGHT, AMAZON_TEXT))):
+        file.write_text(drawn, encoding="utf-8", newline="\n")
+        print(file.relative_to(ROOT).as_posix())
     print("description for the README:", ascii(alt_text()))

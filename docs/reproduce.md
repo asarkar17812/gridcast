@@ -42,7 +42,7 @@ limit request rates; see [data/README.md](../data/README.md).
 | `scripts/fit_assimilation.py` | Samples the filter's parameters again (about 40 minutes; needs `load_check.py` for 2024 and 2025). Replaces the stored ones only if asked to |
 | `scripts/filter_alternatives.py` | Compares the filter with the alternatives on 2023 to 2025 (about 16 minutes; needs the same) |
 | `scripts/audit_energy.py` | Data-quality audit; downloads a 713 MB EIA file for a cross-check. `audit_healthcare.py` does the same for the healthcare alternative |
-| `scripts/readme_chart.py` | Draws the chart of the [front page](../README.md#results) from the saved 2026 scores |
+| `scripts/readme_chart.py` | Draws the chart of the [front page](../README.md#results) from the saved 2026 scores, and the figure of [the set-up on Amazon](../app/README.md#put-it-on-amazon) |
 | `scripts/remake_days.py` | Makes saved daily forecasts again and measures the difference. `made_again.py` does so for the evening and same-day forecasts. Both need the private daily files |
 | `-m pytest` | Offline tests |
 
@@ -58,6 +58,7 @@ limit request rates; see [data/README.md](../data/README.md).
 | `scripts/practice_score.py` | The same three mean misses for the practice days of 25 to 31 December 2026, which count for nothing. It needs the forecasts that the daily run saved on those days, so it can only be run where they are |
 | `scripts/capture_nyiso.py` | Keeps the [first versions](daily_run.md#first-versions-of-other-nyiso-files) of NYISO files that the daily forecast does not save |
 | `scripts/public_forecast.py` | Publishes [Gridcast's own levels](../forecasts/README.md#gridcasts-own-forecast-is-public) of each saved forecast, and nothing of NYISO's |
+| `scripts/operator_and_rule.py` | Publishes the middle of [NYISO's forecast and of the simple rule](../forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) for days that are over, on a branch of its own. With `--test-year 2026` it writes the same for the days of that test |
 | `scripts/time_stamps.py` | Has two public authorities [time-stamp](../forecasts/README.md#a-second-clock) the newest line of each record. Decides nothing |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. Add `--score` for errors so far |
 

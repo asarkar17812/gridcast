@@ -1,4 +1,4 @@
-"""The README's chart and the numbers beside it must match the saved scores."""
+"""The README's chart and the numbers beside it must match the saved scores, and the figure of the site its set-up."""
 import json
 import re
 import runpy
@@ -41,6 +41,17 @@ def test_a_difference_that_could_be_chance_is_grey():
         for _, low, high in r["change"].values():
             assert (low < 0 < high) == (r["label"] in ("Summer", "Busiest hours"))
     assert svg.count(f'scale(0.02)" fill="{CHART["YELLOW"]}"') == svg.count(f'scale(0.02)" fill="{CHART["SOFT"]}"') == 4
+
+
+def test_the_figure_of_the_site_matches_its_set_up():
+    text = CHART["AMAZON_TEXT"]
+    assert CHART["AMAZON"].read_text(encoding="utf-8") == CHART["svg"](CHART["draw_amazon"](), CHART["AMAZON_HEIGHT"], text)
+    assert f'<img src="../docs/images/amazon.svg" width="820" alt="{text}">' in (ROOT / "app" / "README.md").read_text(encoding="utf-8")
+    infra = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "app" / "infra").glob("*.tf")))
+    assert 'schedule_expression          = "cron(50 * * * ? *)"' in infra and "Every hour, at ten to" in text
+    drawn = {"aws_s3_bucket": "S3", "aws_lambda_function": "Lambda", "aws_apigatewayv2_api": "API Gateway",
+             "aws_cloudfront_distribution": "CloudFront", "aws_scheduler_schedule": "EventBridge Scheduler"}
+    assert all(f'resource "{kind}"' in infra and name in text for kind, name in drawn.items())
 
 
 def test_the_load_numbers_in_the_text_match_the_scores():

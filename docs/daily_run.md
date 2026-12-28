@@ -4,7 +4,7 @@ The daily forecast is made by a Windows task ([test rules](../forecasts/README.m
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
 The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00 and 21:00 and logs to `data/live/run.log`.
-To pause it, or one of the seven tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
+To pause it, or one of the eight tasks below, run `Disable-ScheduledTask -TaskName 'NAME'` in PowerShell;
 `Enable-ScheduledTask` starts it again.
 
 ## Who notices what
@@ -163,6 +163,23 @@ $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (N
 Register-ScheduledTask -TaskName 'Gridcast public forecast' -Action $run -Trigger $times -Settings $rules
 ```
 
+## The operator's forecast and the simple rule
+
+*Added on 28 December 2026.* The task *Gridcast operator and rule* publishes the middle of [NYISO's forecast and of the stronger simple rule](../forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) for each day that is over, at 00:20, with further tries at 03:20, 06:35 and 09:45. It keeps its files under `data/others`, has its own lock, log and ledger, and uploads
+to the branch `operator-and-rule`, apart from everything else.
+
+- **Only two named columns leave a saved file,** and only after the day has ended. No range, no other rule, nothing of the filter, no input and no load is copied.
+- **A day is published once** and never replaced, here or on the branch. A day whose file is not the one its record names is not published, and the log says so.
+- **No message box and no e-mail.** Trouble is in `data/others/run.log`. A day that is not published counts as before.
+- **To take it all away,** disable the task and delete the branch `operator-and-rule` on GitHub. Nothing else depends on it. Copies that others made by then stay with them.
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\operator_and_rule.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"
+$times = '0:20', '3:20', '6:35', '9:45' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast operator and rule' -Action $run -Trigger $times -Settings $rules
+```
+
 ## The time-stamps
 
 The task *Gridcast time-stamps* gives each record a [second clock](../forecasts/README.md#a-second-clock). After the runs of the other tasks it sends the checksum of each record's newest line to two public time-stamp authorities, keeps their signed replies under `data/stamps` and uploads them to the branch `time-stamps`. It runs at
@@ -214,7 +231,7 @@ Register-ScheduledTask -TaskName 'Gridcast daily load forecast' -Action $run -Tr
 
 The second line sets plain clock times. Without its last part Windows stores them with today's distance from UTC, and every run moves by an hour when the clocks change.
 
-The other seven tasks are set up separately: the commands for the first NYISO files, the daily score, the public forecasts and the time-stamps are above, and those
+The other eight tasks are set up separately: the commands for the first NYISO files, the daily score, the public forecasts, the operator's forecast and the time-stamps are above, and those
 for the evening and same-day forecasts and the mix are on their pages.
 
 On another computer or system the rules for moving the daily run apply first.
