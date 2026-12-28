@@ -78,6 +78,6 @@ const styles = StyleSheet.create({
   wide: { flexDirection: 'row', alignItems: 'center' },
   words: { flexShrink: 1 },
   place: { flexGrow: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 16, minHeight: 44 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 16, minHeight: 44 },
   sights: { marginTop: 4, flexGrow: 1 },
 });

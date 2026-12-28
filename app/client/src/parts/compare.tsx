@@ -1,7 +1,7 @@
 // The three forecasts beside each other: how far off each was on average. As in the charts on the Live page, the red line is
 // what happened, and each line ends as far from it as that forecast missed.
 import { Fragment, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { type Daily, type Scores, useApi } from '../api';
@@ -47,7 +47,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
             {WHO.map(([who, name]) => (
               <View key={who} role="columnheader" style={[styles.head, figures ? { width: figures } : styles.third]}>
                 <View style={styles.chip}><Svg width={26} height={22} viewBox="-13 -11 26 22" aria-hidden><Shape who={who} r={7}/></Svg></View>
-                <T kind="smallStrong">{name}</T>
+                <T kind="smallStrong" style={!beside && styles.fits}>{name}</T>
               </View>
             ))}
           </View>
@@ -113,6 +113,7 @@ const styles = StyleSheet.create({
   heads: { paddingHorizontal: 16, paddingBottom: 8, alignItems: 'flex-end' },
   head: { gap: 5, alignItems: 'flex-start' },
   third: { flex: 1 },
+  fits: Platform.OS === 'web' ? ({ fontSize: `min(${15 / 16}rem, 5vw)` } as object) : {}, // the longest word in a third of a phone, also where text is large
   chip: { width: 34, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   name: { flex: 1, paddingRight: 16 },
   stack: { gap: 2 },

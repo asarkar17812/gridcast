@@ -19,6 +19,13 @@ page=document.documentElement;if(look){page.dataset.sky='';page.style.setPropert
 const ASK = `(()=>{const name={'/':'live','/how-it-works':'real','/record':'record'}[location.pathname];
 if(name)document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'/api/'+name}))})()`;
 
+// With the system's own colours, as in Windows' high contrast, whatever is chosen or open has the system's highlight. The days in a
+// month's house have a ring of their own, on a drawing.
+const CHOSEN = ':is([role=radio][aria-checked=true],[role=listitem]>[aria-expanded=true],[role=navigation] [aria-current])', DAYS = '[role=radiogroup][aria-label^="Days of"]';
+const CONTRAST = `@media(forced-colors:active){:has(>svg:only-child),${CHOSEN},${DAYS}{forced-color-adjust:none}
+[role=radio]>*,[role=navigation] a{border-color:Canvas!important}
+${CHOSEN}:not(${DAYS} *){background:Highlight!important}${CHOSEN}:not(${DAYS} *) [dir=auto]{color:HighlightText!important}}`;
+
 /** The frame of every page of the website. Phones do not use it. */
 export default function Html({ children }: PropsWithChildren) {
   const { headNodes, bodyNodes } = useServerDocumentContext();
@@ -45,8 +52,7 @@ export default function Html({ children }: PropsWithChildren) {
           @media(min-width:820px){html:not([data-ready]) #root{visibility:hidden;animation:late 0s 5s forwards}}@keyframes late{to{visibility:visible}}
           @media(min-width:820px){html:not([data-ready]) body::before{content:"Gridcast";position:fixed;z-index:-1;top:0;left:calc(max(40px,50vw - 600px) + 42px);font:800 1.6875rem/60px Sansita,system-ui,sans-serif;color:var(--ink)}
           html[data-sky]:not([data-ready]) body:has([data-testid=picture]){background:var(--sky)}html[data-sky]:not([data-ready]) body:has([data-testid=picture])::before{color:var(--on-sky)}}
-          @media(forced-colors:active){:has(>svg:only-child){forced-color-adjust:none}[role=radio]>*,[role=navigation] a{border-color:Canvas!important}
-          :is([role=radio][aria-checked=true],[role=navigation] [aria-current]){forced-color-adjust:none}:is([role=radio][aria-checked=true],[role=navigation] [aria-current]){background:Highlight!important}:is([role=radio][aria-checked=true],[role=navigation] [aria-current]) [dir=auto]{color:HighlightText!important}}
+          ${CONTRAST}
           ${keyframes}
           noscript{display:block;padding:24px;font:16px/1.5 system-ui,sans-serif}noscript a{color:var(--ink)}`}</style>
         <script dangerouslySetInnerHTML={{ __html: SKY }}/>

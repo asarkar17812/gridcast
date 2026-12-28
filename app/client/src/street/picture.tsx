@@ -274,7 +274,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
   const [numbers, setNumbers] = useState(''); // the lines of the scale that have their number: the others aren't drawn
   const now = useMorph(hours, still, bare), count = now.length, paint = usePaint(plain, still);
   const at = useMemo(() => (box && head !== undefined
-    ? frame(box.width, box.height, head + (wide ? 40 : 26), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
+    ? frame(box.width, box.height, head + Math.max(wide ? 40 : 26, 20 * scale + 6), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky)), dry = useDry(moment, lights);
   const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint}/>;
@@ -294,7 +294,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
         </View>
         <View ref={number} style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>
       </View>
-      <View style={[styles.air, !roomy && styles.lowAir, !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
+      <View style={[styles.air, !roomy && (window.width > 620 ? styles.lowAir : styles.lowestAir), !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
       {at && !bare && <Labels at={at} place={place} still={still || !moves} hours={hours} moment={moment} lights={lights} shown={shown} onNumbers={setNumbers}/>}
       <View style={[styles.pause, { right: Math.max(4, gutter - 11) }]}><Pause color={ink}/></View>
       {at && !bare && <Slider ref={slider} label={`${label}: hour of the day`} at={at} hours={now} moment={moment} lights={lights} spoken={spoken} onMove={onMove}/>}
@@ -315,7 +315,8 @@ const styles = StyleSheet.create({
   lowerTitle: { fontSize: size(40), lineHeight: size(45) },
   pause: { position: 'absolute', top: 0 },
   air: { flexGrow: 1, flexShrink: 0, minHeight: 288 },
-  lowAir: { minHeight: 520 },
+  lowAir: { minHeight: 390 }, // large text needs more room, but the number and the slider should fit on one screen
+  lowestAir: { minHeight: 330 },
   above: { marginTop: 10 },
   unseen: { opacity: 0 }, // it still keeps its place
   beside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, minHeight: 60 },
