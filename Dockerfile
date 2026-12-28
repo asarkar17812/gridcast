@@ -2,7 +2,7 @@
 # How to use it: docs/container.md. It holds no source data: that is mounted when it runs, read-only.
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS daily
 # libgomp1: LightGBM's threads; git: the tests of the ledger upload
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git libgomp1 \
@@ -25,3 +25,16 @@ COPY . .
 RUN useradd --uid 1000 --create-home gridcast && mkdir -p data/bronze data/silver data/live /shadow && chown gridcast data data/* /shadow
 USER gridcast
 CMD ["python", "scripts/remake_days.py"]
+
+# docker build --target mix: the same plus /opt/venv-mix, the second environment, for the mix of three methods. The packages of
+# requirements-mix.txt, but PyTorch in its edition for the processor alone
+FROM daily AS mix
+USER root
+RUN uv python install 3.12.10 && uv venv --python 3.12.10 /opt/venv-mix \
+ && grep -v '^torch==\|^triton==\|^cuda-\|^nvidia-' requirements-mix.txt > /tmp/mix.txt \
+ && echo 'torch @ https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=3fbb45061f100b1ecc181ae0f4cae84f485569b51b59d069dff1127e2afb199e' >> /tmp/mix.txt \
+ && uv pip install --python /opt/venv-mix --no-deps --only-binary :all: -r /tmp/mix.txt && rm /tmp/mix.txt
+USER gridcast
+
+# without --target: the daily forecast alone
+FROM daily
