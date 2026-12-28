@@ -3,6 +3,7 @@
 import { awning, c, cap, columns, disc, even, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, station, steps, tree, words } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, runner, stander, stay, steam, turns, walker, weather } from '../life.js';
+import { curb, roof, shadow, signal, stack } from '../things.js';
 import { COAL } from '../light.js';
 
 /** The old post office: a flight of steps, twenty columns, and a pavilion at each end. */
@@ -70,19 +71,22 @@ function draw() {
   empire(back, 1002);
   farley(s, 14);
   garden(s, 458);
-  house(s, { x: 742, w: 76, floors: 4, cols: 3, storey: 32, shop: 40, wall: 'ox', lintel: 'tan', sill: 'tan', cornice: 'wood' }); shop(s, { x: 742, w: 76, board: 'steel', stripe: 'yellow', text: 'Track 8 Pizza', size: 11 });
+  house(s, { x: 742, w: 76, floors: 4, cols: 3, storey: 32, shop: 40, wall: 'ox', lintel: 'tan', sill: 'tan', cornice: 'wood', roof: [['aerial', 6], ['hatch', 42]] }); shop(s, { x: 742, w: 76, board: 'steel', stripe: 'yellow', text: 'Track 8 Pizza', size: 11, sells: 'pizza' });
   // low shops, one floor high
   s.add(fill(rect(1066, 0, 266, 52), 'cream'), fill(rect(1062, 50, 274, 5), 'steel'));
-  shop(s, { x: 1068, w: 88, h: 48, board: 'red', stripe: 'red', text: 'All Aboard', size: 13, door: 1 }); shop(s, { x: 1156, w: 88, h: 48, board: 'blue', text: 'Carried Away', size: 13, door: 2 }); shop(s, { x: 1244, w: 86, h: 48, board: 'steel', stripe: 'steel', text: '5:15 Deli', size: 13, crates: true, door: 0 });
+  shop(s, { x: 1068, w: 88, h: 48, board: 'red', stripe: 'red', text: 'All Aboard', size: 13, door: 1, sells: 'trains' }); shop(s, { x: 1156, w: 88, h: 48, board: 'blue', text: 'Carried Away', size: 13, door: 2, sells: 'bags' }); shop(s, { x: 1244, w: 86, h: 48, board: 'steel', stripe: 'steel', text: '5:15 Deli', size: 13, crates: true, door: 0, sells: 'bread' });
+  roof(s, 'cooler', 1092, 55); roof(s, 'vents', 1174, 55); roof(s, 'dish', 1228, 55); roof(s, 'cooler', 1284, 55);
   s.snow(cap(1062, 1336, 55, 5));
   gateway(front, 836);
   tree(front, 438, 76, { kind: 'linden', seed: 4 }); tree(front, 1046, 60, { kind: 'linden', seed: 12 });
   lamp(front, 734, 0, 64);
+  curb(front, ['mailbox', 394], ['mailbox', 412], ['basket', 458], ['papers', 676], ['kiosk', 828], ['hydrant', 1066], ['bike', 1322]);
 
   const street = fill(rect(-4, -40, 1352, 40), '#8f938b') + fill(rect(-4, -9, 1352, 9), 'path', 1) + `<path d="M0 ${G + 25}H1344" stroke="${c('trim')}" stroke-width="1.8" stroke-dasharray="26 20"/>` + `<g class="if" data-if="snow">${fill(rect(-4, -9, 1352, 10), 'snow', 0)}</g>`;
   const busy = '7-9,16-19'; // when most people hurry
   return layer(back.done()) + bolts() + layer(s.done() + front.done() + street)
     + only('', '8-21', put(504, -4, stay(cart, 1.08) + steam(-10, -30, 0) + steam(2, -32, 1.6)) + put(537, -4, only('warm', '', stay(stander(LOOKS.green, { apron: true }))) + only('cold', '', stay(stander(LOOKS.green, { coat: true }))), true))
+    + stack(988) + signal(1056)
     + only('light !storm', '7-18', [[120, 0], [146, 0.4], [300, 0.7]].map(([x, wait], i) => put(x, -3, `<div style="animation-delay:-${wait}s">${beasts.pigeon()}</div>`, i === 1)).join(''))
     + only('', '5-23,0-0', go(-40, 1384, -4, 34, traveler('office', 'red'), { after: 0.72 }))
     + only('', '6-22', go(1384, -40, -6, 31, traveler('pink', 'yellow'), { after: 0.42 }))

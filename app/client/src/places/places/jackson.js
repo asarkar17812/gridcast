@@ -2,6 +2,7 @@
 import { at, c, cap, disc, escape, fill, G, house, line, pane, poly, raw, rect, roundel, seg, sheet, shop, station, words } from '../draw.js';
 import { towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, stander, stay, turns, walker, weather } from '../life.js';
+import { curb } from '../things.js';
 import { COAL } from '../light.js';
 
 const LOW = 92, HIGH = 116; // the steel deck
@@ -36,18 +37,18 @@ function draw() {
   back.add(towers([['trade', 40, 262], [70, 30, 214], [104, 40, 226], [150, 30, 210], [330, 40, 248, 'steps'], ['empire', 420, 292], [466, 40, 232, 'steps'], [512, 34, 250, 'plain'], ['vanderbilt', 580, 282], ['chrysler', 646, 280], [676, 40, 236, 'steps'], [724, 36, 252, 'mast'], ['citi', 800, 264], [830, 34, 236, 'steps'], ['park432', 888, 296], [910, 36, 240, 'plain'], ['steinway', 972, 290], ['central', 1012, 300], [1040, 36, 238, 'steps'], [1084, 44, 222, 'plain'], [1250, 40, 230, 'steps']], { farther: true }));
   back.add(towers([[0, 60, 204, 'tank'], [116, 44, 216, 'steps'], [222, 52, 208, 'plain'], [452, 52, 214, 'tank'], [520, 44, 206, 'plain'], [700, 50, 222, 'plain'], [860, 48, 212, 'steps'], [1016, 60, 208, 'tank'], [1100, 48, 214, 'plain'], [1252, 50, 212, 'tank'], [1310, 44, 200, 'plain']], { low: 160 }));
   const row = [ // x, width, floors, columns, storey, wall, words and colours of the shop
-    [4, 118, 3, 5, 38, 'brick', { cornice: 'steel', lintel: 'trim' }, { board: 'ox', stripe: 'ox', text: 'Pan de Luna', tx: 40.5, size: 12 }],
-    [122, 96, 3, 4, 33, 'tan', { cornice: 'ox', lintel: 'brick', sill: 'brick' }, { board: 'blue', text: 'Ring Ring', stripe: 'yellow' }],
-    [218, 132, 4, 6, 34, 'ox', { sill: 'tan', crown: 'tan', tanks: [[100, 28, 46]] }, { board: 'yellow', text: '22 Karat Queen', tx: 272, stripe: 'brick' }],
-    [350, 104, 3, 4, 38, 'cream', { cornice: 'wood', lintel: 'tan', sill: 'tan' }, { board: 'red', text: 'Nine Yards', stripe: 'red' }],
-    [454, 92, 2, 3, 40, 'brick', { crown: 'trim', lintel: 'trim', fat: 0.7, panes: 2 }, { board: 'steel' }],
-    [546, 140, 4, 6, 35, 'stone', { sill: 'steel', cornice: 'steel', courses: true, fat: 0.6 }, { board: 'steel', stripe: 'steel', bays: 4, door: 2 }],
-    [686, 106, 3, 4, 37, 'ox', { cornice: 'steel', lintel: 'trim', tanks: [[30, 28, 44]] }, { board: 'ox', stripe: 'blue' }],
-    [792, 124, 3, 5, 36, 'tan', { cornice: 'ox', lintel: 'brick', sill: 'brick' }, { board: 'brick', text: 'Momo Cloud', tx: 881.5, size: 11, stripe: 'yellow' }],
-    [916, 100, 4, 4, 33, 'brick', { crown: 'trim', sill: 'trim', lintel: 'trim', shed: [20, 34, 14] }, { board: 'steel', text: 'Mango Mania', stripe: 'steel', door: 0 }],
-    [1016, 128, 3, 5, 38, 'cream', { cornice: 'steel', sill: 'steel' }, { board: 'wood', text: 'Petal Pusher', tx: 1050.5, size: 11, stripe: 'red' }],
-    [1144, 96, 4, 4, 35, 'ox', { cornice: 'wood', lintel: 'tan', sill: 'tan' }, { board: 'blue' }],
-    [1240, 100, 3, 4, 37, 'stone', { cornice: 'ox', lintel: 'ox', fat: 0.66, panes: 2 }, { board: 'red', stripe: 'yellow', text: 'Page Turner', tx: 1279, size: 12 }],
+    [4, 118, 3, 5, 38, 'brick', { cornice: 'steel', lintel: 'trim', roof: [['vents', 10], ['aerial', 48]] }, { sells: 'bread', board: 'ox', stripe: 'ox', text: 'Pan de Luna', tx: 40.5, size: 12 }],
+    [122, 96, 3, 4, 33, 'tan', { cornice: 'ox', lintel: 'brick', sill: 'brick', roof: [['solar', 14]] }, { sells: 'phones', board: 'blue', text: 'Ring Ring', stripe: 'yellow' }],
+    [218, 132, 4, 6, 34, 'ox', { sill: 'tan', crown: 'tan', tanks: [[100, 28, 46]], roof: [['hatch', 14], ['dish', 58]] }, { sells: 'jewels', board: 'yellow', text: '22 Karat Queen', tx: 272, stripe: 'brick' }],
+    [350, 104, 3, 4, 38, 'cream', { cornice: 'wood', lintel: 'tan', sill: 'tan', roof: [['washing', 28]] }, { sells: 'cloth', board: 'red', text: 'Nine Yards', stripe: 'red' }],
+    [454, 92, 2, 3, 40, 'brick', { crown: 'trim', lintel: 'trim', fat: 0.7, panes: 2, roof: [['cooler', 50]] }, { sells: 'teapots', board: 'steel' }],
+    [546, 140, 4, 6, 35, 'stone', { sill: 'steel', cornice: 'steel', courses: true, fat: 0.6, roof: [['cooler', 12], ['garden', 78]] }, { sells: 'shoes', board: 'steel', stripe: 'steel', bays: 4, door: 2 }],
+    [686, 106, 3, 4, 37, 'ox', { cornice: 'steel', lintel: 'trim', tanks: [[30, 28, 44]], roof: [['aerial', 76]] }, { sells: 'bags', board: 'ox', stripe: 'blue' }],
+    [792, 124, 3, 5, 36, 'tan', { cornice: 'ox', lintel: 'brick', sill: 'brick', roof: [['chimney', 14], ['vents', 82]] }, { sells: 'steamers', board: 'brick', text: 'Momo Cloud', tx: 881.5, size: 11, stripe: 'yellow' }],
+    [916, 100, 4, 4, 33, 'brick', { crown: 'trim', sill: 'trim', lintel: 'trim', shed: [20, 34, 14], roof: [['dish', 74]] }, { sells: 'fruit', board: 'steel', text: 'Mango Mania', stripe: 'steel', door: 0 }],
+    [1016, 128, 3, 5, 38, 'cream', { cornice: 'steel', sill: 'steel', roof: [['coop', 14], ['aerial', 90]] }, { sells: 'flowers', board: 'wood', text: 'Petal Pusher', tx: 1050.5, size: 11, stripe: 'red' }],
+    [1144, 96, 4, 4, 35, 'ox', { cornice: 'wood', lintel: 'tan', sill: 'tan', roof: [['chimney', 10], ['hatch', 54]] }, { sells: 'records', board: 'blue' }],
+    [1240, 100, 3, 4, 37, 'stone', { cornice: 'ox', lintel: 'ox', fat: 0.66, panes: 2, roof: [['solar', 18]] }, { sells: 'books', board: 'red', stripe: 'yellow', text: 'Page Turner', tx: 1279, size: 12 }],
   ];
   for (const [x, w, floors, cols, storey, wall, more, front2] of row) {
     const top = house(s, { x, w, floors, cols, storey, shop: 46, wall, ...more });
@@ -55,6 +56,7 @@ function draw() {
     shop(s, { x, w, h: 46, size: 13, ...front2 });
   }
   crates(s, 946, 3); crates(s, 1030, 1); crates(s, 1100, 2);
+  curb(s, ['basket', 214], ['bike', 378, 'blue'], ['mailbox', 684], ['hydrant', 786], ['papers', 1246]);
 
   // the raised line: a girder with rivets, posts with brackets, a railing
   deck.add(raw(rect(0, 0, 1344, LOW + 4), '#12202238'));

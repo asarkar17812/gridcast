@@ -9,7 +9,7 @@ import { COAL, PAPER, ROAD, useWalls } from '../theme';
 import { T } from './basics';
 import { MONTHS, shapeOf, useSpan } from './house';
 import { Cornice, Scaffold, Shop, SKIES, Skyline, Snow, Tank, WALLS, winter } from './masonry';
-import { lookOf, Panes, type Place } from './window';
+import { Glow, lookOf, Panes, type Place } from './window';
 
 type Props = { data: Days; found: Set<string>; open: (month: number) => void };
 
@@ -49,6 +49,7 @@ export function Block({ data: { year, days, months }, found, open }: Props) {
         <Rect key={`wall ${month}`} x={x} y={top} width={lot} height={base - top} fill={walls[WALLS[month % 3]]} stroke={COAL} strokeWidth={1.3}/>,
         <Cornice key={`cornice ${month}`} x={x + 2} y={top} w={lot - 4} fill={month % 2 ? walls.wood : walls.steel} high={6} tooth={4}/>,
         winter(month) && <Snow key={`snow ${month}`} x={x - 3} y={top - 3} w={lot + 6}/>,
+        <Glow key={`light ${month}`} all={windows.filter(({ line }) => line)}/>,
         <Panes key={`windows ${month}`} all={windows.filter(({ line }) => line)}/>,
         <Shop key={`shop ${month}`} x={x} y={base - foot} w={lot} h={foot} board={board} small walls={walls}/>,
       ])}

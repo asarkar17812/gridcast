@@ -87,7 +87,9 @@ function blend(lights: Light[], at: number, of: (light: Light) => string) {
   return mix(of(lights[hour]), of(lights[Math.min(hour + 1, lights.length - 1)]), turned(at - hour));
 }
 
-/** Rain and snow fall behind the words on the picture, so there they stand on a piece of sky. */
+/** Rain and snow fall behind the words on the picture. The sky's colour around the letters keeps a drop from growing into one. */
+const ringed = (sky: string) => Platform.OS === 'web' && ({ textShadow: [2, 2, 3, 4].map((soft) => `0 0 ${soft}px ${sky}`).join(', ') } as object);
+/** That colour while it rains or snows. */
 const useDry = (moment: Moment, lights: Light[]) => useMoment(moment, (at) => (
   [Math.floor(at), Math.ceil(at)].some((hour) => lights[hour]?.falls) ? blend(lights, at, ({ sky }) => sky) : ''));
 
@@ -103,7 +105,7 @@ function Reading({ hours, moment, shown, lights, when, band, compared, row, pain
   const known = useScreenKnown(), scale = useTextScale(), { width } = useWindowDimensions();
   const points = row ? 84 : wide ? 60 : known ? Math.max(25, Math.min((width / scale - 237) / 3.25, 47)) : 47; // on a phone, the keys fit beside it
   const room = points * (hours.some(({ q50 }) => q50 >= 9995) ? 3.25 : 2.75) + (row ? 68 : 50); // the keys stay where they are while the numbers change
-  const ink = useInk(moment, lights), dry = useDry(moment, lights);
+  const ink = useInk(moment, lights);
   const value = (level: (typeof LEVELS)[number]) => (at: number) => about(between(hours.map((hour) => hour[level] ?? 0), at));
   const title = useMoment(moment, when), middle = useMoment(moment, value('q50'));
   const lines: [name: string, value: string, of: 'band' | 'outcome' | 'normal'][] = [
@@ -115,7 +117,7 @@ function Reading({ hours, moment, shown, lights, when, band, compared, row, pain
     <View key={name} style={styles.key}><Key of={of} paint={paint}/><T kind={wide ? 'body' : 'small'} color={ink} style={styles.figures}>{name}{!wide && of === 'band' ? '\n' : ' '}{text}</T></View>
   ));
   return (
-    <View aria-hidden style={wide && !row && dry !== '' && { backgroundColor: dry }}>
+    <View aria-hidden>
       <T kind={wide ? 'strong' : 'smallStrong'} color={ink}>{title}</T>
       <View style={[styles.beside, wide && styles.row]}>
         <T kind="huge" color={ink} style={[styles.figures, { fontSize: size(points), lineHeight: size(points * 1.06), minWidth: size(room) }]}>{middle}<T kind={row ? 'large' : 'unit'} color={ink}>{' MW'}</T></T>
@@ -176,7 +178,7 @@ function Label({ place: { x, y, w, h, text, lost, right }, of, still, at, hours,
   const crossed = useMoment(moment, (now) => at.x(now) > x - 3 && at.x(now) < x + w + 3 && y + h > at.y(between(hours.map((hour) => hour.q50), now)));
   return (
     <Ride of={of} x={x} y={y} width={at.width} still={still}><View style={[styles.free, right ? styles.right : styles.centre, { left: x, top: y, width: w }, lost && styles.unseen, !still && SOFTLY]}>
-      <T kind="small" color={ink} style={[styles.middle, (crossed || back.dry !== '') && clear(back.dry || back.sky)]}>{text}</T>
+      <T kind="small" color={ink} style={[styles.middle, crossed ? clear(back.sky) : back.dry !== '' && ringed(back.dry)]}>{text}</T>
     </View></Ride>
   );
 }
@@ -210,7 +212,7 @@ function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
 }) {
   const light = lights[useMoment(moment, (now) => near(now, hours))], r = 16;
   return (
-    <Rail ref={ref} label={label} place={at} stops={hours} moment={moment} long={({ clock }) => clock % 6 === 0} page={3} spoken={spoken} onMove={onMove} style={{ position: 'absolute', left: 0, right: 0, top: at.height - THUMB - 2 }}>
+    <Rail ref={ref} label={label} place={at} stops={hours} moment={moment} marked={({ clock }) => clock % (at.narrow ? 6 : 3) === 0} page={3} spoken={spoken} onMove={onMove} style={{ position: 'absolute', left: 0, right: 0, top: at.height - THUMB - 2 }}>
       <Circle r={r} fill={light.moon || light.clouds ? '#fffbe8' : YELLOW} stroke={COAL} strokeWidth={2.6}/>
       {light.moon && <Path d={`M${r * 0.25} ${1.6 - r}A${r - 1.4} ${r - 1.4} 0 0 1 ${r * 0.25} ${r - 1.6}A${r * 1.25} ${r * 1.25} 0 0 0 ${r * 0.25} ${1.6 - r}Z`} fill="#b8c4b8"/>}
     </Rail>
@@ -280,7 +282,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
   const at = useMemo(() => (box && head !== undefined
     ? frame(box.width, box.height, head + (wide ? 40 : 26), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
-  const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky));
+  const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky)), dry = useDry(moment, lights);
   const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint}/>;
   const hand = useHand(at, now, moment, onMove);
   useFront(path, moment, here);
@@ -290,7 +292,7 @@ export function Picture({ path, title, lead, titles, leads, hours, skies, moment
       onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>
       <Above moment={moment} lights={lights} here={here}/>
       {at && <Scene at={at} place={place} hours={now} skies={skies} lights={drawn} soft={lights} time={time} moment={moment} shown={shown} until={until} still={still} here={moves} bare={bare} paint={paint} numbers={numbers}/>}
-      <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
+      <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, dry !== '' && ringed(dry), { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
         {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
           <Steady all={titles} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && styles.lowerTitle}>{title}</Steady>

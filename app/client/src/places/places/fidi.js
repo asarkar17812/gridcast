@@ -2,6 +2,7 @@
 import { at, c, cap, columns, disc, fill, G, house, lamp, line, pane, pediment, poly, raw, rect, seg, sheet, shop, steps, subway, tree, words } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, bolts, chess, drifting, go, layer, LOOKS, only, put, stander, stay, walker, weather } from '../life.js';
+import { curb, roof, signal, stack } from '../things.js';
 import { COAL } from '../light.js';
 
 const pointed = (x, up, w, h) => `M${x} ${G - up}v${-(h - w)}Q${x} ${G - up - h + w * 0.2} ${x + w / 2} ${G - up - h}Q${x + w} ${G - up - h + w * 0.2} ${x + w} ${G - up - h + w}v${h - w}Z`;
@@ -79,21 +80,23 @@ function draw() {
 
   trinity(s, 62);
   federal(s, 236);
-  house(s, { x: 448, w: 82, floors: 6, cols: 4, storey: 23, shop: 38, wall: 'tan', arch: true, lintel: 'trim', crown: 'trim', courses: true, fat: 0.5, coolers: 0 }); shop(s, { x: 448, w: 82, h: 38, board: 'tar', text: 'Bull &amp; Bean', size: 12, door: 1 });
+  house(s, { x: 448, w: 82, floors: 6, cols: 4, storey: 23, shop: 38, wall: 'tan', arch: true, lintel: 'trim', crown: 'trim', courses: true, fat: 0.5, coolers: 0, roof: [['aerial', 6], ['cooler', 44]] }); shop(s, { x: 448, w: 82, h: 38, board: 'tar', text: 'Bull &amp; Bean', size: 12, door: 1, sells: 'cups' });
   exchange(s, 546);
   // Stone Street: low houses, one floor of taverns before them
   s.add(fill(rect(770, 0, 266, 52), 'brick'), fill(rect(766, 50, 274, 5), 'trim'));
-  shop(s, { x: 772, w: 132, h: 48, board: 'steel', text: 'Ticker Tavern', tx: 859, size: 13, door: 2 }); shop(s, { x: 904, w: 130, h: 48, board: 'ox', text: 'Shell Company', tx: 952, size: 13, door: 1 });
+  shop(s, { x: 772, w: 132, h: 48, board: 'steel', text: 'Ticker Tavern', tx: 859, size: 13, door: 2, sells: 'bottles' }); shop(s, { x: 904, w: 130, h: 48, board: 'ox', text: 'Shell Company', tx: 952, size: 13, door: 1, sells: 'shells' });
+  roof(s, 'vents', 792, 55); roof(s, 'cooler', 868, 55); roof(s, 'chimney', 1004, 55);
   s.snow(cap(766, 1040, 55, 5));
-  house(s, { x: 1042, w: 92, floors: 3, cols: 4, storey: 34, shop: 42, wall: 'ox', lintel: 'stone', sill: 'stone', cornice: 'tar', coolers: 0.1 }); shop(s, { x: 1042, w: 92, h: 42, board: 'blue', text: 'Pie Chart', size: 13 });
-  house(s, { x: 1134, w: 100, floors: 3, cols: 4, storey: 36, shop: 42, wall: 'brick', lintel: 'trim', cornice: 'wood', coolers: 0.1 }); shop(s, { x: 1134, w: 100, h: 42, board: 'steel', stripe: 'steel', text: 'Petty Cash', tx: 1176, size: 13 });
+  house(s, { x: 1042, w: 92, floors: 3, cols: 4, storey: 34, shop: 42, wall: 'ox', lintel: 'stone', sill: 'stone', cornice: 'tar', coolers: 0.1, roof: [['chimney', 8], ['chimney', 72]] }); shop(s, { x: 1042, w: 92, h: 42, board: 'blue', text: 'Pie Chart', size: 13, sells: 'pies' });
+  house(s, { x: 1134, w: 100, floors: 3, cols: 4, storey: 36, shop: 42, wall: 'brick', lintel: 'trim', cornice: 'wood', coolers: 0.1, roof: [['garden', 12], ['dish', 78]] }); shop(s, { x: 1134, w: 100, h: 42, board: 'steel', stripe: 'steel', text: 'Petty Cash', tx: 1176, size: 13, sells: 'lamps' });
   // a stepped gable, as the Dutch built them
-  { const x = 1234, w = 106; house(s, { x, w, floors: 2, cols: 3, storey: 37, shop: 42, wall: 'tan', lintel: 'ox', sill: 'ox', crown: 'ox', coolers: 0, parapet: 4 }); s.add(fill(`M${x} ${G - 120}v-10h13v-13h13v-13h13v-12h28v12h13v13h13v13h13v10Z`, 'tan'), pane(x + 46, 130, 14, 20)); s.snow(...[[0, 130], [13, 143], [26, 156], [67, 156], [80, 143], [93, 130]].map(([dx, up]) => cap(x + dx, x + dx + 13, up, 2.4)), cap(x + 39, x + 67, 168, 3)); shop(s, { x, w, h: 42, board: 'ox', text: 'Upper Crust', tx: 1299, size: 13 }); }
+  { const x = 1234, w = 106; house(s, { x, w, floors: 2, cols: 3, storey: 37, shop: 42, wall: 'tan', lintel: 'ox', sill: 'ox', crown: 'ox', coolers: 0, parapet: 4 }); s.add(fill(`M${x} ${G - 120}v-10h13v-13h13v-13h13v-12h28v12h13v13h13v13h13v10Z`, 'tan'), pane(x + 46, 130, 14, 20)); s.snow(...[[0, 130], [13, 143], [26, 156], [67, 156], [80, 143], [93, 130]].map(([dx, up]) => cap(x + dx, x + dx + 13, up, 2.4)), cap(x + 39, x + 67, 168, 3)); shop(s, { x, w, h: 42, board: 'ox', text: 'Upper Crust', tx: 1299, size: 13, sells: 'bread' }); }
 
   // the churchyard with its fence
   tree(s, 206, 96, { kind: 'maple', seed: 6 });
   front.add(grave(98, 0, 9, 14), grave(116, 0, 8, 11), grave(136, 0, 10, 15), grave(158, 0, 8, 12), grave(178, 0, 9, 13), line(Array.from({ length: 20 }, (_, i) => seg([92 + i * 6.6, 0], [92 + i * 6.6, 20])).join(''), 1) + line(seg([90, 17], [220, 17]) + seg([90, 4], [220, 4]), 1.6));
   subway(front, 150, 'Wall St', ['4', '5']); lamp(front, 440, 0, 64); lamp(front, 538, 0, 64);
+  curb(front, ['basket', 426], ['mailbox', 552], ['hydrant', 764], ['bike', 1136]);
   const cobbles = Array.from({ length: 4 }, (_, row) => Array.from({ length: 56 }, (_, i) => `M${i * 24 + (row % 2) * 12} ${G + 5 + row * 9}q6 -5 12 0`).join('')).join('');
   const street = fill(rect(-4, -40, 1352, 40), '#a8a698') + line(cobbles, 0.6) + `<g class="if" data-if="snow">${fill(rect(-4, -12, 1352, 13), 'snow', 0)}</g>`;
   const star = sheet(); fir(star, 754);
@@ -101,6 +104,7 @@ function draw() {
     + `<div class="one" style="animation-duration:1.5s">${layer(flag(650, 181))}</div><div class="two" style="animation-duration:1.5s">${layer(flag(650, 180))}</div>`
     + layer(front.done() + street)
     + only('holiday', '', layer(star.done()))
+    + only('!holiday', '', stack(746)) + signal(232)
     + only('dry !cold', '11-23', put(788, -2, stay(parasol('red', 'office', 'steel'))) + put(906, -2, stay(chess('gold', 'pink'))) + put(1026, -2, stay(parasol('blue', 'lilac', 'yellow'))) + put(1232, -2, stay(parasol('green', 'red', 'red'))))
     + only('dry', '9-19', put(388, -4, only('warm', '', stay(stander(LOOKS.pink, { arm: 'M0.4 -18.4L5 -19L7 -23' }))) + only('cold', '', stay(stander(LOOKS.pink, { coat: true, arm: 'M0.4 -18.4L5 -19L7 -23' }))), true))
     + only('light !storm', '7-18', [[252, 0], [284, 0.5], [530, 0.3]].map(([x, wait], i) => put(x, -4, `<div style="animation-delay:-${wait}s">${beasts.pigeon()}</div>`, i === 1)).join(''))

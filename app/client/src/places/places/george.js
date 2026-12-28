@@ -2,6 +2,7 @@
 import { at, bench, c, cap, clock, disc, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, slope, station, tree, woods, words } from '../draw.js';
 import { towers } from '../behind.js';
 import { beasts, bolts, drifting, go, layer, only, put, stay, walker, weather } from '../life.js';
+import { curb, gleam, meadow, roof } from '../things.js';
 import { COAL } from '../light.js';
 
 /** The ground, from the top of the hill down to the quay. */
@@ -68,6 +69,8 @@ function ferry() {
     + [-1, 1].map((side) => `<g transform="scale(${side} 1)">${fill('M78 -52V-64H104L101 -52Z', 'orange', 1.1)}${fill(box(75, -67, 33, 3), 'trim', 1)}<path d="M82 -62h6v6h-6zM91 -62h9l-1.4 6H91z" fill="${c('glass')}" stroke="${COAL}" stroke-width=".9"/></g>`).join('') + fill('M-17 -52L-14 -76H14L17 -52Z', 'orange') + fill('M-14.6 -71H14.6L14 -76H-14Z', 'tar', 1) + line('M-50 -52V-84M50 -52V-84M-50 -78h8M50 -78h-8', 1.4) + `<g class="lamps"><circle cx="-50" cy="-84" r="2.4" fill="#fffbe8"/><circle cx="50" cy="-84" r="2.4" fill="#fffbe8"/></g>` + line(row(-20, -100, 100, 14, 0, 12).replace(/v0h-14z/g, ''), 1);
 }
 const liberty = fill('M-15 0L-13 -9H13L15 0Z', 'stone', 0.9, 'far') + fill('M-7 -9L-5.4 -34H5.4L7 -9Z', 'stone', 0.9, 'far') + fill('M-7 -34H7V-37H-7Z', 'stone', 0.9, 'far') + fill('M-5 -37Q-6 -54 -3.4 -61L-4.4 -64Q-5.4 -73 -7.6 -80L-5.4 -81Q-2 -73 -1.6 -65Q3 -65 4 -60Q6.4 -50 5.4 -37Z', 'copper', 0.9, 'far') + fill('M-2.6 -67a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1 -5.6 0Z', 'copper', 0.9, 'far') + line('M-2.4 -69L-4 -72M0 -70L0 -73.6M2.6 -69L4.4 -72', 0.9) + `<path d="M-6.6 -80q-3.4 -4 0 -8q3.4 4 0 8Z" fill="#ffcb2e" stroke="${COAL}" stroke-width=".7"/>`;
+/** A buoy that rocks on the waves. */
+const buoy = fill('M-7 0Q-6 5 0 5T7 0Z', 'red', 1.1) + fill('M-4.4 0L-2 -15H2L4.4 0Z', 'red', 1.1) + line('M-3.4 -6H3.4M-2.6 -11H2.6', 1) + fill('M-2 -15h4v-4h-4z', 'marble', 1) + '<circle class="lamps" cx="0" cy="-17" r="3.4" fill="#ff9a6a"/>';
 
 function draw() {
   const back = sheet(), s = sheet(), quay = sheet(), near = sheet();
@@ -79,18 +82,25 @@ function draw() {
   back.add(`<path d="${bay}" fill="var(--water)" stroke="${COAL}" stroke-width="1.2"/>`);
   back.add(only('!storm', '', `<path d="${[[900, 8, 40], [1010, 2, 50], [1120, 9, 44], [1230, 4, 40], [1290, 10, 36], [960, -6, 44]].map(([x, up, w]) => `M${x} ${G - up}q${w / 4} -3 ${w / 2} 0t${w / 2} 0`).join('')}" fill="none" stroke="var(--wave)" stroke-width="2" stroke-linecap="round"/>`, 'g'));
 
+  back.add(gleam(960, 1340, -6, 12, 15));
+
   woods(s, -30, 540, (x) => Math.min(60, ground(x) - 4), 78, 21, ['maple', 'linden', 'cherry']);
   s.add(fill(poly([-6, -40], ...turf, [812, -40]), 'grass'));
   s.snow(fill(poly([-6, -40], ...turf, [812, -40]), 'snow'));
   s.add(line('M20 404q5 -5 9 0M300 416q5 -5 9 0M210 428q5 -5 9 0M420 432q5 -5 9 0', 1));
   anne(s, 34, ground(80), '#a9bfa6', 'ox', 'cream'); shingle(s, 176, ground(224), 'brown', 'tar'); tudor(s, 282, ground(322));
   hall(s, 584);
+  // a path down from the houses, and what grows beside it
+  const way = (side) => [[126, 86], [168, 66], [236, 52], [300, 34], [352, 16], [376, 0]].map(([x, up]) => [x + side, up]);
+  s.add(fill(poly(...way(-5), ...way(5).reverse()), 'path', 1)); s.snow(line(seg(...way(0)), 6, 'snow'));
+  meadow(s, 14, 120, (x) => ground(x) - 16); meadow(s, 176, 250, (x) => ground(x) - 34, undefined, 7); meadow(s, 392, 560, (x) => ground(x) - 1, undefined, 12);
   tree(s, 158, 116, { kind: 'maple', foot: ground(158) - 2, seed: 4, ground: lawn }); tree(s, 264, 76, { kind: 'cherry', foot: ground(264) - 6, seed: 9, ground: lawn }); tree(s, 372, 78, { kind: 'linden', foot: ground(372) - 6, seed: 15, ground: lawn }); tree(s, 6, 124, { kind: 'pine', foot: 88, wide: 0.3 });
 
   // low shops by the ferry
   quay.add(fill(rect(384, -4, 192, 54), '#d9a55c'), fill(rect(380, 48, 200, 5), 'steel'));
-  shop(quay, { x: 384, w: 96, h: 46, board: 'blue' }); // the terminal, with the island's own railway
-  shop(quay, { x: 480, w: 96, h: 46, board: 'steel', stripe: 'steel', text: 'Next Boat Café', size: 11.5, tx: 524, door: 0 });
+  shop(quay, { x: 384, w: 96, h: 46, board: 'blue', sells: 'bags' }); // the terminal, with the island's own railway
+  shop(quay, { x: 480, w: 96, h: 46, board: 'steel', stripe: 'steel', text: 'Next Boat Café', size: 11.5, tx: 524, door: 0, sells: 'cups' });
+  roof(quay, 'vents', 396, 53); roof(quay, 'cooler', 520, 53);
   near.add(station(432, 20, 66, 'St George', ['SIR'], { r: 7 }));
   quay.snow(cap(380, 580, 54, 3));
   // the quay, with piles of wood
@@ -100,10 +110,12 @@ function draw() {
   quay.snow(fill(rect(-6, -14, 824, 15), 'snow', 0), cap(828, 864, 28, 3));
   quay.add(line(Array.from({ length: 12 }, (_, i) => seg([700 + i * 9.4, 0], [700 + i * 9.4, 15])).join('') + seg([698, 15], [806, 15]), 1.5));
   lamp(near, 579, 0, 60); lamp(near, 790, 0, 60); bench(quay, 736, 0);
+  curb(near, ['mailbox', 594], ['planter', 622, 'marble'], ['planter', 690, 'marble'], ['basket', 718], ['bollard', 808]);
   const waves = (y, color, wait) => `<div class="roll" style="animation-delay:-${wait}s"><svg class="own" width="1" height="1"><path d="M740 ${G + y}${'q14 -8 28 0t28 0'.repeat(13)}V${G + 60}H740Z" fill="var(--${color})" stroke="${COAL}" stroke-width="1.1"/></svg></div>`;
 
   return layer(back.done()) + bolts()
     + `<div class="harbor">${go(966, 1600, -2, 20, `<div class="bob">${stay(ferry(), 1)}</div>`, { way: 'cross', left: false, after: 0.12 })}<div class="calm">${waves(6, 'water', 0)}</div>${only('storm', '', waves(-6, 'deep', 0.7) + waves(4, 'water', 0))}</div>`
+    + put(1004, -12, `<div class="bob">${stay(buoy)}</div>`)
     + only('light !storm', '', `<div class="at" style="left:1130px;top:250px">${[0, 1, 2].map((i) => `<div class="flock" style="animation-duration:17s;animation-delay:-${i * 4.6}s">${`<div class="at" style="top:${i * 14}px">${beasts.bird('#f7f4e6', 1.5)}</div>`}</div>`).join('')}</div>`)
     + layer(s.done() + quay.done() + near.done())
     + only('light !storm', '7-18', put(236, 44, beasts.turkey()) + put(266, 34, `<div style="animation-delay:-.5s">${beasts.turkey(0.9)}</div>`) + put(204, 54, beasts.turkey(0.86), true))

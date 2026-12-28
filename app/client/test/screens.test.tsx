@@ -226,6 +226,20 @@ test('a month without such a day leads to the nearest one that had it, and says 
   expect(screen.getByText(/^High 9\d°F/)).toBeOnTheScreen();
 });
 
+test('the strip of months is a slider that keeps the hour', async () => {
+  const today = inJuly();
+  await render(<HowItWorks/>);
+  await screen.findByText(TEST('Tuesday, July 28'));
+  today.mockRestore();
+  await measure();
+  const month = () => screen.getByRole('slider', { name: 'Month' }), at = slider().props['aria-valuenow'] ?? slider().props.accessibilityValue.now;
+  expect(month()).toHaveAccessibilityValue({ text: 'July' });
+  await fireEvent(month(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(month()).toHaveAccessibilityValue({ text: 'August' });
+  expect(screen.getByText(/ August \d+, 2026, made afterward/)).toBeOnTheScreen();
+  expect(slider()).toHaveAccessibilityValue({ now: at });
+});
+
 test('the averages of past days keep the month, the weather and the hour of the forecast', async () => {
   const today = inJuly();
   await render(<HowItWorks/>);

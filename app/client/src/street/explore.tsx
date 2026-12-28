@@ -58,18 +58,15 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   return (
     <>
       <Picture {...now.picture} number={number} {...(!known && { lead: "Gridcast's forecast of the city's electricity use on a real day." })} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known} most={most}/>
-      <Curb first={(
-        <>
+      <Curb full={<Months months={months} moment={season} onMove={choice.moved}/>}>
         <View style={wide ? styles.row : styles.said}>
           <Marks label="Weather" options={KINDS} chosen={went ? wish : kind} onChoose={choice.choose} large={wide} onRoad width={wide ? undefined : (i) => (four ? COLUMNS[i] : '50%')}/>
           {wide && <View style={styles.push}/>}
           {now.button ?? <Button ref={back} onRoad label="Back to Gridcast's forecast" onPress={() => change('gridcast')}/>}
         </View>
-        <T aria-live="polite" color={PAPER} style={[styles.words, { minHeight: size(25 * (wide ? 2 : 4)) }]}>{now.words}</T>
-        </>
-      )} full={<Months months={months} moment={season} onMove={choice.moved}/>}>
+        <T aria-live="polite" color={PAPER} style={[styles.words, { minHeight: size(25 * (wide ? 2 : 3)) }]}>{now.words}</T>
         {reason}
-        <View>
+        <View style={wide && styles.links}>
           {side === 'gridcast' && <Quiet label="Show the average of past days instead" kind="small" color={PAPER} onPress={() => change('past')}/>}
           <Where/>
         </View>
@@ -104,6 +101,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 24 },
   push: { flexGrow: 1 },
   said: { gap: 6 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 24 },
   words: { maxWidth: 640 },
   below: { paddingTop: 12, gap: 10 },
   asks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34 },

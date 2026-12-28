@@ -1,7 +1,7 @@
 // Who lives in the drawings: people, animals, boats and trains, and how they move. The people are those of the app
 // (app/client/src/street/people.tsx). Everybody is drawn with the feet at zero, heading right.
 import { COAL, paint, PAPER } from './light.js';
-import { at, dice, G, HIGH, P, WIDE } from './draw.js';
+import { at, dice, G, HIGH, P, WIDE } from './pen.js';
 
 const b = (color) => paint(P[color] ?? color, 'body');
 const E = `stroke="${COAL}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"`;
