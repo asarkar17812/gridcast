@@ -10,6 +10,15 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 | Record | The daily forecasts by week, when each was saved and made public, and how far off it was. All days by month and by year, with the worst ones and those of one kind. A button checks the public files against their list. Then the average misses of Gridcast, the simple rule and the operator in the 2026 test, and in 2027 as scores come in |
 | About | Who made it, and why |
 
+<img src="../docs/images/site_how_it_works.png" width="820" alt="The page How it works for a hot day, July 1, 2026. Over a drawing of Union Square, a yellow band shows the test forecast for each hour, and a red line what the city used. At 4 PM the forecast was 10,380 megawatts, and the city used 9,630. The band held 21 of 24 hours.">
+
+*How it works, on a hot day. The yellow band is the test forecast, made afterward, and the red line is what the city used. That
+afternoon the forecast was too high.*
+
+<img src="../docs/images/site_record.png" width="820" alt="The Record page for all of 2026. Each of twelve houses is a month, and each window a day. The lower a window's shade, the further off the forecast was. July has the most dark windows. Average miss in megawatts over the 334 days tested afterward: Gridcast 119, simple rule 125, grid operator 130.">
+
+*Record, for all of 2026. Each window is a day: the lower its shade, the further off the forecast was.*
+
 | Folder | What it is | Made with |
 |---|---|---|
 | [client](client) | What you see | React Native, with [Expo](https://expo.dev) |
