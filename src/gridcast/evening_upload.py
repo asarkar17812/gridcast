@@ -14,13 +14,12 @@ listing old ones, and gives each pushed commit a name so that git never throws i
 from __future__ import annotations
 
 import tempfile
-import time
 from pathlib import Path
 
 from gridcast import evening_run
 from gridcast.arrival import REPOSITORY
 from gridcast.ingestion import bronze
-from gridcast.upload import Git
+from gridcast.upload import Git, clear_old_lock
 
 BRANCH, NAME = "evening-record", "ledger.jsonl"
 NOTE = b"""# Gridcast: the record of the evening forecast
@@ -33,23 +32,12 @@ What the lines mean, and how the forecast will be judged, is on the main branch 
 """
 
 
-def _clear_old_lock(git: Git, remote: str, branch: str = BRANCH) -> None:
-    """A git that was killed can leave the lock of this branch's own name behind, which would stop every later upload.
-    No upload takes ten minutes, so an older one is nobody's."""
-    lock = git.root / git.line("rev-parse", "--git-common-dir") / "refs" / "remotes" / remote / f"{branch}.lock"
-    try:
-        if lock.exists() and time.time() - lock.stat().st_mtime > 600:
-            lock.unlink()
-    except OSError:
-        pass  # the upload itself will say what is wrong
-
-
 def ledger(root: Path = bronze.ROOT, remote: str = "origin", branch: str = BRANCH, path: Path | None = None, note: bytes = NOTE) -> str | None:
     """Upload new lines of a ledger to its branch. Returns what was done, or None if there was nothing new.
 
     Without further arguments it is the evening forecast's ledger. The same-day forecast gives its own branch, file and note."""
     git, tracked, path = Git(root), f"refs/remotes/{remote}/{branch}", path or evening_run.ledger_path()
-    _clear_old_lock(git, remote, branch)
+    clear_old_lock(git, remote, branch)
     here, parent, there = path.read_bytes() if path.exists() else b"", None, b""
     if git.line("ls-remote", "--heads", remote, f"refs/heads/{branch}"):
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")
