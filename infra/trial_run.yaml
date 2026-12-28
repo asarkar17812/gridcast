@@ -70,8 +70,9 @@ Resources:
               commands:
                 - git clone --quiet https://github.com/asarkar17812/gridcast.git code && git -C code checkout --quiet "$COMMIT"
                 - aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE%%/*}"
-                - docker build --quiet --tag "$IMAGE" code
+                - docker build --quiet --target mix --tag "$IMAGE" code
                 - docker run --rm --network none "$IMAGE" python -m pytest -q tests/test_shadow_run.py tests/test_live.py
+                - docker run --rm --network none "$IMAGE" /opt/venv-mix/bin/python -c "import sys; sys.path.insert(0, 'scripts'); import shadow_run, mix_forecast; sys.exit([x for x in mix_forecast.not_as_fixed() if 'get-model' not in x] or 0)"
                 - docker push --quiet "$IMAGE"
 
   # The disk and a private bucket for files on their way in and out ------------------------------------------------------
@@ -153,7 +154,8 @@ Resources:
       ContainerDefinitions:
         - Name: run
           Image: !Sub "${Images.RepositoryUri}:${Commit}"
-          Command: [python, scripts/shadow_run.py]
+          # the frozen forecasts, then the mix of three methods, also when a forecast of the first program failed
+          Command: [sh, -c, "python scripts/shadow_run.py; first=$?; /opt/venv-mix/bin/python scripts/shadow_run.py --mix; exit $((first | $?))"]
           LogConfiguration: {LogDriver: awslogs, Options: {awslogs-group: !Ref RunLog, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: run}}
           MountPoints:
             - {SourceVolume: shadow, ContainerPath: /shadow}
