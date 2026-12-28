@@ -57,7 +57,7 @@ function draw() {
   house(s, { x: 86, w: 88, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'lime', arch: true, lintel: 'trim', cornice: 'lime', courses: true, coolers: 0.2 }); stoop(s, { x: 86, w: 88, h: 42, steps: 'lime', door: 'steel' });
   house(s, { x: 174, w: 82, floors: 4, cols: 3, storey: 35, shop: 40, wall: 'brick', arch: true, lintel: 'trim', cornice: 'steel', courses: true, coolers: 0.15 }); stoop(s, { x: 174, w: 82, h: 42, steps: 'lime', door: 'wood' });
   tower(s, 274, 42, 19, 136, 'brick');
-  // low shops, with room for a billboard on their roof
+  // low shops
   s.add(fill(rect(302, 0, 180, 50), 'ox')); s.add(fill(rect(298, 48, 188, 5), 'lime'));
   shop(s, { x: 302, w: 90, h: 46, board: 'steel', stripe: 'steel', text: 'Stoop Books', size: 12.5 }); shop(s, { x: 392, w: 90, h: 46, board: 'yellow', stripe: 'red', text: 'Schmear Here', size: 12.5, door: 1 });
   s.snow(cap(298, 486, 54, 3));
@@ -90,7 +90,6 @@ const WIDE8 = 1352;
 
 export default {
   id: 'prospect', name: 'Prospect Park', where: 'Grand Army Plaza, Brooklyn', crop: 284, draw,
-  board: { x: 306, up: 62, w: 265, h: 66 }, small: { x: 302, up: 62, w: 210, h: 82 },
-  text: 'Row houses, the arch, and the meadow behind it. Bikes keep to their green lane. Before 9 AM and after 9 PM dogs may run free here.',
+  text: 'Row houses, the arch, and the meadow behind it. Bikes keep to their green lane. Before 9 AM and after 9 PM dogs can be off-leash here.',
   moments: [['Dogs at 7 AM in May', { clock: 7, month: 5, weather: 'normal' }, 817], ['Blossom in April', { clock: 13, month: 4, weather: 'normal' }], ['Sledding in January', { clock: 15, month: 1, weather: 'snow' }, 817], ['Raccoon at 2 AM', { clock: 2, month: 9, weather: 'normal' }, 817]],
 };

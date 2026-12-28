@@ -10,12 +10,15 @@ import csv
 import gzip
 import io
 import json
+import re
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
 USE = "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_SUBREGION_{}.csv"
 FORECAST = "https://api.weather.gov/gridpoints/OKX/34,45/forecast/hourly"  # the square that holds Central Park
+OTHERS = "https://raw.githubusercontent.com/asarkar17812/gridcast/operator-and-rule/"  # the grid operator's forecast and the simple rule's
+PRACTICED = "https://raw.githubusercontent.com/asarkar17812/gridcast/main/data/audit/practice_days_2026.json"
 PUBLIC = "https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast/"  # Gridcast's forecasts, from its daily run
 OWN, LIST = PUBLIC + "latest.json", PUBLIC + "ledger.jsonl"  # the newest ones, and the list of all
 MEASURED = ("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=NYC&data=tmpf&{}&{}&tz=Etc/UTC"
@@ -83,7 +86,7 @@ def sky(words, chance):
 def expected(body):
     hours = {}
     for hour in json.loads(body)["properties"]["periods"]:
-        words, chance = hour["shortForecast"], (hour["probabilityOfPrecipitation"] or {}).get("value") or 0
+        words, chance = re.sub(r"\bChance (?!Of\b)", "Chance Of ", hour["shortForecast"]), (hour["probabilityOfPrecipitation"] or {}).get("value") or 0
         hours[key(datetime.fromisoformat(hour["startTime"]))] = {"degrees": hour["temperature"], "words": words, "sky": sky(words, chance)}
     return hours
 

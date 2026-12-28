@@ -4,4 +4,5 @@ api/.city.json
 api/.forecast.json
 api/.days.json
 api/.public.json
+api/.others.json
 api/.score.jsonl

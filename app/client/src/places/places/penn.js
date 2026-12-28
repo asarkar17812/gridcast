@@ -94,7 +94,6 @@ function draw() {
 
 export default {
   id: 'penn', name: 'Penn Station', where: 'From Eighth Avenue to Seventh, Manhattan', crop: 806, draw,
-  board: { x: 1066, up: 64, w: 265, h: 66 }, small: { x: 1100, up: 64, w: 210, h: 82 },
   text: 'The round Garden above the tracks and the glass entrance on 33rd Street. More people hurry by at rush hour.',
   more: 'On the left are the columns of Moynihan Train Hall.',
   moments: [['Rush hour at 8 AM', { clock: 8, month: 5, weather: 'normal' }, 420], ['Empire State at 9 PM', { clock: 21, month: 9, weather: 'normal' }], ['Snow at 5 PM', { clock: 17, month: 1, weather: 'snow' }, 0], ['Pizza rat at 2 AM', { clock: 2, month: 7, weather: 'normal' }]],

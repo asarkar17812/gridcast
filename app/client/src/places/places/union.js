@@ -73,7 +73,7 @@ function draw() {
   const top = house(s, { x: 256, w: 92, floors: 4, cols: 4, storey: 34, shop: 42, wall: 'ox', lintel: 'tan', sill: 'tan', cornice: 'wood', tanks: [[24, 26, 42]] });
   escape(s, { left: 272, right: 332, floors: 4, storey: 34, shop: 42, top }); shop(s, { x: 256, w: 92, h: 42, board: 'steel', stripe: 'steel', crates: true });
 
-  // low shops, with room for a billboard on their roof
+  // low shops
   s.add(fill(rect(768, 0, 144, 50), 'tan'), fill(rect(764, 48, 152, 5), 'ox'));
   shop(s, { x: 768, w: 72, h: 46, board: 'ox', text: 'Sole Food', size: 12 }); shop(s, { x: 840, w: 72, h: 46, board: 'steel', stripe: 'steel', text: 'Grounded', size: 12, door: 0 });
   s.snow(cap(764, 916, 54, 3));
@@ -105,8 +105,7 @@ function draw() {
 
 export default {
   id: 'union', name: 'Union Square', where: '14th Street, Manhattan', crop: 530, draw,
-  board: { x: 650, up: 62, w: 265, h: 66 }, small: { x: 700, up: 62, w: 210, h: 82 },
-  text: 'The clock on Con Edison\'s tower shows the hour that you choose.',
+  text: 'The clock on Con Edison\'s tower shows the hour you choose.',
   more: 'Farmers sell here by day, and in November and December a red and white holiday market takes over.',
   moments: [['Pumpkins at 10 AM', { clock: 10, month: 10, weather: 'normal' }, 0], ['Holiday market at 5 PM', { clock: 17, month: 12, weather: 'normal' }, 0], ['Thunder in July', { clock: 16, month: 7, weather: 'storm' }], ['Pizza rat at 1 AM', { clock: 1, month: 6, weather: 'normal' }, 600]],
 };

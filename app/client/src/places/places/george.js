@@ -87,7 +87,7 @@ function draw() {
   hall(s, 584);
   tree(s, 158, 116, { kind: 'maple', foot: ground(158) - 2, seed: 4, ground: lawn }); tree(s, 264, 76, { kind: 'cherry', foot: ground(264) - 6, seed: 9, ground: lawn }); tree(s, 372, 78, { kind: 'linden', foot: ground(372) - 6, seed: 15, ground: lawn }); tree(s, 6, 124, { kind: 'pine', foot: 88, wide: 0.3 });
 
-  // low shops by the ferry, with room for a billboard on their roof
+  // low shops by the ferry
   quay.add(fill(rect(384, -4, 192, 54), '#d9a55c'), fill(rect(380, 48, 200, 5), 'steel'));
   shop(quay, { x: 384, w: 96, h: 46, board: 'blue' }); // the terminal, with the island's own railway
   shop(quay, { x: 480, w: 96, h: 46, board: 'steel', stripe: 'steel', text: 'Next Boat Café', size: 11.5, tx: 524, door: 0 });
@@ -115,8 +115,7 @@ function draw() {
 
 export default {
   id: 'george', name: 'St. George', where: 'Borough Hall and the ferry, Staten Island', crop: 372, draw,
-  board: { x: 314, up: 62, w: 265, h: 66 }, small: { x: 376, up: 62, w: 210, h: 82 },
-  text: 'The orange ferry crosses the harbor day and night. Borough Hall\'s clock shows the hour that you choose.',
+  text: 'The orange ferry crosses the harbor day and night. Borough Hall\'s clock shows the hour you choose.',
   more: 'Wild turkeys walk on the hill by day, and deer come out after dark.',
   flock: { x: 1045, up: 130, w: 185, h: 102 },
   moments: [['Turkeys at 10 AM', { clock: 10, month: 4, weather: 'normal' }, 60], ['Ferry at sunset', { clock: 19, month: 9, weather: 'normal' }, 817], ['Storm on the bay', { clock: 15, month: 8, weather: 'storm' }, 817], ['Deer at 10 PM', { clock: 22, month: 11, weather: 'normal' }, 100]],

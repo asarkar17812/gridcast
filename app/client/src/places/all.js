@@ -28,11 +28,6 @@ export const SKYLINES = {
   jay: [191, 191, 191, 191, 202, 202, 202, 202, 202, 191, 191, 191, 191, 207, 230, 193, 175, 175, 146, 56, 56, 56, 56, 56, 56, 56, 56, 56, 103, 125, 244, 285, 285, 138, 133, 131, 132, 134, 149, 149, 149, 165, 241, 233, 165, 149, 149, 149, 87, 159, 159, 159, 159, 159, 159, 159],
 };
 export const PLACES = Object.keys(LOAD);
-/** The longest words of any place. The page keeps room for them, so that nothing moves when another place comes. */
-export const LONGEST = {
-  name: 'Brooklyn Promenade', where: 'Brooklyn Heights, above the East River',
-  text: 'Trinity Church, Federal Hall with Washington on its steps, and the Stock Exchange. When it is warm, the tables on Stone Street stay full until late. Afterwards the street belongs to a cat.',
-};
 
 /** The number of any place but this one. */
 export function anyBut(id, roll = Math.random) {

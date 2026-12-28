@@ -36,7 +36,7 @@ export const keyframes = Object.entries(WAYS).map(([name, [, stops]]) => `@keyfr
 export function Pause({ color }: { color: string }) {
   const runs = useRuns();
   return (
-    <Pressable role="button" aria-label={runs ? 'Pause the street' : 'Let the street move'} style={styles.pause} onPress={() => letRun(!runs)}>
+    <Pressable role="button" aria-label={runs ? 'Pause the street animation' : 'Play the street animation'} style={styles.pause} onPress={() => letRun(!runs)}>
       <Svg width={34} height={34} viewBox="0 0 34 34" aria-hidden><Circle cx={17} cy={17} r={15.5} fill="none" stroke={color} strokeWidth={1.8}/><Path d={runs ? 'M11 10h4v14h-4ZM19 10h4v14h-4Z' : 'M13 9.5L25 17L13 24.5Z'} fill={color}/></Svg>
     </Pressable>
   );

@@ -14,7 +14,7 @@ from service import WHO, about, clock, long_date, midnight, moment, new_york, su
 
 YEAR = record.YEARS[0]
 SHOWN = kinds.SHOWN
-SHOULD = 22  # of a day's 24 hours, the ones that should land in a band of 90%
+SHOULD = 22  # of a day's 24 hours, the ones that a band of 90% should hold
 NAMES = {"gridcast": "Gridcast", "simple_rule": "the simple rule", "operator": "the grid operator"}
 HOURS = [clock(new_york(midnight("2026-01-01")).replace(hour=hour), minutes=False).replace("12 PM", "noon").replace("12 AM", "midnight") for hour in range(24)]
 
@@ -39,10 +39,11 @@ def _landed(levels, used):
     """What a look back at the day shows: how many hours landed in the band, and the biggest miss."""
     inside = sum(low <= real <= high for (low, _, high), real in zip(levels, used))
     miss, worst = max((abs(real - middle), -hour) for hour, ((_, middle, _), real) in enumerate(zip(levels, used)))
-    return f"{'All' if inside == 24 else f'{inside} of'} 24 hours landed in the yellow band. About {SHOULD} should. The biggest miss was {about(miss)} MW, at {HOURS[-worst]}.", -worst
+    held = "all 24 hours" if inside == 24 else f"{inside} of 24 hours, and the other {'one is' if inside == 23 else f'{24 - inside} are'} circled"
+    return f"The yellow band held {held}. It aims for about {SHOULD}. The biggest miss was {about(miss)} MW, at {HOURS[-worst]}.", -worst
 
 
-def _day(name, kind, seen, levels, sky, score, made, hottest):
+def _day(name, kind, seen, levels, sky, score, saved, hottest):
     middle = [hour[1] for hour in levels]
     peak = middle.index(max(middle))
     verdict, worst = _landed(levels, seen["used"])
@@ -51,17 +52,18 @@ def _day(name, kind, seen, levels, sky, score, made, hottest):
         "kind": kind, "date": name, "title": long_date(name), "sunrise": sunrise.hour, "sunset": sunset.hour,
         "levels": levels, "used": seen["used"], "sky": sky, "peak": peak, "worst": worst, "busy": hottest if middle[peak] >= service.BUSY else None,
         "note": f"{record.weather(seen)}. The forecast had the busiest hour at {HOURS[peak]}, with about {about(middle[peak])} megawatts (MW).",
-        "verdict": verdict if score else f"{verdict} A practice day has no score.",
-        "made": made or "Run in December 2026, after the day was over, with only what was public by 10 AM the day before.",
-        "score": score, "words": score and closest(score),
+        "verdict": verdict,
+        "made": saved[1] if saved else "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+        "saved": saved and saved[0],
+        "score": score, "words": score and ("This was a practice day for the 2027 test, so its score counts for nothing." if saved else closest(score)),
     }
 
 
 def _made(day, line, public):
-    """When a practice day's forecast was saved, and whether it was also published in time."""
+    """When a practice day's forecast was saved, by itself and in a sentence that says whether it was also published in time."""
     saved, shown = (new_york(moment(at)) for at in (line["made_at"], public["published_at"]))
     late = f", and published late, on {shown:%B} {shown.day}" if moment(public["published_at"]) >= midnight(day) else ""
-    return f"Practice for the 2027 test. Saved on {saved:%B} {saved.day}, before the day began{late}."
+    return f"{saved:%B} {saved.day}", f"This forecast was practice for the 2027 test. It was saved on {saved:%B} {saved.day}, before the day began{late}."
 
 
 def _practice(read):
@@ -75,6 +77,7 @@ def real(read):
     past, levels = json.loads(read(service.PAST)), {day["day"]: [hour["mw"] for hour in day["hours"]] for day in json.loads(read(service.CURVES))["days"]}
     lines, hottest = record.tested(read), service._hottest(read)["inside_90"]
     scores = {day: {who: round(line["miss"][who]) for who in WHO} for day, line in lines.items()}
+    scores |= {day: {who: round(miss[who]) for who in WHO} for day, miss in record.practiced(read).items()}
     recent, saved, made = _practice(read)
     picked, days = past["picked"] | kinds.pick(recent), past["days"] | recent
     months = [{"name": f"{date(YEAR, month, 1):%B}", "days": [

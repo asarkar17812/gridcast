@@ -2,7 +2,7 @@
 the forecast was. Beside it stand the days of 2026 on which Gridcast was tested afterward. The two are never averaged together.
 
 What the city used comes from the U.S. Energy Information Administration. For a day of 2027 no number is made from it, and it is
-drawn over the forecast of 10:00 only: see "What the city used, drawn on the site" in forecasts/README.md, which also says what the
+drawn over the forecast of 10:00 only. The same goes for the grid operator's forecast and the simple rule's, drawn beside it: see "What the city used, drawn on the site" in forecasts/README.md, which also says what the
 scores mean. None of the days and none of the averages here are questions of the 2027 test.
 """
 import hashlib
@@ -20,7 +20,7 @@ YEARS = (2026, 2027)
 MONTHS = [f"{year}-{month:02}" for year in YEARS for month in range(1, 13)]
 OPENS = 30  # scored days, from which on the year opens with 2027
 SHOWN = ("q05", "q50", "q95")
-PRACTICE = "Practice, not scored."
+PRACTICE = "Practice for the 2027 test."
 PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
 
 
@@ -47,6 +47,30 @@ def public_days(body, kept, get):
     return days
 
 
+def other_days(body, kept, get):
+    """The grid operator's forecast and the simple rule's for each hour of the days that are over: those of the test on 2026 from one file, and
+    then one file for each day, read once and compared with its code in the public list."""
+    if number := broken(lines := entries(body)):
+        raise ValueError(f"Line {number} of the list of the two other forecasts does not fit the one before it")
+    pick = lambda hours: [[hour["operator"], hour["simple_rule"]] for hour in hours]
+    days = {day: known for day, known in kept.items() if known["code"] is None} or {
+        each["day"]: {"code": None, "hours": pick(each["hours"])} for each in json.loads(get("others_by_hour_2026.json"))["days"]}
+    for line in map(json.loads, lines):
+        if (known := kept.get(line["day"])) and known["code"] == line["file_sha256"]:
+            days[line["day"]] = known
+            continue
+        file = get(line["file"])
+        if hashlib.sha256(file).hexdigest() != line["file_sha256"]:
+            raise ValueError(f"The code of {line['file']} is not the one in the list of the two other forecasts")
+        days[line["day"]] = {"code": line["file_sha256"], "hours": pick(json.loads(file)["hours"])}
+    return days
+
+
+def others(read):
+    """By day, each hour's two forecasts. Nothing, if they were taken off GitHub."""
+    return {day: each["hours"] for day, each in json.loads(read(service.OTHERS) or b"{}").items()}
+
+
 def when(at):
     """'Dec 28, 9:41 AM'."""
     at = new_york(at)
@@ -54,11 +78,11 @@ def when(at):
 
 
 def _peak(day, hours):
-    """'Forecast peak 6,150 MW, 5 PM', by the middle of the forecast."""
+    """'Busiest hour 5 PM, 6,150 MW', by the middle of the forecast."""
     middle, begins = [hour[1] for hour in hours], midnight(day)
     top = middle.index(max(middle))
     names = service._hour_names([new_york(begins + timedelta(hours=h)) for h in range(len(middle))])
-    return f"Forecast peak {service.about(middle[top])} MW, {names[top].replace('12 PM', 'noon').replace('12 AM', 'midnight')}"
+    return f"Busiest hour {names[top].replace('12 PM', 'noon').replace('12 AM', 'midnight')}, {service.about(middle[top])} MW"
 
 
 # One day ---------------------------------------------------------------------------------------------------------------------
@@ -71,15 +95,16 @@ def weather(seen):
     return f"High {seen['high']}°F{fell}"
 
 
-def _line(day, seen, state, why=None, miss=None, hours=0):
-    """What a list or a calendar shows of a day. `state` is scored, wait, practice or none. The misses keep their decimals for the averages."""
+def _line(day, seen, state, why=None, miss=None, hours=0, trial=None):
+    """What a list or a calendar shows of a day. `state` is scored, wait, practice or none. The misses keep their decimals for the averages.
+    `trial` is how far off the forecasts of a practice day were, which enters no average and no order."""
     return {"day": day, "title": short_date(day), "state": state, "why": why, "weather": weather(seen), "kinds": seen["kinds"] if seen else [],
-            "miss": miss, "hours": hours}
+            "miss": miss, "hours": hours, "trial": trial}
 
 
 def _light(line):
-    miss = line["miss"]
-    return {**{key: line[key] for key in ("day", "title", "state", "why", "weather", "kinds")}, "score": miss and {who: round(miss[who]) for who in WHO}}
+    return {**{key: line[key] for key in ("day", "title", "state", "why", "weather", "kinds")},
+            **{name: line[of] and {who: round(line[of][who]) for who in WHO} for name, of in (("score", "miss"), ("trial", "trial"))}}
 
 
 def tested(read):
@@ -87,6 +112,11 @@ def tested(read):
     past = json.loads(read(service.PAST))["days"]
     scored = {each["day"]: each for each in json.loads(read(service.TESTS))["days"]}
     return {day: _line(day, seen, "scored", None, scored[day]["mean_miss_mw"], scored[day]["hours"]) for day, seen in past.items()}
+
+
+def practiced(read):
+    """How far off the forecasts of the practice days were."""
+    return {each["day"]: each["mean_miss_mw"] for each in json.loads(read(service.PRACTICED) or b'{"days": []}')["days"] if each["mean_miss_mw"]}
 
 
 def saved_lines(read):
@@ -101,7 +131,7 @@ def saved_lines(read):
 def _saved(read, now, first):
     """Every day from the record's first to the newest that has a forecast."""
     seen, scores = json.loads(read(service.DAYS) or b"{}"), {line["day"]: line for line in map(json.loads, entries(read(service.DAILY)))}
-    lines, today = {}, f"{new_york(now).date()}"
+    lines, today, trials = {}, f"{new_york(now).date()}", practiced(read)
     day = date.fromisoformat(min(first, default=BEGINS))
     while f"{day}" <= max(first, default=""):
         name = f"{day}"
@@ -109,7 +139,7 @@ def _saved(read, now, first):
         if name not in first:
             lines[name] = _line(name, known, "none", "No forecast, no score.")
         elif name < JUDGED:
-            lines[name] = _line(name, known, "practice", PRACTICE)
+            lines[name] = _line(name, known, "practice", PRACTICE, trial=trials.get(name))
         elif score and score["counts"] and score["mean_miss_mw"]:
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:
@@ -121,24 +151,26 @@ def _saved(read, now, first):
     return lines
 
 
-def _letter(line, saved, public, seen, now):
+def _letter(line, saved, public, seen, now, beside=None):
     """A day with its forecast, as it was before the day began, and with what happened."""
     day, made = line["day"], saved and moment(saved["made_at"])
+    over = midnight(f"{date.fromisoformat(day) + DAY}") <= now
     return {
         **_light(line), **dict(zip(("sunrise", "sunset"), (at.hour for at in sun(day)))),
-        "over": midnight(f"{date.fromisoformat(day) + DAY}") <= now,
+        "over": over,
         "saved": saved and {"made": when(made), "in_time": made < midnight(day), "checksum": saved["forecast_sha256"],
                             "hours": round((made - midnight(day)).total_seconds() / 3600, 2)},  # from the day's first moment: negative is before it
         "public": public and {"when": when(moment(public["published_at"])), "in_time": moment(public["published_at"]) < midnight(day), "file": public["file"]},
         "band": public and public["hours"], "peak": public and _peak(day, public["hours"]),
         "used": seen["used"] if public and seen else None,  # only over a forecast
+        "others": beside if public and over else None,  # the same, and only once the day is over
     }
 
 
 def _letters(read, now, days):
     first, public, seen = saved_lines(read), json.loads(read(service.PUBLIC) or b"{}"), json.loads(read(service.DAYS) or b"{}")
-    lines = _saved(read, now, first)
-    return [_letter(lines[day], first.get(day), public.get(day), seen.get(day), now) for day in sorted(lines) if days is None or days(day)]
+    lines, beside = _saved(read, now, first), others(read)
+    return [_letter(lines[day], first.get(day), public.get(day), seen.get(day), now, beside.get(day)) for day in sorted(lines) if days is None or days(day)]
 
 
 def letters(read, month, now):
@@ -147,8 +179,9 @@ def letters(read, month, now):
     if month >= BEGINS[:7]:
         return {"days": here}
     seen = json.loads(read(service.PAST))["days"]
+    beside = others(read)
     levels = {each["day"]: [hour["mw"] for hour in each["hours"]] for each in json.loads(read(service.CURVES))["days"] if each["day"][:7] == month}
-    return {"days": [{**_letter(line, None, None, None, now), "band": levels[day], "peak": _peak(day, levels[day]), "used": seen[day]["used"]}
+    return {"days": [{**_letter(line, None, None, None, now), "band": levels[day], "peak": _peak(day, levels[day]), "used": seen[day]["used"], "others": beside.get(day)}
                      for day, line in tested(read).items() if day[:7] == month]}
 
 

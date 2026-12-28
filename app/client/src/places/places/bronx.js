@@ -82,7 +82,7 @@ function draw() {
   s.add(fill(rect(1196, 0, 50, 36), 'blue'), fill(rect(1204, 0, 34, 28), 'glass'), line(seg([1221, 0], [1221, 28]), 1), fill(rect(1190, 29, 62, 7), 'trim'));
 
   tree(s, 726, 96, { kind: 'linden', seed: 33 }); tree(s, 838, 124, { kind: 'maple', seed: 44, wide: 0.36 });
-  // low shops, with room for a billboard on their roof
+  // low shops
   s.add(fill(rect(492, 0, 198, 50), 'brick'), fill(rect(490, 48, 204, 5), 'cream'));
   shop(s, { x: 492, w: 66, h: 46, board: 'blue', stripe: 'blue', text: 'Big Slice', size: 12 }); shop(s, { x: 558, w: 66, h: 46, board: 'ox', text: 'Chop Chop', stripe: 'yellow', size: 11.5, crates: true, door: 0 }); shop(s, { x: 624, w: 66, h: 46, board: 'steel', text: 'Clean Cut', size: 12 });
   s.snow(cap(490, 694, 54, 3));
@@ -106,8 +106,7 @@ function draw() {
 
 export default {
   id: 'bronx', name: 'Grand Concourse', where: 'Joyce Kilmer Park, the Bronx', crop: 332, draw,
-  board: { x: 426, up: 62, w: 265, h: 66 }, small: { x: 486, up: 62, w: 210, h: 82 },
-  text: 'Apartment houses of the 1930s with windows around their corners, a mosaic of fish at one door, and the marble Lorelei fountain.',
+  text: '1930s apartment houses with corner windows, a mosaic of fish at one door, and the marble Lorelei fountain.',
   more: 'Pigeons circle above their house on the roof.',
   flock: { x: 900, up: 210, w: 180, h: 95 },
   moments: [['Open hydrant on a hot day', { clock: 15, month: 7, weather: 'hot' }, 700], ['June evening at 8 PM', { clock: 20, month: 6, weather: 'normal' }, 540], ['Fall at 4 PM', { clock: 16, month: 10, weather: 'normal' }], ['Snow at 7 PM', { clock: 19, month: 2, weather: 'snow' }]],

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
 import type { Scores } from '../api';
-import { COAL, FORECAST, ROAD, useColors, useWide } from '../theme';
+import { COAL, ROAD, useColors, useRoom, useWide, YELLOW } from '../theme';
 import { T } from './basics';
 import { Shape } from './daily';
 import { LINE } from './monthly';
@@ -16,8 +16,7 @@ const SAMPLES = {
   gridcast: (
     <Piece>
       <Path d={`M0 22${WAVE}`} fill="none" stroke={COAL} strokeWidth={21}/>
-      <Path d={`M0 22${WAVE}`} fill="none" stroke={FORECAST.outer} strokeWidth={18}/>
-      <Path d={`M0 22${WAVE}`} fill="none" stroke={FORECAST.inner} strokeWidth={9}/>
+      <Path d={`M0 22${WAVE}`} fill="none" stroke={YELLOW} strokeWidth={18}/>
       <Path d={`M0 22${WAVE}`} fill="none" stroke={COAL} strokeWidth={2.6}/>
     </Piece>
   ),
@@ -26,11 +25,12 @@ const SAMPLES = {
 };
 
 function Side({ of, name, text, mw }: { of: keyof typeof SAMPLES; name: string; text: string; mw: number }) {
-  const wide = useWide(), colors = useColors();
+  const wide = useWide(), colors = useColors(), tight = !useRoom(1100) && wide; // then the names stand below the samples
   return (
     <View style={[styles.side, wide && styles.half, { borderColor: colors.rule }]}>
-      <View style={styles.head}>{SAMPLES[of]}<T kind={wide ? 'sign' : 'phoneSign'} role="heading" aria-level={3} style={styles.name}>{name}</T></View>
-      <T kind="strong"><T kind={wide ? 'huge' : 'phoneHuge'} style={styles.figure}>{mw}</T> megawatts off on average</T>
+      <View style={[styles.head, tight && styles.high]}>{SAMPLES[of]}<T kind={wide ? 'sign' : 'phoneSign'} role="heading" aria-level={3} style={!tight && styles.name}>{name}</T></View>
+      {tight ? <View><T kind="huge" style={styles.figure}>{mw}</T><T kind="strong">megawatts off on average</T></View>
+        : <T kind="strong"><T kind={wide ? 'huge' : 'phoneHuge'} style={styles.figure}>{mw}</T> megawatts off on average</T>}
       <T>{text}</T>
     </View>
   );
@@ -39,7 +39,7 @@ function Side({ of, name, text, mw }: { of: keyof typeof SAMPLES; name: string; 
 export function Misses({ scores: { groups: [all], simple_mw } }: { scores: Scores }) {
   return (
     <View style={useWide() ? styles.row : styles.one}>
-      <Side of="gridcast" name="Gridcast" mw={all.gridcast_mw} text="Measured from the dark line inside the yellow band."/>
+      <Side of="gridcast" name="Gridcast" mw={all.gridcast_mw} text="Its forecast is the dark line inside the yellow band."/>
       <Side of="simple_rule" name="Simple rule" mw={simple_mw} text="The operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison."/>
       <Side of="operator" name="Grid operator" mw={all.operator_mw} text="Its forecast helps decide which power plants run. It's fixed about two and a half hours before Gridcast's, with less information."/>
     </View>
@@ -47,11 +47,12 @@ export function Misses({ scores: { groups: [all], simple_mw } }: { scores: Score
 }
 
 const styles = StyleSheet.create({
-  one: { gap: 18 },
+  one: { gap: 18, maxWidth: 600 },
   row: { flexDirection: 'row', gap: 44 },
   half: { flex: 1 },
   side: { gap: 8, borderTopWidth: 1.5, paddingTop: 14 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  high: { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
   name: { flex: 1 },
   piece: { width: 108, height: 44, backgroundColor: ROAD, overflow: 'hidden', flexShrink: 0 },
   figure: { fontVariant: ['tabular-nums'] },

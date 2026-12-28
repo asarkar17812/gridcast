@@ -62,14 +62,14 @@ const DRAWN = {
 
 type Point = [drawn: keyof typeof DRAWN, name: string, text: string];
 const CITY: Point[] = [
-  ['plant', 'Fewer plants started for nothing', 'A forecast that is too high starts power plants that nobody needs. One that is too low means buying expensive power at short notice.'],
-  ['backup', 'Less power kept on standby', 'Rules approved in 2025 let past misses help decide how much backup the grid holds. Smaller misses could mean less of it.'],
+  ['plant', 'Fewer plants started for nothing', "If the forecast is too high, plants start up that nobody needs. If it's too low, expensive power has to be bought at short notice."],
+  ['backup', 'Less power kept on standby', 'Rules approved in 2025 let past misses help decide how much power is kept on standby. Smaller misses could mean less.'],
   ['air', 'Perhaps cleaner air', 'Plants kept for busy hours tend to emit more sulfur dioxide for the same electricity. Fewer surprises could mean using them less.'],
 ];
 const YOU: Point[] = [
   ['bill', 'A slightly lower bill', 'Con Edison adds no profit to what it pays for electricity, so savings could reach your bill.'],
-  ['notice', 'Earlier word on a very hot day', "On June 24, 2025, New Yorkers were asked to use less that same evening. A better forecast could mean more notice. Gridcast isn't better on the busiest days yet."],
-  ['washer', 'A better hour for laundry', "You could run the washer outside tomorrow's busiest hours. That helps the grid, but saves most homes no money."],
+  ['notice', 'Earlier warning on a very hot day', "On June 24, 2025, New Yorkers were asked to cut back that same evening. A better forecast could mean more notice, but Gridcast isn't better on the busiest days."],
+  ['washer', 'A better hour for laundry', "You could keep the washer off during tomorrow's busiest hours. That helps the grid, but saves most homes no money."],
 ];
 
 /** Three things on one pavement, each with its name. The words are below it, as in the street on top. */
@@ -101,7 +101,7 @@ export function What() {
       <View style={[styles.both, wide && [styles.two, styles.level]]}>
         <T kind={wide ? 'lead' : 'body'} style={[styles.line, wide && styles.half]}>A computer model that forecasts how much electricity New York City will use in each hour of the next day. It makes a new forecast every morning.</T>
         <View style={[styles.words, wide && styles.half]}>
-          <Sub>What it improves</Sub>
+          <Sub>What it tries to improve</Sub>
           <T>The state grid operator's forecast, which helps decide which power plants run tomorrow. Gridcast corrects it with weather forecasts and the latest electricity use.</T>
         </View>
       </View>
@@ -142,5 +142,5 @@ const styles = StyleSheet.create({
   on: { marginRight: -40 }, // to where the next one stands
   stands: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, borderBottomWidth: 2 },
   name: { flex: 1, paddingBottom: 8 },
-  sources: { maxWidth: 784 },
+  sources: { maxWidth: 600 },
 });

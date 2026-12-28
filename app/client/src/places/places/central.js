@@ -115,8 +115,7 @@ function draw() {
 
 export default {
   id: 'central', name: 'Central Park', where: 'Bow Bridge on the Lake, Manhattan', crop: 446, draw,
-  board: { x: 496, up: 24, w: 265, h: 66 }, small: { x: 540, up: 24, w: 210, h: 82 },
-  text: 'Rowing boats from spring to fall, ice and snow in winter.',
+  text: 'Rowboats from spring to fall, ice and snow in winter.',
   more: 'After dark an owl sits in the tree on the left, in memory of Flaco, who left the park\'s zoo in 2023 and lived in the city for a year.',
   moments: [['October at 2 PM', { clock: 14, month: 10, weather: 'normal' }], ['Boats on a hot day', { clock: 16, month: 7, weather: 'hot' }], ['Snow at 9 AM', { clock: 9, month: 2, weather: 'snow' }], ['Owl at 11 PM', { clock: 23, month: 6, weather: 'normal' }, 0]],
 };

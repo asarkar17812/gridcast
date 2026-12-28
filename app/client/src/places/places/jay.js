@@ -111,7 +111,6 @@ function draw() {
 
 export default {
   id: 'jay', name: 'Downtown Brooklyn', where: 'Jay Street and MetroTech Commons', crop: 186, draw,
-  board: { x: 441, up: 64, w: 265, h: 66 }, small: { x: 492, up: 64, w: 210, h: 82 },
   text: '370 Jay Street above its subway station, and the old fire headquarters.',
   more: 'Red chairs stand under the trees of MetroTech Commons, and the small robot belongs to a student.',
   moments: [['Blossom in April', { clock: 13, month: 4, weather: 'normal' }, 690], ['Robot in October', { clock: 11, month: 10, weather: 'normal' }, 640], ['Windows at 7 PM', { clock: 19, month: 12, weather: 'normal' }, 0], ['Snow at 9 AM', { clock: 9, month: 1, weather: 'snow' }, 690]],

@@ -7,7 +7,7 @@ import { Moment, near, newYork, useMoment } from './moment';
 export const WEATHER = [['normal', 'Normal'], ['hot', 'Hot'], ['stormy', 'Stormy'], ['snowy', 'Snowy']] as const;
 export type Kind = (typeof WEATHER)[number][0];
 
-/** What a day of this kind may look like at some hour, for the buttons and for an average day, which has no weather of its own. */
+/** What a day of this kind may look like at some hour, for an average day, which has no weather of its own. */
 export function weather(kind: Kind, month: number, clock: number): Weather {
   if (kind === 'snowy') return 'snow';
   if (kind !== 'stormy') return 'clear';

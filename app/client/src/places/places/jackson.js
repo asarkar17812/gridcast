@@ -97,7 +97,6 @@ function draw() {
 
 export default {
   id: 'jackson', name: 'Jackson Heights', where: 'Roosevelt Avenue, Queens', crop: 446, draw,
-  board: { x: 582, up: 40, w: 265, h: 66, hangs: true }, small: { x: 609, up: 36, w: 210, h: 82, hangs: true }, // below the rails
   text: 'The 7 train passes above the shops, day and night, and on sunny days its tracks throw stripes of light on the street. By day a cat sits beside the fruit.',
   moments: [['Stripes of light at noon', { clock: 12, month: 6, weather: 'normal' }], ['Rush hour at 6 PM', { clock: 18, month: 11, weather: 'normal' }], ['Snow at 8 AM', { clock: 8, month: 1, weather: 'snow' }], ['Cat and rat at 2 AM', { clock: 2, month: 8, weather: 'normal' }, 600]],
 };

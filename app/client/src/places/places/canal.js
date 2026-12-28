@@ -113,7 +113,6 @@ function draw() {
 
 export default {
   id: 'canal', name: 'Canal Street', where: 'At Lafayette Street, Manhattan', crop: 436, draw,
-  board: { x: 612, up: 64, w: 265, h: 66 }, small: { x: 654, up: 64, w: 210, h: 82 },
   text: 'The shops of Chinatown. In February a lion dances for the Lunar New Year.',
   more: 'On the left are a tall brick tower from 1915 and an iron front from 1857.',
   moments: [['Lion in February', { clock: 13, month: 2, weather: 'normal' }], ['Shopping on a hot day', { clock: 15, month: 7, weather: 'hot' }, 200], ['Lanterns at 8 PM', { clock: 20, month: 10, weather: 'normal' }, 817], ['Last lights at 1 AM', { clock: 1, month: 11, weather: 'normal' }, 0]],

@@ -2,15 +2,13 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
-import { LONGEST } from '../places/all';
 import { useStill } from '../street/moment';
 import { another, useTown, useComing } from '../street/town';
 import { PAPER, useWide } from '../theme';
 import { Quiet, T } from './basics';
 
-/** Other words don't jump into place: the old ones go, and then the new ones come. There is always room for the longest ones, so
-    that nothing around them moves. */
-function Words({ mark, room, children }: { mark: string; room: ReactNode; children: ReactNode }) {
+/** Other words don't jump into place: the old ones go, and then the new ones come. */
+function Words({ mark, children }: { mark: string; children: ReactNode }) {
   const still = useStill(), box = useRef<ViewInstance>(null), latest = useRef({ mark, children }), leaves = useRef<Animation>(undefined);
   const [shown, setShown] = useState({ mark, children });
   latest.current = { mark, children };
@@ -29,40 +27,33 @@ function Words({ mark, room, children }: { mark: string; room: ReactNode; childr
       leaves.current.onfinish = () => setShown({ ...latest.current });
     }
   }, [mark, shown, still]);
-  return (
-    <View style={styles.stack}>
-      <View aria-hidden style={[styles.one, styles.unseen]}>{room}</View>
-      <View ref={box} style={styles.one}>{mark === shown.mark ? children : shown.children}</View>
-    </View>
-  );
+  return <View ref={box} style={styles.words}>{mark === shown.mark ? children : shown.children}</View>;
 }
 
 const line = ({ name, where }: { name: string; where: string }) => <><T kind="smallStrong" color={PAPER}>{name}.</T> {where}. The numbers are for the whole city.</>;
 
-/** On the dark strip: the place, whose numbers these are, and a button for the next one. */
+/** On the dark strip: a button for the next place, this one, and whose numbers these are. The button comes first, so it never moves. */
 export function Where() {
   const place = useTown(), coming = useComing(), wide = useWide();
   if (!place) return null;
   return (
     <View style={[styles.line, wide && styles.wide]}>
-      <Words mark={coming ?? place.id} room={<T kind="small">{line(LONGEST)}</T>}>
+      <Quiet label="Show another place" kind="small" color={PAPER} onPress={another}/>
+      <Words mark={coming ?? place.id}>
         <T kind="small" color={PAPER} aria-live="polite">{coming === 'on' ? 'On the way to another place.' : coming ? "That place didn't load. Check your connection." : line(place)}</T>
       </Words>
-      <Quiet label="Another place" kind="small" color={PAPER} onPress={another}/>
     </View>
   );
 }
 
 /** Below it: what there is to see. */
 export function Sights() {
-  const place = useTown(), wide = useWide(), ends = 'Each visit begins at another place.';
-  return place && <Words mark={place.id} room={<T kind="small">{LONGEST.text} {ends}</T>}><T kind="small">{place.text} {wide && place.more && `${place.more} `}{ends}</T></Words>;
+  const place = useTown(), wide = useWide();
+  return place && <Words mark={place.id}><T kind="small">{place.text}{wide && place.more && ` ${place.more}`}</T></Words>;
 }
 
 const styles = StyleSheet.create({
-  line: { columnGap: 20 },
-  wide: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  stack: { display: 'grid' } as object,
-  one: { gridArea: '1 / 1' } as object,
-  unseen: { visibility: 'hidden' } as object,
+  line: { columnGap: 24 },
+  wide: { flexDirection: 'row', alignItems: 'center' },
+  words: { flexShrink: 1 },
 });

@@ -1,4 +1,4 @@
-import { type Href, router, usePathname } from 'expo-router';
+import { type Href, Link, router, usePathname } from 'expo-router';
 import { TabList, type TabListProps, Tabs, TabSlot, type TabsSlotRenderOptions, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { type ComponentProps, createContext, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StatusBar, StyleSheet, View, type ViewInstance } from 'react-native';
@@ -51,17 +51,36 @@ function useArrival(arrives: boolean) {
   return { screen, style: Platform.OS !== 'web' && { opacity: way } };
 }
 
+/** Gives the keyboard to the screen in sight. It gets no ring, because nobody chose it with the keyboard. */
+function focusScreen() {
+  const main = [...document.querySelectorAll('main')].find((each) => getComputedStyle(each).visibility !== 'hidden');
+  if (!main) return;
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+}
+
+const SCROLLS = [' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+/** The screen scrolls and not the window, so the browser's keys for it need a screen that has the keyboard. */
+function useKeys() {
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const press = ({ key, ctrlKey, altKey, metaKey }: KeyboardEvent) => {
+      if (ctrlKey || altKey || metaKey || !SCROLLS.includes(key)) return;
+      const now = document.activeElement;
+      if (!now || now === document.body || (now.closest('[role="navigation"]') && key !== ' ')) focusScreen();
+    };
+    window.addEventListener('keydown', press, true);
+    return () => window.removeEventListener('keydown', press, true);
+  }, []);
+}
+
 /** Whoever followed a link with the keyboard goes on from the new screen, not from one that has gone. */
 function useFocus({ to, from }: Walk) {
   useEffect(() => {
     if (Platform.OS !== 'web' || from !== undefined) return;
     const now = document.activeElement;
     if (now && now !== document.body && getComputedStyle(now).visibility !== 'hidden') return;
-    const main = [...document.querySelectorAll('main')].find((each) => getComputedStyle(each).visibility !== 'hidden');
-    if (!main || !document.documentElement.dataset.ready) return;
-    if (toPart(window.location.hash.slice(1))) return;
-    main.tabIndex = -1;
-    main.focus({ preventScroll: true });
+    if (document.documentElement.dataset.ready && !toPart(window.location.hash.slice(1))) focusScreen();
   }, [to, from]);
 }
 
@@ -142,13 +161,17 @@ function Behind() {
 function Bar({ children, ...list }: TabListProps) {
   const colors = useColors();
   const wide = useWide(), large = useTextScale() >= 1.3;
-  const gutter = useGutter(), ink = useInk(), turn = useTurn('color, stroke');
+  const gutter = useGutter(), ink = useInk(), turn = useTurn('color, stroke'), here = usePathname() === '/', still = useStill();
   const { bottom } = useSafeAreaInsets();
   return (
     <View {...list} role="navigation" style={!wide && { backgroundColor: colors.bar, paddingBottom: Platform.OS === 'web' ? 0 : bottom }}>
       {wide && <Behind/>}
       <View style={wide ? [styles.barWide, { paddingHorizontal: gutter }] : styles.bar}>
-        {wide && <View style={styles.name}><Mark size={34} edge={ink} turn={turn}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></View>}
+        {wide && (
+          <Link href="/" asChild onPress={() => toTop('/', here ? (still ? 'fade' : 'glide') : undefined)}>
+            <Pressable aria-label="Gridcast, to the Live page" style={styles.name}><Mark size={34} edge={ink} turn={turn}/><T kind="heading" role="none" color={ink} style={turn}>Gridcast</T></Pressable>
+          </Link>
+        )}
         <View style={wide ? styles.tabsWide : [styles.tabs, large && styles.rows]}>{children}<Line/></View>
       </View>
     </View>
@@ -163,6 +186,7 @@ function App() {
   const [places, setPlaces] = useState<Record<string, Place>>({});
   const put = useCallback((path: string, { x, y, width }: Place) => setPlaces((all) => ({ ...all, [path]: { x, y, width } })), []);
   useFocus(walk);
+  useKeys();
   return (
     <WalkContext value={{ ...walk, all }}>
     <PlacesContext value={{ places, put }}>
@@ -199,7 +223,7 @@ const styles = StyleSheet.create({
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
   bar: { width: '100%' },
   barWide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: 60 },
-  name: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   tabs: { flexDirection: 'row' },
   rows: { flexWrap: 'wrap' },
   tabsWide: { flexDirection: 'row', gap: 28 },
