@@ -47,7 +47,7 @@ const columns = (room: boolean, name: string): Column[] => [
   ['Weather', weather, 1.9],
 ];
 
-function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data: Data; coolers?: string; more: () => void }) {
+function LiveCity({ data: { days, official, next, rough, until }, coolers, more }: { data: Data; coolers?: string; more: () => void }) {
   const wide = useWide(), room = useRoom(350), still = useStill();
   const [seconds, setSeconds] = useState(() => Date.now() / 1000);
   const now = placeOf(days, seconds)!;
@@ -73,14 +73,15 @@ function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data:
     setMoved(false);
     if (date !== now.day.date) moment.glide(named.find((each) => each.date === date)!.peak, 550);
   };
-  const leads = days.some(({ made }) => !made) ? [FORECAST, NEXT, ROUGH] : [FORECAST, NEXT];
-  const said = ({ date, made, hours, peak: top, busy }: LiveDay) => `${date === now.day.date ? 'Today' : 'Tomorrow'}'s ${made ? 'forecast' : 'estimate'} for the whole city is highest around ${called(hours[top]).replace('Noon', 'noon')}, at about ${about(hours[top].q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${made && busy ? ` ${cautionOf(busy)}` : ''}`;
+  const leadOf = ({ date, made, backup }: LiveDay) => (!made ? ROUGH : backup ?? (date === now.day.date ? FORECAST : NEXT));
+  const leads = [...new Set([FORECAST, NEXT, ...days.map(leadOf)])];
+  const said = ({ date, made, hours, peak: top, busy }: LiveDay) => `${date === now.day.date ? 'Today' : 'Tomorrow'}'s ${made ? 'forecast' : 'estimate'} for the whole city is highest around ${called(hours[top]).replace('Noon', 'noon')}, at about ${about(hours[top].q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${made && busy ? ` ${cautionOf(busy, official)}` : ''}`;
   const time = clockOf(now.day.hours, seconds);
   const back = <Fades on={!here}><Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/></Fades>;
   return (
     <>
       <Picture path="/" title={here ? TITLE : titleOf(today ? 'today' : 'tomorrow')} titles={TITLES} start={START} leads={leads} slider={slider}
-        lead={!day.made ? ROUGH : today ? FORECAST : NEXT} plain={!day.made}
+        lead={leadOf(day)} plain={!day.made}
         hours={day.hours} skies={day} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
         when={(at) => { const each = day.hours[near(at, day.hours)]; return `${here && Math.abs(at - now.at) < 0.02 ? time : called(each)}, ${weather(each)}`; }}
         spoken={spoken} onMove={() => setMoved(true)} label={`${day.made ? "Gridcast's forecast" : 'Rough estimate'} for ${today ? 'today' : 'tomorrow'}`}/>

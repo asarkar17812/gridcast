@@ -16,7 +16,7 @@ import { last } from '../src/street/moment';
 const ANSWERS = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
   ['-c', [
     'import json, local, service',
-    'local.read_public = local.read_days = local.read_city = local.read_forecast = local.read_others = lambda: b""', // tests ask no other service
+    'local.read_days = local.read_city = local.read_others = lambda: b""', 'local.read_own = lambda file: b""', // tests ask no other service
     'print(json.dumps({path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}))'].join('\n')],
   { cwd: path.join(__dirname, '..', '..', 'api'), encoding: 'utf8' }));
 
@@ -25,15 +25,17 @@ const LIVE = (() => {
   const first = new Date();
   first.setHours(0, 0, 0, 0);
   const day = (n: number) => ({
-    date: `day ${n}`, title: `Day ${n}`, weekday: 'Monday', month: 1, hot: false, sunrise: 7, sunset: 17, peak: 23, made: 'Sunday at 9:30 AM', busy: null,
+    date: `day ${n}`, title: `Day ${n}`, weekday: 'Monday', month: 1, hot: false, sunrise: 7, sunset: 17, peak: 23, made: 'Sunday at 9:30 AM', busy: null, backup: null,
     hours: Array.from({ length: 24 }, (_, clock) => ({
       name: `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`, clock, start: first.getTime() / 1000 + (24 * n + clock) * 3600,
       q05: 4600 + 10 * clock, q25: 4900 + 10 * clock, q50: 5000 + 10 * clock, q75: 5100 + 10 * clock, q95: 5400 + 10 * clock, degrees: 40, sky: 'clouds', words: 'Cloudy',
     })),
   });
-  return { days: [day(0), day(1)], next: null, rough: null, until: null };
+  return { days: [day(0), day(1)], official: false, next: null, rough: null, until: null };
 })();
 ANSWERS['/api/live'] = LIVE;
+const FIRST = { ...ANSWERS };
+beforeEach(() => { Object.assign(ANSWERS, FIRST); }); // whatever a test before has put there
 
 let online = true;
 beforeEach(() => {
@@ -169,6 +171,44 @@ test('without a forecast for today, the main page shows a rough estimate and cal
   expect(screen.getByText("Gridcast's forecast, made today.")).toBeOnTheScreen();
   expect(screen.getByLabelText("Day 1: Gridcast's forecast, in megawatts")).toBeOnTheScreen();
   ANSWERS['/api/live'] = LIVE;
+});
+
+test('no page speaks of a backup before there is one, and then the main page says which forecast it shows', async () => {
+  for (const Page of [Live, HowItWorks, Record, About]) {
+    const { unmount } = await render(<Page/>);
+    await waitFor(() => expect(screen.getAllByRole('heading').length).toBeGreaterThan(0));
+    expect(screen.queryAllByText(/backup model|now the backup|Gridcast's backup/)).toEqual([]);
+    await unmount();
+  }
+  const before = { ...ANSWERS }, words = "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it.", own = "Gridcast's backup";
+  for (const name of ['/api/scores', '/api/real', '/api/record']) ANSWERS[name] = { ...ANSWERS[name], official: true };
+  const cuts = ['Both years', '2025', '2026'].map((name, i) => ({ name, simple_rule: [14 + i, 11, 17], backup: [8 + i, 6, 11] }));
+  ANSWERS['/api/method'] = { ...ANSWERS['/api/method'], together: { days: 684, inside_90: 93, misses: { gridcast: 101, backup: 111, simple_rule: 116 }, cuts },
+    backup: { days: 12, stood_in: 2, backup: 84, gridcast: 78, simple_rule: 80 } };
+  ANSWERS['/api/live'] = { ...LIVE, official: true, days: [LIVE.days[0], { ...LIVE.days[1], backup: words, busy: 75 }] };
+  const live = await render(<Live/>);
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Tomorrow' }));
+  expect(screen.getByText(words)).toBeOnTheScreen();
+  expect(screen.getByText(/the backup model's band held the real number only 75% of the time/)).toBeOnTheScreen();
+  expect((await screen.findAllByText(own)).length).toBe(2); // above its average miss, and beside its line in the chart of the months
+  expect(screen.getByText(/^The earlier model\. .* steps in when the current one is late\.$/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Today' }));
+  expect(screen.getByText("Gridcast's forecast, made yesterday. It isn't a measurement.")).toBeOnTheScreen();
+  await live.unmount();
+  for (const [Page, said] of [[HowItWorks, /on days already past, with an earlier model that is now Gridcast's backup\.$/], [HowItWorks, /^This part is about the earlier model, now the backup/], [HowItWorks, /^Gridcast averages three forecasts made in different ways\..* an earlier model steps in as the backup\.$/], [HowItWorks, own],
+    [Record, own], [About, /January to November 2026, with an earlier model that is now Gridcast's backup\. The current one is tested in public/]] as const) {
+    const { unmount } = await render(<Page/>);
+    await waitFor(() => expect(screen.getAllByText(said).length).toBeGreaterThan(0));
+    await unmount();
+  }
+  await render(<HowItWorks/>);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Show the technical details' }));
+  expect(await screen.findByText(/^On 684 days .* 101 MW for Gridcast, 111 MW for its backup model and 116 MW for the simple rule\..* expect a smaller difference on new days\./)).toBeOnTheScreen();
+  expect(screen.getByText('9.0% (6.0\u00a0to\u00a011.0)')).toBeOnTheScreen();
+  for (const name of ['Pretrained', 'The backup model', 'Boosted trees']) expect(screen.getByText(name)).toBeOnTheScreen();
+  expect(screen.getByText("How much smaller the backup model's average miss was than the simple rule's, 2026")).toBeOnTheScreen();
+  expect(screen.getByText(/^12 days are scored\. .* On 2 of these days the backup model's forecast counted as Gridcast's\. The score is unfinished\.$/)).toBeOnTheScreen();
+  Object.assign(ANSWERS, before);
 });
 
 test('as long as tomorrow has no forecast, the main page says when it comes', async () => {
@@ -450,6 +490,13 @@ test('the check on the website finds a changed file and a changed list', async (
   expect([bad.checked['2027-01-01'].good, bad.checked['2027-01-02'].good]).toEqual([true, false]);
   files['public-forecast/ledger.jsonl'] = files['public-forecast/ledger.jsonl'].replace('2027-01-01', '2027-01-03');
   expect((await check(shown)).answer).toBe("Entry 2 of the list doesn't fit the one before it.");
+  // The official model's files have lists of their own. Of the backup's, only the days on which it stood in are looked at.
+  files['public-forecast-combined/days/2027-01-02.10.json'] = 'three';
+  files['public-forecast-combined/ledger.jsonl'] = list([{ day: days[1], file: `days/${days[1]}.10.json`, file_sha256: code('three'), record_sha256: code('full') }]);
+  files['combined-record/ledger.jsonl'] = list([{ day: days[1], forecast_sha256: code('full') }]);
+  const mixed = shown.map((letter, i) => ({ ...letter, public: { ...letter.public!, official: i === 1 } }));
+  expect((await check(mixed.slice(1))).answer).toBe('This file matches the list, and each entry of the list fits the one before.');
+  expect((await check(mixed)).answer).toBe("Entry 2 of the list doesn't fit the one before it.");
 });
 
 test('without a connection the scores show, and the record says so and tries again', async () => {

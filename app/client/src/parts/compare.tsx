@@ -10,7 +10,7 @@ import { PAINTS } from '../street/plan';
 import { DRAWN, PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Pair, Section, Sub, T, Unseen } from './basics';
 import { Change, glides, GOES } from './change';
-import { Shape } from './daily';
+import { Backups, Shape, useOwn } from './daily';
 import { AZURE } from './road';
 
 const WHO = [['gridcast', 'Gridcast', YELLOW], ['simple_rule', 'Simple rule', PAPER], ['operator', 'Grid operator', AZURE]] as const;
@@ -38,8 +38,8 @@ function Lines({ row, most }: { row: Row; most: number }) {
 /** Numbers and lines in one table. `when` tells one table from the other to somebody who can't see them. */
 export function Compared({ when, rows, most }: { when: string; rows: Row[]; most: number }) {
   const colors = useColors(), wide = useWide(), beside = useRoom(900), scale = useTextScale();
-  const margin = useMargin();
-  const figures = beside ? 108 * scale : undefined, words = beside && { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin };
+  const margin = useMargin(), own = useOwn();
+  const figures = beside ? 108 * scale : undefined, words = beside ? { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin } : { paddingHorizontal: wide ? 40 : 16 }; // the edge of the words above
   return (
     <View style={styles.compared}>
       <Inside><T>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
@@ -51,7 +51,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
             {WHO.map(([who, name]) => (
               <View key={who} role="columnheader" style={[styles.head, figures ? { width: figures } : styles.third]}>
                 <View style={styles.chip}><Svg width={26} height={22} viewBox="-13 -11 26 22" aria-hidden><Shape who={who} r={7}/></Svg></View>
-                <T kind="smallStrong" style={!beside && styles.fits}>{name}</T>
+                <T kind="smallStrong" style={!beside && styles.fits}>{who === 'gridcast' ? own : name}</T>
               </View>
             ))}
           </View>
@@ -73,7 +73,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
 }
 
 const FAIRER = <T>The simple rule is the fairer comparison, because it's made at the same time as Gridcast's forecast. The operator's is fixed about two and a half hours earlier, with less information.</T>; // what the rule is stands at the top of the page
-const PAST = <T><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
+const PAST = <T key="past"><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
 
 export function Compare() {
   const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily'), wide = useWide();
@@ -93,7 +93,7 @@ export function Compare() {
         {far && <Sub>The 2026 test, on past days</Sub>}
         <Pair>{far ? [<T key="tested">{scores.summary}</T>, PAST] : [<Fragment key="tested"><T>{scores.summary}</T>{PAST}</Fragment>, FAIRER]}</Pair>
       </Inside>
-      <Compared when="from January to November 2026" rows={tested} most={most}/>
+      <Backups when={scores.official}><Compared when="from January to November 2026" rows={tested} most={most}/></Backups>
     </View>
   );
 }
@@ -106,14 +106,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   numbers: { flexDirection: 'row' },
   inline: { flexDirection: 'row' },
-  heads: { paddingHorizontal: 16, paddingBottom: 8, alignItems: 'flex-end' },
+  heads: { paddingRight: 16, paddingBottom: 8 }, // the shapes stand on one line, also where a name needs two
   head: { gap: 5, alignItems: 'flex-start' },
   third: { flex: 1 },
   fits: Platform.OS === 'web' ? ({ fontSize: `min(${15 / 16}rem, 5vw)` } as object) : {}, // the longest word in a third of a phone, also where text is large
   chip: { width: 34, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   name: { flex: 1, paddingRight: 16 },
   stack: { gap: 2 },
-  line: { paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1.5 },
+  line: { paddingRight: 16, paddingVertical: 8, borderTopWidth: 1.5 },
   middle: { alignItems: 'center' },
   figure: { fontVariant: ['tabular-nums'] },
   asphalt: { ...DRAWN, backgroundColor: ROAD, paddingVertical: 10, borderTopWidth: 6, borderColor: PAINTS.stone },

@@ -233,7 +233,7 @@ function tall(wide: boolean, row: boolean, window: number) {
 
 /** On days this busy, the band held less often than it should: so many percent of the time. That stands below the picture, which
     doesn't always have room for it. */
-export const cautionOf = (busy: number | null) => (busy ? `On days in 2026 with a forecast this high, the yellow band held the real number only ${busy}% of the time. It aims for 90%.` : '');
+export const cautionOf = (busy: number | null, official = false) => (busy ? `On days in 2026 with a forecast this high, the ${official ? "backup model's" : 'yellow'} band held the real number only ${busy}% of the time. It aims for 90%.` : '');
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);

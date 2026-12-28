@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
+import { type Scores, useApi } from '../api';
 import { page } from '../page';
 import { Go, Inside, leads, Out, Screen, Section, T } from '../parts/basics';
+import { byBackup } from '../parts/daily';
 import { LitWindow, Stone, Wall } from '../street/home';
 import { COAL, useColors, useWide } from '../theme';
 
@@ -13,7 +15,7 @@ export const generateMetadata = () => page('/about', TAB, `${LEAD} The grid oper
 
 export default function About() {
   const colors = useColors();
-  const wide = useWide();
+  const wide = useWide(), { data: scores } = useApi<Scores>('scores');
   const apart = <T style={[styles.apart, { borderColor: colors.rule }]}>NYISO, the grid operator, has no part in Gridcast, hasn't endorsed it and doesn't use it.</T>;
   return (
     <Screen path="/about" tab={TAB}>
@@ -35,7 +37,7 @@ export default function About() {
         <View style={[styles.answer, wide && styles.wideAnswer]}>
           <View style={styles.text}>
             <Section>Does it work?</Section>
-            <T>A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026. A public test covers all of 2027. Its result comes once, on or after March{'\u00a0'}1, 2028.</T>
+            <T>A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026{byBackup(!!scores?.official)}. {scores?.official ? 'The current one is tested in public on all of 2027. The' : 'A public test covers all of 2027. Its'} result comes once, on or after March{'\u00a0'}1, 2028.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>
               <Go href="/#accuracy">How far off is Gridcast?</Go>

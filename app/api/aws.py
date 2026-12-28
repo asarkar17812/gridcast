@@ -92,17 +92,39 @@ def refresh_daily():
     return {"scores": copy(service.DAILY, read(service.DAILY), new)}
 
 
+def _beside(name, new):
+    """The backup model's forecasts change, and the official model's in the same file stay until refresh_official."""
+    kept = {each: value for each, value in json.loads(read(name) or b"{}").items() if each == service.OFFICIAL}
+    bucket.Object(name).put(Body=json.dumps(new | kept).encode())
+
+
 def refresh_forecast():
     new = fetch(city.OWN)
     days = service.forecasts(new)  # a damaged file stops here, and the copy stays
-    bucket.Object(service.FORECAST).put(Body=new)
+    _beside(service.FORECAST, json.loads(new))
     return {"forecast until": max(days, default=None)}
 
 
 def refresh_public():
     days = record.public_days(fetch(city.LIST), json.loads(read(service.PUBLIC) or b"{}"), lambda name: fetch(city.PUBLIC + name))
-    bucket.Object(service.PUBLIC).put(Body=json.dumps(days).encode())
+    _beside(service.PUBLIC, days)
     return {"public until": max(days, default=None)}
+
+
+def fetch_if_there(address):
+    try:
+        return fetch(address)
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+
+
+def refresh_official():
+    names = service.FORECAST, service.PUBLIC
+    new = record.with_official(*(json.loads(read(name) or b"{}") for name in names), lambda name: fetch_if_there(city.OFFICIAL + name))
+    for name, each in zip(names, new):
+        bucket.Object(name).put(Body=json.dumps(each).encode())
+    return {"official until": max(new[1].get(service.OFFICIAL, {}), default=None)}
 
 
 def refresh_practice():
@@ -146,9 +168,9 @@ def refresh_days():
 
 
 def refresh(event, context):
-    """Each of the eight runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
+    """Each of the nine runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
     done, problems = {}, []
-    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_daily, refresh_practice, refresh_others, refresh_city, refresh_days):
+    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_official, refresh_daily, refresh_practice, refresh_others, refresh_city, refresh_days):
         try:
             done |= step()
         except Exception as error:

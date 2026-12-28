@@ -9,7 +9,7 @@ import { PAINTS } from '../street/plan';
 import { DRAWN, PAPER, RED, ROAD, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Quiet, T } from './basics';
 import { Opens } from './change';
-import { Shape, usePick } from './daily';
+import { Shape, useOwn, usePick } from './daily';
 import { AZURE } from './road';
 import { type Column, Table } from './table';
 
@@ -30,7 +30,7 @@ const Key = ({ who, name }: { who: Who; name: string }) => (
 );
 
 function Chart({ rows }: { rows: Missed[] }) {
-  const wide = useWide(), scale = useTextScale();
+  const wide = useWide(), scale = useTextScale(), own = useOwn() === 'Gridcast' ? 'Gridcast' : 'backup';
   const [width, setWidth] = useState(0);
   const top = 44 * scale, height = wide ? 262 : 190, foot = 32 * scale, left = 72 * scale, right = wide ? 30 : 10;
   const most = Math.ceil(Math.max(...rows.flatMap((row) => WHO.map(([who]) => row[who]))) / 50) * 50, ticks = Array.from({ length: Math.floor(most / 100) + 1 }, (_, i) => i * 100);
@@ -49,7 +49,7 @@ function Chart({ rows }: { rows: Missed[] }) {
             <Rect x={0} y={y(0)} width={width} height={8} fill={RED} stroke="#ffffff" strokeWidth={2}/>
           </Svg>
         )}
-        <T kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.told, { left: wide ? left : 14 }]}>{row ? `${wide ? row.name : row.name.slice(0, 3)}: Gridcast ${row.gridcast} MW, simple rule ${row.simple_rule}, ${wide ? 'grid ' : ''}operator ${row.operator}` : 'Choose a month to see its numbers.'}</T>
+        <T kind={wide ? 'strong' : 'smallStrong'} color={PAPER} style={[styles.told, { left: wide ? left : 14 }]}>{row ? `${wide ? row.name : row.name.slice(0, 3)}: ${own} ${row.gridcast} MW, simple rule ${row.simple_rule}, ${wide ? 'grid ' : ''}operator ${row.operator}` : 'Choose a month to see its numbers.'}</T>
         {ticks.map((mw) => <T key={mw} kind="small" color={PAPER} style={[styles.scale, { top: y(mw) - (mw ? 10 : 20) * scale, width: left - 8 }]}>{mw}{mw === ticks.at(-1) ? ' MW' : ''}</T>)}
         {width > 0 && rows.map((row, i) => i % every === 0 && (
           <T key={row.name} kind={i === at ? 'smallStrong' : 'small'} color={PAPER} style={[styles.month, { top: y(0) + 10, left: Math.min(x(i) - 20 * scale, width - 40 * scale), width: 40 * scale }]}>{row.name.slice(0, 3)}</T>
@@ -59,10 +59,10 @@ function Chart({ rows }: { rows: Missed[] }) {
   );
 }
 
-const columns: Column<Missed>[] = [['Month', ({ name }) => name, 1.3], ...WHO.toReversed().map(([who, name]): Column<Missed> => [name, (row) => String(row[who]), 1])];
+const columnsOf = (own: string): Column<Missed>[] => [['Month', ({ name }) => name, 1.3], ...WHO.toReversed().map(([who, name]): Column<Missed> => [who === 'gridcast' ? own : name, (row) => String(row[who]), 1])];
 
 export function Monthly({ months: { rows, words } }: { months: Scores['months'] }) {
-  const wide = useWide(), colors = useColors();
+  const wide = useWide(), colors = useColors(), own = useOwn();
   const margin = useMargin();
   const [table, setTable] = useState(false);
   return (
@@ -70,14 +70,14 @@ export function Monthly({ months: { rows, words } }: { months: Scores['months'] 
       <View style={wide && styles.row}>
         <View style={[styles.words, wide && [styles.wideWords, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
           <T kind="strong">Average miss in each month of 2026</T>
-          <View style={wide ? styles.list : styles.pair}>{WHO.toReversed().map(([who, name]) => <Key key={who} who={who} name={name}/>)}</View>
+          <View style={wide ? styles.list : styles.pair}>{WHO.toReversed().map(([who, name]) => <Key key={who} who={who} name={who === 'gridcast' ? own : name}/>)}</View>
           <T><T kind="strong">Lower is better:</T> a forecast on the red line would be exactly right. {words}</T>
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart rows={rows}/></View>
       </View>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All months as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        <Opens open={table}><Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columns} rows={rows}/></Opens>
+        <Opens open={table}><Table title="Average miss in each month of 2026, in megawatts. Lower is better" columns={columnsOf(own)} rows={rows}/></Opens>
       </Inside>
     </>
   );

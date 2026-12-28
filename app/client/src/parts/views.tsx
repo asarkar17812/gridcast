@@ -10,7 +10,7 @@ import { COAL, ROAD, useColors, useRoom, useTextScale, useWalls, useWide } from 
 import { Block } from './block';
 import { intoView, Quiet, Sub, T, toView, Unseen, Waiting } from './basics';
 import { Change, GOES, Opens } from './change';
-import { Shape } from './daily';
+import { Backups, Shape, useOwn } from './daily';
 import { Curb, Marks, Switch } from './days';
 import { Found } from './found';
 import { House, MONTHS } from './house';
@@ -72,21 +72,24 @@ function Wishes({ wish, year, choose }: { wish: Wish; year?: number; choose: (wi
 const WHO = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operator', 'Grid operator']] as const;
 
 function Averages({ of, color }: { of: NonNullable<Average['miss']>; color?: string }) {
-  const wide = useWide(), large = useTextScale() >= 1.3, narrow = !useRoom(360);
+  const own = useOwn(), wide = useWide(), large = useTextScale() >= 1.3, narrow = !useRoom(360);
   return (
     <View role="list" style={[styles.three, wide && styles.wideThree, large && !wide && styles.stack]}>
       {WHO.map(([who, name]) => (
-        <View key={who} role="listitem" style={!wide && !large && styles.third}>
+        <View key={who} role="listitem" style={wide ? who === 'gridcast' && styles.gives : !large && styles.third}>
           <View style={styles.one}>
             <View style={styles.chip}><Svg width={26} height={26} viewBox="-13 -13 26 26" aria-hidden><Shape who={who} r={7}/></Svg></View>
             <T kind={narrow && !large ? 'phoneSign' : 'sign'} color={color} style={styles.figure}>{of[who]}</T>
           </View>
-          <T kind="small" color={color}>{name}</T>
+          <T kind="small" color={color} style={!wide && styles.apart}>{who === 'gridcast' ? own : name}</T>
         </View>
       ))}
     </View>
   );
 }
+
+/** At the start of a sentence. */
+const useWhose = () => (useOwn() === 'Gridcast' ? "Gridcast's" : "The backup's");
 
 const OPEN = 'These scores are unfinished and decide nothing.';
 const UNIT = <>Average miss in megawatts. <T kind="strong">Lower is better.</T></>;
@@ -126,7 +129,7 @@ function Week({ data, letters, name, checked }: { data: Saved; letters: Data[]; 
   return (
     <View style={styles.week}>
       <Unseen role="heading" aria-level={2}>{`The forecasts of ${name}`}</Unseen>
-      <Letters letters={letters} checked={checked}/>
+      <Letters letters={letters} checked={checked} official={data.official}/>
       <View style={[styles.notes, wide && styles.columns]}>
         <T kind="small" style={wide && styles.column}>{RED}</T>
         {letters.some(({ others }) => others) && <T kind="small" style={wide && styles.column}>{OTHERS}</T>}
@@ -157,11 +160,11 @@ function MonthHead({ data, month, wish, lines, color }: Told) {
 
 /** Three averages, or when they will come. Those of a kind are the year's, because a month has too few of its days. */
 function MonthWords({ data, month, wish, color }: Omit<Told, 'lines'>) {
-  const kind = wish === 'all' || wish === 'worst' ? undefined : wish, own = kind ? data.kinds[kind] : data.months[Number(month.slice(5)) - 1], practice = month === '2026-12';
+  const whose = useWhose(), kind = wish === 'all' || wish === 'worst' ? undefined : wish, own = kind ? data.kinds[kind] : data.months[Number(month.slice(5)) - 1], practice = month === '2026-12';
   return (
     <View {...GOES} style={styles.words}>
       {practice && <T color={color}>{PRACTICE}</T>}
-      {wish === 'worst' && !practice && <T color={color}>Gridcast's largest misses of the month. Days picked this way can't show which forecast is better.</T>}
+      {wish === 'worst' && !practice && <T color={color}>{whose} largest misses of the month. Days picked this way can't show which forecast is better.</T>}
       {kind && <Sub style={[styles.above, color !== undefined && { color }]}>{data.year === 2026 ? `In all of 2026: ${count(own.days, kind)}` : `In ${goes(data) ? `${data.year} so far` : `all of ${data.year}`}: ${own.days || 'no'} scored ${KINDS[kind][own.days === 1 ? 'day' : 'days']}`}</Sub>}
       {(kind || (wish === 'all' && !practice)) && (own.miss
         ? <><T color={color}>Average miss in megawatts. <T kind="strong" color={color}>Lower is better.</T></T><Averages of={own.miss} color={color}/></>
@@ -172,19 +175,19 @@ function MonthWords({ data, month, wish, color }: Omit<Told, 'lines'>) {
   );
 }
 
-const columns: Column<Line & { name: string }>[] = [
+const columnsOf = (own: string): Column<Line & { name: string }>[] => [
   ['Day', ({ title }) => title, 1.2],
-  ...WHO.map(([who, name]): Column<Line & { name: string }> => [name, ({ score, state }) => (score ? String(score[who]) : state === 'wait' ? 'Not yet' : 'None'), 1]),
+  ...WHO.map(([who, name]): Column<Line & { name: string }> => [who === 'gridcast' ? own : name, ({ score, state }) => (score ? String(score[who]) : state === 'wait' ? 'Not yet' : 'None'), 1]),
   ['Weather', ({ weather }) => weather ?? '', 1.8, 'words'],
 ];
 const AS_TABLE = 'Average miss in megawatts. Lower is better';
 
 function AllDays({ lines, title }: { lines: Line[]; title: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), own = useOwn();
   return (
     <View>
       <Quiet label={open ? 'Hide the table' : 'All days as a table'} aria-expanded={open} onPress={() => setOpen(!open)}/>
-      <Opens open={open}><Table title={title} about={AS_TABLE} columns={columns} rows={lines.map((line) => ({ ...line, name: line.day }))}/></Opens>
+      <Opens open={open}><Table title={title} about={AS_TABLE} columns={columnsOf(own)} rows={lines.map((line) => ({ ...line, name: line.day }))}/></Opens>
     </View>
   );
 }
@@ -226,13 +229,13 @@ function Month({ data, month, wish, day, checked, go }: { data: Days; month: str
   );
 }
 
-const monthColumns: Column<Average & { name: string }>[] = [
+const monthColumnsOf = (own: string): Column<Average & { name: string }>[] => [
   ['Month', ({ name }) => name, 1.3], ['Days', ({ days }) => String(days), 0.7],
-  ...WHO.map(([who, name]): Column<Average & { name: string }> => [name, ({ miss }) => (miss ? String(miss[who]) : ''), 1]),
+  ...WHO.map(([who, name]): Column<Average & { name: string }> => [who === 'gridcast' ? own : name, ({ miss }) => (miss ? String(miss[who]) : ''), 1]),
 ];
 
 function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wish: Wish; turned: boolean; day?: string; checked: Checked; go: (next: { day?: string; turned?: boolean }) => void; enter: (month: number) => void }) {
-  const wide = useWide(), large = useTextScale() >= 1.3, [table, setTable] = useState(false);
+  const whose = useWhose(), who = useOwn(), wide = useWide(), large = useTextScale() >= 1.3, [table, setTable] = useState(false);
   const some = useMemo(() => pick(data.days, wish, turned), [data, wish, turned]), found = useMemo(() => new Set((wish === 'worst' ? some.slice(0, 20) : some).map((line) => line.day)), [some, wish]);
   const kind = wish === 'all' || wish === 'worst' ? undefined : wish, own = kind ? data.kinds[kind] : data.all, scored = data.all.days;
   const open = goes(data) ? ' so far' : '';
@@ -258,14 +261,14 @@ function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wis
         <View {...GOES} style={[styles.lead, wide && styles.wideLead]}>
           <View style={[styles.words, wide && styles.half]}>
             <T kind={wide ? 'large' : 'phoneLarge'} role="heading" aria-level={2}>{title}</T>
-            {wish === 'worst' ? some.length === 0 ? <T>No days scored yet.</T> : <T>Gridcast's {turned ? 'smallest' : 'largest'} misses first. Days picked this way can't show which forecast is better.</T> : kind ? <T>{KINDS[kind].rule}</T> : null}
+            {wish === 'worst' ? some.length === 0 ? <T>No days scored yet.</T> : <T>{whose} {turned ? 'smallest' : 'largest'} misses first. Days picked this way can't show which forecast is better.</T> : kind ? <T>{KINDS[kind].rule}</T> : null}
             {wish !== 'worst' && !own.miss && own.days > 0 && <T>{SOON}</T>}
             {data.year > 2026 && scored > 0 && <T kind="small">{OPEN}</T>}
           </View>
           {wish !== 'worst' && own.miss && (
             <View style={[styles.words, wide && styles.half]}>
               <T>{UNIT}</T><Averages of={own.miss}/>
-              {kind && data.all.miss && <T kind="small">{own.days < FEW ? `${LUCK} ` : ''}All {scored} days: Gridcast {data.all.miss.gridcast}, simple rule {data.all.miss.simple_rule}, grid operator {data.all.miss.operator}.</T>}
+              {kind && data.all.miss && <T kind="small">{own.days < FEW ? `${LUCK} ` : ''}All {scored} days: {who} {data.all.miss.gridcast}, simple rule {data.all.miss.simple_rule}, grid operator {data.all.miss.operator}.</T>}
             </View>
           )}
         </View>
@@ -277,7 +280,7 @@ function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wis
         {wish === 'all' && rows.length > 0 && (
           <View>
             <Quiet label={table ? 'Hide the table' : 'All months as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-            <Opens open={table || large}><Table title={`Average miss in ${data.year}, by month`} about={AS_TABLE} columns={monthColumns} rows={rows}/></Opens>
+            <Opens open={table || large}><Table title={`Average miss in ${data.year}, by month`} about={AS_TABLE} columns={monthColumnsOf(who)} rows={rows}/></Opens>
           </View>
         )}
       </View>
@@ -342,14 +345,14 @@ export function Views({ data, checked, top }: { data: Saved; checked: Checked; t
           </View>
           <Wishes wish={wish} year={view === 'week' ? data.opens.year : undefined} choose={(next) => next !== wish && go({ wish: next, day: undefined, turned: false, ...(view === 'week' && { view: 'year' as const, year: data.opens.year }) })}/>
         </View>
-        <Change mark={now.mark} from={now.from}>
+        <Backups when={data.official && now.view !== 'week' && (now.view === 'month' ? now.month : String(now.year)) < '2027'}><Change mark={now.mark} from={now.from}>
           <View aria-busy={waits} style={[waits && styles.waits, WAITS]}>
             {now.failed ? <View style={[inside, styles.space]}><Waiting failed={mine.failed} retry={mine.retry}/></View>
               : now.view === 'week' ? <View style={inside}><Week data={data} letters={now.letters!} name={now.name} checked={checked}/></View>
                 : now.view === 'month' ? <Month {...{ data: now.days!, month: now.month, wish: now.wish, day, checked }} go={(next) => go({ day: next })}/>
                   : <Year {...{ data: now.days!, wish: now.wish, turned: now.turned, day, checked, go }} enter={(number) => { opened.current = true; go({ view: 'month', month: `${now.year}-${String(number).padStart(2, '0')}`, day: undefined }); }}/>}
           </View>
-        </Change>
+        </Change></Backups>
       </View>
     </>
   );
@@ -361,7 +364,7 @@ const styles = StyleSheet.create({
   wideInside: { paddingHorizontal: 40 },
   bar: { gap: 6 },
   wideBar: { flexDirection: 'row', alignItems: 'center', gap: 28 },
-  when: { flexDirection: 'row', alignItems: 'center' },
+  when: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 }, // the week across New Year has a name of two lines on a tablet
   wholeWhen: { justifyContent: 'space-between' },
   lower: { marginTop: 12 },
   period: { alignItems: 'center', flexShrink: 1 },
@@ -383,7 +386,9 @@ const styles = StyleSheet.create({
   wideThree: { gap: 34 },
   stack: { flexDirection: 'column', gap: 10 },
   third: { flex: 1 },
+  gives: { flexShrink: 1 }, // the longest name takes two lines before the last one leaves the page
   one: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 2 },
+  apart: { paddingRight: 8 }, // from the next name, in a third of a phone
   chip: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   figure: { fontVariant: ['tabular-nums'] },
   panel: { position: 'absolute', top: 28, gap: 22 },
