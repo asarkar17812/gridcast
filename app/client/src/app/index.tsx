@@ -5,14 +5,14 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { type Hour, type Live as Data, type LiveDay, type Scores, useApi, type Year } from '../api';
 import { page } from '../page';
 import { Accuracy } from '../parts/accuracy';
-import { Button, Inside, Out, Part, Quiet, Screen, T, toTop, Waiting } from '../parts/basics';
+import { Inside, Out, Part, Quiet, Screen, T, toTop, Waiting } from '../parts/basics';
 import { Bill } from '../parts/bill';
-import { Curb, Days } from '../parts/days';
+import { Curb, Switch } from '../parts/days';
 import { Purpose, What } from '../parts/purpose';
 import { type Column, Table } from '../parts/table';
 import { Sights, Where } from '../parts/where';
 import { Moment, near, newYork, useMoment, useStill } from '../street/moment';
-import { about, bandOf, called, cautionOf, mw, Picture, topFor } from '../street/picture';
+import { about, called, cautionOf, mw, Picture, topFor } from '../street/picture';
 import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
 const TITLE = "New York City's electricity use right now";
@@ -45,8 +45,8 @@ const columns = (room: boolean, name: string): Column[] => [
   ['Weather', weather, 1.9],
 ];
 
-function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; more: () => void }) {
-  const wide = useWide(), room = useRoom(350), beside = useRoom(1160), still = useStill();
+function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data: Data; coolers?: string; more: () => void }) {
+  const wide = useWide(), room = useRoom(350), still = useStill();
   const [seconds, setSeconds] = useState(() => Date.now() / 1000);
   const now = placeOf(days, seconds)!;
   const [moment] = useState(() => new Moment(now.at));
@@ -61,49 +61,46 @@ function LiveCity({ data: { days, next, rough, until }, more }: { data: Data; mo
     return () => clearInterval(clock);
   }, []);
 
-  const named = days.slice(days.indexOf(now.day)).map((each, i) => ({ ...each, name: i ? 'Tomorrow' : 'Today' }));
+  const named = days.slice(days.indexOf(now.day));
   const highest = Math.max(...days.flatMap(({ hours }) => hours.map(({ q95 }) => q95))), most = topFor(highest, highest > 7600 ? 10000 : 8000);
   const day = named.find((each) => each.date === chosen) ?? named[0], today = day.date === now.day.date, here = today && !moved;
   useEffect(() => { if (here) moment.glide(now.at, 600); }, [here, now.at, moment]);
   const hour = useMoment(moment, (at) => near(at, day.hours));
-  const choose = (next: LiveDay) => {
-    setChosen(next.date);
+  const choose = (date: string) => {
+    setChosen(date);
     setMoved(false);
-    if (next.date !== now.day.date) moment.glide(next.peak, 550);
+    if (date !== now.day.date) moment.glide(named.find((each) => each.date === date)!.peak, 550);
   };
   const leads = days.some(({ made }) => !made) ? [FORECAST, NEXT, ROUGH] : [FORECAST, NEXT];
-  const peak = day.hours[day.peak], name = day.made ? 'Forecast' : 'Rough estimate';
+  const peak = day.hours[day.peak];
   const time = clockOf(now.day.hours, seconds);
   const back = !here && <Quiet label="Back to now" color={PAPER} onPress={() => { setChosen(undefined); setMoved(false); slider.current?.focus(); }}/>;
   return (
     <>
       <Picture path="/" title={here ? TITLE : titleOf(today ? 'today' : 'tomorrow')} titles={TITLES} leads={leads} slider={slider}
-        lead={!day.made ? ROUGH : today ? FORECAST : NEXT} plain={!day.made} band={bandOf(day.busy)}
-        hours={day.hours} peak={day.peak} skies={day} brief least={beside ? 500 : undefined} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
-        when={(at) => { const each = day.hours[near(at, day.hours)]; return `${name} for ${here && Math.abs(at - now.at) < 0.02 ? time : called(each).replace('Noon', 'noon')}: ${weather(each)}`; }}
-        spoken={spoken} onMove={() => setMoved(true)}
-        board={day.made
-          ? { title: "Gridcast's forecast", text: `Made on ${day.made}, before the day began. A new one comes every morning.`, brief: 'A new one every morning.', ask: 'When?', asks: 'When was this forecast made?' }
-          : { title: 'Rough estimate', text: `Not Gridcast's forecast: the last three ${day.weekday}s, averaged and adjusted for temperature.`, brief: "Not Gridcast's forecast.", ask: 'How?', asks: 'How is it estimated?' }}/>
+        lead={!day.made ? ROUGH : today ? FORECAST : NEXT} plain={!day.made}
+        hours={day.hours} skies={day} moment={moment} until={NEVER} shown={SHOWN} still={still} most={most} time={here ? Math.floor(seconds % 3600 / 60) / 60 + now.day.hours[near(now.at, now.day.hours)].clock : undefined}
+        when={(at) => { const each = day.hours[near(at, day.hours)]; return `${here && Math.abs(at - now.at) < 0.02 ? time : called(each)}, ${weather(each)}`; }}
+        spoken={spoken} onMove={() => setMoved(true)} label={`${day.made ? "Gridcast's forecast" : 'Rough estimate'} for ${today ? 'today' : 'tomorrow'}`}/>
       <Curb>
         <View style={wide && styles.row}>
-          {named.length > 1 ? <Days label="Day" days={named} day={day} onDay={choose}/> : next && <T kind="strong" color={PAPER} style={wide && styles.next}>{next}</T>}
-          {wide ? <>{back}<View style={styles.push}/><Button onRoad label="What is Gridcast?" onPress={more}/></>
-            : <View style={styles.links}>{back}<Quiet label="What is Gridcast?" color={PAPER} onPress={more} style={styles.last}/></View>}
+          {named.length > 1 ? <Switch label="Day" options={named.map(({ date }, i) => [date, i ? 'Tomorrow' : 'Today'] as const)} chosen={day.date} onChoose={choose}/> : next && <T kind="strong" color={PAPER} style={wide && styles.next}>{next}</T>}
+          {wide ? <>{back}<View style={styles.push}/><Quiet label="What is Gridcast?" color={PAPER} onPress={more}/></>
+            : <View style={styles.links}><Quiet label="What is Gridcast?" color={PAPER} onPress={more}/>{back}</View>}
         </View>
         <T aria-live="polite" color={PAPER} style={styles.words}>
-          {`${day.made ? 'The forecast' : 'This estimate'} for ${today ? 'today' : 'tomorrow'} is highest around ${called(peak).replace('Noon', 'noon')}, at about ${about(peak.q50)} megawatts (MW).${!wide && day.made && day.busy ? ` ${cautionOf(day.busy)}` : ''}`}
+          {`${day.made ? 'The forecast' : 'This estimate'} for ${today ? 'today' : 'tomorrow'} is highest around ${called(peak).replace('Noon', 'noon')}, at about ${about(peak.q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${day.made && day.busy ? ` ${cautionOf(day.busy)}` : ''}`}
         </T>
         <Where/>
       </Curb>
       <Inside style={styles.below}>
-        <View style={styles.asks}>
-          <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-          <T kind="small">Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>
-        </View>
+        <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
         {table && <Table title={`${day.title}: ${day.made ? "Gridcast's forecast" : 'rough estimate'}, in megawatts`} columns={columns(room, day.made ? 'Forecast' : 'Estimate')} rows={day.hours} at={hour}/>}
-        {rough && <T style={styles.text}>{rough} It rests on the <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. government's figures</Out> for the city, published up to {until}.</T>}
-        <View style={styles.text}><Sights/></View>
+        {rough && <T style={styles.text}>The estimate averages the last three {now.day.weekday}s and adjusts for temperature. It uses the <Out href="https://www.eia.gov/electricity/gridmonitor/" inline>U.S. government's figures</Out> for the city, published up to {until}. {rough}</T>}
+        <View style={[styles.notes, wide && styles.wideNotes]}>
+          <View style={[styles.text, wide && styles.half]}><Sights/></View>
+          <T kind="small" style={[styles.text, wide && styles.half]}>Weather: <Out href="https://www.weather.gov/okx/" inline>National Weather Service</Out>, Central Park.</T>
+        </View>
       </Inside>
     </>
   );
@@ -118,13 +115,13 @@ function Street({ year, failed, retry }: { year?: Year; failed: boolean; retry: 
   }, [known]);
   const day = useMemo(() => {
     const { sunrise, sunset, kinds } = year!.months[month - 1];
-    return { month, sunrise, sunset, hours: kinds[0].q50.map((q50, at) => ({ name: '', clock: at, q05: q50, q25: q50, q50, q75: q50, q95: q50 })) };
+    return { month, sunrise, sunset, hours: kinds[0].q50.map((q50, at) => ({ name: '', clock: at, q05: q50, q50, q95: q50 })) };
   }, [year, month]);
   const moment = useMemo(() => new Moment(clock), [clock]);
   return (
     <>
-      <Picture path="/" title={TITLE} lead={FORECAST} hours={day.hours} peak={clock} skies={day} brief bare moment={moment} until={NEVER} shown={SHOWN} still={still}
-        when={() => ' '} spoken={() => ''} onMove={() => {}} board={{ title: '', text: '', brief: '', ask: '', asks: '' }}/>
+      <Picture path="/" title={TITLE} lead={FORECAST} hours={day.hours} skies={day} bare moment={moment} until={NEVER} shown={SHOWN} still={still}
+        when={() => ' '} spoken={() => ''} onMove={() => {}} label=""/>
       <Curb><View style={styles.wait}>{failed ? <Waiting failed onRoad retry={retry}/> : <T color={PAPER}>Getting the latest numbers.</T>}</View></Curb>
     </>
   );
@@ -144,7 +141,7 @@ export default function Live() {
   const current = data && placeOf(data.days, Date.now() / 1000);
   return (
     <Screen path="/" tab={TAB}>
-      {current ? <LiveCity data={data} more={() => toTop('/#gridcast', still ? 'fade' : 'glide')}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
+      {current ? <LiveCity data={data} coolers={year.data?.home.coolers} more={() => toTop('/#gridcast', still ? 'fade' : 'glide')}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
       <Part path="/" name="gridcast" title="What is Gridcast?"><What/></Part>
       {scores.data && <Part path="/" name="accuracy" title="How far off is Gridcast?"><Accuracy scores={scores.data}/></Part>}
       <Part path="/" name="better" title="What better forecasts could do"><Purpose/></Part>
@@ -154,14 +151,15 @@ export default function Live() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: 24, minHeight: 56 },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 24, minHeight: 48 },
   next: { alignSelf: 'center' },
-  words: { minHeight: 26, maxWidth: 1100 },
+  words: { minHeight: 26, maxWidth: 640 },
   links: { flexDirection: 'row', justifyContent: 'space-between' }, // always there, so that nothing below it jumps
-  last: { marginLeft: 'auto' },
   wait: { minHeight: 92 },
   below: { paddingTop: 12, gap: 6 },
-  asks: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 34 },
+  notes: { gap: 6 },
+  wideNotes: { flexDirection: 'row', gap: 72 },
+  half: { flex: 1 },
   text: { gap: 10, maxWidth: 600 },
   push: { flexGrow: 1 },
 });

@@ -203,15 +203,15 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
         <Lines/>
         <View style={wide ? styles.pair : styles.top}>
           <T style={[styles.lines, wide && styles.half]}><T kind="strong">Ranges.</T> Each model also predicts the size of its miss. Past misses, from periods left out of the fit, are divided by their predicted size. The quantiles of those ratios, times the new predicted size, give the range.</T>
-          <T style={[styles.lines, wide && styles.half]}><T kind="strong">Caps.</T> The linear model may move the operator's forecast by about 8%, the trees by 6%. The weather-driven one first takes out the operator's mean miss of the last 28 days, and then moves it by about the largest step seen in training at most.</T>
+          <T style={[styles.lines, wide && styles.half]}><T kind="strong">Caps.</T> The linear model may move the operator's forecast by about 8%, the trees by 6%. The weather-driven one first takes out the operator's mean miss of the last 28 days, and then moves it by at most about the largest step seen in training.</T>
         </View>
       </View>
-      <Row jump={jump(2)} title="Against a simple rule" text={`The rule corrects the operator's forecast for its recent misses, which fade out with a half-life of 20 days, and for a quarter of this morning's unusual miss. It is made at the same time as Gridcast, with the same load data. It became the main opponent a day after the 2026 score was seen. Against the easier rule fixed before, the cut was ${signed(first)}% (${signed(low)} to ${signed(high)}).`}>
+      <Row jump={jump(2)} title="Against a simple rule" text={`The rule corrects the operator's forecast for its recent misses, which fade out with a half-life of 20 days, and for a quarter of this morning's unusual miss. It is made at the same time as Gridcast, with the same load data. It became the main benchmark a day after the 2026 score was seen. Against the easier rule fixed before, the cut was ${signed(first)}% (${signed(low)} to ${signed(high)}).`}>
         <Cuts kinds={method.kinds}/>
         <T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> January to November 2026, {method.hours.toLocaleString('en-US')} hours. Peak and busiest hours are as forecast the day before. Average miss is the mean absolute error. Range loss is the pinball loss, averaged over the seven quantiles, which also punishes ranges that are too wide. The intervals come from 4,000 resamples of whole weeks and are slightly too narrow. The rule's ranges are its own misses of the past year by hour of the day, scaled with the square of the day's expected peak.</T>
       </Row>
       <Row jump={jump(3)} title="Three years" text="Each month was forecast from earlier days only. The model was built and chosen on 2024 and 2025, so only 2026 is a test. It was run on December 24, 2026, on days already past, and two small fits had been run on 2026 before. That the model was fixed first rests on the author's word.">
-        <Table title="Cuts against the simple rule, and hours inside the 90% range" about="Larger cuts are better. For the range, the closer to 90%, the better. Brackets are 95% intervals. 2026 ends in November." columns={years} rows={method.years}/>
+        <Table title="Cuts against the simple rule, and hours inside the 90% range" about="Larger cuts are better. For the range, the closer to 90%, the better. 95% intervals are in parentheses. 2026 ends in November." columns={years} rows={method.years}/>
       </Row>
       <Row jump={jump(4)} title="Does the range hold?" text={<>In 2026 as a whole, nearly: {all.held[2]}% of hours fell inside the 90% range. On the {busiest.days} days expected to be busiest it was {busiest.held[2]}%, and {method.below}% came in below. The operator's forecast ran too high in the busiest hours, and Gridcast's higher still. {method.weakest.month} held only {method.weakest.inside_90}%. In stand-in forecasts for 2010 to 2019, with other weather data, the range held 91% on the busiest days. <Out href={`${CODE}/docs/range_width.md`} inline>Study of the range</Out></>}>
         <Table title="Hours inside each range in 2026" about="The closer to the percentage above the column, the better." columns={held} rows={method.held}/>
@@ -223,7 +223,7 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
         <Adds adds={method.adds}/>
       </Row>
       <Row jump={jump(7)} title="The 2027 test" text="The model, its packages and these rules were fixed in December 2026."><Facts facts={TEST}/></Row>
-      <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. So is each of Gridcast's own hourly forecasts since late December 2026. The operator's isn't republished.">
+      <Row jump={jump(8)} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. So is each of Gridcast's own hourly forecasts since late December 2026.">
         <View style={wide && styles.links}>
           <Out href={`${CODE}/docs/load_model.md`}>Model notes and limits</Out>
           <Out href="https://github.com/asarkar17812/gridcast/tree/main/src/gridcast/load_models">Code of the three models</Out>
@@ -259,7 +259,7 @@ export function Technical({ path }: { path: string }) {
   return (
     <Part path={path} name="technical" title="For technical readers">
       <Inside style={styles.all}>
-        <T style={styles.lines}>You don't need this to follow the forecast. For statisticians and engineers: inputs, models, 95% intervals, where the ranges fail, and the rules of the 2027 test.</T>
+        <T style={styles.lines}>You don't need this to follow the forecast. It covers inputs, models, tests, where the ranges fail, and the rules for 2027.</T>
         <Button ref={button} outlined label={open ? 'Hide the technical details' : 'Show the technical details'} aria-expanded={open} onPress={() => setOpen(!open)}/>
         {shown && <Details method={data} hide={hide}/>}
       </Inside>
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   end: { marginTop: 22 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34, marginTop: -8 },
   row: { borderTopWidth: 1.5, paddingTop: 16, marginTop: 26, gap: 16 },
-  wideRow: { flexDirection: 'row', gap: 56, paddingTop: 20, marginTop: 40 },
+  wideRow: { flexDirection: 'row', gap: 72, paddingTop: 20, marginTop: 40 },
   top: { gap: 10 },
   left: { width: 340, gap: 10 },
   right: { flex: 1, gap: 14 },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', gap: 20 },
   name: { width: 140, flexShrink: 0 },
   whole: { gap: 18 },
-  pair: { flexDirection: 'row', gap: 56 },
+  pair: { flexDirection: 'row', gap: 72 },
   half: { flex: 1 },
   map: { backgroundColor: ROAD, paddingHorizontal: 28, paddingVertical: 24 },
   mapNarrow: { paddingHorizontal: 14, paddingTop: 18, paddingBottom: 0 },

@@ -37,9 +37,9 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
   const { width } = useWindowDimensions(), margin = useScreenKnown() ? Math.max(0, (width - 1280) / 2) : 0; // beside the text, on a very wide screen
   const figures = beside ? 108 * scale : undefined, words = beside && { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin };
   return (
-    <>
-      <Inside><T style={styles.unit}>Average miss in megawatts. <T kind="strong">A smaller number is better.</T></T></Inside>
-      <View role="table" aria-label={`Average miss ${when}, in megawatts. A smaller number is better`}>
+    <View style={styles.compared}>
+      <Inside><T>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
+      <View role="table" aria-label={`Average miss ${when}, in megawatts. Lower is better`}>
         <View role="row" style={beside && styles.row}>
           <View role="columnheader" style={styles.hidden}/>
           <View style={[styles.numbers, styles.heads, words]}>
@@ -64,7 +64,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
           </View>
         ))}
       </View>
-    </>
+    </View>
   );
 }
 
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   words: { gap: 10 },
   pair: { flexDirection: 'row', gap: 72 },
   half: { flex: 1 },
-  unit: { paddingTop: 4 },
+  compared: { gap: 16 },
   hidden: { position: 'absolute' },
   row: { flexDirection: 'row' },
   numbers: { flexDirection: 'row' },

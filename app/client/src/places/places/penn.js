@@ -1,6 +1,6 @@
 // Penn Station: the colonnade of Moynihan Train Hall, the round Garden above the tracks, the glass entrance on 33rd Street,
 // and the Empire State Building one avenue on.
-import { awning, c, cap, columns, disc, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, station, steps, tree, words } from '../draw.js';
+import { awning, c, cap, columns, disc, even, fill, G, house, lamp, line, pane, poly, raw, rect, seg, sheet, shop, station, steps, tree, words } from '../draw.js';
 import { backs, towers } from '../behind.js';
 import { beasts, bolts, go, layer, LOOKS, only, put, runner, stander, stay, steam, turns, walker, weather } from '../life.js';
 import { COAL } from '../light.js';
@@ -17,7 +17,7 @@ function farley(s, x) {
   s.add(fill(rect(x - 3, base + 73, w + 6, 13), 'lime'), line(seg([x - 3, base + 77], [x + w + 3, base + 77]), 0.6), fill(rect(x - 6, base + 86, w + 12, 4), 'trim'), fill(Array.from({ length: 34 }, (_, i) => rect(x + 2 + i * 12, base + 83, 5, 3)).join(''), 'trim', 0.5));
   s.add(fill(rect(x + 4, base + 90, w - 8, 15), 'lime'), Array.from({ length: 19 }, (_, i) => pane(x + 14 + i * 20.4, base + 93, 9, 8)).join(''), fill(rect(x + 1, base + 104, w - 2, 4), 'trim'));
   // the glass roof of the train hall behind it
-  s.snow(cap(x, x + w, base + 108, 5), cap(x - 6, x + w + 6, base + 90, 2.6), fill(rect(x + 34, 0, w - 68, 3), 'snow', 0));
+  s.snow(cap(x, x + w, base + 108, 5), cap(x - 6, x + w + 6, base + 90, 2.6), fill(rect(x + 46, 0, w - 92, 3), 'snow', 0));
 }
 const pane2 = (x, up, w) => Array.from({ length: 16 }, (_, i) => pane(x + 3 + (i * w) / 16, up, w / 16 - 9, 26) + pane(x + 3 + (i * w) / 16, up + 34, w / 16 - 9, 20)).join('');
 /** The skylights of the train hall: four bows of glass and steel. */
@@ -30,14 +30,15 @@ function garden(s, x) {
   s.add(fill(`M${x} ${G - 36}V${G - top}Q${mid} ${G - top - 13} ${x + w} ${G - top}V${G - 36}Q${mid} ${G - 25} ${x} ${G - 36}Z`, '#d9c3a6'));
   s.add(line(Array.from({ length: 27 }, (_, i) => { const part = -1 + i / 13, bow = Math.cos(part * 1.5); return `M${rib(part).toFixed(1)} ${(G - 37 + 5.5 * bow).toFixed(1)}V${(G - top - 6.5 * bow).toFixed(1)}`; }).join(''), 0.8));
   s.add(fill(`M${x - 4} ${G - top + 2}V${G - top - 9}Q${mid} ${G - top - 23} ${x + w + 4} ${G - top - 9}V${G - top + 2}Q${mid} ${G - top - 11} ${x - 4} ${G - top + 2}Z`, 'trim'), fill(`M${x - 4} ${G - 32}V${G - 43}Q${mid} ${G - 32} ${x + w + 4} ${G - 43}V${G - 32}Q${mid} ${G - 21} ${x - 4} ${G - 32}Z`, 'trim'));
-  // the big screen above the doors
-  s.add(fill(rect(mid - 44, 48, 88, 38), 'tar'), raw(rect(mid - 40, 52, 80, 30), '#2f7f86'), raw(`M${mid - 40} ${G - 52}l24 -16l14 8l20 -14l22 12v10z`, '#ffcb2e'), raw(disc(mid - 22, 74, 4.4), '#f7f4e6'), `<g class="lamps">${raw(rect(mid - 40, 52, 80, 30), '#3fb0b8')}${raw(`M${mid - 40} ${G - 52}l24 -16l14 8l20 -14l22 12v10z`, '#ffd95c')}${raw(disc(mid - 22, 74, 4.4), '#ffffff')}</g>`, line(rect(mid - 44, 48, 88, 38), 1.2));
+  // the big screen above the doors: basketball is played here
+  const ball = (color) => even(mid, 67, `<circle r="11" fill="${color}" stroke="${COAL}" stroke-width="1.2"/>${line('M-11 0H11M0 -11V11M-7.6 -8q7.6 8 0 16M7.6 -8q-7.6 8 0 16', 1)}`);
+  s.add(fill(rect(mid - 44, 48, 88, 38), 'tar'), raw(rect(mid - 40, 52, 80, 30), '#2f7f86'), ball('#ee7b24'), `<g class="lamps">${raw(rect(mid - 40, 52, 80, 30), '#3fb0b8')}${ball('#ff9a3c')}</g>`, line(rect(mid - 44, 48, 88, 38), 1.2));
   s.snow(fill(`M${x - 4} ${G - top - 8}V${G - top - 13}Q${mid} ${G - top - 28} ${x + w + 4} ${G - top - 13}V${G - top - 8}Q${mid} ${G - top - 22} ${x - 4} ${G - top - 8}Z`, 'snow', 1));
 }
 
 /** The entrance on 33rd Street: a sail of glass on slim masts. */
 function gateway(s, x) {
-  const shell = `M${x} ${G - 8}L${x + 14} ${G - 98}Q${x + 64} ${G - 82} ${x + 132} ${G - 56}L${x + 126} ${G - 44}Q${x + 70} ${G - 62} ${x + 34} ${G - 60}L${x + 30} ${G - 8}Z`;
+  const shell = `M${x} ${G}L${x + 14} ${G - 98}Q${x + 64} ${G - 82} ${x + 132} ${G - 56}L${x + 126} ${G - 44}Q${x + 70} ${G - 62} ${x + 34} ${G - 60}L${x + 30} ${G}Z`;
   s.add(fill(rect(x + 30, 0, 92, 14), 'tar', 0), fill([0, 1, 2, 3].map((i) => rect(x + 36 + i * 10, 9 - i * 2.6, 84 - i * 10, 2.6)).join(''), 'stone', 0), line(seg([x + 34, 15], [x + 122, 15]) + seg([x + 122, 0], [x + 122, 15]) + Array.from({ length: 11 }, (_, i) => seg([x + 38 + i * 8, 0], [x + 38 + i * 8, 15])).join(''), 1.4, 'steel'));
   s.add(line(seg([x + 62, 0], [x + 62, 76]) + seg([x + 108, 0], [x + 108, 58]), 3.4), line(seg([x + 62, 0], [x + 62, 76]) + seg([x + 108, 0], [x + 108, 58]), 1.6, 'stone'));
   s.add(fill(shell, '#a9cdd4', 1.4), `<g class="lamps">${raw(shell, '#ffe7ae', 1.4)}</g>`, line(`M${x + 7} ${G - 53}L${x + 32} ${G - 36}M${x + 3} ${G - 28}L${x + 31} ${G - 18}M${x + 11} ${G - 78}L${x + 34} ${G - 60}M${x + 38} ${G - 91}L${x + 52} ${G - 61}M${x + 64} ${G - 82}L${x + 74} ${G - 59}M${x + 90} ${G - 72}L${x + 96} ${G - 55}M${x + 112} ${G - 64}L${x + 114} ${G - 49}`, 0.9));
@@ -51,7 +52,7 @@ function empire(s, x) {
   part(98, 0, 92, 10, 7); part(76, 92, 42, 8, 4); part(56, 134, 92, 6, 9);
   s.add(line([-10, 10].map((dx) => seg([x + dx, 134], [x + dx, 226])).join(''), 0.8));
   const crown = rect(x - 21, 226, 42, 13) + rect(x - 16, 239, 32, 9), mast = `M${x - 9} ${G - 248}L${x - 7} ${G - 276}Q${x} ${G - 290} ${x + 7} ${G - 276}L${x + 9} ${G - 248}Z`;
-  s.add(fill(crown, 'stone', 1.1), fill(mast, 'marble', 1.1), `<g class="lamps">${raw(crown + mast, '#fff3c4', 1.1)}</g>`, line(seg([x - 3, 248], [x - 2.4, 276]) + seg([x + 3, 248], [x + 2.4, 276]), 0.8), line(seg([x, 286], [x, 326]), 1.8), line(seg([x - 2.4, 296], [x + 2.4, 296]) + seg([x - 2, 304], [x + 2, 304]), 1.1));
+  s.add(fill(crown, 'stone', 1.1), fill(mast, 'marble', 1.1), `<g class="lamps">${raw(crown + mast, '#fff3c4', 1.1)}</g>`, line(seg([x - 3, 248], [x - 2.4, 276]) + seg([x + 3, 248], [x + 2.4, 276]), 0.8), line(seg([x, 282], [x, 326]), 1.8), line(seg([x - 2.4, 296], [x + 2.4, 296]) + seg([x - 2, 304], [x + 2, 304]), 1.1));
   s.snow(cap(x - 38, x + 38, 134, 3), cap(x - 28, x + 28, 226, 2.6), cap(x - 21, x + 21, 239, 2));
 }
 
@@ -62,7 +63,7 @@ const cart = `<path d="M-20 -8V-24H18V-8Z" fill="${c('marble')}" stroke="${COAL}
 
 function draw() {
   const back = sheet(), s = sheet(), front = sheet();
-  back.add(towers([[40, 50, 182], [118, 30, 236, 'mast'], [206, 34, 200], [304, 46, 232, 'steps'], [452, 50, 194, 'tank'], [520, 40, 216, 'steps'], [592, 54, 186, 'plain'], ['vanderbilt', 690, 268], [828, 40, 216, 'plain'], [936, 40, 224, 'steps'], [1052, 36, 236, 'mast'], [1150, 40, 226, 'plain'], [1250, 50, 206, 'steps']], { farther: true }));
+  back.add(towers([[40, 50, 182, 'plain'], [118, 30, 236, 'mast'], [206, 34, 200], [304, 46, 232, 'steps'], [452, 50, 194, 'tank'], [520, 40, 216, 'steps'], [592, 54, 186, 'plain'], ['vanderbilt', 690, 268], [828, 40, 216, 'plain'], [936, 40, 224, 'steps'], [1052, 36, 236, 'mast'], [1150, 40, 226, 'plain'], [1250, 50, 206, 'steps']], { farther: true }));
   back.add(towers([[4, 56, 170, 'tank'], [72, 40, 206, 'steps'], ['yorker', 166, 216], ['yards', 256, 252], [306, 40, 188, 'plain'], [354, 44, 214, 'mast'], [406, 38, 176, 'tank'], [708, 34, 200, 'plain'], [820, 34, 184, 'tank'], ['chrysler', 886, 262], [1062, 44, 194, 'steps'], [1112, 60, 160, 'tank'], [1184, 44, 212, 'steps'], [1236, 56, 178, 'plain'], [1300, 48, 218, 'peak']], { low: 92 }));
   backs(back, 818, 958, 3, { low: 96, high: 138 }); backs(back, 1050, 1350, 8);
   back.add(vaults(92));
@@ -93,7 +94,6 @@ function draw() {
 
 export default {
   id: 'penn', name: 'Penn Station', where: 'From Eighth Avenue to Seventh, Manhattan', crop: 806, draw,
-  board: { x: 1066, up: 64, w: 265, h: 66 }, small: { x: 1100, up: 64, w: 210, h: 82 },
   text: 'The round Garden above the tracks and the glass entrance on 33rd Street. More people hurry by at rush hour.',
   more: 'On the left are the columns of Moynihan Train Hall.',
   moments: [['Rush hour at 8 AM', { clock: 8, month: 5, weather: 'normal' }, 420], ['Empire State at 9 PM', { clock: 21, month: 9, weather: 'normal' }], ['Snow at 5 PM', { clock: 17, month: 1, weather: 'snow' }, 0], ['Pizza rat at 2 AM', { clock: 2, month: 7, weather: 'normal' }]],

@@ -1,20 +1,10 @@
-// The days a reader can choose from, each with a strip in the colours of its sky.
-import { type ReactNode, useMemo, useRef } from 'react';
-import { type KeyDownEvent, Platform, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+// What a reader can choose: signs beside each other, or names with a drawn mark. And the dark strip under the street.
+import { type ReactNode, useRef } from 'react';
+import { type DimensionValue, type KeyDownEvent, Platform, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
-import { lightAt, type Skies } from '../street/light';
-import { COAL, PAPER, ROAD, size, useColors, useGutter, useWide } from '../theme';
+import { COAL, PAPER, ROAD, useColors, useGutter, useWide } from '../theme';
 import { T } from './basics';
-
-function SkyStrip({ skies }: { skies: Skies }) {
-  const colors = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i).sky), [skies]);
-  return (
-    <Svg width="100%" height={14} viewBox={`0 0 ${colors.length} 1`} preserveAspectRatio="none" aria-hidden>
-      {colors.map((color, i) => <Rect key={i} x={i} width={1.03} height={1} fill={color}/>)}
-    </Svg>
-  );
-}
+import { Mark, type Marked } from './window';
 
 /** A browser expects one stop for the Tab key, arrows from choice to choice, and that Space chooses instead of scrolling.
     `far` says where the arrows up and down lead, if not to the neighbours. */
@@ -37,18 +27,23 @@ export function useKeys<One>(all: readonly One[], chosen: One, choose: (one: One
   });
 }
 
-export function Days<Day extends Skies & { date: string; name: string }>({ label, days, day, onDay, off = () => false }: {
-  label: string; days: Day[]; day: Day; onDay: (day: Day) => void;
-  off?: (day: Day) => boolean; // can't be chosen now
+/** Names with a drawn mark each. They stand on the page's own ground, or `onRoad` on the dark road. `width` is one's share of a row. */
+export function Marks<Name extends Marked>({ label, options, chosen, onChoose, large, onRoad, width }: {
+  label: string; options: readonly { name: Name; words: string; said?: string }[]; chosen: Name; onChoose: (name: Name) => void;
+  large: boolean; onRoad?: boolean; width?: (i: number) => DimensionValue;
 }) {
-  const wide = useWide(), small = !wide, four = days.length === 4;
-  const keys = useKeys(days, day, onDay, off);
+  const colors = useColors(), ink = onRoad ? PAPER : colors.ink, keys = useKeys(options.map(({ name }) => name), chosen, onChoose);
   return (
-    <View role="radiogroup" aria-label={label} style={[styles.days, wide && styles.daysWide]}>
-      {days.map((one, i) => (
-        <Pressable key={one.date} role="radio" aria-checked={one === day} disabled={off(one)} onPress={() => onDay(one)} {...keys(i)} style={[styles.day, { flexBasis: size(four ? 62 : 90) }, wide && styles.dayWide, off(one) && styles.off, { borderColor: one === day ? PAPER : 'transparent' }]}>
-          <SkyStrip skies={one}/>
-          <T kind={small ? (one === day ? 'smallStrong' : 'small') : one === day ? 'strong' : 'body'} color={PAPER}>{one.name}</T>
+    <View role="radiogroup" aria-label={label} style={[styles.marks, large && styles.largeMarks]}>
+      {options.map(({ name, words, said = words }, i) => (
+        <Pressable key={name} role="radio" aria-checked={name === chosen} aria-label={said} onPress={() => { if (name !== chosen) onChoose(name); }} {...keys(i)} style={[styles.mark, width && { width: width(i) }]}>
+          <View style={[styles.label, large && styles.largeLabel, { borderColor: name === chosen ? ink : 'transparent' }]}>
+            <View style={styles.tag}><Mark of={name} size={large ? 24 : 20}/></View>
+            <View>
+              <T aria-hidden kind={large ? 'strong' : 'smallStrong'} style={styles.room}>{words}</T>
+              <T kind={large ? (name === chosen ? 'strong' : 'body') : name === chosen ? 'smallStrong' : 'small'} color={ink}>{words}</T>
+            </View>
+          </View>
         </Pressable>
       ))}
     </View>
@@ -78,11 +73,13 @@ export function Curb({ first, full, children }: { first?: ReactNode; full?: Reac
 const styles = StyleSheet.create({
   road: { backgroundColor: ROAD, paddingTop: 8, paddingBottom: 18, gap: 10 },
   inside: { gap: 10 },
-  days: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 8, rowGap: 12 },
-  daysWide: { gap: 16 },
-  day: { flexGrow: 1, minHeight: 50, gap: 4, paddingBottom: 4, borderBottomWidth: 5, userSelect: 'none' },
-  off: { opacity: 0.58 },
-  dayWide: { flexBasis: 'auto', flexGrow: 0, width: 150 },
+  marks: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
+  largeMarks: { columnGap: 24 },
+  mark: { userSelect: 'none', alignItems: 'flex-start' },
+  label: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingBottom: 4, borderBottomWidth: 5 },
+  largeLabel: { gap: 8, minHeight: 48 },
+  tag: { padding: 4, backgroundColor: PAPER, borderWidth: 1.4, borderColor: COAL },
+  room: { height: 0, opacity: 0 }, // as wide as the bold name, so that nothing moves aside when it is chosen
   switch: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 2 },
   option: { flex: 1, minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, userSelect: 'none' },
   next: { marginLeft: -2 },

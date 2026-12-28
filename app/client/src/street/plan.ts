@@ -24,13 +24,11 @@ export type Plan = {
   base: number; rise: number; // the plan's width, and units for each 1,000 megawatts on the scale above it
   far: [x: number, w: number, h: number][]; buildings: Building[]; train?: [x: number, w: number]; trees: [x: number, h: number][];
   hydrant: number; table: number; subway: number; bags: number; // on the pavement
-  board: { x: number; w: number; bottom: number; h: number; roof: number };
 };
 
 export const WIDE: Plan = {
   base: 1344, rise: 53.2,
   far: [[0, 60, 214], [52, 54, 232], [120, 60, 140], [176, 34, 196], [214, 70, 158], [290, 60, 192], [345, 44, 214], [420, 50, 236], [470, 60, 206], [540, 60, 262], [600, 48, 232], [640, 70, 216], [700, 40, 276], [760, 60, 246], [820, 70, 226], [900, 44, 282], [980, 60, 250], [1050, 50, 220], [1130, 60, 262], [1200, 50, 236], [1260, 90, 206]],
-  board: { x: 106, w: 266, bottom: 80, h: 124, roof: 72 },
   buildings: [
     { x: 4, w: 84, floors: 4, cols: 4, storey: 36, shop: 36, wall: 'ox', lintel: 'trim', cornice: 'steel', ground: 'stoop', shed: [56, 24, 14] },
     { x: 88, w: 298, floors: 0, cols: 0, storey: 0, shop: 66, parapet: 6, wall: 'tan', ground: 'deli', door: 3 },
@@ -48,7 +46,6 @@ export const WIDE: Plan = {
 export const NARROW: Plan = {
   base: 390, rise: 43,
   far: [[0, 30, 120], [24, 22, 146], [60, 40, 112], [96, 18, 152], [130, 30, 132], [150, 30, 176], [200, 40, 196], [232, 20, 220], [290, 30, 206], [330, 20, 226], [352, 40, 190]],
-  board: { x: 7, w: 138, bottom: 70, h: 86, roof: 62 },
   buildings: [
     { x: 2, w: 150, floors: 0, cols: 0, storey: 0, shop: 56, parapet: 6, wall: 'tan', ground: 'deli', door: 2 },
     { x: 152, w: 92, floors: 5, cols: 5, storey: 30, shop: 38, margin: 5, wall: 'brick', lintel: 'trim', cornice: 'steel', ground: 'cafe', awning: 'ox', door: 0, escape: [1, 3], tanks: [[66, 24, 42]] },
@@ -87,13 +84,6 @@ function pencil() {
   };
 }
 type Pencil = ReturnType<typeof pencil>;
-
-/** Where the billboard hangs that says the numbers are made up. */
-export function placeSign({ board, base }: Plan, width: number, street: number, sy: number) {
-  const w = Math.max((board.w * width) / base, 154), h = Math.max(board.h * sy, 60); // its words need this much
-  const y = Math.max(street - board.bottom * sy - h, Math.min(street - (board.bottom + board.h) * sy, street - board.bottom * sy - h + 7)); // on a small street it hangs lower, out of the way of the chart
-  return { x: (board.x * width) / base, y, w, h };
-}
 
 /** The whole street, for a screen this wide, standing at this height. `sy` is the points for each unit upwards. */
 export function build(plan: Plan, width: number, street: number, sy: number) {
@@ -283,7 +273,7 @@ export function build(plan: Plan, width: number, street: number, sy: number) {
 
   /** The way down to the subway: green rails around the stairs, and a lamp on each side. */
   const subway = (at: number) => {
-    const x = at * sx, w = 58, rail = 17, sign = placeSign(plan, width, street, sy), lamp = plan.train ? 51 : Math.max(31, Math.min(street - sign.y - sign.h - 3, 51)); // on a phone it stands below the billboard
+    const x = at * sx, w = 58, rail = 17, lamp = 51;
     stand.fill(rect(x, street - rail, w, rail), 'tar', false);
     stand.fill([0, 1, 2, 3].map((i) => rect(x + 3 + i * 9, street - 12 + i * 3.4, w - 6 - i * 9, 3.4)).join(''), 'stone', false);
     stand.line(Array.from({ length: 11 }, (_, i) => `M${n(x + (w * (i + 0.5)) / 11)} ${n(street - rail)}V${n(street)}`).join(''), 1.6, 'steel');
@@ -299,20 +289,7 @@ export function build(plan: Plan, width: number, street: number, sy: number) {
   /** The air above hot roofs. */
   const shimmer = (odd: number) => roofs.filter((_, i) => i % 2 === odd).flatMap(([x, w, top]) => [0.3, 0.5, 0.7].map((share, i) => `M${n(x + w * share)} ${n(top - 12 - (i % 2) * 5)}q6 -5 0 -10t0 -10t0 -10`)).join('');
 
-  /** What holds the billboard up. */
-  const legs = () => {
-    const sign = placeSign(plan, width, street, sy);
-    let d = '';
-    for (let i = 0; i <= 4; i++) {
-      const step = (sign.w - 16) / 4, at = sign.x + 8 + step * i;
-      d += `M${n(at)} ${n(sign.y + sign.h)}V${n(y(plan.board.roof))}`;
-      if (i < 4) d += `M${n(at)} ${n(sign.y + sign.h)}L${n(at + step)} ${n(y(plan.board.roof))}`;
-    }
-    walls.line(d, 2);
-  };
-
   if (plan.train) train(plan.train);
-  legs();
   plan.buildings.forEach(raise);
   plan.trees.forEach(tree);
   subway(plan.subway);
@@ -324,8 +301,6 @@ export function build(plan: Plan, width: number, street: number, sy: number) {
     [order[i], order[j]] = [order[j], order[i]];
   }
   cap(-8, width + 8, street - 1, 5);
-  const sign = placeSign(plan, width, street, sy);
-  cap(sign.x - 3, sign.x + sign.w + 3, sign.y + 1, 6);
   const far = plan.far.map(([x, w, h]) => rect(x * sx, y(h), w * sx + 1, h * sy)).join('');
   return { far, walls: walls.shapes, iron: iron.shapes, stand: stand.shapes, glow: glow.shapes, lamps: lamps.shapes, signs, coolers: coolers.shapes, trunks: trunks.shapes, leaves: leaves.shapes, lastLeaves: lastLeaves.shapes, litter: litter.shapes, white: white.shapes, ...open(plan.hydrant), heat: [shimmer(0), shimmer(1)], windows: order.map((i) => windows[i]) };
 }

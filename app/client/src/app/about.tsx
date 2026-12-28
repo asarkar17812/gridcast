@@ -7,7 +7,7 @@ import { COAL, useColors, useWide } from '../theme';
 
 const MAIL = 'mailto:ayush.sarkar@nyu.edu';
 const TAB = 'About | Gridcast';
-const LEAD = "Can the public forecast of New York City's electricity use be improved, and by how much? This project tests it.";
+const LEAD = "Gridcast tests whether the public forecast of New York City's electricity use can be improved, and by how much.";
 export const generateMetadata = () => page('/about', TAB, LEAD);
 
 export default function About() {
@@ -20,7 +20,7 @@ export default function About() {
         <Inside style={[styles.house, wide && styles.wideHouse]}>
           <Stone><T kind={wide ? 'title' : 'phoneTitle'} color={COAL}>About Gridcast</T></Stone>
           <LitWindow
-            first={<T color={COAL}><T kind={wide ? 'phoneHuge' : 'phoneLarge'} color={COAL}>Hi, I'm Ayush.</T> I've been studying math and CS, but I've been increasingly looking for ways to use my education to help others. I had this random idea for a project while taking a class on inverse problems and data assimilation, and given the increasing threats of climate change, I figured I could mess around and have some fun making something directly applicable to people's lives.</T>}
+            first={<T color={COAL}><T kind={wide ? 'phoneHuge' : 'phoneLarge'} color={COAL}>Hi!</T> I've been studying math and CS, but I've been increasingly looking for ways to use my education to help others. I had this random idea for a project while taking a class on inverse problems and data assimilation, and given the increasing threats of climate change, I figured I could mess around and have some fun making something directly applicable to people's lives.</T>}
             second={<T color={COAL}>I've also wanted more exposure to actual logistics and end-to-end software, rather than only numerical algorithms in Python, so I've been trying to learn how to use AWS, AI, and other tools along the way. Claude Code in particular has been instrumental to Gridcast's development, and while I'd encountered much of the modeling and math on my own before this, it felt like a good way to practice what I've been learning alongside an AWS certificate.</T>}
           />
           <Stone wider><T color={COAL} style={styles.contact}>Contact: <T role="link" kind="strong" color={COAL} onPress={() => Linking.openURL(MAIL)} style={styles.mail} {...{ href: MAIL }}>ayush.sarkar@nyu.edu</T></T></Stone>
@@ -34,7 +34,7 @@ export default function About() {
         <View style={[styles.answer, wide && styles.wideAnswer]}>
           <View style={styles.text}>
             <Section>Does it work?</Section>
-            <T>A bit, in a test on January to November 2026, but not clearly in summer or in the busiest hours. A public test runs all through 2027.</T>
+            <T>A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026. A public test runs all through 2027.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>
               <Go href="/#accuracy">How far off is Gridcast?</Go>
@@ -42,7 +42,7 @@ export default function About() {
           </View>
           <View style={styles.text}>
             <Section>What it's made with</Section>
-            <T>The models are in Python, the app in React Native, on Amazon's cloud.</T>
+            <T>The models are in Python, the app in React Native. The website runs on Amazon's cloud.</T>
             <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
           </View>
           {!wide && apart}

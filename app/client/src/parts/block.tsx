@@ -1,4 +1,4 @@
-// A year as a street: a house for each month, a window for each day. Months to come are still scaffolding.
+// A year as a street: a house for each month, a window for each day with a forecast. Months to come are still scaffolding.
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -8,7 +8,7 @@ import { rect } from '../street/plan';
 import { COAL, PAPER, ROAD, useWalls } from '../theme';
 import { T } from './basics';
 import { MONTHS, shapeOf, useSpan } from './house';
-import { Cornice, Scaffold, Shop, SKIES, Skyline, Snow, Tank, Tree, WALLS, winter } from './masonry';
+import { Cornice, Scaffold, Shop, SKIES, Skyline, Snow, Tank, WALLS, winter } from './masonry';
 import { lookOf, Panes, type Place } from './window';
 
 type Props = { data: Days; found: Set<string>; open: (month: number) => void };
@@ -49,10 +49,9 @@ export function Block({ data: { year, days, months }, found, open }: Props) {
         <Rect key={`wall ${month}`} x={x} y={top} width={lot} height={base - top} fill={walls[WALLS[month % 3]]} stroke={COAL} strokeWidth={1.3}/>,
         <Cornice key={`cornice ${month}`} x={x + 2} y={top} w={lot - 4} fill={month % 2 ? walls.wood : walls.steel} high={6} tooth={4}/>,
         winter(month) && <Snow key={`snow ${month}`} x={x - 3} y={top - 3} w={lot + 6}/>,
-        <Panes key={`windows ${month}`} all={windows}/>,
+        <Panes key={`windows ${month}`} all={windows.filter(({ line }) => line)}/>,
         <Shop key={`shop ${month}`} x={x} y={base - foot} w={lot} h={foot} board={board} small walls={walls}/>,
       ])}
-      {one && [1, 3, 6, 8, 10].map((month, i) => <Tree key={month} x={edge + lot * month} street={height} h={36 + (i % 2) * 4} month={month} walls={walls}/>)}
       {road > 0 && Array.from({ length: 12 / per }, (_, row) => <Path key={row} d={rect(0, (row + 1) * floor - road, width, road)} fill={ROAD}/>)}
       {road > 0 && Array.from({ length: 12 / per }, (_, row) => <Path key={row} d={rect(0, (row + 1) * floor - road, width, 3)} fill={walls.stone}/>)}
     </Svg>

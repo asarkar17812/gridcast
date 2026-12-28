@@ -1,17 +1,17 @@
 // The picture behind the forecast: the sky, the street with its lit windows, and the chart that floats above them.
 import { type ComponentType, memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Path, Rect, Text } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Rect, Text } from 'react-native-svg';
 
 import type { Hour } from '../api';
 import { face } from '../fonts';
 import type { Place } from '../places/all';
-import { COAL, PAPER, RED, ROAD, type Tones, YELLOW } from '../theme';
+import { COAL, PAPER, RED, ROAD, YELLOW } from '../theme';
 import { Fade } from './fade';
-import { type Light, lit, mix, type Skies, turned } from './light';
+import { brightness, type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
 import { People } from './people';
-import { build, dice, NARROW, type Paint, PAINTS, placeSign, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
+import { build, dice, NARROW, type Paint, PAINTS, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
 import { Drawing, Ride } from './town';
 import { Drift, Fall, Heat } from './weather';
 
@@ -19,8 +19,7 @@ import { Drift, Fall, Heat } from './weather';
 export type Frame = {
   width: number; height: number; street: number; top: number; plan: Plan; narrow: boolean; sy: number; strip: number; cell: number;
   marks: number[]; // the megawatts that have a line across the sky
-  reading: number; // up to here the numbers stand in the chart, on a wide screen
-  sign: { x: number; y: number; w: number; h: number }; town?: { x: number; y: number; left: number }; // points for each unit of today's drawing, and the unit at the left edge
+  town?: { x: number; y: number; left: number }; // points for each unit of today's drawing, and the unit at the left edge
   x: (hour: number) => number; y: (mw: number) => number; hourAt: (x: number) => number;
 };
 const EDGE = 24; // the first and the last hour stay this far from the edge, so that a thumb can reach them
@@ -28,23 +27,19 @@ const EDGE = 24; // the first and the last hour stay this far from the edge, so 
 export const trackEdge = (width: number) => Math.max(EDGE, width / 48);
 
 const HIGH = 37; // units of a drawing of a real place for each 1,000 megawatts
-/** How much of today's drawing this screen shows, and how large. The houses keep about the same share of the chart's height everywhere. */
-function townOn({ board, small, crop }: Place, width: number, street: number, top: number, perMegawatt: number, scale: number) {
-  const whole = width / 1344, fits = (street - top) / 10 / HIGH; // as high as on the usual scale of 10,000 megawatts
-  const x = Math.max(whole, Math.min(fits, width / 527), 0.74), y = Math.min(x, Math.max(fits, x * 0.74)), wide = width / x; // on a phone the billboard needs a certain size
-  const share = (crop * (1344 - wide)) / 817, left = wide >= 527 ? (share - board.x < 48 ? Math.min(share, board.x - 4) : share) : Math.max(small.x + small.w + 8 - wide, Math.min(crop + (527 - wide) / 2, small.x - 8));
-  const seen = board.w * x >= 238 && board.x > left && board.x + board.w < left + wide, flat = wide >= 527 && width > 620 && perMegawatt * 4300 - board.up * y < 60; // in a low window it has one line, below the band
-  const box = seen && (flat || board.h * y >= 58) ? board : small, room = box.h * y;
-  const h = flat ? 44 : seen && room < 112 * scale ? Math.min(room, 74 * scale) : Math.max(room, 60); // no higher than its few words, unless it has room for all of them
-  const foot = box.up * y + (box.hangs ? room - h : 0); // one that hangs is held at the top
-  return { town: { x, y, left }, sign: { x: (box.x - left) * x, y: street - foot - h, w: box.w * x, h } };
+/** How much of today's drawing this screen shows, and how large. The houses keep about the same share of the chart's height
+    everywhere. They don't ask how long this page's title is or how high its scale goes, so all pages show the same street. */
+function townOn({ crop }: Place, width: number, street: number, narrow: boolean, scale: number) {
+  const perMegawatt = (street - (narrow ? 200 : 133) * scale) / 10000; // on the usual scale, below a usual title
+  const fits = (perMegawatt * 1000) / HIGH, x = Math.max(width / 1344, Math.min(fits, width / 527), 0.74), wide = width / x;
+  return { x, y: Math.min(x, Math.max(fits, x * 0.74)), left: wide < 527 ? crop + (527 - wide) / 2 : (crop * (1344 - wide)) / 817 };
 }
 
-export function frame(width: number, height: number, top: number, hours: number, narrow: boolean, below: number, reading: number, scale: number, most: number, place?: Place | null): Frame {
+export function frame(width: number, height: number, top: number, hours: number, narrow: boolean, below: number, scale: number, most: number, place?: Place | null): Frame {
   const plan = width <= 620 ? NARROW : WIDE, street = height - below, perMegawatt = (street - top) / most, sy = (perMegawatt * 1000) / plan.rise;
   const margin = Math.max(0, (EDGE - width / hours / 2) / (1 - 1 / hours)), cell = (width - 2 * margin) / hours;
   return {
-    width, height, street, top, narrow, plan, sy, reading, cell, marks: [10000, 8000, 6000].filter((mw) => mw <= most), strip: narrow ? 16 : 18, ...(place ? townOn(place, width, street, top, perMegawatt, scale) : { sign: placeSign(plan, width, street, sy) }),
+    width, height, street, top, narrow, plan, sy, cell, marks: [10000, 8000, 6000].filter((mw) => mw <= most), strip: narrow ? 16 : 18, town: place ? townOn(place, width, street, narrow, scale) : undefined,
     x: (hour) => margin + (hour + 0.5) * cell,
     y: (mw) => street - mw * perMegawatt,
     hourAt: (x) => Math.max(0, Math.min((x - margin) / cell - 0.5, hours - 1)),
@@ -68,15 +63,15 @@ const Shapes = memo(({ shapes, light, leaf }: { shapes: Shape[]; light?: Light; 
 type Drawn = { at: Frame; drawn: Street; light: Light };
 
 /** Everything behind the windows: the sky, the lines of the scale and, without a drawing of a real place, the houses. */
-const Behind = memo(({ at, drawn, light }: { at: Frame; drawn?: Street; light: Light }) => {
-  const { width, height, street, top, narrow } = at, haze = drawn ? at.sign.y : at.y(3900), step = (street - haze) / 6; // near the roofs the sky gets lighter in three steps
+const Behind = memo(({ at, drawn, light, marks }: { at: Frame; drawn?: Street; light: Light; marks: number[] }) => {
+  const { width, height, street, top, narrow } = at, haze = at.y(3900), step = (street - haze) / 6; // near the roofs the sky gets lighter in three steps
   return (
     <Sheet at={at}>
       <Rect width={width} height={height} fill={light.sky}/>
       {[1, 2, 3].map((n) => <Rect key={n} y={haze + (n - 1) * step} width={width} height={street - haze - (n - 1) * step} fill={mix(light.sky, light.low, n / 3)}/>)}
       {light.clouds && <Path d={clouds(width, narrow ? top * 1.02 : top - 24, 5, narrow)} fill={light.clouds[0]}/>}
       {light.clouds && <Path d={clouds(width, top * 0.62, 11, narrow)} fill={light.clouds[1]}/>}
-      {at.marks.map((mw) => <Line key={mw} x1={mw > 6000 ? at.reading : 0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={drawn ? 0.55 : 0.3}/>)}
+      {marks.map((mw) => <Line key={mw} x1={0} x2={width} y1={at.y(mw)} y2={at.y(mw)} stroke={light.ink} opacity={drawn ? 0.55 : 0.3}/>)}
       {drawn && <Path d={drawn.far} fill={light.far}/>}
       {drawn && <Shapes shapes={drawn.walls} light={light}/>}
     </Sheet>
@@ -84,12 +79,12 @@ const Behind = memo(({ at, drawn, light }: { at: Frame; drawn?: Street; light: L
 });
 
 /** Between the houses of a place the lines of the scale pass in front of the far towers, so that they can be followed. */
-function gaps({ marks, reading, width, street, y, town }: Frame, { skyline }: Place) {
+function gaps(marks: number[], { width, street, y, town }: Frame, { skyline }: Place) {
   const { left, x, y: high } = town!, step = 24 * x;
   return marks.map((mw) => {
-    const up = (street - y(mw)) / high, from = mw > 6000 ? reading : 0;
+    const up = (street - y(mw)) / high;
     return skyline.map((roof, i) => {
-      const a = Math.max(from, i * step - left * x), b = Math.min(width, (i + 1) * step - left * x);
+      const a = Math.max(0, i * step - left * x), b = Math.min(width, (i + 1) * step - left * x);
       return roof + 3 < up && b > a ? `M${a.toFixed(1)} ${y(mw).toFixed(1)}H${b.toFixed(1)}` : '';
     }).join('');
   }).join('');
@@ -216,21 +211,29 @@ function clouds(width: number, bottom: number, seed: number, narrow: boolean) {
   return d;
 }
 
-type Level = 'q05' | 'q25' | 'q50' | 'q75' | 'q95' | 'baseline' | 'outcome';
+type Level = 'q05' | 'q50' | 'q95' | 'baseline' | 'outcome';
 const points = (at: Frame, hours: Hour[], level: Level) => hours.map((hour, i) => `${at.x(i).toFixed(1)} ${at.y(hour[level] ?? 0).toFixed(1)}`);
 const line = (at: Frame, hours: Hour[], level: Level) => `M${points(at, hours, level).join('L')}`;
 const band = (at: Frame, hours: Hour[], low: Level, high: Level) => `M${[...points(at, hours, high), ...points(at, hours, low).reverse()].join('L')}Z`;
 
-const Band = memo(({ at, hours, paint }: { at: Frame; hours: Hour[]; paint: Tones }) => (
+/** After dark, the houses around the band sink into the sky a little, so that the forecast stands out. By day its edge does that. */
+const Halo = memo(({ at, hours, color }: { at: Frame; hours: Hour[]; color: string }) => (
+  <G opacity={Math.max(0, 1 - brightness(color) / 0.3)}>
+    <Path d={band(at, hours, 'q05', 'q95')} fill={color} stroke={color} strokeWidth={at.narrow ? 20 : 34} strokeLinejoin="round" opacity={0.3}/>
+    <Path d={band(at, hours, 'q05', 'q95')} fill={color} stroke={color} strokeWidth={at.narrow ? 12 : 19} strokeLinejoin="round" opacity={0.45}/>
+  </G>
+));
+
+const Band = memo(({ at, hours, paint }: { at: Frame; hours: Hour[]; paint: string }) => (
   <>
-    <Path d={band(at, hours, 'q05', 'q95')} fill={paint.outer} stroke={COAL} strokeWidth={1.6} strokeLinejoin="round"/>
-    <Path d={band(at, hours, 'q25', 'q75')} fill={paint.inner}/>
+    <Path d={band(at, hours, 'q05', 'q95')} fill={COAL} stroke={COAL} strokeWidth={at.narrow ? 4 : 5.6} strokeLinejoin="round"/>
+    <Path d={band(at, hours, 'q05', 'q95')} fill={paint}/>
   </>
 ));
 
 /** The forecast itself, over the line that it is compared with. */
 const Middle = memo(({ at, hours, thin }: { at: Frame; hours: Hour[]; thin: boolean }) => (
-  <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={(at.narrow ? 2.6 : 3.4) * (thin ? 0.6 : 1)} strokeLinejoin="round" strokeLinecap="round"/>
+  <Path d={line(at, hours, 'q50')} fill="none" stroke={COAL} strokeWidth={(at.narrow ? 1.6 : 2) * (thin ? 0.7 : 1)} strokeLinejoin="round" strokeLinecap="round"/>
 ));
 
 /** What the day is compared with. White dots, because a blue dashed line is the grid operator's everywhere else. */
@@ -279,12 +282,12 @@ function Plumb(marked: Marked) {
 }
 
 /** The chosen moment on the forecast's line, and its hour. */
-function Mark({ paint, ...marked }: Marked & { paint: Tones }) {
+function Mark({ paint, ...marked }: Marked & { paint: string }) {
   const { x, y, light: { sky } } = useMark(marked), { cell, street, strip, narrow } = marked.at;
   return (
     <>
       <Circle cx={x} cy={y} r={narrow ? 8.5 : 11} fill="#ffffff"/>
-      <Circle cx={x} cy={y} r={narrow ? 6 : 8} fill={paint.inner} stroke={COAL} strokeWidth={narrow ? 2.4 : 3}/>
+      <Circle cx={x} cy={y} r={narrow ? 6 : 8} fill={paint} stroke={COAL} strokeWidth={narrow ? 2.4 : 3}/>
       <Rect x={x - cell / 2 - 1} y={street - 3} width={cell + 2} height={strip + 6} fill={sky} stroke={PAPER} strokeWidth={3}/>
     </>
   );
@@ -292,19 +295,14 @@ function Mark({ paint, ...marked }: Marked & { paint: Tones }) {
 
 export type Shown = { outcome: boolean; normal: boolean }; // what happened, and a normal day beside another kind
 
-/** What the billboard stands on. */
-const legs = ({ x, y, w, h }: Frame['sign'], long: number) => [0, 1, 2, 3, 4].map((i) => {
-  const step = (w - 16) / 4, left = x + 8 + i * step;
-  return `M${left.toFixed(1)} ${(y + h).toFixed(1)}v${long.toFixed(1)}${i < 4 ? `l${step.toFixed(1)} ${(-long).toFixed(1)}` : ''}`;
-}).join('');
-
 /** Hot air above the roofs of a real place. */
 const shimmer = ({ town, street }: Frame, { skyline }: Place) => [0, 1].map((odd) => skyline.map((up, i) => (
   i % 5 === 2 && (i % 10 > 4) === !!odd ? [0, 11, 22].map((aside, j) => `M${((i * 24 + aside - town!.left) * town!.x).toFixed(0)} ${(street - up * town!.y - 12 - (j % 2) * 5).toFixed(0)}q6 -5 0 -10t0 -10t0 -10`).join('') : '')).join(''));
 
-export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, sign, here, bare, time, paint }: {
-  at: Frame; hours: Hour[]; skies: Skies; lights: Light[]; moment: Moment; shown: Shown; still: boolean; sign: boolean; here: boolean; bare: boolean; // bare: the street alone, before there are numbers
-  paint: Tones; // of the band
+export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, here, bare, time, paint, numbers }: {
+  at: Frame; hours: Hour[]; skies: Skies; lights: Light[]; moment: Moment; shown: Shown; still: boolean; here: boolean; bare: boolean; // bare: the street alone, before there are numbers
+  paint: string; // of the band
+  numbers: string; // the megawatts of the scale that found room for their number, between spaces
   until: Moment; // how far the day has run, when the reader asks what happened
   place?: Place | null; soft: Light[]; time?: number; // today's drawing, null for the street in plan.ts, and undefined until it is known; its light, and its clocks
 }) => {
@@ -312,12 +310,13 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
   const drawn = useMemo(() => (place === null ? build(plan, width, street, sy) : undefined), [place, plan, width, street, sy]);
   const shares = useMemo(() => homes(skies, hours, shown.outcome), [skies, hours, shown.outcome]);
   const heat = useMemo(() => drawn?.heat ?? (place && at.town ? shimmer(at, place) : undefined), [drawn, place, at]);
-  const lines = useMemo(() => (place && at.town ? gaps(at, place) : undefined), [place, at]);
+  const marks = useMemo(() => numbers.split(' ').filter(Boolean).map(Number), [numbers]);
+  const lines = useMemo(() => (place && at.town ? gaps(marks, at, place) : undefined), [marks, place, at]);
   const light = (hour: number) => lights[Math.min(hour, last)];
   const { month, hot = false } = skies, falls = TREES[month]?.falls, mark = `${width} ${month} ${hot} ${skies.snow} ${skies.sunrise} ${skies.sunset} ${skies.hours.map(({ sky }) => sky?.[0]).join('')}`;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
-      <Turn mark={mark} still={still}><Glide moment={moment} last={last} light={light}>{(now) => <Behind at={at} drawn={drawn} light={now}/>}</Glide></Turn>
+      <Turn mark={mark} still={still}><Glide moment={moment} last={last} light={light}>{(now) => <Behind at={at} drawn={drawn} light={now} marks={marks}/>}</Glide></Turn>
       {drawn && <LitWindows at={at} drawn={drawn} hours={hours} shares={shares} moment={moment} light={light}/>}
       {drawn && <Iron at={at} drawn={drawn}/>}
       {place && at.town && <Drawing at={at} place={place} skies={skies} lights={soft} moment={moment} homes={shares} still={still} here={here} time={time}/>}
@@ -335,11 +334,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
         {drawn && here && falls && <Drift at={at} paint={falls}/>}
         {here && <Fall at={at} moment={moment} last={last} light={light}/>}
       </Turn>
-      {sign && <Ride of={place?.id} x={at.sign.x} y={at.sign.y} width={width} still={still || !here}><Sheet at={at}>
-        {place && !place.board.hangs && <Path d={legs(at.sign, 12 * at.town!.y)} fill="none" stroke={COAL} strokeWidth={2}/>}
-        <Path d={rect(at.sign.x, at.sign.y, at.sign.w, at.sign.h)} fill={PAINTS.board} stroke={COAL} strokeWidth={2}/>
-        <Path d={rect(at.sign.x, at.sign.y, at.sign.w, 5) + rect(at.sign.x, at.sign.y + at.sign.h - 5, at.sign.w, 5)} fill={PAINTS.steel} stroke={COAL} strokeWidth={1.3}/>
-      </Sheet></Ride>}
+      {!bare && <Glide moment={moment} last={last} light={light}>{(now) => <Sheet at={at}><Halo at={at} hours={hours} color={now.sky}/></Sheet>}</Glide>}
       {!bare && <Sheet at={at}><Band at={at} hours={hours} paint={paint}/></Sheet>}
       <Fade on={shown.normal}><Sheet at={at}><Dotted at={at} hours={hours}/></Sheet></Fade>
       <Sheet at={at}>

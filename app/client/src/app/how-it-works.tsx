@@ -18,15 +18,15 @@ const DAY: [string, string][] = [
   ['About 7:30 AM', "New York's grid operator publishes its own forecast for the next day."],
   ['By about 10 AM', "Three models build on that forecast, using weather and solar forecasts, the calendar, the latest electricity use and the operator's recent misses. Their average is Gridcast's forecast, shown on the Live page."],
   ['Before midnight', "The forecast and its check code are public, so anyone can see later whether it was changed. The Record page has them all."],
-  ['After the forecast day', 'The real numbers are out. In 2027, the day is scored.'],
+  ['After the forecast day', 'The real numbers come in. Starting in 2027, each day gets a score.'],
 ];
 
 /** What it can't do, each with the number that shows it. */
 const limits = (scores?: Scores): [string, string][] => [
-  ['Hot days', `In 2026 Gridcast wasn't clearly better than the operator in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time, not 90%.` : ''}`],
-  ['Thunderstorms', "When a thunderstorm ends a hot day early, the city uses less than both forecasts expect. That was about a tenth of Gridcast's misses in summer 2026."],
+  ['Hot days', `In 2026 Gridcast wasn't clearly better than the operator in summer or in the busiest hours.${scores ? ` On the ${scores.hottest.days} days expected to be busiest, its yellow band held the real number ${scores.hottest.inside_90}% of the time. It aims for 90%.` : ''}`],
+  ['Thunderstorms', "When a thunderstorm breaks the heat, the city uses less than both forecasts expect. That accounted for about a tenth of Gridcast's misses in summer 2026."],
   ['A later start', `Part of its lead over the operator comes from running about two and a half hours later, with more information.${scores ? ` Against the simple rule, made at the same time, its misses were only ${scores.simple_rule.verdict}.` : ''}`],
-  ['Not shown here', "The operator's own hourly forecast, because its website gives no license to republish it. This site only shows how far off it was."],
+  ['Not shown here', "The hourly forecasts of the grid operator and the simple rule. This page only says how far off they were on average."],
 ];
 
 export default function HowItWorks() {
@@ -41,8 +41,8 @@ export default function HowItWorks() {
       <Explore path={PATH} title={TITLE} year={year.data} real={real.data}/>
       <Inside style={[styles.part, wide && styles.widePart]}>
         <View style={[styles.head, wide && styles.two]}>
-          <View style={wide && styles.half}><Section>From past days to tomorrow</Section></View>
-          <T style={[styles.lines, wide && styles.half]}>Gridcast starts from the grid operator's forecast. From past days it learns where that tends to miss. It corrects each hour and shows the likely range.</T>
+          <View style={wide && styles.half}><Section>How a forecast is made</Section></View>
+          <T style={[styles.lines, wide && styles.half]}>Gridcast starts from the grid operator's forecast, learns from past days where that forecast tends to miss, corrects each hour and shows the likely range, which aims to hold the real number 90% of the time.</T>
         </View>
         <Stops label="One day of Gridcast" stops={DAY}/>
       </Inside>
@@ -53,7 +53,7 @@ export default function HowItWorks() {
             <View key={name} style={[styles.limit, wide && [styles.wideLimit, i % 2 === 0 && styles.leftLimit]]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
           ))}
         </View>
-        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small"><T kind="smallStrong">Closer to the red line is better.</T> The words say how Gridcast's misses compare with the grid operator's. The brackets give the likely range.</T></View>
+        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses compared with the grid operator's, with the likely range in parentheses. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
       </Inside>
       {scores.data && <Road groups={scores.data.groups}/>}
       <Inside style={styles.last}>
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   head: { gap: 10 },
   two: { flexDirection: 'row', alignItems: 'baseline', gap: 72 },
   half: { flex: 1 },
-  kinds: { paddingBottom: 12, gap: 2 },
+  kinds: { paddingBottom: 12, gap: 8, maxWidth: 600 },
   last: { paddingTop: 14, paddingBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 26 },
   limit: { gap: 8, marginBottom: 14 },

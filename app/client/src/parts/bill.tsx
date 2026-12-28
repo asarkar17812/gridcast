@@ -90,12 +90,12 @@ const DRAWN: Record<string, ReactNode> = {
   ),
 };
 
-const HEADS = [['Appliance', 'name'], ['Electricity', 'kwh'], ['A day', 'day'], ['30 days', 'month']] as const;
+const HEADS = [['Appliance', 'name'], ['Electricity a day', 'kwh'], ['Cost a day', 'day'], ['Cost in 30 days', 'month']] as const;
 
 export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
   const wide = useWide(), two = useRoom(1150), beside = useRoom(385); // or else the numbers stand below the name
   const paper = (
-    <View style={two ? styles.widePaper : wide && styles.onePaper}>
+    <View style={two ? styles.widePaper : [styles.onePaper, !wide && styles.narrowPaper]}>
       <View role="table" aria-label="What appliances use and cost" style={[styles.paper, wide && styles.roomy]}>
         <View role="row" style={[styles.row, !beside && styles.wrap, styles.head]}>
           {beside && <View style={[wide ? styles.wideIcon : styles.icon, styles.none]} aria-hidden/>}
@@ -130,7 +130,7 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
       <View style={[styles.words, two && styles.wideWords]}>
         <T>A kilowatt-hour (kWh) costs about {cents}¢ in New York City.</T>
         <T>{city}</T>
-        <T>Most homes pay the same price at any hour. But prices are usually highest in summer, when everyone uses more and costlier power plants are added.</T>
+        <T>Most homes pay the same price at any hour. But prices are usually highest in summer, when the city uses more and costlier power plants run.</T>
         {two && <Sources/>}
       </View>
       {paper}
@@ -141,25 +141,26 @@ export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
 
 const Sources = () => (
   <T kind="small" style={styles.sources}>
-    Use: middle values of <Out href="https://data.energystar.gov/" inline>the U.S. government's lists of efficient models</Out>, December 2026. Older ones use more. The space heater is a common 1,500-watt one, and the water heater is the ordinary one in{' '}
-    <Out href="https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters" inline>the U.S. Department of Energy's comparison</Out>. Water heaters and dryers that run on gas use far less electricity. The washer includes heating its water. The computers are on but idle, and games use more. Price: what extra use added to{' '}
+    Electricity: the middle product in <Out href="https://data.energystar.gov/" inline>the U.S. government's lists of efficient models</Out>, December 2026. Older ones use more. The space heater is a common 1,500-watt one, and the water heater is the ordinary one in{' '}
+    <Out href="https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters" inline>the U.S. Department of Energy's comparison</Out>. The washer's number includes heating its water. The computers are on but idle. Price: what extra use added to{' '}
     <Out href="https://www.coned.com/-/media/files/coned/documents/rates/electric/average-monthly-electric-bills.pdf" inline>Con Edison's average bills in 2025</Out>, without the fixed monthly charge. Summer prices:{' '}
     <Out href="https://www.eia.gov/energyexplained/electricity/prices-and-factors-affecting-prices.php" inline>U.S. Energy Information Administration</Out>.
   </T>
 );
 
 const styles = StyleSheet.create({
-  all: { gap: 18 },
-  two: { flexDirection: 'row', gap: 64, alignItems: 'flex-start' },
+  all: { gap: 18, paddingBottom: 56 },
+  two: { flexDirection: 'row', gap: 72, alignItems: 'flex-start' },
   words: { gap: 10, maxWidth: 600 },
   wideWords: { flex: 1 },
   widePaper: { flex: 1.45 },
   onePaper: { width: '100%', maxWidth: 760 },
+  narrowPaper: { maxWidth: 600 },
   sources: { maxWidth: 600 },
   paper: { backgroundColor: PAPER, borderWidth: 2, borderBottomWidth: 0, borderColor: COAL, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4 },
   roomy: { paddingHorizontal: 24, paddingTop: 16 },
   torn: { marginTop: -1 },
-  head: { borderBottomWidth: 2, borderColor: COAL, paddingBottom: 6 },
+  head: { alignItems: 'flex-end', borderBottomWidth: 2, borderColor: COAL, paddingBottom: 6 },
   line: { paddingVertical: 8, borderBottomWidth: 1, borderColor: '#b9b8a8' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   icon: { width: 34, height: 33 },

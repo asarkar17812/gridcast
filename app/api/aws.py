@@ -2,7 +2,7 @@
 
 `api` answers the app's requests. `refresh` runs once an hour: it copies the public ledger from GitHub into the bucket, so
 that the app shows each new forecast's entry, does the same with Gridcast's newest forecasts and with the daily scores of
-2027, gathers the weather and the city's electricity use for the live page, and notes for the record page what each day was
+2027, of the practice days before it and with the two other forecasts of the record page, gathers the weather and the city's electricity use for the live page, and notes for the record page what each day was
 like. boto3 comes with Lambda, so nothing has to be installed.
 """
 import json
@@ -24,7 +24,7 @@ DAILY_URL = "https://raw.githubusercontent.com/asarkar17812/gridcast/score-recor
 bucket = boto3.resource("s3").Bucket(os.environ["BUCKET"])
 
 
-NEW = (service.FORECAST, service.PUBLIC, service.DAILY, service.DAYS)  # what the hourly run makes. Before its first time, it is empty
+NEW = (service.FORECAST, service.PUBLIC, service.DAILY, service.DAYS, service.PRACTICED, service.OTHERS)  # what the hourly run makes. Before its first time, it is empty
 
 
 def known(name):
@@ -105,6 +105,28 @@ def refresh_public():
     return {"public until": max(days, default=None)}
 
 
+def refresh_practice():
+    """How far off the forecasts of the practice days were. The file on GitHub grows until 1 January 2027."""
+    new = fetch(city.PRACTICED)
+    days = json.loads(new)["days"]
+    bucket.Object(service.PRACTICED).put(Body=new)
+    return {"practice days": len(days)}
+
+
+def refresh_others():
+    """The two other forecasts of the record page. Once their list is gone from GitHub, the copy here goes too, and the lines with it."""
+    try:
+        listed = fetch(city.OTHERS + "ledger.jsonl")
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        days = {}
+    else:
+        days = record.other_days(listed, json.loads(read(service.OTHERS) or b"{}"), lambda name: fetch(city.OTHERS + name))
+    bucket.Object(service.OTHERS).put(Body=json.dumps(days, separators=(",", ":")).encode())
+    return {"others until": max(days, default=None)}
+
+
 def refresh_city():
     new, problems = city.gather(json.loads(read(service.CITY)) if known(service.CITY) else None, now())
     bucket.Object(service.CITY).put(Body=json.dumps(new).encode())
@@ -124,9 +146,9 @@ def refresh_days():
 
 
 def refresh(event, context):
-    """Each of the six runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
+    """Each of the eight runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
     done, problems = {}, []
-    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_daily, refresh_city, refresh_days):
+    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_daily, refresh_practice, refresh_others, refresh_city, refresh_days):
         try:
             done |= step()
         except Exception as error:

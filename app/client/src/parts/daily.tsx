@@ -9,7 +9,7 @@ import { COAL, PAPER, RED, ROAD, TEAL, useColors, useScreenKnown, useTextScale, 
 import { Inside, Quiet, Sub, T } from './basics';
 import { type Column, Table } from './table';
 
-const WHO = [['gridcast', 'Gridcast'], ['operator', 'Grid operator'], ['simple_rule', 'Simple rule']] as const;
+const WHO = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operator', 'Grid operator']] as const;
 type Who = (typeof WHO)[number][0];
 
 /** Each has a shape of its own, not only a colour. */
@@ -19,13 +19,13 @@ export function Shape({ who, r }: { who: Who; r: number }) {
   return <Rect x={-r * 1.35} y={-r * 0.38} width={r * 2.7} height={r * 0.76} fill={PAPER} stroke={COAL} strokeWidth={r / 6}/>;
 }
 
-/** Which column of a chart the reader points at, or else the newest. */
+/** Which column of a chart the reader points at, or has tapped. */
 export function usePick(left: number, cell: number, count: number) {
   const [at, setAt] = useState<number>();
   const choose = (from: number) => setAt(Math.max(0, Math.min(Math.floor((from - left) / cell), count - 1)));
   const touch = ({ nativeEvent }: GestureResponderEvent) => choose(nativeEvent.locationX);
-  const hover = Platform.OS === 'web' ? { onPointerMove: ({ nativeEvent }: { nativeEvent: { offsetX: number } }) => choose(nativeEvent.offsetX), onPointerLeave: () => setAt(undefined) } as object : {};
-  return [at ?? count - 1, { onStartShouldSetResponder: () => true, onResponderGrant: touch, onResponderMove: touch, ...hover }] as const;
+  const hover = Platform.OS === 'web' ? { onPointerMove: ({ nativeEvent }: { nativeEvent: { offsetX: number } }) => choose(nativeEvent.offsetX), onPointerLeave: ({ nativeEvent }: { nativeEvent: PointerEvent }) => { if (nativeEvent.pointerType === 'mouse') setAt(undefined); } } as object : {}; // what a finger chose stays
+  return [at === undefined ? undefined : Math.min(at, count - 1), { onStartShouldSetResponder: () => true, onResponderGrant: touch, onResponderMove: touch, ...hover }] as const;
 }
 
 /** How many of the newest days the chart has room for. The table has all of them. */
@@ -35,7 +35,7 @@ const newestOf = (wide: boolean) => (wide ? 30 : 14);
 function told(day: DailyDay) {
   if (!day.counts) return `${day.title} doesn't count: ${day.why}`;
   if (day.gridcast === null) return `${day.title} has no score: ${day.why ?? 'too few usable hours'}`;
-  return `${day.title}: Gridcast ${day.gridcast}, grid operator ${day.operator}, simple rule ${day.simple_rule}`;
+  return `${day.title}: Gridcast ${day.gridcast} MW, simple rule ${day.simple_rule}, grid operator ${day.operator}`;
 }
 
 function Chart({ days }: { days: DailyDay[] }) {
@@ -46,13 +46,13 @@ function Chart({ days }: { days: DailyDay[] }) {
      height = wide ? 210 : 170, foot = 30 * scale, left = 72 * scale, right = wide ? 30 : 14;
   const most = Math.max(100, Math.ceil(Math.max(...newest.flatMap((day) => WHO.map(([who]) => day[who] ?? 0))) / 50) * 50), step = most > 400 ? 200 : most > 150 ? 100 : 50;
   const cell = (width - left - right) / many, x = (i: number) => left + (i + 0.5) * cell, y = (mw: number) => top + height * (1 - mw / most), r = Math.max(3, Math.min(cell * 0.17, 6)), apart = cell * 0.29;
-  const [at, hands] = usePick(left, cell, newest.length), chosen = newest[at] ?? newest.at(-1)!;
+  const [at, hands] = usePick(left, cell, newest.length), chosen = newest[at ?? newest.length - 1];
   return (
     <View aria-hidden style={{ height: top + height + foot }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} {...hands}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {width > 0 && (
           <Svg width={width} height={top + height + foot}>
-            <Rect x={x(newest.indexOf(chosen)) - cell / 2} y={top - 4} width={cell} height={height + 4} fill={PAPER} opacity={0.14}/>
+            {at !== undefined && <Rect x={x(at) - cell / 2} y={top - 4} width={cell} height={height + 4} fill={PAPER} opacity={0.14}/>}
             {Array.from({ length: Math.floor(most / step) }, (_, i) => y((i + 1) * step)).map((up) => <Line key={up} x1={left} x2={width} y1={up} y2={up} stroke={PAPER} opacity={0.3} strokeWidth={1.5}/>)}
             {newest.map((day, i) => (day.gridcast === null
               ? <Path key={day.day} d={`M${x(i) - 4} ${y(0) - 18}l8 8m0 -8l-8 8`} stroke={PAPER} strokeWidth={2} opacity={0.8}/>
@@ -127,7 +127,7 @@ export function Daily({ data: { words: said, so_far: far, days } }: { data: Data
 }
 
 const styles = StyleSheet.create({
-  words: { gap: 6, paddingBottom: 18 },
+  words: { gap: 8, paddingBottom: 18 },
   line: { maxWidth: 600 },
   row: { flexDirection: 'row' },
   means: { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },

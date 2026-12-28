@@ -19,8 +19,9 @@ Gridcast as an app. One codebase makes the website, the iPhone app and the Andro
 All scores and verdicts are worked out in [`api/service.py`](api/service.py). The client only shows them, and
 carries the chosen days of 2026, the averages and the scores with it, so that they show at once, also without a connection.
 
-The app republishes nothing from NYISO's files: not its forecast, nor its figures for the city's use. The forecasts and the
-scores ([`data/audit`](../data/audit)) are Gridcast's own, and the city's use is what the U.S. government publishes.
+The app does not show NYISO's figures for the city's use. What the city used comes from the U.S. government. NYISO's forecast can
+appear in one place only: the record page draws it, and the simple rule's, over days that are past, as long as their file is
+[on GitHub](#the-hourly-gathering). That is the author's decision, not NYISO's. The scores ([`data/audit`](../data/audit)) are Gridcast's own.
 
 ## Run it here
 
@@ -62,7 +63,7 @@ middle by its busiest hour. December has the practice days that are over, which 
 
 The red line is what the city used, from the EIA. For each day the page gives the average misses of Gridcast, the simple rule
 and the operator ([`load_by_day_2026.json`](../data/audit/load_by_day_2026.json)), and says so when another one was closer than
-Gridcast. Their forecasts are not shown, because both are, or nearly are, the operator's own numbers.
+Gridcast. The page does not draw their forecasts, because both are, or nearly are, the operator's own numbers.
 
 [`api/typical.py`](api/typical.py) (below) also writes `api/past.json`: the picked days, and for each day of the test its weather,
 its kinds and what the city used.
@@ -231,15 +232,17 @@ first [hourly gathering](#the-hourly-gathering).
   `email = "you@example.com"`. Git ignores that file too.
 - **Keep `domain` and `github` in that file** once you use them (below). Terraform does not ask for them, and an
   `apply` without them removes the address and GitHub's access.
-- **In a copy of this project,** change `LEDGER_URL` and `DAILY_URL` in [`api/aws.py`](api/aws.py) and `OWN` in
+- **In a copy of this project,** change `LEDGER_URL` and `DAILY_URL` in [`api/aws.py`](api/aws.py) and the addresses on GitHub in
   [`api/city.py`](api/city.py), or the pages show this repository's record and forecasts, and `SITE` in [`client/src/page.ts`](client/src/page.ts), which names gridcastnyc.org.
 
 ### The hourly gathering
 
 EventBridge Scheduler starts the function `gridcast-refresh` at 50 minutes past every hour, New York time. It writes
-`ledger.jsonl`, `forecast.json`, `public.json`, `score.jsonl`, `city.json` and `days.json` to the data bucket. If one of its six parts fails, the others still run, the
-error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger or a list of
-scores on GitHub that does not continue the copy is refused, and so is a damaged forecast: the copy stays. **Nobody is told:** `infra` sets up no alarm,
+`ledger.jsonl`, `forecast.json`, `public.json`, `score.jsonl`, `practice.json`, `others.json`, `city.json` and `days.json` to the data
+bucket. If one part fails, the others still run, the error stands in the CloudWatch log `/aws/lambda/gridcast-refresh` for 14 days, and Amazon tries again. A ledger or a list of
+scores on GitHub that does not continue the copy is refused, and so is a damaged forecast: the copy stays. The grid operator's
+forecast and the simple rule's, the dashed and the dotted line on the record page, are in `others.json` only. **To take both lines down,**
+delete the branch `operator-and-rule`: the next hourly run empties the file, and the page has no such lines within minutes. **Nobody is told:** `infra` sets up no alarm,
 so look at the pages. To stop it, disable the schedule `gridcast-refresh` in the EventBridge Scheduler console. The next
 `terraform apply` turns it on again.
 

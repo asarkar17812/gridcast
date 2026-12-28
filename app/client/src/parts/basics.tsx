@@ -17,12 +17,13 @@ const KINDS = { // size, line height, typeface
 export type Kind = keyof typeof KINDS;
 /** On the website, the lines of a heading are about as long as each other, so that none has a single word. */
 const EVEN = Platform.OS === 'web' && ({ textWrap: 'balance' } as object);
+const FULL = Platform.OS === 'web' && ({ textWrap: 'pretty' } as object); // and of a text, the last line has no single word either
 
 export function T({ kind = 'body', soft, color, style, ...rest }: TextProps & { kind?: Kind; soft?: boolean; color?: string }) {
   const colors = useColors();
   const [points, line, name] = KINDS[kind];
   const heading = rest.role ? {} : kind === 'title' || kind === 'phoneTitle' ? { role: 'heading', 'aria-level': 1 } as const : kind === 'heading' ? { role: 'heading', 'aria-level': 2 } as const : {};
-  return <Text {...heading} {...rest} style={[{ color: color ?? (soft ? colors.soft : colors.ink), ...face(name), fontSize: size(points), lineHeight: size(line) }, name === 'sign' && EVEN, style]}/>;
+  return <Text {...heading} {...rest} style={[{ color: color ?? (soft ? colors.soft : colors.ink), ...face(name), fontSize: size(points), lineHeight: size(line) }, name === 'sign' ? EVEN : FULL, style]}/>;
 }
 
 /** The heading of a part of a page, everywhere of the same size. */
@@ -50,6 +51,12 @@ export function toTop(path: string, how?: 'glide' | 'fade', done?: () => void): 
   toPart(path.split('#')[1]);
 }
 
+/** The same, unless the top is still in view: no more than so many points above it. */
+export function backToTop(path: string, how: 'glide' | 'fade', points: number) {
+  const screen = screens.get(path) as unknown as HTMLElement | undefined;
+  if (Platform.OS !== 'web' || (screen && screen.scrollTop > points)) toTop(path, how);
+}
+
 /** The keyboard and a screen reader go on from a part of the page, on the website. */
 export function toPart(name = '') {
   const part = document.getElementById(name);
@@ -72,6 +79,12 @@ export function toView(view: ViewInstance | null, still: boolean, done?: () => v
   if (!at) return done?.();
   moveTo(at.main, () => at.node.getBoundingClientRect().top - at.main.getBoundingClientRect().top + at.main.scrollTop, still ? 'fade' : 'glide', done);
   return at.node.focus({ preventScroll: true });
+}
+
+/** On a phone, the page moves until this stands at its top, with what is below it. The keyboard stays where it is. */
+export function upTo(view: ViewInstance | null, still: boolean) {
+  const at = inPage(view);
+  if (at) moveTo(at.main, () => at.node.getBoundingClientRect().top - at.main.getBoundingClientRect().top + at.main.scrollTop - 8, still ? 'fade' : 'glide');
 }
 
 /** Moves the page just so far that something lies in it whole, if it doesn't yet. */
@@ -203,7 +216,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 50, paddingHorizontal: 24, paddingVertical: 11, borderBottomWidth: 5, borderColor: RED, alignItems: 'center', justifyContent: 'center' },
   outlined: { backgroundColor: 'transparent', borderWidth: 2, borderBottomWidth: 2 },
   quiet: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', userSelect: 'none' },
-  link: { textDecorationLine: 'underline' },
+  link: { textDecorationLine: 'underline', ...(Platform.OS === 'web' && { whiteSpace: 'normal' } as object) }, // or a space at the end of a line would be underlined too
   unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', ...(Platform.OS === 'web' ? { clipPath: 'inset(50%)' } as object : { opacity: 0 }) },
   go: { alignSelf: 'flex-start', paddingVertical: 10 },
   waiting: { marginVertical: 60 },

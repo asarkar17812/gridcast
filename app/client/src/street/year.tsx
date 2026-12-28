@@ -17,10 +17,10 @@ export type Averaged = Skies & { hours: Hour[]; typical: Typical };
 
 /** The average day of one kind as the street shows it. */
 export const averaged = ({ month, sunrise, sunset, kinds }: Month, kind: Kind): Averaged => {
-  const typical = kinds.find((each) => each.kind === kind)!, { q50, q05, q95, q25 = q50, q75 = q50 } = typical;
+  const typical = kinds.find((each) => each.kind === kind)!, { q50, q05, q95 } = typical;
   return {
     month, sunrise, sunset, hot: kind === 'hot', snow: kind === 'snowy', typical,
-    hours: q50.map((middle, clock) => ({ name: nameOf(clock), clock, q05: q05[clock], q25: q25[clock], q50: middle, q75: q75[clock], q95: q95[clock], baseline: kinds[0].q50[clock], sky: weather(kind, month, clock) })),
+    hours: q50.map((middle, clock) => ({ name: nameOf(clock), clock, q05: q05[clock], q50: middle, q95: q95[clock], baseline: kinds[0].q50[clock], sky: weather(kind, month, clock) })),
   };
 };
 
@@ -36,14 +36,11 @@ const SEEN = [{ outcome: false, normal: false }, { outcome: false, normal: true 
 export function usePast({ busiest, night, since, until }: Year, day: Averaged, moment: Moment): Side {
   const [table, setTable] = useState(false), [which, setWhich] = useState(false);
   const { typical, hours } = day, normal = typical.kind === 'normal', hour = useMoment(moment, (at) => near(at, hours));
-  const band = typical.all ? { name: 'From', long: `The band runs from the lowest to the highest of these ${typical.days} days.` }
-    : { name: 'Mostly', long: '9 times out of 10, real use was in the band.' };
   return {
     picture: {
-      lead: typical.lead, hours, peak: typical.peak, skies: day, until: NEVER, shown: SEEN[+!normal], plain: true, band, onMove: () => {},
-      when: (at) => `${called(hours[near(at, hours)])}, whole city, average of ${typical.days} days`,
-      spoken: (each) => `${each.name}: about ${about(each.q50)} megawatts on average, ${band.name.toLowerCase()} ${about(each.q05)} to ${about(each.q95)}${normal ? '' : `, normal day ${about(each.baseline!)}`}`,
-      board: { title: 'Real averages', text: 'What the city used on past weekdays, from U.S. government data.', brief: 'Past weekdays.', ask: 'Source?', asks: 'Source of the numbers?' },
+      lead: typical.lead, hours, skies: day, until: NEVER, shown: SEEN[+!normal], plain: true, band: typical.all ? 'From' : 'Mostly', label: 'Average of past days', onMove: () => {},
+      when: (at) => `${called(hours[near(at, hours)])}, average of ${typical.days} days`,
+      spoken: (each) => `${each.name}: about ${about(each.q50)} megawatts on average, ${typical.all ? 'from' : 'mostly'} ${about(each.q05)} to ${about(each.q95)}${normal ? '' : `, normal day ${about(each.baseline!)}`}`,
     },
     words: typical.note,
     none: (month, kind) => `Since ${since}, ${month} had fewer than two ${kind} weekdays`,
