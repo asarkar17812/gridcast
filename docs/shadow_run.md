@@ -34,7 +34,7 @@ docker run --rm --network none --read-only --tmpfs /tmp -v "${PWD}/data/bronze:/
 ```
 
 Results: 0 all is well, 1 something failed or differs, 2 nothing or not everything to compare, or only the second copy has a problem, 3 inputs equal
-only up to rounding.
+only up to rounding, which the rule for a move allows since 28 December 2026.
 
 ## What had to change in the code
 
@@ -83,9 +83,12 @@ and to object storage around each run was the other choice. It would need its ow
 | Its computer drops off the network | Its lock is free after 88 seconds |
 | A complete run from the six tables and its own downloads | 81 seconds, both forecasts the same files as the official ones, inputs equal only up to rounding |
 
-**The rule for moving the daily run is not met as written.** It asks for equal inputs ([test rules](../forecasts/README.md)). Windows
+**The rule for moving the daily run was not met as it was written then.** It asked for equal inputs ([test rules](../forecasts/README.md)). Windows
 and Linux compute functions such as the arctangent slightly differently, so this image will keep giving the same answer.
-The rule stays as it is, and so does the Windows task.
+
+*Changed on 28 December 2026, before the test, by the author's decision:* the rule now allows differences of up to 0.000000001 in the inputs. In return it asks for
+the seven newest shared days, every one of them, instead of one shared day. A day that fails starts the count again and is reported all the same. It also asks for forecasts within
+1 MW and for the old run to be off first. Until all of that is shown, the Windows task stays where it is.
 
 **Not shown:** a real power cut, Amazon's own service, days with 23 or 25 hours, the first forecast of a new
 month, and more than one live day.

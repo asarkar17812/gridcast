@@ -58,7 +58,7 @@ data and forecast folders, [.dockerignore](../.dockerignore) lets in only the fi
   the days must be made again there.
 
 *Note added on 27 December: later on 26 December the inputs were built and the whole run was made on Linux, and all tests
-ran there. The inputs came out equal only up to rounding. See [shadow_run.md](shadow_run.md).*
+ran there. The inputs came out equal only up to rounding, which the rule allows since 28 December. See [shadow_run.md](shadow_run.md).*
 
 ## Choices
 
