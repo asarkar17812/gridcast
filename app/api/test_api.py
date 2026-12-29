@@ -32,8 +32,9 @@ NOON = datetime(2026, 12, 26, 17, tzinfo=timezone.utc)  # in New York
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
     """What this computer would ask the internet for is empty."""
-    for name in ("read_city", "read_days", "read_forecast", "read_public", "read_others"):
+    for name in ("read_city", "read_days", "read_others"):
         monkeypatch.setattr(local, name, lambda: b"")
+    monkeypatch.setattr(local, "read_own", lambda file: b"")
 
 
 def files(made_up):
@@ -171,6 +172,18 @@ def test_the_method_has_the_numbers_of_the_model_notes():
     assert got["kinds"][-1]["miss"] == [-2.9, -10.4, 1.6]  # where Gridcast is no better it says so
 
 
+def test_the_official_model_has_the_numbers_of_its_study():
+    """docs/combined_2027.md and docs/together.md state the same results."""
+    got = service.method(files({service.PUBLIC: json.dumps({service.OFFICIAL: {}})}))["together"]
+    combined, together = ((local.ROOT / f"docs/{name}.md").read_text(encoding="utf-8") for name in ("combined_2027", "together"))
+    cell, misses = lambda cut: "{}% ({} to {})".format(*cut), got["misses"]
+    whole, *years = got["cuts"]
+    assert f"| {cell(whole['simple_rule'])} | {misses['simple_rule']} → {misses['gridcast']} |" in combined
+    assert f"| {cell(whole['backup'])} | {misses['backup']} → {misses['gridcast']} |" in together
+    assert all(f"| {year['name']} | {cell(year['backup'])} |" in together for year in years)
+    assert (got["days"], got["inside_90"]) == (684, 93) and service.method(local.read)["together"] is None
+
+
 def test_what_each_part_adds_has_the_numbers_of_the_study():
     """docs/what_each_part_adds.md states the same results. The parts add up to the whole."""
     got, study = service.method(local.read)["adds"], (local.ROOT / "docs/what_each_part_adds.md").read_text(encoding="utf-8")
@@ -269,7 +282,7 @@ def test_tomorrow_is_left_out_until_its_forecast_is_there():
 def test_the_forecast_of_ten_o_clock_comes_before_the_evenings():
     ten, evening, same_day = own("2026-12-27"), own("2026-12-27", made="21:00", middle=5300), own("2026-12-27", made="06:00", middle=5400)
     both = json.dumps(json.loads(ten) | {"forecasts": [each for file in (evening, same_day, ten) for each in json.loads(file)["forecasts"]]})
-    middle = lambda file: {hour["q50"] for _, hours in service.forecasts(file).values() for hour in hours.values()}
+    middle = lambda file: {hour["q50"] for _, hours, _ in service.forecasts(file).values() for hour in hours.values()}
     assert (middle(both), middle(evening), middle(same_day)) == ({5200}, {5300}, set())
 
 
@@ -551,21 +564,28 @@ def test_the_record_counts_gaps_and_late_days_and_leaves_out_a_line_still_being_
     assert (empty["days"], empty["newest"]) == (0, [])
 
 
-def published(*days, wrong=None, at=-14.3):
+def chained(*lines):
+    """A list in which each line holds the code of the one before."""
+    out, before = [], None
+    for line in lines:
+        out.append(json.dumps(line | {"previous_line_sha256": before}).encode())
+        before = hashlib.sha256(out[-1]).hexdigest()
+    return b"".join(line + b"\n" for line in out)
+
+
+def published(*days, wrong=None, at=-14.3, middle=5200):
     """GitHub's public list and its files, made up. The file of the day `wrong` was changed after its code was listed."""
-    lines, files, before = [], {}, None
+    lines, files = [], {}
     for day in days:
         for made in ("10:00", "21:00"):
             name = f"days/{day}.{made[:2]}.json"
-            saved = json.loads(own(day))
+            saved = json.loads(own(day, middle=middle))
             files[name] = json.dumps({"levels": saved["levels"], **saved["forecasts"][0], "made": made}).encode()
             published_at = service.new_york(service.midnight(day) + timedelta(hours=at)).isoformat()
-            line = json.dumps({"day": day, "made": made, "published_at": published_at, "file": name, "file_sha256": hashlib.sha256(files[name]).hexdigest(), "previous_line_sha256": before}).encode()
-            before = hashlib.sha256(line).hexdigest()
-            lines.append(line + b"\n")
+            lines.append({"day": day, "made": made, "published_at": published_at, "file": name, "file_sha256": hashlib.sha256(files[name]).hexdigest(), "record_sha256": "c" * 64})
         if day == wrong:
             files[f"days/{day}.10.json"] += b" "
-    return b"".join(lines), files
+    return chained(*lines), files
 
 
 def test_the_public_forecasts_are_read_once_and_a_changed_one_is_refused():
@@ -581,6 +601,103 @@ def test_the_public_forecasts_are_read_once_and_a_changed_one_is_refused():
         record.public_days(listed, {}, files.get)
     with pytest.raises(ValueError, match="does not fit"):
         record.public_days(listed.split(b"\n", 1)[1], {}, files.get)
+
+
+def official(*days, at=-13.6, decided=None, **others):
+    """The official model's files on GitHub, made up: its list, the newest forecasts, and which model's forecast is the one of record."""
+    listed, files = published(*days, at=at, middle=5300)
+    said = {} if decided is None else {"record.jsonl": chained(*({"day": day, "made": "10:00", "model": model} for day, model in decided.items()))}
+    return (files | {"ledger.jsonl": listed, "latest.json": own(*days, middle=5300)} | said | others).get
+
+
+def both(official, *days, before=None):
+    """What the hourly run keeps when the backup model has made a forecast for each of these days."""
+    listed, files = published(*days)
+    public = record.public_days(listed, {}, files.get) | ({service.OFFICIAL: before} if before else {})
+    newest, public = record.with_official(json.loads(own(*days)), public, official)
+    return {service.FORECAST: json.dumps(newest).encode(), service.PUBLIC: json.dumps(public).encode(), service.LEDGER: ledger(*days)}
+
+
+@pytest.mark.parametrize("hour, words", [(10, "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it."),
+                                         (11, "The main model's forecast is late, so this one is from Gridcast's backup model.")])
+def test_the_backup_model_shows_until_the_official_forecast_is_there(hour, words):
+    now, days = service.midnight("2027-02-05") + timedelta(hours=hour), ("2027-02-05", "2027-02-06")
+    shown = lambda files: [(day["hours"][0]["q50"], day["backup"]) for day in service.live(lambda name: ({service.CITY: json.dumps(known_city(now))} | files).get(name) or local.read(name), now)["days"]]
+    assert shown(both(official(days[0]), *days)) == [(5300, None), (5200, words)]
+    assert shown(both(official(*days), *days)) == [(5300, None), (5300, None)]
+    assert shown(both(official(days[1]), *days)) == [(5200, "A forecast by Gridcast's backup model, not a measurement. The main model's didn't come in time."), (5300, None)]
+
+
+def test_only_an_official_forecast_that_was_in_time_counts():
+    now, days = service.midnight("2027-02-05") + timedelta(hours=12), ("2027-02-04", "2027-02-05")
+    def shown(official):
+        letters = record.record(files(both(official, *days)), now)["newest"]
+        return [(letter["band"][0][1], letter["backup"], letter["public"]["official"], letter["saved"]["checksum"][0]) for letter in letters[::-1]]
+    in_time, stood_in = (5300, None, True, "c"), (5200, "The backup model stood in on this day.", False, "f")
+    assert shown(official(*days)) == [in_time, in_time]
+    assert shown(official(*days, at=0)) == [stood_in, stood_in]  # published at midnight, when the day had begun
+    assert shown(official(*days, decided={days[0]: "frozen"})) == [stood_in, in_time]  # what the daily run decided goes first
+    assert shown(official(*days, at=0, decided={days[0]: "combined"})) == [in_time, stood_in]
+    late = record.record(files(both(official(days[0]), *days, "2027-02-06")), now)["newest"][0]
+    assert (late["day"], late["backup"]) == ("2027-02-06", "The main model's forecast is late, so this one is from Gridcast's backup model.")
+
+
+def test_without_official_forecasts_nothing_speaks_of_a_backup():
+    days = ("2026-12-30", "2026-12-31")
+    now = service.midnight(days[1]) + timedelta(hours=9)
+    for none in (lambda name: None, official(*days)):  # no such files, or only the practice run
+        kept = both(none, *days, before={"2027-01-01": {}})  # and what was there before goes
+        assert service.OFFICIAL not in json.loads(kept[service.FORECAST]) and service.OFFICIAL not in json.loads(kept[service.PUBLIC])
+        read = files(kept | {service.CITY: json.dumps(known_city(now))})
+        answers = [service.live(read, now), service.scores(read), record.record(read, now), real.real(read)]
+        assert "backup" not in json.dumps([*answers, service.method(read)]).replace('"backup": null', "") and not any(answer["official"] for answer in answers)
+
+
+def test_from_the_first_official_forecast_on_the_test_of_2026_belongs_to_the_backup():
+    now, days = service.midnight("2026-12-31") + timedelta(hours=12), ("2026-12-30", "2026-12-31", "2027-01-01")
+    read = files(both(official(*days), *days) | {service.CITY: json.dumps(known_city(now))})
+    page = service.live(read, now)
+    assert [(day["date"], day["hours"][0]["q50"], day["backup"]) for day in page["days"]] == [("2026-12-31", 5200, None), ("2027-01-01", 5300, None)] and page["official"]
+    assert all(answer["official"] for answer in (service.scores(read), record.record(read, now), real.real(read))) and service.method(read)["together"]
+    assert [letter["backup"] for letter in record.record(read, now)["newest"]] == [None] * 3  # December is practice, by the model that all of it was made with
+    said = service.scores(read)
+    assert said["summary"].startswith("A test covering January to November 2026 used an earlier model that is now Gridcast's backup. Its average miss was 8% smaller than")
+    assert "and Gridcast's backup in the other" in said["months"]["words"]
+    days_words = [day["words"] for month in real.real(read)["months"] for day in month["days"] if day["words"]]
+    assert "On this day, Gridcast's backup was the closest of the three." in days_words and not any("Gridcast was" in words or "Gridcast." in words for words in days_words)
+    early = files(both(official(days[1]), days[1]) | {service.PUBLIC: json.dumps({service.OFFICIAL: {}}), service.CITY: json.dumps(known_city(now))})
+    assert service.live(early, service.midnight(days[1]) + timedelta(hours=6))["next"] == "Tomorrow's forecast comes by about 11 AM."
+
+
+def test_which_days_count_follows_from_the_backups_forecast():
+    now, days = service.midnight("2027-01-05") + timedelta(hours=12), ("2027-01-01", "2027-01-02", "2027-01-03")
+    left_out = b"".join(json.dumps({"day": day, "counts": False, "why": "not on GitHub before the day began", "so_far": {}}).encode() + b"\n" for day in days[:1])
+    read = files(both(official(*days), days[0], days[2]) | {service.DAILY: left_out})
+    first, second = record.letters(read, "2027-01", now)["days"][:2]
+    assert first["why"] == "Not counted, going by the backup model's forecast: not on GitHub before the day began." and first["public"]["official"]
+    assert second["why"] == "The backup model made no forecast, so the day doesn't count." and second["band"][0][1] == 5300  # and the other model's shows
+
+
+@pytest.mark.parametrize("fault, words", [
+    ({"record.jsonl": b'{"day": "2027-02-05", "made": "10:00", "model": "frozen", "previous_line_sha256": "0"}\n'}, "Line 1 of the forecasts of record"),
+    ({"days/2027-02-05.10.json": b"{}"}, "days/2027-02-05.10.json is not the one in the public list"), ({"days/2027-02-05.10.json": None}, "days/2027-02-05.10.json of the official forecasts is not on GitHub"),
+    ({"latest.json": own("2027-02-05", middle=53)}, "holds numbers that can't be right")])
+def test_a_damaged_official_file_is_refused(fault, words):
+    with pytest.raises(ValueError, match=words):
+        both(official("2027-02-05", **fault), "2027-02-05")
+
+
+def test_the_daily_scores_say_on_how_many_days_the_backup_stood_in():
+    lines = [json.loads(line) for line in daily_scores(*[(80, 90, 85)] * 10).splitlines()]
+    for n, line in enumerate(lines):
+        line["record"] = "frozen" if n < 2 else "combined"
+        line["mean_miss_mw"][service.BACKUP], line["so_far"]["mean_miss_mw"][service.BACKUP] = 81, 81.2
+    scores = lambda some: b"".join(json.dumps(line).encode() + b"\n" for line in some)
+    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day the main model's forecast didn't come in time, so the backup model's counts.") and "On 2\u00a0days the main" in _daily(scores(lines))["words"]
+    assert set(_daily(scores(lines))["so_far"]) == {*service.WHO, "days"}  # a fourth number is for technical readers only
+    backup = lambda some: service.method(files({service.DAILY: scores(some)}))["backup"]
+    assert backup(lines) == {"days": 10, "stood_in": 2, "backup": 81, "gridcast": 80, "simple_rule": 85} and backup(lines[:9]) is None
+    assert "backup" not in _daily(daily_scores((80, 90, 85)))["words"]
 
 
 def beside(*days, wrong=None):
@@ -646,7 +763,7 @@ def test_the_days_of_2027_have_the_scores_of_the_test_and_no_number_of_our_own()
     assert old["all"]["days"] == 334 and old["all"] == record.days(local.read, 2026, NOON)["all"]  # the two years are never averaged together
     letter = record.letters(read, "2027-01", now)["days"][0]
     assert letter["used"] == [5250] * 24 and letter["score"] == {"gridcast": 80, "operator": 90, "simple_rule": 85}
-    assert set(letter) == {"day", "title", "state", "why", "weather", "kinds", "score", "sunrise", "sunset", "over", "saved", "public", "band", "peak", "used", "trial", "others"}  # nothing is worked out from what the city used, nor from the two other forecasts
+    assert set(letter) == {"day", "title", "state", "why", "weather", "kinds", "score", "sunrise", "sunset", "over", "saved", "public", "band", "peak", "used", "trial", "others", "backup"}  # nothing is worked out from what the city used, nor from the two other forecasts
 
 
 def test_the_days_of_2026_are_those_of_the_test():
@@ -716,7 +833,7 @@ def test_the_local_service_gives_out_nothing_else(address, path):
 
 # On Amazon -------------------------------------------------------------------------------------------------------------
 
-DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.EARLIER.values(), service.ADDS]  # what never changes by itself
+DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
 
 
 class Bucket(dict):
@@ -786,8 +903,8 @@ def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch, 
     monkeypatch.setattr(city.gather, "__defaults__", (answers,))
     with pytest.raises(ExceptionGroup) as problems:
         aws.refresh({}, None)
-    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, json.JSONDecodeError, KeyError, OSError, KeyError]
-    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_practice", "refresh_others", "refresh_city", "refresh_days"]
+    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, KeyError, json.JSONDecodeError, KeyError, OSError, KeyError]
+    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_official", "refresh_practice", "refresh_others", "refresh_city", "refresh_days"]
     assert service.CITY in aws.bucket and service.DAILY in aws.bucket  # kept all the same
     aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
     assert json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"][0]["made"] is None  # a rough estimate, although the bucket has no forecast yet
@@ -812,6 +929,32 @@ def test_the_public_forecasts_are_copied_for_the_record(aws, monkeypatch):
     monkeypatch.setattr(aws, "fetch", lambda address: listed if address == city.LIST else files[address.removeprefix(city.PUBLIC)])
     assert aws.refresh_public() == {"public until": "2026-12-26"}
     assert [entry["public"]["file"] for entry in json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["newest"] if entry["public"]] == ["days/2026-12-26.10.json", "days/2026-12-25.10.json"]
+
+
+def test_the_official_forecasts_stand_beside_the_backups_and_go_with_their_branch(aws, monkeypatch):
+    days = ("2027-01-01", "2027-01-02")
+    listed, backups = published(*days)
+    github = {city.LIST: listed, city.OWN: own(*days), **{city.PUBLIC + name: body for name, body in backups.items()}}
+    there, asked = official(*days), []
+
+    def fetch(address):
+        asked.append(address)
+        if (body := github.get(address) or there(address.removeprefix(city.OFFICIAL))) is None:
+            raise urllib.error.HTTPError(address, 404, "", None, None)
+        return body
+    monkeypatch.setattr(aws, "fetch", fetch)
+    def hourly():
+        asked.clear()
+        return aws.refresh_forecast() | aws.refresh_public() | aws.refresh_official()
+    assert hourly() == {"forecast until": days[1], "public until": days[1], "official until": days[1]}
+    both = [aws.bucket[name] for name in (service.FORECAST, service.PUBLIC)]
+    assert all(service.OFFICIAL in json.loads(body) for body in both)
+    hourly()
+    assert [aws.bucket[name] for name in (service.FORECAST, service.PUBLIC)] == both and not any("/days/" in address for address in asked)  # each file is read once
+    aws.refresh_public()
+    assert aws.bucket[service.PUBLIC] == both[1]  # one step alone takes nothing from the other
+    there = {}.get
+    assert hourly()["official until"] is None and aws.bucket[service.FORECAST] == own(*days) and service.OFFICIAL not in json.loads(aws.bucket[service.PUBLIC])
 
 
 def test_the_two_other_forecasts_go_when_github_has_them_no_more(aws, monkeypatch):

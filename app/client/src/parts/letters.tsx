@@ -8,6 +8,7 @@ import type { Checked } from '../check';
 import { lightAt } from '../street/light';
 import { COAL, DRAWN, PAPER, RED, TEAL, useRoom, YELLOW } from '../theme';
 import { COMES, T } from './basics';
+import { Backups } from './daily';
 import { Score } from './score';
 import { KINDS, Mark, whole } from './window';
 
@@ -76,7 +77,7 @@ function Clock({ at, before }: { at: number; before: number }) {
 
 /** The date with the marks of its kinds, and when the forecast was saved and made public. Where the score lies further down, its main number
     stands beside the date. */
-function Head({ letter: { title, kinds, saved, public: shown, score, trial }, checked, large, off }: { letter: Data; checked?: Checked[string]; large: boolean; off: boolean }) {
+function Head({ letter: { title, kinds, saved, public: shown, backup, score, trial }, checked, large, off }: { letter: Data; checked?: Checked[string]; large: boolean; off: boolean }) {
   const far = off && (score ?? trial);
   return (
     <View style={styles.few}>
@@ -90,6 +91,7 @@ function Head({ letter: { title, kinds, saved, public: shown, score, trial }, ch
           Saved {whole(saved.made)}{saved.in_time ? '' : ', too late'}. {!shown ? 'Not public yet.' : shown.in_time ? `Public ${whole(shown.when)}.` : `Made public late, on ${whole(shown.when.split(',')[0])}.`}
         </T>
       )}
+      {backup && <T kind="small" color={COAL}>{backup}</T>}
       {checked && <T kind="smallStrong" color={COAL} style={COMES}>{checked.good ? `Matches the list. Code\u00a0${checked.code.slice(0, 8)}` : "Its code doesn't match the list"}</T>}
     </View>
   );
@@ -156,7 +158,7 @@ export function Letter({ letter, checked, scale, room }: { letter: Data; checked
   );
 }
 
-export function Letters({ letters, checked }: { letters: Data[]; checked: Checked }) {
+export function Letters({ letters, checked, official }: { letters: Data[]; checked: Checked; official: boolean }) {
   const wide = useRoom(1000), scale = scaleOf(letters);
   return (
     <View style={styles.pile}>
@@ -168,7 +170,7 @@ export function Letters({ letters, checked }: { letters: Data[]; checked: Checke
         <View style={wide && styles.lines}><Keys letters={letters}/></View>
       </View>
       <View role="list" aria-label="Saved forecasts, newest first" style={styles.pile}>
-        {letters.map((letter) => <Letter key={letter.day} letter={letter} checked={checked[letter.day]} scale={scale} room="pile"/>)}
+        {letters.map((letter) => <Backups key={letter.day} when={official && letter.day < '2027'}><Letter letter={letter} checked={checked[letter.day]} scale={scale} room="pile"/></Backups>)}
       </View>
     </View>
   );

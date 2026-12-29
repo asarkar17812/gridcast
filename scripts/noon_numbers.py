@@ -1,14 +1,19 @@
 """The numbers of the noon forecast that runs every day (src/gridcast/noon.json), and what they do on years already seen.
 
-    python scripts/noon_numbers.py fit      learn them once, on 2012 to 2019 and on January 2024 to November 2026, and write the file
+    python scripts/noon_numbers.py fit      learn them once, on 2012 to 2019 and on the years up to November 2026, and write the file
     python scripts/noon_numbers.py past     2025 and January to November 2026, month by month with numbers from earlier days only
     python scripts/noon_numbers.py live     does src/gridcast/noon.py forecast every day as the study (scripts/noon.py) does with the same numbers?
 
-The study's own numbers stay as they are. These differ in the years they are learnt from: the shares are learnt from both spans, and the
-factors on the range from the recent one, because with those of 2012 to 2019 the ranges were too narrow in 2025 and 2026. Every forecast
-that is learnt from was made without having seen its day. Needs what ``scripts/noon.py recent`` needs. ``past`` writes to
-data/audit/noon_2027_past.json: cuts, and losses and errors in MW, none of NYISO's values. Exploratory: these years have been looked at
-many times.
+There are three sets: for the combined forecast of 06:00, for the frozen model's, and for the simple rule. The study's own numbers stay as
+they are. These differ in the years they are learnt from: the shares are learnt from both spans, and the factors on the range from the
+recent one, because with those of 2012 to 2019 the ranges were too narrow in 2025 and 2026. The recent span starts in January 2024 for the
+frozen model, and in January 2025 for the combined forecast and the rule, which were not made for 2024. For 2012 to 2019 the forecast of
+06:00 is the frozen model's in both cases. Every forecast that is learnt from was made without having seen its day, but for the combined
+one before 16 January 2025, a part of which may have.
+
+Needs what ``scripts/noon.py recent`` needs, and in data/research/combined the table recent_06.parquet of ``scripts/together.py keep``.
+``past`` writes to data/audit/noon_2027_past.json: cuts, and losses and errors in MW, none of NYISO's values. Exploratory: these years have
+been looked at many times.
 """
 from __future__ import annotations
 
@@ -32,7 +37,9 @@ from gridcast.ingestion import bronze  # noqa: E402
 
 FILE = bronze.ROOT / "src" / "gridcast" / "noon.json"
 AUDIT = bronze.ROOT / "data" / "audit" / "noon_2027_past.json"
+COMBINED = bronze.ROOT / "data" / "research" / "combined" / "recent_06.parquet"  # before 06:00 it holds last evening's levels
 FIRST, SHOWN, LAST = "2024-01", "2025-01", "2026-11"  # learnt from; shown from; the last month
+UNSEEN = pd.Timestamp("2025-01-16")  # before this day one part of the combined forecast may have seen the city's load (docs/together.md)
 HOURS = range(live.FIRST_HOUR, 24)
 RULE = "the stronger simple rule, brought up to date at noon"
 TRUSTING = "the same rule if it believes every jump"
@@ -55,12 +62,13 @@ def recent_morning() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def starts() -> dict[str, list[tuple[pd.DataFrame, pd.DataFrame]]]:
-    """For the forecast and for the rule: the old and the recent years, each with its inputs and the forecast that is brought up to date.
-    The stronger simple rule was made for 2025 and 2026 only."""
+    """For the two forecasts and for the rule: the old and the recent years, each with its inputs and the forecast that is brought up to date.
+    The combined forecast and the stronger simple rule were made for 2025 and 2026 only."""
     x, base, rule = noon.old_years()
     now, morning = recent_morning()
     simple = pd.read_parquet(noon.FITS_RECENT).filter(like="simple rule|").set_axis(ls.LEVELS, axis=1).dropna()
-    return {"forecast": [(x, noon.earlier(x, base)["06:00"]), (now, morning)], "rule": [(x, rule), (now.loc[simple.index], simple)]}
+    mixed, old = pd.read_parquet(COMBINED).set_axis(ls.LEVELS, axis=1), (x, noon.earlier(x, base)["06:00"])
+    return {"combined": [old, (now.loc[mixed.index], mixed)], "frozen": [old, (now, morning)], "rule": [(x, rule), (now.loc[simple.index], simple)]}
 
 
 # --- learning -----------------------------------------------------------------------
@@ -122,14 +130,17 @@ def fit() -> None:
 # --- what it does on years already seen ------------------------------------------------
 
 
-def month_by_month(old: tuple, x: pd.DataFrame, start: pd.DataFrame, look: list[float] | None = None) -> pd.DataFrame:
-    """2025 on, with shares and factors on the range from earlier days only."""
+def month_by_month(old: tuple, x: pd.DataFrame, start: pd.DataFrame, look: list[float] | None = None, before: tuple[pd.DataFrame, pd.DataFrame] | None = None) -> pd.DataFrame:
+    """2025 on, with shares and factors on the range from earlier days only. ``before``: inputs and losses by factor of another forecast,
+    whose earlier days give the factors until there are enough of this one's."""
     moved = unseen(old, x, start, look)
     out, losses, day = moved.copy(), noon.width_losses(x, unseen(old, x, start)), x["local_day"]
     for m in pd.period_range(SHOWN, LAST, freq="M"):
         past, now = (day < m.start_time - 2 * noon.DAY).to_numpy(), ((day >= m.start_time) & (day <= m.end_time)).to_numpy()
         if past.sum() >= 300 * 24:  # less than a year of recent days says too little about an hour: until then the study's factors stay
             factor = noon.best_widths(x, losses, past)
+        elif before is not None:
+            factor = noon.best_widths(*before, (before[0]["local_day"] < m.start_time - 2 * noon.DAY).to_numpy())
         else:
             factor = {int(h): c for h, c in json.loads(noon.AUDIT.read_text(encoding="utf-8"))["2005 to 2008, judged once"]["numbers"]["operator at noon"]["widths"].items()}
         out[now] = noon.narrowed(moved[now], x[now], factor)
@@ -146,11 +157,11 @@ FAULTS = noon.FAULTS | {
     "every hour from 06:00 missing": lambda load, hour, nine: load.where(hour < 6)}
 
 
-def faults(x: pd.DataFrame, morning: pd.DataFrame) -> dict:
+def faults(x: pd.DataFrame, morning: pd.DataFrame, numbers: dict) -> dict:
     """Range loss in MW if every single day had the fault, with the numbers of the file and its look at the readings."""
     nine, out = x["local_day"].map(x[x["local_hour"] == 9].groupby("local_day")["load"].first()), {"no noon forecast": float(noon.scored(x, morning)["range"].mean())}
     for name, change in FAULTS.items():
-        made = by_live(x.assign(load=change(x["load"], x["local_hour"], nine).where(x["local_hour"] <= live.LAST_KNOWN, x["load"])), morning, live.NUMBERS["forecast"])[0]
+        made = by_live(x.assign(load=change(x["load"], x["local_hour"], nine).where(x["local_hour"] <= live.LAST_KNOWN, x["load"])), morning, numbers)[0]
         out[name] = float(noon.scored(x.loc[made.index], made)["range"].mean())
         print(f"    {name:42s} {out[name]:6.2f}")
     return out
@@ -185,27 +196,36 @@ def chances(x: pd.DataFrame, new: pd.DataFrame, morning: pd.DataFrame, rule: pd.
 
 def past() -> None:
     pairs = starts()
-    f = {name: month_by_month(day_tables(*spans[0]), *spans[1], live.NUMBERS[name]["largest jumps"]) for name, spans in pairs.items()}
-    f["trusting rule"] = month_by_month(day_tables(*pairs["rule"][0]), *pairs["rule"][1])
-    x, morning = pairs["forecast"][1]
-    readings = day_tables(x, morning)[0].loc[:, 6 : live.LAST_KNOWN].notna().sum(axis=1)
-    k = (x["local_day"] >= pd.Period(SHOWN).start_time) & x["local_day"].isin(readings.index[readings >= noon_run.ENOUGH])  # without enough readings none is made
-    x, f, morning = x[k], {name: v.loc[x.index[k]] for name, v in f.items()}, morning[k]
-    warned, out = x["local_day"].isin(heavy_weather.day_sets(x)["heavy weather"]), {}
-    out["days without enough readings, left out"] = [f"{d:%Y-%m-%d}" for d in readings.index[(readings < noon_run.ENOUGH) & (readings.index >= pd.Period(SHOWN).start_time)]]
-    for old, other in {"06:00": morning, RULE: f["rule"], TRUSTING: f["trusting rule"]}.items():
-        out[f"noon against {old}"] = r = noon.against(x, f["forecast"], other)
-        r["days with a weather warning"] = noon.against(x[warned], f["forecast"][warned], other[warned])["all days"]
-        noon.show(f"noon against {old}", r)
-    out["chance that 2027 shows it"] = chances(x, f["forecast"], morning, f["rule"])
-    highest = x["local_day"].isin(noon.day_sets(x)["5% of days forecast highest"])
-    out["share of hours inside the 90% range"] = {name: {"all days": noon.inside(x, q), "5% of days forecast highest": noon.inside(x[highest], q[highest]),
-                                                         "13:00": noon.inside(x[x["local_hour"] == 13], q[x["local_hour"] == 13]),
-                                                         "March to May": noon.inside(x[x["local_day"].dt.month.isin([3, 4, 5])], q[x["local_day"].dt.month.isin([3, 4, 5])])}
-                                                  for name, q in {"06:00": morning, "noon": f["forecast"], RULE: f["rule"]}.items()}
-    print(json.dumps({k: v for k, v in out.items() if not k.startswith("noon against")}, indent=1))
-    out["range loss in MW with a fault on every day"] = faults(x, morning)
+    old = {name: day_tables(*spans[0]) for name, spans in pairs.items()}
+    now, morning = pairs["frozen"][1]
+    earlier = (now, noon.width_losses(now, unseen(old["frozen"], now, morning)))
+    f = {name: month_by_month(old[name], *spans[1], live.NUMBERS[name]["largest jumps"], earlier if name == "combined" else None) for name, spans in pairs.items()}
+    f["trusting rule"] = month_by_month(old["rule"], *pairs["rule"][1])
+    out = {name: past_of(name, *pairs[name][1], f) for name in ("combined", "frozen")}
     AUDIT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+def past_of(name: str, x: pd.DataFrame, morning: pd.DataFrame, f: dict[str, pd.DataFrame]) -> dict:
+    """The noon forecast on top of one of the two forecasts of 06:00, against that one and against the simple rule."""
+    print(f"\n=== on top of the {name} forecast of 06:00")
+    first = UNSEEN if name == "combined" else pd.Period(SHOWN).start_time
+    readings = day_tables(x, morning)[0].loc[:, 6 : live.LAST_KNOWN].notna().sum(axis=1)
+    k = (x["local_day"] >= first) & x["local_day"].isin(readings.index[readings >= noon_run.ENOUGH])  # without enough readings none is made
+    x, made, rule, trusting, morning = x[k], *(f[n].loc[x.index[k]] for n in (name, "rule", "trusting rule")), morning[k]
+    warned, out = x["local_day"].isin(heavy_weather.day_sets(x)["heavy weather"]), {"from": f"{first:%Y-%m-%d}"}
+    out["days without enough readings, left out"] = [f"{d:%Y-%m-%d}" for d in readings.index[(readings < noon_run.ENOUGH) & (readings.index >= first)]]
+    for against, other in {"06:00": morning, RULE: rule, TRUSTING: trusting}.items():
+        out[f"noon against {against}"] = r = noon.against(x, made, other)
+        r["days with a weather warning"] = noon.against(x[warned], made[warned], other[warned])["all days"]
+        noon.show(f"noon against {against}", r)
+    out["chance that 2027 shows it"] = chances(x, made, morning, rule)
+    highest = x["local_day"].isin(noon.day_sets(x)["5% of days forecast highest"])
+    out["share of hours inside the 90% range"] = {which: {"all days": noon.inside(x, q), "5% of days forecast highest": noon.inside(x[highest], q[highest]),
+                                                          "13:00": noon.inside(x[x["local_hour"] == 13], q[x["local_hour"] == 13]),
+                                                          "March to May": noon.inside(x[x["local_day"].dt.month.isin([3, 4, 5])], q[x["local_day"].dt.month.isin([3, 4, 5])])}
+                                                  for which, q in {"06:00": morning, "noon": made, RULE: rule}.items()}
+    print(json.dumps({k: v for k, v in out.items() if not k.startswith("noon against")}, indent=1))
+    return out | {"range loss in MW with a fault on every day": faults(x, morning, live.NUMBERS[name])}
 
 
 # --- the live forecast against the study's -----------------------------------------------

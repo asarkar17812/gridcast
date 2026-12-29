@@ -1,5 +1,5 @@
 // The 2027 test, day by day. As on the road below it, the red line is what happened: the closer to it, the better.
-import { useState } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
 import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
@@ -13,6 +13,15 @@ import { type Column, Table } from './table';
 const WHO = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operator', 'Grid operator']] as const;
 type Who = (typeof WHO)[number][0];
 export const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
+
+/** Which model the 2026 test was run with, once another one makes the forecasts. It follows "The test was run in December 2026, on days already past". */
+export const byBackup = (official: boolean) => (official ? ", with an earlier model that is now Gridcast's backup" : '');
+
+const Own = createContext('Gridcast');
+/** Around numbers of the backup model, so that they carry its name and not that of the forecasts made now. */
+export const Backups = ({ when, children }: { when: boolean; children: ReactNode }) => <Own.Provider value={when ? "Gridcast's backup" : 'Gridcast'}>{children}</Own.Provider>;
+/** What the yellow one of the three is called here. */
+export const useOwn = () => useContext(Own);
 
 /** Each has a shape of its own, not only a colour. */
 export function Shape({ who, r }: { who: Who; r: number }) {

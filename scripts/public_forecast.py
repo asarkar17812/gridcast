@@ -167,13 +167,14 @@ def publish_all(clock=None) -> tuple[list[dict], list[str]]:
 
 
 def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANCH, folder: Path | None = None, note: bytes = NOTE, once: tuple[str, ...] = (),
-           what: str = "forecasts") -> str | None:
+           what: str = "forecasts", lists: tuple[str, ...] = ()) -> str | None:
     """Push the new forecasts, the longer ledger and ``latest.json`` to their own branch. Returns what was done, or None if
     there was nothing new. A published forecast is never replaced there, and a ledger that does not continue the uploaded one
     is refused.
 
     scripts/operator_and_rule.py uploads its own folder to its own branch with this: ``folder`` is what is uploaded, ``note`` the
-    branch's first page, ``once`` further files that are added once and never replaced, and ``what`` the word for a file of ``days``."""
+    branch's first page, ``once`` further files that are added once and never replaced, ``what`` the word for a file of ``days``, and
+    ``lists`` further lists that may only grow, as the ledger does."""
     place = folder or home()
     git, tracked = Git(root or bronze.ROOT), f"refs/remotes/{remote}/{branch}"
     clear_old_lock(git, remote, branch)
@@ -182,8 +183,8 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")
         parent = git.line("rev-parse", tracked)
         there = {name: blob for _, _, blob, name in (line.replace("\t", " ").split(" ", 3) for line in git.line("ls-tree", "-r", parent).splitlines())}
-    names = ["ledger.jsonl", "latest.json", *once, *sorted(f"days/{path.name}" for path in (place / "days").glob("*.json"))]
-    grows, new, other = ("ledger.jsonl",), 0, 0
+    names = ["ledger.jsonl", "latest.json", *lists, *once, *sorted(f"days/{path.name}" for path in (place / "days").glob("*.json"))]
+    grows, new, other = ("ledger.jsonl", *lists), 0, 0
     with tempfile.TemporaryDirectory() as folder:
         index = str(Path(folder) / "index")
         if parent:
@@ -208,12 +209,12 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
         if git.line("rev-parse", f"{parent}^{{tree}}") == tree:
             return None
         changes = [line.split("\t") for line in git.line("diff-tree", "-r", "--name-status", parent, tree).splitlines()]
-        if any(not (kind == "A" and (name.startswith("days/") or name in once)) and not (kind in "AM" and name in ("ledger.jsonl", "latest.json")) for kind, name in changes):
+        if any(not (kind == "A" and (name.startswith("days/") or name in once)) and not (kind in "AM" and name in ("ledger.jsonl", "latest.json", *lists)) for kind, name in changes):
             raise RuntimeError("the upload would have replaced or removed a published file, so it was stopped")
     commit = git.line("commit-tree", tree, *(["-p", parent] if parent else []), "-m", f"{what.capitalize()}: {new} new" if parent else f"The public {what} start here")
     git("push", "--quiet", remote, f"{commit}:refs/heads/{branch}")
     parts = [f"{new} {what[:-1] if new == 1 else what}"] * bool(new) + [f"{other} other file{'s' if other != 1 else ''}"] * bool(other)
-    done = f"{' and '.join(parts)} uploaded" if parts else "latest.json uploaded" if (place / "latest.json").exists() else "the ledger uploaded"
+    done = f"{' and '.join(parts)} uploaded" if parts else "the lists uploaded" if lists else "latest.json uploaded" if (place / "latest.json").exists() else "the ledger uploaded"
     return done if parent else f"branch {branch} started" + (f", {done}" if parts else "")
 
 

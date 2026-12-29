@@ -125,7 +125,7 @@ The task *Gridcast same-day load forecast* makes the [same-day forecast](today_f
 
 ## The noon forecast
 
-*Added on 28 December 2026.* The task *Gridcast noon forecast* makes the [noon forecast](noon_2027.md) at 12:10, with further tries at 12:25, 12:40, 13:10, 14:10 and 15:10. It keeps its own files under `data/noon`, has its own lock, log and ledger, and only reads from the other forecasts. It needs the forecast of 06:00 for that day: on a day without it, it makes none.
+*Added on 28 December 2026.* The task *Gridcast noon forecast* makes the [noon forecast](noon_2027.md) at 12:10, with further tries at 12:25, 12:40, 13:10, 14:10 and 15:10. It keeps its own files under `data/noon`, has its own lock, log and ledger, and only reads from the other forecasts. It needs a forecast of 06:00 for that day: the [combined](combined_2027.md) one, or the frozen model's if there is none. On a day without either it makes none.
 
 - **A try before 12:40 that lacks an hour of this morning's load, or does not believe one, saves nothing,** and the next one fetches NYISO's file again. From 12:40 it saves with what it has and names what was missing in its ledger. From 16:00 none is made, and that day is lost to the noon record only.
 - **A later try costs hours.** Only hours that begin after it was saved count, so a forecast of 14:10 counts from 15:00.
@@ -188,12 +188,15 @@ The task *Gridcast public forecast* publishes [Gridcast's own levels](../forecas
 - **No message box and no e-mail.** Trouble is in `data/public/run.log`. A forecast that is not published counts as before.
 - **After losing the disk,** copy its second copy back to `data/public`, or take the files from the branch.
 - *Repaired on 27 December 2026:* the second copy kept its first `latest.json` and the log said at each run that the file differed. That file is a view of the newest forecasts and no record, so the copy now takes the newer one. The published files and the forecasts in the copy were right throughout.
+- *Added on 28 December 2026:* the task has a second action, [`scripts/public_combined.py`](../scripts/public_combined.py), which runs after the first. It publishes the [combined forecast](combined_2027.md) of each hour in the same shape to the branch `public-forecast-combined`, from `data/combined` into `data/public_combined`. From 1 January 2027 it also adds to `record.jsonl`
+  there which forecast was the [one of record](../forecasts/README.md#the-forecast-of-record) for each day and hour, once GitHub's upload times settle it. The frozen model's forecasts stay on `public-forecast`, untouched.
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\public_forecast.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"
+$also = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\public_combined.py --copy-to "ANOTHER FOLDER" --upload' -WorkingDirectory "$PWD"
 $times = '6:20', '6:50', '7:20', '8:20', '9:20', '9:40', '10:40', '12:20', '12:35', '12:50', '13:10', '13:20', '14:20', '15:20', '17:10', '21:25', '22:25', '23:25' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
 $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-Register-ScheduledTask -TaskName 'Gridcast public forecast' -Action $run -Trigger $times -Settings $rules
+Register-ScheduledTask -TaskName 'Gridcast public forecast' -Action $run, $also -Trigger $times -Settings $rules
 ```
 
 ## The operator's forecast and the simple rule

@@ -1,6 +1,6 @@
 """Run one group of the daily programs, one after another. For a computer that is started for each group, as on Amazon.
 
-    python scripts/run_jobs.py morning                    tomorrow's forecast of 10:00, the mix, then what follows from them
+    python scripts/run_jobs.py morning                    tomorrow's forecast of 10:00, the mix, the combined forecast, then what follows
     python scripts/run_jobs.py evening | today | noon     the forecasts made from 21:00, from 06:00 and from 12:00
     python scripts/run_jobs.py score | operator | first   the daily score, the lines of others, NYISO's files as first published
     python scripts/run_jobs.py check | again              look over all records, or make the newest saved days again
@@ -30,7 +30,9 @@ STEPS = {  # program: its options, the folder of its second copy, the minutes it
     "evening_forecast": (["--upload-ledger"], "evening", 20, None),
     "today_forecast": (["--upload-ledger"], "today", 20, None),
     "noon_forecast": (["--upload-ledger"], "noon", 20, None),
+    "combined_forecast": (["--upload-ledger"], "combined", 10, None),
     "public_forecast": (["--upload"], "public", 10, None),
+    "public_combined": (["--upload"], "public_combined", 10, None),  # after public_forecast, whose files its list may name
     "daily_score": (["--upload"], "score", 20, None),
     "operator_and_rule": (["--upload"], "others", 10, None),
     "capture_nyiso": ([], "first", 30, None),
@@ -40,12 +42,12 @@ STEPS = {  # program: its options, the folder of its second copy, the minutes it
     "remake_days": ([], None, 60, None),
 }
 JOBS = {
-    "morning": ["forecast_tomorrow", "mix_forecast", "public_forecast", "time_stamps"],
-    "evening": ["evening_forecast", "public_forecast", "time_stamps"],
-    "today": ["today_forecast", "public_forecast", "time_stamps"],
+    "morning": ["forecast_tomorrow", "mix_forecast", "combined_forecast", "public_forecast", "public_combined", "time_stamps"],
+    "evening": ["evening_forecast", "combined_forecast", "public_forecast", "public_combined", "time_stamps"],
+    "today": ["today_forecast", "combined_forecast", "public_forecast", "public_combined", "time_stamps"],
     "noon": ["noon_forecast", "public_forecast", "time_stamps"],  # its first tries may end with 1: they wait for a better reading
     "score": ["daily_score", "time_stamps"],
-    "operator": ["operator_and_rule"],
+    "operator": ["operator_and_rule", "public_combined"],  # after midnight it is known which forecasts for the new day are those of record
     "first": ["capture_nyiso"],
     "check": ["check_records", "made_again"],
     "again": ["remake_days"],

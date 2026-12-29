@@ -15,19 +15,19 @@ from service import WHO, about, clock, long_date, midnight, moment, new_york, su
 YEAR = record.YEARS[0]
 SHOWN = kinds.SHOWN
 SHOULD = 22  # of a day's 24 hours, the ones that a band of 90% should hold
-NAMES = {"gridcast": "Gridcast", "simple_rule": "the simple rule", "operator": "the grid operator"}
+NAMES = {"simple_rule": "the simple rule", "operator": "the grid operator"}
 HOURS = [clock(new_york(midnight("2026-01-01")).replace(hour=hour), minutes=False).replace("12 PM", "noon").replace("12 AM", "midnight") for hour in range(24)]
 
 
-def closest(score):
-    """In words, whether one of the others was closer than Gridcast on this day. By the whole numbers that stand beside it."""
+def closest(score, name="Gridcast"):
+    """In words, whether one of the others was closer than Gridcast, or its backup, on this day. By the whole numbers that stand beside it."""
     own, others = score["gridcast"], ("simple_rule", "operator")
     closer, even = ([NAMES[who] for who in others if test(score[who])] for test in (lambda miss: miss < own, lambda miss: miss == own))
     if closer:
-        return f"On this day, {' and '.join(closer)} {'were' if len(closer) > 1 else 'was'} closer than Gridcast."
+        return f"On this day, {' and '.join(closer)} {'were' if len(closer) > 1 else 'was'} closer than {name}."
     if len(even) == 2:
         return "On this day, all three were equally close."
-    return f"On this day, Gridcast and {even[0]} were equally close." if even else "On this day, Gridcast was the closest of the three."
+    return f"On this day, {name} and {even[0]} were equally close." if even else f"On this day, {name} was the closest of the three."
 
 
 def _guess(seen):
@@ -43,7 +43,7 @@ def _landed(levels, used):
     return f"The yellow band held {held}. It aims for about {SHOULD}. The biggest miss was {about(miss)} MW, at {HOURS[-worst]}.", -worst
 
 
-def _day(name, kind, seen, levels, sky, score, saved, hottest):
+def _day(name, kind, seen, levels, sky, score, saved, hottest, called):
     middle = [hour[1] for hour in levels]
     peak = middle.index(max(middle))
     verdict, worst = _landed(levels, seen["used"])
@@ -56,7 +56,7 @@ def _day(name, kind, seen, levels, sky, score, saved, hottest):
         "made": saved[1] if saved else "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. "
                                      "One thing was different: past electricity use came from the grid operator's final figures.",
         "saved": saved and saved[0],
-        "score": score, "words": score and ("This was a practice day for the 2027 test, so its score counts for nothing." if saved else closest(score)),
+        "score": score, "words": score and ("This was a practice day for the 2027 test, so its score counts for nothing." if saved else closest(score, called)),
     }
 
 
@@ -82,8 +82,8 @@ def real(read):
     recent, saved, made = _practice(read)
     picked, days = past["picked"] | kinds.pick(recent), past["days"] | recent
     months = [{"name": f"{date(YEAR, month, 1):%B}", "days": [
-        _day(day, kind, days[day], (saved | levels)[day], past["sky"].get(day) or _guess(days[day]), scores.get(day), made.get(day), hottest)
+        _day(day, kind, days[day], (saved | levels)[day], past["sky"].get(day) or _guess(days[day]), scores.get(day), made.get(day), hottest, service.tested_name(read))
         for kind, day in picked.get(str(month), {}).items()]} for month in range(1, 13)]
     alike = {kind: record.average([lines[day] for day, seen in past["days"].items() if kinds.shows(kind, seen)]) for kind in SHOWN}
-    return {"year": YEAR, "months": months, "kinds": alike,
+    return {"year": YEAR, "official": service.begun(read), "months": months, "kinds": alike,
             "most": max(day["score"][who] for month in months for day in month["days"] if day["score"] for who in WHO)}

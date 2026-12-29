@@ -79,6 +79,8 @@ def score(day: pd.Timestamp, saved: Path, checksum: str, now: pd.Timestamp, fetc
     if load.reindex(forecast.index).isna().any() and now < (day + DAY).tz_localize(EASTERN) + ds.PATIENCE:
         return None
     hours, miss = ds.misses(forecast, load)
+    if miss:
+        miss.pop("frozen")  # on these days the frozen model's forecast was Gridcast's forecast of record, so the two are one number
     return {"day": f"{day:%Y-%m-%d}", "hours": hours, "mean_miss_mw": miss} | ({} if miss else {"why": f"fewer than {ds.ENOUGH_HOURS} usable hours"})
 
 

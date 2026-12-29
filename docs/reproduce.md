@@ -84,6 +84,7 @@ Nothing goes to GitHub unless you add `--upload` or `--upload-ledger`.
 | `scripts/practice_score.py` | The same for December 25 to 31, 2026, practice days that do not count. Needs the forecasts saved then |
 | `scripts/capture_nyiso.py` | Keeps the [first versions](daily_run.md#first-versions-of-other-nyiso-files) of NYISO files that the daily forecast does not save |
 | `scripts/public_forecast.py` | Publishes [Gridcast's own levels](../forecasts/README.md#gridcasts-own-forecast-is-public) of each saved forecast, and nothing of NYISO's |
+| `scripts/public_combined.py` | Publishes the [combined forecast](combined_2027.md) of each hour in the same shape, and from January 2027 the list of which forecast was the [one of record](../forecasts/README.md#the-forecast-of-record) |
 | `scripts/operator_and_rule.py` | Publishes the middle of [NYISO's forecast and of the simple rule](../forecasts/README.md#the-operators-forecast-and-the-simple-rule-drawn-on-the-site) for days that are over. `--test-year 2026` writes that test's days |
 | `scripts/time_stamps.py` | Has two public authorities [time-stamp](../forecasts/README.md#a-second-clock) each record's newest line |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. `--score` adds errors so far |

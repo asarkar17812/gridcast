@@ -8,6 +8,7 @@ import { LOOKS, Rider } from '../street/people';
 import { PAINTS, rect } from '../street/plan';
 import { DRAWN, PAPER, RED, ROAD, useColors, useMargin, usePage, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import { T, Unseen } from './basics';
+import { useOwn } from './daily';
 
 type Group = Scores['groups'][number];
 const BIG = 1.3; // from this text size on, the road is too short for words
@@ -35,10 +36,10 @@ function Bike({ who, width }: { who: Who; width: number }) {
 function Lane({ mw, most, end, who, name }: { mw: number; most: number; end: number; who: Who; name: boolean }) {
   const wide = useWide();
   const scale = useTextScale();
-  const long = wide ? LONG.wide : LONG.narrow;
+  const long = wide ? LONG.wide : LONG.narrow, own = useOwn(), called = who === 'Gridcast' ? own : who;
   const at = `${(100 * mw) / most}%` as const;
   const behind = scale >= BIG && mw < most / 2; // large numbers don't fit between the line and the rider
-  const number = <T kind={wide ? 'sign' : 'phoneSign'} color={PAPER} aria-label={`${who} ${mw} megawatts`} style={styles.number}>{mw}</T>;
+  const number = <T kind={wide ? 'sign' : 'phoneSign'} color={PAPER} aria-label={`${called} ${mw} megawatts`} style={styles.number}>{mw}</T>;
   return (
     <View role="cell" style={[styles.lane, { height: Math.max(wide ? 74 : 52, 34 * scale), marginRight: end }]}>
       <View style={[styles.gap, { width: at }]}>
@@ -47,7 +48,7 @@ function Lane({ mw, most, end, who, name }: { mw: number; most: number; end: num
       </View>
       <View style={[styles.rider, { left: at }]}>
         <Bike who={who} width={long}/>
-        {name && <T aria-hidden kind={wide ? 'strong' : 'smallStrong'} color={PAPER} numberOfLines={1} style={styles.name}>{who}</T>}
+        {name && <T aria-hidden kind={wide ? 'strong' : 'smallStrong'} color={PAPER} numberOfLines={1} style={styles.name}>{called}</T>}
         {behind && number}
       </View>
     </View>
@@ -65,7 +66,7 @@ function Verdict({ group }: { group: Group }) {
 }
 
 export function Road({ groups }: { groups: Group[] }) {
-  const colors = useColors();
+  const colors = useColors(), own = useOwn();
   const wide = useWide();
   const scale = useTextScale();
   const most = Math.ceil(Math.max(...groups.flatMap((group) => [group.operator_mw, group.gridcast_mw])) / 50) * 50;
@@ -73,7 +74,7 @@ export function Road({ groups }: { groups: Group[] }) {
   const page = usePage(), width = useScreenKnown() ? page : 0, margin = useMargin();
   const crossing = wide ? 64 : 26, room = width - (wide ? 370 + margin : 0) - crossing - 12;
   // The first riders have their names beside them, which need a place on the road too.
-  const named = room - (wide ? LONG.wide + 134 * scale : LONG.narrow + 116 * scale), farthest = Math.max(groups[0].gridcast_mw, groups[0].operator_mw) / most;
+  const named = room - (wide ? LONG.wide + (own === 'Gridcast' ? 134 : 156) * scale : LONG.narrow + (own === 'Gridcast' ? 116 : 136) * scale), farthest = Math.max(groups[0].gridcast_mw, groups[0].operator_mw) / most;
   const end = Math.max(wide ? 128 + margin : 72, width && label ? room - named / farthest : 0);
   const ticks = Array.from({ length: Math.floor(most / 100) + 1 }, (_, i) => i * 100);
   const lines = (
@@ -84,11 +85,11 @@ export function Road({ groups }: { groups: Group[] }) {
   return (
     <View role="table" aria-label="Average miss in megawatts, January to November 2026">
       <View role="row" style={styles.hidden}>
-        {['Hours', "Gridcast's misses next to the operator's", 'Gridcast', 'Grid operator'].map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}
+        {['Hours', 'The misses compared', own, 'Grid operator'].map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}
       </View>
       {!label && (
         <View aria-hidden style={[styles.key, wide && { paddingLeft: 40 + margin }]}>
-          <View style={styles.pair}><Bike who="Gridcast" width={36}/><T kind="strong">Gridcast</T></View>
+          <View style={styles.pair}><Bike who="Gridcast" width={36}/><T kind="strong">{own}</T></View>
           <View style={styles.pair}><Bike who="Grid operator" width={36}/><T kind="strong">Grid operator</T></View>
         </View>
       )}

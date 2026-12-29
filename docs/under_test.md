@@ -41,7 +41,7 @@
 *Added on 28 December 2026.* A fourth forecast, of today from 13:00 on, made at 12:00.
 
 - **Fixed:** two files, `noon.py` and `noon.json`, with their checksums [on its page](noon_2027.md#files), and for good from 1 January 2027. All its numbers are in the second one, and nothing is fitted when a forecast is made.
-- **What it may know:** the forecasts of 06:00 and of the evening before, and load up to the hour that starts at 10:00. No newer weather.
+- **What it may know:** the forecasts of 06:00 and of the evening before (the [combined](combined_2027.md) ones, or the frozen model's on a day without them), and load up to the hour that starts at 10:00. No newer weather.
 - **Record:** the branch [`noon-record`](https://github.com/asarkar17812/gridcast/tree/noon-record). Each saved forecast names the checksums of its model files, the run program, the two forecasts and the load file it used. Its own levels are on the branch `public-forecast`, `.12.json`.
 - **Judged by** [its own rule](noon_2027.md#how-it-will-be-judged), once, after the year.
 

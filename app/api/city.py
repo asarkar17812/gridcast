@@ -21,6 +21,7 @@ OTHERS = "https://raw.githubusercontent.com/asarkar17812/gridcast/operator-and-r
 PRACTICED = "https://raw.githubusercontent.com/asarkar17812/gridcast/main/data/audit/practice_days_2026.json"
 PUBLIC = "https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast/"  # Gridcast's forecasts, from its daily run
 OWN, LIST = PUBLIC + "latest.json", PUBLIC + "ledger.jsonl"  # the newest ones, and the list of all
+OFFICIAL = "https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast-combined/"  # the official ones from 2027 on, by another model. Those above are the backup then
 MEASURED = ("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=NYC&data=tmpf&{}&{}&tz=Etc/UTC"
             "&format=onlycomma&latlon=no&missing=empty&report_type=3")
 DAILY = "https://mesonet.agron.iastate.edu/json/cli.py?station=KNYC&year={}"  # the weather service's report on each day, in the same place

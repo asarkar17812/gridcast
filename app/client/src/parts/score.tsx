@@ -5,14 +5,15 @@ import Svg, { G, Line } from 'react-native-svg';
 import type { Letter } from '../api';
 import { COAL, RED, useTextScale } from '../theme';
 import { T } from './basics';
-import { Shape } from './daily';
+import { Shape, useOwn } from './daily';
 import { STEPS } from './window';
 
-const WHO = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operator', 'Grid operator']] as const;
+const NAMES = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operator', 'Grid operator']] as const;
 const USUAL = STEPS.at(-1)!; // the scale ends here, so that days can be compared, unless one of the three was further off
 const LANE = 24;
 
 export function Score({ score }: { score: NonNullable<Letter['score']> }) {
+  const own = useOwn(), WHO = NAMES.map(([who, name]) => [who, who === 'gridcast' ? own : name] as const);
   const scale = useTextScale(), most = Math.max(USUAL, 100 * Math.ceil(Math.max(...WHO.map(([who]) => score[who])) / 100));
   const at = (mw: number) => `${(100 * mw) / most}%` as const, lane = Math.max(LANE, 22 * scale);
   return (
