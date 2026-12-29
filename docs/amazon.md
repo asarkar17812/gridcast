@@ -50,13 +50,24 @@ The jobs may add to the bucket and read it, but not delete there. All three are 
 2. **The jobs `check` and `again`** look deeper, at every record and at whether saved forecasts still come out of their saved files, and send an e-mail with what they find.
 3. **GitHub's [evening check](daily_run.md)** is independent of Amazon.
 
+## What needs a person
+
+The jobs above need nobody: no computer of the author's and no Claude. Four things do:
+
+| When | What | Who says so |
+|---|---|---|
+| By 27 June 2027 | Upgrade the Amazon account, whose free plan ends that day. Otherwise Amazon [suspends it](https://aws.amazon.com/free/free-tier-faqs/): the jobs and the site stop, and 90 days later all copies there are erased | An e-mail from Amazon on 1 and 15 June 2027 |
+| From 1 May 2027 | The interim look, if wanted: `compare_combined.py --interim` | [The rules](combined_2027.md) |
+| From 1 March 2028 | The final score, once: `live_report.py --score`, then the comparisons | [The test rules](../forecasts/README.md) |
+| When a source changes its files or a program has a fault | A repair | The e-mails below |
+
 ## If an e-mail comes
 
 Until 23:40 the jobs try again by themselves, so one e-mail in the morning often settles itself. If a second one comes, take the first of these ways that works. A day without a line on GitHub before midnight, New York time, is lost and stays lost.
 
-1. **Ask Claude in the project**, from any device: "Gridcast's alarm came, please look." It can read the logs, repair the code and start a job by hand, on Amazon and without the Windows computer. It needs the connector to Amazon,
-   whose sign-in lasts twelve hours. If it has run out, Claude shows a button to renew it.
-2. **Start the job yourself,** as [below](#by-hand).
+1. **Read what the last job said.** On Amazon's console, in the region of the stack: CloudWatch, *Log groups*, `/gridcast-daily/run`, the newest stream. Each program ends with a line `--- NAME ended with CODE`, and the lines before a code that is not 0 say why.
+   If a source didn't answer, the next try settles it. If there is no newer stream, no job has started: start one as [below](#by-hand).
+2. **If a program has a fault,** repair it on `main`, bring the code in and run the job, both as [below](#by-hand). Claude can do this step or all of them: "Gridcast's alarm came, please look." It needs the connector to Amazon, whose sign-in lasts twelve hours.
 3. **Go back to the Windows computer,** if Amazon itself is the trouble for longer. The [test rules](../forecasts/README.md) allow it without new checks. It must be on and signed in. The order matters, because two computers that write lines would break the record:
    - Switch the schedule off, by the stack's parameter `Schedule` set to `DISABLED`. Then look in the cluster `gridcast-daily` that no task is running. A job that seems dead is often only slow.
    - In PowerShell, in the project folder: `git pull --ff-only origin main`, then `aws login`, then `aws s3 sync s3://NAME/gridcast . --exclude forecasts/ledger.jsonl` with the bucket's name. The daily ledger comes with the code, from GitHub.
@@ -68,7 +79,8 @@ A file is in the bucket a minute or two after its line is on GitHub. If a job di
 
 ## By hand
 
-Start the task `gridcast-daily-by-hand` in the cluster `gridcast-daily`, with one of these as its command. The log is in the group `/gridcast-daily/run`.
+On Amazon's console, under Elastic Container Service: open the cluster `gridcast-daily` and choose *Run new task*. Launch type Fargate, task definition `gridcast-daily-by-hand`, two or more subnets of the default network, the security group
+whose name begins with `gridcast-daily`, and a public address. Under the overrides of the container `run`, enter one of these as its command. The console wants commas between the words. The log is in the group `/gridcast-daily/run`.
 
 | To | Command |
 |---|---|

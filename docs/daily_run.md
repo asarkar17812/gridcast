@@ -135,7 +135,7 @@ The task *Gridcast same-day load forecast* makes the [same-day forecast](today_f
 
 ## The mix with two other methods
 
-The task *Gridcast mix of three methods* records the [mix](mix_2027.md) for tomorrow at 10:15, with further tries at 11:15, 13:45, 17:45 and 21:45. It keeps its own files under `data/mix`, has its own lock, log and ledger, and only reads from the daily forecast. It runs in an environment of its own, `.venv-mix`, because it needs PyTorch.
+The task *Gridcast mix of three methods* records the [mix](mix_2027.md) for tomorrow at 9:35, with further tries at 10:35, 13:05, 17:05, 21:05, 22:10, 22:55 and 23:45: five minutes after each try of the daily forecast (until 29 December 2026: 10:15, 11:15, 13:45, 17:45 and 21:45). It keeps its own files under `data/mix`, has its own lock, log and ledger, and only reads from the daily forecast. It runs in an environment of its own, `.venv-mix`, because it needs PyTorch.
 
 - **It waits up to 20 minutes for the forecast of 10:00,** because Windows can start both together when the computer comes on late. A try that does not find it by then saves nothing, and the next one tries again. After midnight none is made, and that day keeps Gridcast's average in the comparison.
 - **It refuses to run** with other package versions, another model or changed frozen code, and says so in its log.
@@ -154,6 +154,23 @@ The task *Gridcast mix of three methods* records the [mix](mix_2027.md) for tomo
 - **Its ledger goes to the branch `combined-record`,** never to the main branch. A push that fails is tried again by the next run.
 - **It mends what a sudden stop can leave behind:** a save cut off halfway, a damaged file, or a ledger that does not continue the one on GitHub. A damaged forecast is made again only while it is due. A ledger is replaced by GitHub's only with `--upload-ledger`, and the log then says MENDED. What was there before is kept under another name.
 - **After losing the disk,** copy its second copy back to `data/combined`. If the ledger on the branch is longer, the next run takes that one.
+
+*On the author's computer since 29 December 2026:* it is the second action of the tasks of the mix, the evening forecast and the same-day forecast, so it runs right after each of them, and a task of its own tries again through the day. `FOLDER` is a folder of its own for the second copy.
+
+```powershell
+$run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\combined_forecast.py --copy-to "FOLDER" --upload-ledger' -WorkingDirectory "$PWD"
+$times = '7:30', '9:50', '11:30', '14:00', '18:00', '21:40', '22:40', '23:50' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Gridcast combined forecast' -Action $run -Trigger $times -Settings $rules
+foreach ($name in 'Gridcast mix of three methods', 'Gridcast evening load forecast', 'Gridcast same-day load forecast') {
+    $task = Get-ScheduledTask -TaskName $name
+    $actions = @($task.Actions | Where-Object { $_.Arguments -notlike '*combined_forecast.py*' }) + $run
+    $limit = $task.Settings; $limit.ExecutionTimeLimit = 'PT1H'
+    Set-ScheduledTask -TaskName $name -Action $actions -Settings $limit | Out-Null
+}
+```
+
+By hand:
 
 ```powershell
 .venv\Scripts\python scripts/combined_forecast.py --copy-to FOLDER --upload-ledger   # what is due
@@ -190,11 +207,12 @@ The task *Gridcast public forecast* publishes [Gridcast's own levels](../forecas
 - *Repaired on 27 December 2026:* the second copy kept its first `latest.json` and the log said at each run that the file differed. That file is a view of the newest forecasts and no record, so the copy now takes the newer one. The published files and the forecasts in the copy were right throughout.
 - *Added on 28 December 2026:* the task has a second action, [`scripts/public_combined.py`](../scripts/public_combined.py), which runs after the first. It publishes the [combined forecast](combined_2027.md) of each hour in the same shape to the branch `public-forecast-combined`, from `data/combined` into `data/public_combined`. From 1 January 2027 it also adds to `record.jsonl`
   there which forecast was the [one of record](../forecasts/README.md#the-forecast-of-record) for each day and hour, once GitHub's upload times settle it. The frozen model's forecasts stay on `public-forecast`, untouched.
+- *Added on 29 December 2026:* two more starts, at 00:25 and 10:05, shortly after the moments that settle which forecast is of record: the start of the day for the forecasts of 10:00 and 21:00, and 10:00 for the one of 06:00.
 
 ```powershell
 $run = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\public_forecast.py --copy-to "FOLDER" --upload' -WorkingDirectory "$PWD"
 $also = New-ScheduledTaskAction -Execute "$PWD\.venv\Scripts\pythonw.exe" -Argument 'scripts\public_combined.py --copy-to "ANOTHER FOLDER" --upload' -WorkingDirectory "$PWD"
-$times = '6:20', '6:50', '7:20', '8:20', '9:20', '9:40', '10:40', '12:20', '12:35', '12:50', '13:10', '13:20', '14:20', '15:20', '17:10', '21:25', '22:25', '23:25' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
+$times = '0:25', '6:20', '6:50', '7:20', '8:20', '9:20', '9:40', '10:05', '10:40', '12:20', '12:35', '12:50', '13:10', '13:20', '14:20', '15:20', '17:10', '21:25', '22:25', '23:25' | ForEach-Object { $t = New-ScheduledTaskTrigger -Daily -At $_; $t.StartBoundary = (Get-Date $_).ToString('s'); $t }
 $rules = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'Gridcast public forecast' -Action $run, $also -Trigger $times -Settings $rules
 ```

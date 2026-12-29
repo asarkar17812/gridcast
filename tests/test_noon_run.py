@@ -357,10 +357,15 @@ def test_a_save_that_was_cut_short_is_finished(noon_of, monkeypatch):
 def test_the_command_says_how_it_went(noon_of, monkeypatch, capsys):
     import noon_forecast
 
-    monkeypatch.setattr(live, "now", at("2027-01-12 11:00"))
+    def it_is(time):  # run() took live.now as its clock when it was defined, so both are set
+        monkeypatch.setattr(live, "now", at(f"{TEXT} {time}"))
+        monkeypatch.setattr(noon_run.run, "__defaults__", (live.now,))
+
+    it_is("11:00")
     assert noon_forecast.main([]) == 1 and "not before 12:00" in capsys.readouterr().out
-    monkeypatch.setattr(live, "now", at("2027-01-12 12:10"))
-    monkeypatch.setattr(noon_run.run, "__defaults__", (live.now,))
+    it_is("16:00")
+    assert noon_forecast.main([]) == 1 and "not from 16:00" in capsys.readouterr().out
+    it_is("12:10")
     assert noon_forecast.main(["--try", TEXT]) == 0 and "against the forecast of 06:00" in capsys.readouterr().out and not noon_run.ledger_path().exists()
     assert noon_forecast.main(["--copy-to", str(noon_of / "another disk")]) == 0 and "saved 2027-01-12" in capsys.readouterr().out
     assert (noon_of / "another disk" / "forecasts" / f"{TEXT}.csv").read_bytes() == noon_run.file_of(TEXT).read_bytes()
