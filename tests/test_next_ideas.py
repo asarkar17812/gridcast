@@ -116,3 +116,16 @@ def test_a_mark_tells_the_network_the_zone():
     q = n.taught({"A": one(-1.0), "B": one(1.0)}, ["A", "B"], steps=150, hidden=16, nets=5)
     assert q["A"]["0.5"].mean() == pytest.approx(-1, abs=0.15) and q["B"]["0.5"].mean() == pytest.approx(1, abs=0.15)
     assert (q["A"].diff(axis=1).iloc[:, 1:] > 0).all(axis=None)
+
+
+def test_a_bulletin_that_the_city_passed_over_was_late(tmp_path, monkeypatch):
+    utc = lambda t: pd.Timestamp(t, tz="UTC")  # noqa: E731
+    days = pd.to_datetime(["2025-03-02", "2025-03-03"])
+    # for 2 March the city took the bulletin of 01 UTC on 1 March. For 3 March it took the one of 19 UTC, out at 20:10
+    pd.DataFrame({"local_day": days, "available_at": [utc("2025-03-01 03:00"), utc("2025-03-01 21:00")]}).to_parquet(tmp_path / "load_blend.parquet")
+    monkeypatch.setattr(n.az.bronze, "SILVER", tmp_path)
+    runs = pd.date_range(utc("2025-02-28 01:00"), utc("2025-03-02 19:00"), freq="6h")
+    out = n.az.upload_times(runs)
+    for day, run in zip(days, ("2025-03-01 01:00", "2025-03-01 19:00")):
+        assert n.az.weather.choose_nbm_run(day, runs, out) == utc(run)
+        assert n.az.weather.nbm_available_at(utc(run), out) == pd.read_parquet(tmp_path / "load_blend.parquet").set_index("local_day")["available_at"][day]
