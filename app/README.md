@@ -66,8 +66,13 @@ The [daily run](../forecasts/README.md) on my computer publishes Gridcast's fore
 Today's was made the morning before, so the number for this hour is a forecast, not a measurement. The page takes the forecast
 of 10:00, whose misses it quotes, or the one of 21:00 if that is missing.
 
-Until tomorrow's forecast is there, the page says that it comes at about 10 AM, and from 11 AM that it is late. If today has
-none, it shows a rough estimate, with a white band, and says so.
+For days from January 1, 2027 on, the newer model's forecasts on
+[`public-forecast-combined`](https://github.com/asarkar17812/gridcast/tree/public-forecast-combined) come first. The model above
+is then the backup: its forecast shows until the other is there, or if that one can't be used. The site makes this change by
+itself, once the first such forecast is public.
+
+Until tomorrow's forecast is there, the page says when it usually comes, and from 11 AM that it is late. If today has none, it
+shows a rough estimate, with a white band, and says so.
 
 | Data | From | New |
 |---|---|---|

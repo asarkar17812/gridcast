@@ -625,7 +625,7 @@ def test_the_backup_model_shows_until_the_official_forecast_is_there(hour, words
     shown = lambda files: [(day["hours"][0]["q50"], day["backup"]) for day in service.live(lambda name: ({service.CITY: json.dumps(known_city(now))} | files).get(name) or local.read(name), now)["days"]]
     assert shown(both(official(days[0]), *days)) == [(5300, None), (5200, words)]
     assert shown(both(official(*days), *days)) == [(5300, None), (5300, None)]
-    assert shown(both(official(days[1]), *days)) == [(5200, "A forecast by Gridcast's backup model, not a measurement. The main model's didn't come in time."), (5300, None)]
+    assert shown(both(official(days[1]), *days)) == [(5200, "A forecast by Gridcast's backup model, not a measurement. The main model had no usable forecast in time."), (5300, None)]
 
 
 def test_only_an_official_forecast_that_was_in_time_counts():
@@ -693,7 +693,7 @@ def test_the_daily_scores_say_on_how_many_days_the_backup_stood_in():
         line["record"] = "frozen" if n < 2 else "combined"
         line["mean_miss_mw"][service.BACKUP], line["so_far"]["mean_miss_mw"][service.BACKUP] = 81, 81.2
     scores = lambda some: b"".join(json.dumps(line).encode() + b"\n" for line in some)
-    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day the main model's forecast didn't come in time, so the backup model's counts.") and "On 2\u00a0days the main" in _daily(scores(lines))["words"]
+    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day the main model had no usable forecast in time, so the backup model's counts.") and "On 2\u00a0days the main" in _daily(scores(lines))["words"]
     assert set(_daily(scores(lines))["so_far"]) == {*service.WHO, "days"}  # a fourth number is for technical readers only
     backup = lambda some: service.method(files({service.DAILY: scores(some)}))["backup"]
     assert backup(lines) == {"days": 10, "stood_in": 2, "backup": 81, "gridcast": 80, "simple_rule": 85} and backup(lines[:9]) is None
