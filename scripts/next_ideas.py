@@ -9,6 +9,7 @@
     python scripts/next_ideas.py series recent      then networks recent: 16 January 2025 to November 2026
     python scripts/next_ideas.py recent             whether it carries over to those days, seen before. Then news: the same with the weather news that the live forecasts use
     python scripts/next_ideas.py combined FOLDER    would the later runs add to the forecast of record for 2027? Its past forecasts are in FOLDER
+    python scripts/next_ideas.py together           everything that passed, as one forecast
     python scripts/next_ideas.py weather            does tomorrow's weather bulletin err as today's did? Weather records only
 
 It needs first_years.py, older_years.py and all_zones.py up to their inputs, the forecasts kept from docs/other_methods.md and
@@ -721,6 +722,20 @@ def beside_combined(folder: Path) -> dict:
     return out
 
 
+def together() -> dict:
+    """Everything that passed, as one forecast: Chronos reads 44 months at 10:00, the mix is moved at 21:00, and Chronos runs again at 06:00, there
+    with 22 months. The hours the gains learn from before a span have only the forecasts with 22 months. A description: the parts were picked on these years."""
+    kinds, out = kept()["verdicts"], {}
+    for when in ("judge", "recent"):
+        x, made = world(when)
+        longer = run_of(kept()["choose"]["better fed"]["chosen"], x.index)
+        ten = mix(made, series=longer.where(longer.notna(), made[SERIES])) if kinds["better fed"] != "dropped" else mix(made)
+        new = {10: ten} | {h: with_fresh(when, h) if kinds[name] != "dropped" else later(x, ten, h, when) for h, name in FRESH.items()}
+        out[when] = {f"at {h:02d}:00": {"against today's way": compared(when, f, made["Gridcast"] if h == 10 else evenings(when, h)["Gridcast"], h),
+                                        "against the mix, moved": compared(when, f, mix(made) if h == 10 else evenings(when, h)["mix, moved"], h)} for h, f in new.items()}
+    return out
+
+
 def questions(when: str, chosen: dict) -> dict[str, dict]:
     """The chosen forms on a span not used to choose them. ``chosen`` holds the ideas asked about."""
     x, made = world(when)
@@ -787,6 +802,9 @@ if __name__ == "__main__":
     what = sys.argv[1:]
     if what == ["series", "choose"]:
         series(CHOOSE)
+    elif what == ["together"]:
+        record("everything that passed, together", together())
+        report(kept()["everything that passed, together"])
     elif what == ["networks", "choose"]:
         networks([*ZONE_WAYS], SPARSE, [*az.ZONES])
     elif what in (["series", "judge"], ["series", "recent"]):
