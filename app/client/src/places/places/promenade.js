@@ -110,7 +110,7 @@ function draw() {
     + only('warm dry', '9-19', go(1400, 240, 33, 7, at0(sail, 0.95), { left: false, after: 0.72 }))
     + layer(s.done())
     + only('', '6-22', go(-120, 1420, 20, 26, `<div class="bob">${stay(boat(), 1)}</div>`, { after: 0.2 }))
-    + only('light !storm', '', `<div class="at" style="left:220px;top:236px">${[0, 1, 2].map((i) => `<div class="flock" style="animation-duration:17s;animation-delay:-${i * 4.6}s"><div class="at" style="top:${i * 14}px">${beasts.bird('#f7f4e6', 1.4)}</div></div>`).join('')}</div>`)
+    + only('light !storm', '', `<div class="at" style="left:220px;top:236px">${[0, 1, 2].map((i) => `<div class="flock" style="animation-duration:17s;animation-delay:-${i * 4.6}s"><div class="at" style="top:${i * 14}px">${beasts.bird('#f7f4e6', { k: 1.4, wait: i * 1.3 })}</div></div>`).join('')}</div>`)
     + layer(front.done() + near.done())
     + only('', '6-20', go(-40, 1384, -14, 58, runner('gold', 1.16), { after: 0.6 }))
     + only('', '7-23', go(-40, 1384, -5, 25, walker('office'), { after: 0.44 }))

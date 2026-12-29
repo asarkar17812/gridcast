@@ -60,7 +60,11 @@ const skater = (pose) => { const look = LOOKS.gold; return shape('M-10 -4.4Q-12 
 const sled = () => shape('M-15 -4H13Q17 -4 17 -8', 'none', `stroke="${COAL}" stroke-width="2" stroke-linecap="round" fill-opacity="0"`) + ink('M-11 -4V-1M8 -4V-1M-15 -0.6H14', 1.5) + limb('M-5 -7L3 -6L6 -9', '#3f5a6a') + shape('M-9 -16Q-6 -18 -3.6 -16L-3 -5.6H-9.4Z', 'yellow') + limb('M-6 -14L-1 -10', '#e2b13c', 2) + head(-5.4, -20.6, LOOKS.blue, '#cf4a34') + limb('M4 -7L11 -6L13 -9', '#2c3b52') + shape('M0 -15Q3 -17 5.4 -15L6 -5.6H-0.4Z', 'red') + limb('M3 -13L8 -9.6', '#cf4a34', 2) + head(3.6, -19.4, LOOKS.pink, '#7a9a55');
 
 const pigeon = (pose) => ink('M-0.6 -2V0M1 -2V0', 0.9) + shape('M-7 -3Q-3 -7.4 1 -6.4Q2 -9.6 4 -9.4Q6 -9 5.6 -7L7 -6.4L5.4 -6Q5 -2 0 -1.8Q-3 -1.8 -7 -3Z', '#8a94a0') + (pose ? '' : ink('M-3 -4.6Q0 -3.6 2 -5', 0.8)) + eye(4.2, -7.8, 0.5);
-const bird = (pose, color) => `<path d="${pose ? 'M-7 -3.6Q-3 -4 0 0Q3 -4 7 -3.6Q3 -1.4 0 1.6Q-3 -1.4 -7 -3.6Z' : 'M-7 2.6Q-3.4 -1.4 0 0Q3.4 -1.4 7 2.6Q3 1 0 1.8Q-3 1 -7 2.6Z'}" fill="${b(color)}" stroke="${COAL}" stroke-width=".7" stroke-linejoin="round"/>`;
+/** A bird in the air, seen from the front: one wing, which turns about the shoulder, and a body. */
+const wing = (color) => `<path d="M0 -0.7Q3.6 -3.2 9 -1.4Q4.8 0 0 1.1Z" fill="${b(color)}" stroke="${COAL}" stroke-width=".8" stroke-linejoin="round"/>`;
+const body = (color) => `<ellipse cx="0" cy=".5" rx="1.7" ry="1.4" fill="${b(color)}" stroke="${COAL}" stroke-width=".7"/>`;
+/** The wing that a pigeon on the ground lifts now and then. */
+const lifted = shape('M-3.6 0Q-7 -7.6 -11.6 -9Q-9.6 -1.6 1.4 0.6Z', '#a3adb8');
 const rat = (pizza) => ink('M-6 -1.6Q-10 0.4 -12.4 -2Q-14 -3.8 -16.4 -2', 1.4) + shape('M-6.6 -0.6Q-8 -6 -2 -6.2Q3 -6.2 7.4 -1.8L6.4 -0.6Z', '#a08c78') + ball(2.2, -5.6, 1.5, '#d8a79a') + eye(4.6, -3, 0.6)
   + (pizza === 'bun' ? shape('M6.6 -0.4Q5.4 -8.6 13.6 -9Q21.6 -8.6 20.4 -0.4Z', 'marble') + ink('M13.6 -9l-1.4 3.4M13.6 -9l1.8 3M13.6 -9l0.2 3.8', 0.8) : pizza ? shape('M6.6 -2.6L24 -7.4L23 0.2Z', '#f0c04e') + shape('M24 -8.4Q26.6 -8 25.6 0.6Q24.4 1.4 22.8 0.6Z', '#b5713a') + [[13, -3], [18.6, -4.2], [18.4, -1.6]].map(([x, y]) => ball(x, y, 1.3, 'red', '')).join('') : '');
 const cat = (pose) => pose === 2 ? shape('M-5 0Q-8 -8 -2 -11Q-3 -14 -1.6 -18L0.8 -15.6H3L5 -18Q6.6 -13.6 4.6 -11Q7 -4 5.4 0Z', '#d98a3c') + ink('M5 -0.6Q11 0.6 11 -4', 2.2) + eye(0.4, -13.4) + eye(3.4, -13.4)
@@ -104,7 +108,8 @@ export const runner = (who, k = 1.12) => turns((pose) => figure(LOOKS[who], pose
 export const child = (who, coat, k = 0.8) => turns((pose) => figure({ ...LOOKS[who], bag: '' }, pose, { run: true, coat }), 420, k);
 export const biker = (who, bike, k = 1.12) => turns((pose) => rider(LOOKS[who], pose, bike), 760, k);
 export const free = (color, k = 1.12) => turns((pose) => `<g transform="translate(-18 0)">${dog(pose, color, false)}</g>`, 340, k);
-export const beasts = { sled: () => stay(sled()), pigeon: (k = 0.95) => turns(pigeon, 1300, k), bird: (color, k = 1) => turns((pose) => bird(pose, color), 520, k), rat: (pizza, k = 1.05) => stay(rat(pizza), k), cat: () => turns(cat, 560, 1.1), catSits: (k = 1.1) => stay(cat(2), k),
+export const beasts = { sled: () => stay(sled()), pigeon: (wait = 0, k = 0.95) => turns(pigeon, 1300, k) + `<div class="flutter" style="top:${-5 * k}px;animation-delay:-${wait}s">${own(lifted, k)}</div>`,
+  bird: (color, { k = 1, wait = 0, glides = true } = {}) => [1, -1].map((side) => `<div class="at" style="transform:scaleX(${side})"><div class="${glides ? 'glide' : 'beat'}" style="animation-delay:-${wait}s">${own(wing(color), k)}</div></div>`).join('') + own(body(color), k), rat: (pizza, k = 1.05) => stay(rat(pizza), k), cat: () => turns(cat, 560, 1.1), catSits: (k = 1.1) => stay(cat(2), k),
   raccoon: () => turns(raccoon, 640, 1.15), owl: () => `<div class="blink">${own(owl(1), 1.2)}</div><div class="shut">${own(owl(0), 1.2)}</div>`, duck: (color, k = 1) => stay(duck(color), k), turkey: (k = 1.05) => turns(turkey, 900, k), deer: () => turns(deer, 1100, 1.05), squirrel: () => stay(squirrel(), 1), skater: () => turns(skater, 900), rowboat: (a, d, hull) => turns((pose) => rowboat(pose, a, d, hull), 2200, 1.05) };
 
 /** Steam that rises from a pot. */

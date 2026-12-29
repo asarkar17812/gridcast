@@ -101,7 +101,7 @@ function draw() {
     + only('dry', '12-21', go(-40, 1384, -14, 74, beasts.skater(), { after: 0.36 }))
     + only('', '6-20', go(-40, 1384, -3, 27, walker('office'), { after: 0.82 }))
     + only('', '8-22', go(1384, -40, -5, 25, walker('red'), { after: 0.56 }))
-    + only('light !storm', '7-18', [[470, 0], [486, 0.3], [662, 0.6]].map(([x, wait], i) => put(x, -4, `<div style="animation-delay:-${wait}s">${beasts.pigeon()}</div>`, i === 1)).join(''))
+    + only('light !storm', '7-18', [[470, 0], [486, 0.3], [662, 0.6]].map(([x, wait], i) => put(x, -4, beasts.pigeon(1 + wait * 9), i === 1)).join(''))
     + only('', '23-4', go(956, 690, -2, 30, beasts.rat(true), { way: 'sneak', after: 0.3 }))
     + only('', '21-1', go(1384, -40, -4, 24, walker('lilac'), { after: 0.2 }))
     + drifting('linden', 240) + weather();
