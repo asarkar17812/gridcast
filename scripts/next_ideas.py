@@ -6,7 +6,7 @@
     python scripts/next_ideas.py series faults      then faults: the later runs once more on those years, with errors or gaps in the load they read
     python scripts/next_ideas.py series judge       then networks judge: the chosen forms on 31 January 2005 to 2008
     python scripts/next_ideas.py judge              each question once, by name if wanted: the city from 31 January 2005 to 2008, by the rule on the page
-    python scripts/next_ideas.py series recent      16 January 2025 to November 2026
+    python scripts/next_ideas.py series recent      then networks recent: 16 January 2025 to November 2026
     python scripts/next_ideas.py recent             whether it carries over to those days, seen before. Then news: the same with the weather news that the live forecasts use
     python scripts/next_ideas.py combined FOLDER    would the later runs add to the forecast of record for 2027? Its past forecasts are in FOLDER
     python scripts/next_ideas.py weather            does tomorrow's weather bulletin err as today's did? Weather records only
@@ -232,6 +232,9 @@ ZONE_WAYS = {  # taught on, steps, neurons, further steps on the zone itself
 
 def table_of_zone(zone: str, years: str = "old") -> pd.DataFrame:
     """The inputs of one zone. The city's until 30 January 2005 are those of the city and Long Island together, as in first_years.py."""
+    if years == "recent":
+        x = past("recent") if zone == az.CITY else az.table(zone, "recent")
+        return x[x["local_day"] >= "2023-02-01"]  # as in the live forecast
     if zone != az.CITY:
         x = az.table(zone)
     else:
@@ -244,7 +247,7 @@ def lesson(x: pd.DataFrame, month: pd.Period, years: str) -> dict | None:
     """What one zone gives to learn from before a month, and the month itself: rows of inputs in units of the zone's own spread, and what is left to learn."""
     day, start = x["local_day"], month.start_time
     good = whole(x, years)
-    train = good & ls.usable(x) & (day < start - 2 * DAY) & (day >= start - oy.MEMORY)
+    train = good & ls.usable(x) & (day < start - 2 * DAY) & (day >= start - (pd.DateOffset(years=9) if years == "recent" else oy.MEMORY))  # as in other_methods.py
     now = good & (day >= start) & (day <= month.end_time)
     if day[train].nunique() < 300:
         return None
@@ -799,8 +802,9 @@ if __name__ == "__main__":
     elif what[:1] == ["combined"] and len(what) == 2:
         once("beside the forecast of record for 2027", beside_combined(Path(what[1])))
         report(kept()["beside the forecast of record for 2027"])
-    elif what == ["networks", "judge"]:
-        networks([kept()["choose"]["taught on all zones"]["chosen"]], [str(m) for m in pd.period_range("2005-01", "2008-12", freq="M")], [az.CITY], "first")
+    elif what in (["networks", "judge"], ["networks", "recent"]):
+        years, first, last = ("first", "2005-01", "2008-12") if what[1] == "judge" else ("recent", "2025-01", "2026-11")
+        networks([kept()["choose"]["taught on all zones"]["chosen"]], [str(m) for m in pd.period_range(first, last, freq="M")], [az.CITY], years)
     elif what == ["weather"]:
         record("weather", weather())
         print(json.dumps(kept()["weather"], indent=1))

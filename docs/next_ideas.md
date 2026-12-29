@@ -43,7 +43,23 @@ The new run takes the place of the run of 10:00. The two other members are moved
 - **Faulty load is not the reason.** With errors or missing hours, the lead over the moved mix on 2012 to 2014 stays at 2.3 to 2.6% at 21:00 (2.1% without) and 3.0 to 3.2% at 06:00 (3.7% without).
 - **Beside the forecast of record for 2027,** which also uses newer weather: moved by the same difference, it gains 1.7% (0.4 to 2.8) at 06:00 and 0.2% (-1.0 to 1.3) at 21:00. Averaging the new run in as a fourth voice adds nothing at 06:00 (0.1% with a weight of 0.1, -1.4% with 0.33). So the run of 10:00 has to be taken out. This was looked at after the verdict.
 
-@@REST@@
+### Chronos that reads 44 months
+
+Compared with the mix of 10:00, with 22 months read.
+
+| | 31 January 2005 to 2008 | Statistic | 16 January 2025 to November 2026 | Statistic |
+|---|---|---|---|---|
+| **In the mix** | **0.8% (0.4 to 1.2)** | 2.9 | **0.3% (0.0 to 0.8)** | 1.3 |
+| June to August | 1.0% (0.3 to 1.6) | 2.2 | 0.0% (-0.6 to 0.6) | 0.1 |
+
+- **Shown, by the smallest margin the rule allows.** On the recent days it is worth 0.1 MW of 30.3, and the interval touches zero. The rule asked there only that it is ahead.
+- **The recent days cannot show all of it.** In January 2025 there were 24 months to read. The full 44 are there only since September 2026.
+- **It costs nothing but computing time,** so it can go into the next version with other changes. By itself it would not show in a test of one year.
+
+@@NET@@
+
+@@SECOND@@
+
 
 ## The plan
 

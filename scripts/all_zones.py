@@ -1,11 +1,13 @@
-"""Inputs of the load model for the ten other zones of NYISO, June 2001 to 2014. For docs/next_ideas.md; nothing here runs live.
+"""Inputs of the load model for the ten other zones of NYISO, June 2001 to 2014 and 2023 to November 2026. For docs/next_ideas.md; nothing here runs live.
 
     python scripts/all_zones.py download    station bulletins and measured highs and lows for nine stations, into data/research
     python scripts/all_zones.py inputs      the same inputs as the city's, one table a zone
+    python scripts/all_zones.py download_recent    then inputs_recent: the same for 2023 to November 2026, 2021 and 2022 stay closed
 
 Load and load forecasts of every zone are in the files that ``first_years.py download`` and ``older_years.py download`` fetch. The inputs are
 those of ``first_years.py``: the GFS station bulletin in place of the National Blend, a second bulletin (NAM) in place of NYISO's own weather
 forecast, measured highs and lows in place of its record, and no rooftop solar. Each zone has one station, and two zones share one.
+From 2023 on nothing stands in for anything: they are the sources of ``load_inputs.py``, with one station a zone in place of three.
 
 NYISO's values stay in data/research, which git ignores.
 """
@@ -143,10 +145,99 @@ def inputs() -> None:
             job.result().to_parquet(HOME / f"{zone}.parquet")
 
 
+# --- 2023 to November 2026 ---------------------------------------------------
+
+RECENT = ("2023-01-01", "2026-11-30")
+AIRPORT = {s: (f"K{s}", s) for s in STATIONS} | {"RME": ("KRME", "UCA")}  # in the National Blend, and in NYISO's own weather forecast
+
+
+def download_recent() -> None:
+    def bulletin(job: tuple[str, int]) -> None:
+        station, year = job
+        if not bronze.latest("mos", f"NBS/{station}/{year}"):
+            last = min(pd.Timestamp(f"{year}-12-31"), pd.Timestamp(RECENT[1])) + DAY
+            query = {"station": station, "model": "NBS", "sts": f"{year - 1}-12-31T00:00Z", "ets": f"{last:%Y-%m-%d}T12:00Z", "format": "csv"}
+            bronze.store("mos", f"NBS/{station}/{year}", ".csv", bronze.get(f"{weather.IEM}/mos.py", query))
+
+    with old.apart(), ThreadPoolExecutor(4) as pool:
+        list(pool.map(bulletin, [(k, y) for y in range(2023, 2027) for k, _ in AIRPORT.values()]))
+        for year in range(2023, 2027):
+            span = f"{year}-01-01", min(f"{year}-12-31", RECENT[1])
+            for report in ("iso_weather", "solar_forecast"):
+                nyiso.fetch_portal_range(report, *span)
+                nyiso.portal_posted(report, *span)
+
+
+def upload_times(runs: pd.DatetimeIndex) -> dict[pd.Timestamp, pd.Timestamp]:
+    """When each bulletin came out, from the city's inputs: a bulletin holds every station, so the time is the same. The city's took the newest
+    bulletin that was out. One that is newer than the one it took had not come out by 10:00."""
+    blend = pd.read_parquet(bronze.SILVER / "load_blend.parquet", columns=["local_day", "available_at"]).groupby("local_day")["available_at"].first()
+    out = {}
+    for day, at in blend.dropna().items():
+        known = runs[(runs <= (day - DAY + pd.Timedelta(hours=1)).tz_localize("UTC")) & (runs > (day - 3 * DAY).tz_localize("UTC"))]
+        for run in known[known + weather.NBM_FASTEST > at]:
+            out[run] = weather.decision_time(day) + DAY
+        if (known + weather.NBM_FASTEST <= at).any():
+            out[known[known + weather.NBM_FASTEST <= at][-1]] = at
+    return out
+
+
+def blend_of(site: str) -> pd.DataFrame:
+    with old.apart():
+        rows = [r for r in bronze.read_manifest("mos") if r["key"].startswith(f"NBS/{AIRPORT[site][0]}/")]
+    native = pd.concat([weather.read_nbm(r) for r in rows], ignore_index=True).drop_duplicates(["run", "valid_time"])
+    runs = pd.DatetimeIndex(sorted(native.dropna(subset=["temperature_2m"])["run"].unique()))
+    return weather.nbm_day_ahead(native, pd.date_range(*RECENT), upload_times(runs)).assign(site=site)
+
+
+def portal(report: str) -> pd.DataFrame:
+    """NYISO's weather forecast for every station, or its solar forecast for every zone, with the time of posting. As in load_inputs.py."""
+    with old.apart():
+        rows = [r for r in bronze.read_manifest(nyiso.SOURCE) if r["key"].startswith(f"portal/{report}/")]
+        posted = pd.concat([nyiso.portal_posted(report, f"{y}-01-01", min(f"{y}-12-31", RECENT[1])) for y in range(2023, 2027)])
+    parts = []
+    for row in rows:
+        date = pd.Timestamp(row["key"][-8:])
+        raw = pd.read_csv(bronze.ROOT / row["path"])
+        if report == "iso_weather":
+            f = pd.DataFrame({"site": raw["Station ID"], "date": pd.to_datetime(raw["Vintage Date"]), "kind": raw["Vintage"].str.lower()})
+            for name, column in zip(load_inputs.WX, ["Max Temp", "Min Temp", "Max Wet Bulb", "Min Wet Bulb"]):
+                f[name] = (raw[column] - 32) * 5 / 9
+        else:
+            offset = pd.to_timedelta(raw["Time Zone"].map({"EST": 5, "EDT": 4}), unit="h")
+            f = pd.DataFrame({"zone": raw["Zone Name"], "valid_time": (pd.to_datetime(raw["Time Stamp"]) + offset).dt.tz_localize("UTC"), "solar": raw["MW Value"]})
+        parts.append(f.assign(file_date=date, posted=posted.get(date, pd.NaT)))
+    return pd.concat(parts, ignore_index=True)
+
+
+def build_recent(zone: str, load: pd.DataFrame, ahead: pd.DataFrame, blend: pd.DataFrame, wx: pd.DataFrame, solar: pd.DataFrame) -> pd.DataFrame:
+    index = pd.date_range(pd.Timestamp(RECENT[0], tz=EASTERN), pd.Timestamp(RECENT[1], tz=EASTERN) + pd.DateOffset(days=1), freq="h", inclusive="left").tz_convert("UTC")
+    y = load.drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index()
+    same = y.groupby((y != y.shift()).cumsum()).transform("size")
+    p = pd.DataFrame({"load": y.where((same < 3) & (y > 0)).reindex(index)}, index=index.rename("valid_time"))
+    local = index.tz_convert(EASTERN)
+    p["local_day"], p["local_hour"] = pd.to_datetime(local.strftime("%Y-%m-%d")), local.hour
+    p["decision_time"] = panel.decision_time(p["local_day"]).dt.tz_localize("UTC")
+    files = ahead.assign(zone=ahead["zone"].where(ahead["zone"] == "NYISO", CITY))
+    return load_inputs.build(p, {"iso_files": files, "iso_weather": wx, "blend": blend, "solar": solar})
+
+
+def inputs_recent() -> None:
+    (HOME / "recent").mkdir(parents=True, exist_ok=True)
+    load = pd.read_parquet(bronze.SILVER / "nyiso_load.parquet", columns=["zone", "valid_time", "value"])
+    ahead = pd.read_parquet(bronze.SILVER / "nyiso_load_forecast.parquet", columns=["zone", "file_date", "file_mtime", "local_time", "valid_time", "value"])
+    wx, solar = portal("iso_weather"), portal("solar_forecast")
+    with ProcessPoolExecutor(oy.CORES) as pool:
+        blend = dict(zip(STATIONS, pool.map(blend_of, STATIONS)))
+        jobs = {z: pool.submit(build_recent, z, load[load["zone"] == z], ahead[ahead["zone"].isin([n, "NYISO"])], blend[s], wx[wx["site"] == AIRPORT[s][1]], solar[solar["zone"] == z]) for z, (n, s) in ZONES.items()}
+        for zone, job in jobs.items():
+            job.result().to_parquet(HOME / "recent" / f"{zone}.parquet")
+
+
 @lru_cache
-def table(zone: str) -> pd.DataFrame:
-    return pd.read_parquet(HOME / f"{zone}.parquet")
+def table(zone: str, years: str = "old") -> pd.DataFrame:
+    return pd.read_parquet(HOME / ("recent" if years == "recent" else "") / f"{zone}.parquet")
 
 
 if __name__ == "__main__":
-    {"download": download, "inputs": inputs}[sys.argv[1]]()
+    {"download": download, "inputs": inputs, "download_recent": download_recent, "inputs_recent": inputs_recent}[sys.argv[1]]()
