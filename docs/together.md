@@ -164,6 +164,30 @@ It learnt from public data up to 15 January 2025, this city's load among them, s
 
 **Two independent checks,** on 28 December 2026, before the idea for holidays and missing bulletins was added. One wrote the formulas again and got the same forecasts to a hundred-billionth of a MW, looked for later data reaching a forecast and found none. The other went through the program that runs daily with some 40 failures made on purpose. No wrong forecast was saved. It found eight faults in how trouble is handled, which were repaired, with tests. Two later checks compared the pages, that idea included, with the code and with the saved results.
 
+## Added on 29 December 2026: the days of the 2026 test
+
+*For the website. It shows what the forecast that will run would have done on the days on which the frozen model was tested. Nothing was decided on it.*
+
+**These figures are a replay, not a test.** The forecasts were made in December 2026 for days already past. Every number in them was learnt from earlier months only, but the parts, some of the terms and the rule for the four holidays were chosen with these days in view. The only test on 2026 that was fixed beforehand is [the frozen model's](load_model.md): 119 MW, 4.4% (2.6 to 6.2) better than the simple rule.
+
+1 January to 30 November 2026, 8,016 hours, middle of the forecast:
+
+| Hours | NYISO's forecast, MW | Simple rule, MW | Frozen model, MW | Combined forecast, MW | Cut against the simple rule |
+|---|---|---|---|---|---|
+| All | 130 | 125 | 119 | 106 | 14.8% (10.8 to 19.4) |
+| June to August | 197 | 199 | 196 | 184 | 7.4% (4.4 to 10.1) |
+| Other months | 104 | 97 | 90 | 77 | 20.6% (14.8 to 26.2) |
+| Hour of the forecast peak | 152 | 150 | 145 | 128 | 14.9% (8.4 to 21.3) |
+| 5% of hours forecast highest | 317 | 315 | 325 | 302 | 4.3% (-5.9 to 9.1) |
+
+- **On the hours forecast highest no lead over the simple rule is established.** On the 14 days for which NYISO expected 9,000 MW or more, the mean error was 340 MW and the 90% range held 77% of the hours.
+- **The 90% range** held 92.9% of all hours: more than it should on ordinary days, and less on the hottest.
+- **2026 is the kinder year.** The cut in the mean error against the frozen model was 10.9% (7.7 to 14.6) there and 6.9% in 2025 from 16 January.
+- **How much of it is choosing?** An independent reviewer computed the figures again and got the same. They put the likely gain on new days at 5 to 7% over the frozen model and 9 to 11% over the simple rule. That is a judgment and not a calculation. The reasons: equal thirds, the mild-day terms and the holiday rule were settled on these years, and 2026 was the better of the two.
+- **The intervals** draw whole weeks. They show how much luck is in the weeks, and nothing of the choosing.
+
+The files are `combined_2026.json`, `combined_days_2026.json`, `combined_by_day_2026.json` and `combined_levels_2026.json` in [`data/audit`](../data/audit), made by [`combined_past.py`](../scripts/combined_past.py). It stops if the figures of the finished test do not come out again.
+
 ## To make it again
 
 The program is [`together.py`](../scripts/together.py), and its results are in [`data/audit/together.json`](../data/audit/together.json). It needs the tables kept from the [study of other methods](other_methods.md), which hold values from NYISO and are not public, and for 2011 to 2014 the pretrained model's forecasts from a study that is not on the main branch yet.
@@ -172,4 +196,6 @@ The program is [`together.py`](../scripts/together.py), and its results are in [
 python scripts/together.py            # the tables above
 python scripts/together.py fit        # the numbers of the forecast that runs, src/gridcast/combined.json
 python scripts/together.py rules      # against the simple rules, and how likely 2027 is to show it
+python scripts/together.py keep FOLDER               # the forecasts of January 2025 to November 2026 as tables
+python scripts/combined_past.py --kept FOLDER         # the days of the 2026 test, for the website
 ```
