@@ -1,6 +1,6 @@
 # Four untried ideas for the next forecast
 
-*Plan and results of 28 December 2026. [The plan](#the-plan) and the settings were on GitHub before any score on the judged years. The frozen model, the [forecast of record for 2027](combined_2027.md) and the [mix recorded in 2027](mix_2027.md) are not touched. A pass here changes no forecast by itself.*
+*Plan of 28 December 2026, results of 28 and 29 December. [The plan](#the-plan) and the settings were on GitHub before any score on the judged years. The frozen model, the [forecast of record for 2027](combined_2027.md) and the [mix recorded in 2027](mix_2027.md) are not touched. A pass here changes no forecast by itself.*
 
 **In short:** Three searches had left ranked lists of ideas that nobody had tested. Four were tested on years not used to choose them.
 
