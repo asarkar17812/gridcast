@@ -168,11 +168,11 @@ function Intervals<Choice extends string>({ title, options, chosen, onChoose, na
 const LOSSES = [['miss', 'Average miss'], ['loss', 'Range loss']] as const;
 
 /** How much smaller the misses were than the simple rule's. */
-function Cuts({ kinds, official }: { kinds: Method['kinds']; official: boolean }) {
+function Cuts({ kinds, whose, name, most }: { kinds: Method['kinds']; whose: string; name: string; most: 12 | 30 }) {
   const [loss, setLoss] = useState<'miss' | 'loss'>('miss');
   return (
-    <Intervals title={`How much smaller ${official ? "the backup model's" : "Gridcast's"} ${loss === 'miss' ? 'average miss' : 'range loss'} was than the simple rule's, 2026`} options={LOSSES} chosen={loss} onChoose={setLoss}
-      names={['Hours', 'Cut, with its 95% interval']} rows={kinds.map((kind) => ({ name: kind.name, values: kind[loss] }))} from={-12} to={12} ticks={[-10, -5, 0, 5, 10]} unit="%" sides={['Rule better', official ? 'Backup better' : 'Gridcast better']}/>
+    <Intervals title={`How much smaller ${whose} ${loss === 'miss' ? 'average miss' : 'range loss'} was than the simple rule's, 2026`} options={LOSSES} chosen={loss} onChoose={setLoss}
+      names={['Hours', 'Cut, with its 95% interval']} rows={kinds.map((kind) => ({ name: kind.name, values: kind[loss] }))} from={-12} to={most} ticks={most === 12 ? [-10, -5, 0, 5, 10] : [-10, 0, 10, 20, 30]} unit="%" sides={['Rule better', `${name} better`]}/>
   );
 }
 
@@ -205,7 +205,7 @@ const against: Column<NonNullable<Method['together']>['cuts'][number]>[] = [
 ];
 
 const JUMPS = ['Inputs', 'Models', 'Test', 'Years', 'Ranges', 'Each model', 'Each part', '2027 rules', 'Code'];
-const NOW = ['Inputs', 'Models', 'Past days', '2027 rules', 'Code'], EARLIER = ['Backup model', '2026 test', 'Years', 'Ranges', 'Each model', 'Each part'];
+const NOW = ['Inputs', 'Models', 'Past days', 'Replay', '2027 rules', 'Code'], EARLIER = ['Backup model', '2026 test', 'Years', 'Ranges', 'Each model', 'Each part'];
 
 /** Short texts beside each other. */
 function Side({ texts }: { texts: [name: string, text: string][] }) {
@@ -265,16 +265,21 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
           <Row jump={jump('Past days')} title="On past days" text={<>On {together.days} days from January 16, 2025, to November 30, 2026, the average miss was {together.misses.gridcast}{'\u00a0'}MW for Gridcast, {together.misses.backup}{'\u00a0'}MW for its backup model and {together.misses.simple_rule}{'\u00a0'}MW for the simple rule. <T kind="strong">Lower is better.</T> The model's parts were chosen on these years, so expect a smaller difference on new days. The rule for holidays was found on some of them too. {together.inside_90}% of hours fell inside the 90% range. <Out href={`${CODE}/docs/together.md`} inline>Study of the model</Out></>}>
             <Table title="Cuts in range loss" about="Range loss is the pinball loss, averaged over the seven quantiles. Larger cuts are better. 95% intervals are in parentheses." columns={against} rows={together.cuts}/>
           </Row>
+          <Row jump={jump('Replay')} title="The replay of 2026" text={<>The other pages show these numbers. On the {together.held[0].days} days from January to November 2026, the average miss was {together.of_2026.gridcast}{'\u00a0'}MW for Gridcast, {together.of_2026.backup}{'\u00a0'}MW for its backup model and {together.of_2026.simple_rule}{'\u00a0'}MW for the simple rule. <T kind="strong">Lower is better.</T> Only the backup was fixed before it was scored on these days. {together.held[0].held[2]}% of hours fell inside Gridcast's 90% range, but only {together.held.at(-1)!.held[2]}% on the {together.held.at(-1)!.days} days expected to be busiest.</>}>
+            <Cuts kinds={together.kinds} whose="Gridcast's" name="Gridcast" most={30}/>
+            <T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> Peak and busiest hours are as forecast the day before. The intervals come from resamples of whole weeks. They don't allow for the choices made on these days.</T>
+            <Table title="Hours inside each range in the replay" about="The closer to the percentage above the column, the better." columns={held} rows={together.held}/>
+          </Row>
           {rules}
           {check}
-          <Row begins jump={jump('Backup model')} title="The backup model" text={`It was fixed on December 24, 2026, and still makes a forecast every day. It's the plain average of three models, ${FITTED} Everything below is about it. Its test covers fewer days than the table above, so the numbers can't be compared.`}>
+          <Row begins jump={jump('Backup model')} title="The backup model" text={`It was fixed on December 24, 2026, and still makes a forecast every day. It's the plain average of three models, ${FITTED} Everything below is about it. It was fixed before it was scored on January to November 2026, which isn't true of the forecast above.`}>
             <Facts facts={MODELS.map((model) => (model === WEATHER ? [WEATHER[0], 'The same as in the drawing above.'] : model))}/>
             <Facts facts={RANGES}/>
           </Row>
         </>
       )}
       <Row jump={jump(official ? '2026 test' : 'Test')} title="Against a simple rule" text={`The rule corrects the operator's forecast for its recent misses, which fade out with a half-life of 20 days, and for a quarter of this morning's unusual miss. It is made at the same time as Gridcast, with the same load data. It became the main benchmark a day after the 2026 score was seen. Against the easier rule fixed before, the cut was ${signed(first)}% (${signed(low)} to ${signed(high)}).`}>
-        <Cuts kinds={method.kinds} official={official}/>
+        <Cuts kinds={method.kinds} whose={official ? "the backup model's" : "Gridcast's"} name={official ? 'Backup' : 'Gridcast'} most={12}/>
         <T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> January to November 2026, {method.hours.toLocaleString('en-US')} hours. Peak and busiest hours are as forecast the day before. Average miss is the mean absolute error. Range loss is the pinball loss, averaged over the seven quantiles, which also punishes ranges that are too wide. The intervals come from 4,000 resamples of whole weeks and are slightly too narrow. The rule's ranges are its own misses of the past year by hour of the day, scaled with the square of the day's expected peak.</T>
       </Row>
       <Row jump={jump('Years')} title="Three years" text="Each month was forecast from earlier days only. The model was built and chosen on 2024 and 2025, so only 2026 is a test. It was run on December 24, 2026, on days already past, and two small fits had been run on 2026 before. That the model was fixed first rests on the author's word.">

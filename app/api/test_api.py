@@ -655,7 +655,7 @@ def test_without_official_forecasts_nothing_speaks_of_a_backup():
         assert "backup" not in json.dumps([*answers, service.method(read)]).replace('"backup": null', "") and not any(answer["official"] for answer in answers)
 
 
-def test_from_the_first_official_forecast_on_the_test_of_2026_belongs_to_the_backup():
+def test_from_the_first_official_forecast_on_the_days_of_2026_are_a_replay_with_its_model():
     now, days = service.midnight("2026-12-31") + timedelta(hours=12), ("2026-12-30", "2026-12-31", "2027-01-01")
     read = files(both(official(*days), *days) | {service.CITY: json.dumps(known_city(now))})
     page = service.live(read, now)
@@ -663,10 +663,36 @@ def test_from_the_first_official_forecast_on_the_test_of_2026_belongs_to_the_bac
     assert all(answer["official"] for answer in (service.scores(read), record.record(read, now), real.real(read))) and service.method(read)["together"]
     assert [letter["backup"] for letter in record.record(read, now)["newest"]] == [None] * 3  # December is practice, by the model that all of it was made with
     said = service.scores(read)
-    assert said["summary"].startswith("A test covering January to November 2026 used an earlier model that is now Gridcast's backup. Its average miss was 8% smaller than")
-    assert "and Gridcast's backup in the other" in said["months"]["words"]
-    days_words = [day["words"] for month in real.real(read)["months"] for day in month["days"] if day["words"]]
-    assert "On this day, Gridcast's backup was the closest of the three." in days_words and not any("Gridcast was" in words or "Gridcast." in words for words in days_words)
+    assert said["summary"] == ("In a replay of January to November 2026, Gridcast's average miss was 18% smaller than the grid operator's and 15% smaller than a simple rule's. "
+                               "There was no clear difference in the busiest hours.")
+    assert said["limits"] == [service.REPLAY, "Gridcast's backup, an earlier model that was fixed before it was scored on 2026, missed by 119\u00a0megawatts, 4% less than the simple rule."]
+    assert [group["gridcast_mw"] for group in said["groups"]] == [106, 77, 184, 302] and said["hottest"] == {"days": 14, "inside_90": 77}
+    assert said["months"]["words"] == "All three missed by the most in July."  # and not how often Gridcast was the closest
+    seen = real.real(read)
+    assert seen["limit"] == service.REPLAY and "On this day, Gridcast was the closest of the three." in [day["words"] for month in seen["months"] for day in month["days"]]
+    whole = record.days(read, 2026, now)
+    assert whole["how"] == "replayed" and whole["all"]["miss"] == {"gridcast": 106, "operator": 130, "simple_rule": 125}
+    assert record.record(read, now)["past"]["title"] == "Most of 2026 is a replay"
+    together = service.method(read)["together"]
+    assert together["of_2026"] == {"gridcast": 106, "backup": 119, "simple_rule": 125}
+    assert [together["held"][n]["held"][2] for n in (0, -1)] == [93, 77] and together["kinds"][0]["miss"] == [14.8, 10.8, 19.4]
+
+
+def test_the_replay_and_the_test_are_on_the_same_days_against_the_same_two():
+    read = files({})
+    for name in (service.TESTS, service.CURVES):
+        test, replay = (json.loads(read(each))["days"] for each in (name, service.REPLAYED[name]))
+        assert [day["day"] for day in test] == [day["day"] for day in replay] and len(test) == 334
+        if name == service.TESTS:
+            assert all(abs(one["mean_miss_mw"][who] - other["mean_miss_mw"][who]) < 0.01 and one["hours"] == other["hours"] for one, other in zip(test, replay) for who in ("operator", "simple_rule"))
+
+
+def test_a_practice_day_keeps_the_name_of_the_model_that_forecast_it():
+    now, days = service.midnight("2027-01-02") + timedelta(hours=12), ("2026-12-30", "2026-12-31", "2027-01-01")
+    seen = {day: json.loads(local.read(service.PAST))["days"]["2026-01-05"] for day in days[:2]}
+    read = files(both(official(*days), *days) | {service.CITY: json.dumps(known_city(now)), service.LEDGER: ledger(*days), service.DAYS: json.dumps(seen)})
+    december = [day for day in real.real(read)["months"][11]["days"]]
+    assert december and all(day["made"].startswith("This forecast was practice for the 2027 test, by the model that is now the backup.") for day in december)
     early = files(both(official(days[1]), days[1]) | {service.PUBLIC: json.dumps({service.OFFICIAL: {}}), service.CITY: json.dumps(known_city(now))})
     assert service.live(early, service.midnight(days[1]) + timedelta(hours=6))["next"] == "Tomorrow's forecast comes by about 11 AM."
 
@@ -835,7 +861,7 @@ def test_the_local_service_gives_out_nothing_else(address, path):
 
 # On Amazon -------------------------------------------------------------------------------------------------------------
 
-DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
+DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
 
 
 class Bucket(dict):

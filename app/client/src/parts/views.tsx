@@ -88,9 +88,6 @@ function Averages({ of, color }: { of: NonNullable<Average['miss']>; color?: str
   );
 }
 
-/** At the start of a sentence. */
-const useWhose = () => (useOwn() === 'Gridcast' ? "Gridcast's" : "The backup's");
-
 const OPEN = 'These scores are unfinished and decide nothing.';
 const UNIT = <>Average miss in megawatts. <T kind="strong">Lower is better.</T></>;
 const LUCK = 'With so few days, the differences may be luck.', FEW = 30, SOON = `An average needs ${AVERAGED} scored days.`;
@@ -139,7 +136,8 @@ function Week({ data, letters, name, checked }: { data: Saved; letters: Data[]; 
   );
 }
 
-const PRACTICE = 'The record begins on December 25, 2026. Its first seven days are practice for the 2027 test and count for nothing. The test on past days covers January to November 2026.';
+const practiceOf = ({ how }: Days) => `The record begins on December 25, 2026. Its first seven days are practice for the 2027 test and count for nothing. ${how === 'replayed'
+  ? 'The model that is now the backup forecast them. The replay covers' : 'The test on past days covers'} January to November 2026.`;
 /** The year goes on, and so its numbers do. */
 const goes = ({ year, months }: Days) => year > 2026 && !months[11].over;
 
@@ -153,18 +151,18 @@ function MonthHead({ data, month, wish, lines, color }: Told) {
       {kind ? `${count(lines.length, kind)} in ${MONTHS[Number(month.slice(5)) - 1]}${open}`
         : month === '2026-12' ? 'Practice days' : !scored ? 'No days scored yet'
           : wish === 'worst' ? `The ${scored === 1 ? 'only day scored' : `${scored} worst days`}${open}`
-            : data.year === 2026 ? `${scored} days, tested afterward` : `${count(scored, 'all')} scored${open}`}
+            : data.year === 2026 ? `${scored} days, ${data.how}` : `${count(scored, 'all')} scored${open}`}
     </T>
   );
 }
 
 /** Three averages, or when they will come. Those of a kind are the year's, because a month has too few of its days. */
 function MonthWords({ data, month, wish, color }: Omit<Told, 'lines'>) {
-  const whose = useWhose(), kind = wish === 'all' || wish === 'worst' ? undefined : wish, own = kind ? data.kinds[kind] : data.months[Number(month.slice(5)) - 1], practice = month === '2026-12';
+  const kind = wish === 'all' || wish === 'worst' ? undefined : wish, own = kind ? data.kinds[kind] : data.months[Number(month.slice(5)) - 1], practice = month === '2026-12';
   return (
     <View {...GOES} style={styles.words}>
-      {practice && <T color={color}>{PRACTICE}</T>}
-      {wish === 'worst' && !practice && <T color={color}>{whose} largest misses of the month. Days picked this way can't show which forecast is better.</T>}
+      {practice && <T color={color}>{practiceOf(data)}</T>}
+      {wish === 'worst' && !practice && <T color={color}>Gridcast's largest misses of the month. Days picked this way can't show which forecast is better.</T>}
       {kind && <Sub style={[styles.above, color !== undefined && { color }]}>{data.year === 2026 ? `In all of 2026: ${count(own.days, kind)}` : `In ${goes(data) ? `${data.year} so far` : `all of ${data.year}`}: ${own.days || 'no'} scored ${KINDS[kind][own.days === 1 ? 'day' : 'days']}`}</Sub>}
       {(kind || (wish === 'all' && !practice)) && (own.miss
         ? <><T color={color}>Average miss in megawatts. <T kind="strong" color={color}>Lower is better.</T></T><Averages of={own.miss} color={color}/></>
@@ -229,18 +227,18 @@ function Month({ data, month, wish, day, checked, go }: { data: Days; month: str
   );
 }
 
-const monthColumnsOf = (own: string): Column<Average & { name: string }>[] => [
+const monthColumns: Column<Average & { name: string }>[] = [
   ['Month', ({ name }) => name, 1.3], ['Days', ({ days }) => String(days), 0.7],
-  ...WHO.map(([who, name]): Column<Average & { name: string }> => [who === 'gridcast' ? own : name, ({ miss }) => (miss ? String(miss[who]) : ''), 1]),
+  ...WHO.map(([who, name]): Column<Average & { name: string }> => [name, ({ miss }) => (miss ? String(miss[who]) : ''), 1]),
 ];
 
 function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wish: Wish; turned: boolean; day?: string; checked: Checked; go: (next: { day?: string; turned?: boolean }) => void; enter: (month: number) => void }) {
-  const whose = useWhose(), who = useOwn(), wide = useWide(), large = useTextScale() >= 1.3, [table, setTable] = useState(false);
+  const wide = useWide(), large = useTextScale() >= 1.3, [table, setTable] = useState(false);
   const some = useMemo(() => pick(data.days, wish, turned), [data, wish, turned]), found = useMemo(() => new Set((wish === 'worst' ? some.slice(0, 20) : some).map((line) => line.day)), [some, wish]);
   const kind = wish === 'all' || wish === 'worst' ? undefined : wish, own = kind ? data.kinds[kind] : data.all, scored = data.all.days;
   const open = goes(data) ? ' so far' : '';
   const title = wish === 'worst' ? `${turned ? 'Best' : 'Worst'} days of ${data.year}${open}` : kind ? `${count(some.length, kind)} in ${data.year}${open}`
-    : data.year === 2026 ? `${count(scored, 'all')} of 2026, tested afterward` : `${count(scored, 'all')} scored in ${data.year}${scored ? open : ' yet'}`;
+    : data.year === 2026 ? `${count(scored, 'all')} of 2026, ${data.how}` : `${count(scored, 'all')} scored in ${data.year}${scored ? open : ' yet'}`;
   const rows = data.months.map((month, i) => ({ ...month, name: MONTHS[i] + (month.days && !month.over ? ', so far' : '') })).filter(({ days }) => days);
   const inside = [styles.inside, wide && styles.wideInside];
   const other = wish === 'worst' ? (turned ? 'See the worst days' : 'See the best days') : turned ? 'Show the newest first' : 'Show the worst first';
@@ -261,14 +259,14 @@ function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wis
         <View {...GOES} style={[styles.lead, wide && styles.wideLead]}>
           <View style={[styles.words, wide && styles.half]}>
             <T kind={wide ? 'large' : 'phoneLarge'} role="heading" aria-level={2}>{title}</T>
-            {wish === 'worst' ? some.length === 0 ? <T>No days scored yet.</T> : <T>{whose} {turned ? 'smallest' : 'largest'} misses first. Days picked this way can't show which forecast is better.</T> : kind ? <T>{KINDS[kind].rule}</T> : null}
+            {wish === 'worst' ? some.length === 0 ? <T>No days scored yet.</T> : <T>Gridcast's {turned ? 'smallest' : 'largest'} misses first. Days picked this way can't show which forecast is better.</T> : kind ? <T>{KINDS[kind].rule}</T> : null}
             {wish !== 'worst' && !own.miss && own.days > 0 && <T>{SOON}</T>}
             {data.year > 2026 && scored > 0 && <T kind="small">{OPEN}</T>}
           </View>
           {wish !== 'worst' && own.miss && (
             <View style={[styles.words, wide && styles.half]}>
               <T>{UNIT}</T><Averages of={own.miss}/>
-              {kind && data.all.miss && <T kind="small">{own.days < FEW ? `${LUCK} ` : ''}All {scored} days: {who} {data.all.miss.gridcast}, simple rule {data.all.miss.simple_rule}, grid operator {data.all.miss.operator}.</T>}
+              {kind && data.all.miss && <T kind="small">{own.days < FEW ? `${LUCK} ` : ''}All {scored} days: Gridcast {data.all.miss.gridcast}, simple rule {data.all.miss.simple_rule}, grid operator {data.all.miss.operator}.</T>}
             </View>
           )}
         </View>
@@ -280,7 +278,7 @@ function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wis
         {wish === 'all' && rows.length > 0 && (
           <View>
             <Quiet label={table ? 'Hide the table' : 'All months as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-            <Opens open={table || large}><Table title={`Average miss in ${data.year}, by month`} about={AS_TABLE} columns={monthColumnsOf(who)} rows={rows}/></Opens>
+            <Opens open={table || large}><Table title={`Average miss in ${data.year}, by month`} about={AS_TABLE} columns={monthColumns} rows={rows}/></Opens>
           </View>
         )}
       </View>
@@ -345,7 +343,7 @@ export function Views({ data, checked, top }: { data: Saved; checked: Checked; t
           </View>
           <Wishes wish={wish} year={view === 'week' ? data.opens.year : undefined} choose={(next) => next !== wish && go({ wish: next, day: undefined, turned: false, ...(view === 'week' && { view: 'year' as const, year: data.opens.year }) })}/>
         </View>
-        <Backups when={data.official && now.view !== 'week' && (now.view === 'month' ? now.month : String(now.year)) < '2027'}><Change mark={now.mark} from={now.from}>
+        <Backups when={data.official && now.view === 'month' && now.month === '2026-12'}><Change mark={now.mark} from={now.from}>
           <View aria-busy={waits} style={[waits && styles.waits, WAITS]}>
             {now.failed ? <View style={[inside, styles.space]}><Waiting failed={mine.failed} retry={mine.retry}/></View>
               : now.view === 'week' ? <View style={inside}><Week data={data} letters={now.letters!} name={now.name} checked={checked}/></View>

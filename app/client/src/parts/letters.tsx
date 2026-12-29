@@ -77,7 +77,7 @@ function Clock({ at, before }: { at: number; before: number }) {
 
 /** The date with the marks of its kinds, and when the forecast was saved and made public. Where the score lies further down, its main number
     stands beside the date. */
-function Head({ letter: { title, kinds, saved, public: shown, backup, score, trial }, checked, large, off }: { letter: Data; checked?: Checked[string]; large: boolean; off: boolean }) {
+function Head({ letter: { title, kinds, saved, public: shown, backup, band, score, trial }, checked, large, off }: { letter: Data; checked?: Checked[string]; large: boolean; off: boolean }) {
   const far = off && (score ?? trial);
   return (
     <View style={styles.few}>
@@ -91,6 +91,7 @@ function Head({ letter: { title, kinds, saved, public: shown, backup, score, tri
           Saved {whole(saved.made)}{saved.in_time ? '' : ', too late'}. {!shown ? 'Not public yet.' : shown.in_time ? `Public ${whole(shown.when)}.` : `Made public late, on ${whole(shown.when.split(',')[0])}.`}
         </T>
       )}
+      {!saved && band && <T kind="small" color={COAL}>Made afterward, in December 2026.</T>}
       {backup && <T kind="small" color={COAL}>{backup}</T>}
       {checked && <T kind="smallStrong" color={COAL} style={COMES}>{checked.good ? `Matches the list. Code\u00a0${checked.code.slice(0, 8)}` : "Its code doesn't match the list"}</T>}
     </View>

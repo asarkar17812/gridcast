@@ -7,7 +7,6 @@ import { page } from '../page';
 import { Button, CELL, closing, GRID, hold, Inside, Out, Quiet, Screen, Section, T, Waiting } from '../parts/basics';
 import { Fades, Opens, Words } from '../parts/change';
 import { Compare } from '../parts/compare';
-import { byBackup } from '../parts/daily';
 import { Views } from '../parts/views';
 import { useStill } from '../street/moment';
 import { size, useWide } from '../theme';
@@ -80,8 +79,8 @@ export default function Record() {
           {title}
           <View style={web && GRID}>
             <Fades on={tested} style={[styles.words, web && CELL]}>
-              <T kind={wide ? 'large' : 'unit'}>Most of 2026 was tested afterward</T>
-              <T style={styles.line}>The forecasts for January to November were made in December 2026, after the days were over{byBackup(data.official)}. The 2027 test counts only forecasts saved before their day began.</T>
+              <T kind={wide ? 'large' : 'unit'}>{data.past.title}</T>
+              <T style={styles.line}>{data.past.note}</T>
             </Fades>
             <Fades on={!tested} style={[styles.words, web && CELL]}>
               <T kind={wide ? 'large' : 'unit'}>{data.test.title}</T>

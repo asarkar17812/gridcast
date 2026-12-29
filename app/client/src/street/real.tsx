@@ -20,7 +20,7 @@ export const onStreet = (day: RealDay, month: number): Shown => ({
   })),
 });
 
-export const leadOf = ({ saved, title }: RealDay) => `${saved ? "Gridcast's" : 'A test'} forecast of the city's electricity use on ${title}, made ${saved ? 'the day before' : 'afterward'}.`;
+export const leadOf = ({ saved, title }: RealDay, official: boolean) => `${saved ? "Gridcast's" : official ? 'A replayed' : 'A test'} forecast of the city's electricity use on ${title}, made ${saved ? 'the day before' : 'afterward'}.`;
 const dateOf = ({ title }: RealDay) => title.split(', ')[1]; // 'July 1'
 
 /** One hour in words, for a screen reader. */
@@ -50,7 +50,7 @@ const columns = (happened: boolean): Column[] => [
 ];
 
 /** The chosen day's forecast, and what the reader can do with it. */
-export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boolean, look: () => void): Side {
+export function useReal({ year, official }: Real, shown: Shown, moment: Moment, still: boolean, look: () => void): Side {
   const { day, hours } = shown, last = hours.length - 1;
   const [outcome, setOutcome] = useState<'hidden' | 'film' | 'shown'>('hidden'); // stays while the days change
   const [table, setTable] = useState(false);
@@ -88,11 +88,11 @@ export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boo
   };
   return {
     picture: {
-      lead: leadOf(day), hours, skies: shown, until, shown: seen[+happened], onMove: takeOver,
+      lead: leadOf(day, official), hours, skies: shown, until, shown: seen[+happened], onMove: takeOver,
       when: (at) => `Forecast for ${called(hours[near(at, hours)]).replace('Noon', 'noon')}, ${dateOf(day)}`, label: `Forecast for ${dateOf(day)}`, spoken: (each) => spoken(each, happened),
     },
     button: <Button onRoad label={SAYS[+happened]} all={SAYS} onPress={reveal}/>,
-    words: outcome === 'shown' ? day.verdict : day.note, caution: cautionOf(day.busy),
+    words: outcome === 'shown' ? day.verdict : day.note, caution: cautionOf(day),
     none: (month, kind) => `${month} has no ${kind} day here`,
     asks: <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>,
     opens: table ? 'table' : '', below: table && <Table title={`${day.title}, in megawatts`} columns={columns(happened)} rows={hours} at={hour}/>,
