@@ -52,11 +52,10 @@ The jobs may add to the bucket and read it, but not delete there. All three are 
 
 ## What needs a person
 
-The jobs above need nobody: no computer of the author's and no Claude. Four things do:
+The jobs above need nobody: no computer of the author's and no Claude. The Amazon account is on the paid plan, so it has no end date, but it needs a card that works. Three things need a person:
 
 | When | What | Who says so |
 |---|---|---|
-| By 27 June 2027 | Upgrade the Amazon account, whose free plan ends that day. Otherwise Amazon [suspends it](https://aws.amazon.com/free/free-tier-faqs/): the jobs and the site stop, and 90 days later all copies there are erased | An e-mail from Amazon on 1 and 15 June 2027 |
 | From 1 May 2027 | The interim look, if wanted: `compare_combined.py --interim` | [The rules](combined_2027.md) |
 | From 1 March 2028 | The final score, once: `live_report.py --score`, then the comparisons | [The test rules](../forecasts/README.md) |
 | When a source changes its files or a program has a fault | A repair | The e-mails below |
@@ -85,7 +84,7 @@ whose name begins with `gridcast-daily`, and a public address. Under the overrid
 | To | Command |
 |---|---|
 | Run a job now | `python /projects/gridcast/scripts/run_jobs.py morning --copy-to /projects/gridcast-copy` |
-| Bring the code to the newest `main` | `git -C /projects/gridcast pull --ff-only origin main` |
+| Bring the code to the newest `main`. It stops if the daily ledger here has lines that GitHub lacks. A plain `git pull` can refuse, because the jobs write that file themselves | In `/projects/gridcast`: `git fetch -q origin main && git diff --quiet origin/main -- forecasts/ledger.jsonl && git checkout -q -- forecasts/ledger.jsonl && git merge -q --ff-only origin/main` |
 | Compare every file with the bucket | `/opt/venv-tools/bin/python /projects/gridcast/scripts/to_amazon.py --bucket NAME/gridcast --check` |
 | See whether saved forecasts come out again | `python /projects/gridcast/scripts/made_again.py`, and `remake_days.py --all` |
 | Check the mix on ten days of November 2026, one at a time because four at once need too much memory. Nine minutes | In `/projects/gridcast`: `$GRIDCAST_MIX_PYTHON -c "import sys; sys.path[:0] = ['src', 'scripts']; import mix_forecast as m; sys.exit(m.november(1))"` |

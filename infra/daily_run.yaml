@@ -51,9 +51,6 @@ Mappings:
     LookNoon: {When: "cron(5 11 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00"]], ["combined-record/ledger.jsonl", 0, ["06:00"]], ["today-record/ledger.jsonl", 0, [""]]]'}
     LookLater: {When: "cron(20 15,18,21 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00"]]]'}
     LookLast: {When: "cron(25 22,23 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00", "21:00"]], ["evening-record/ledger.jsonl", 1, [""]]]'}
-  Reminders:
-    PlanFirst: {When: "at(2027-06-01T10:00:00)"}
-    PlanLast: {When: "at(2027-06-15T10:00:00)"}
 
 Resources:
   # The image: built here from the public repository --------------------------------------------------------------------
@@ -255,7 +252,6 @@ Resources:
               - {Effect: Allow, Action: "ecs:RunTask", Resource: !Ref Run, Condition: {ArnEquals: {"ecs:cluster": !GetAtt Cluster.Arn}}}
               - {Effect: Allow, Action: "iam:PassRole", Resource: [!GetAtt StartRole.Arn, !GetAtt RunRole.Arn]}
               - {Effect: Allow, Action: "lambda:InvokeFunction", Resource: !GetAtt Look.Arn}
-              - {Effect: Allow, Action: "sns:Publish", Resource: !Ref AlarmTopic}
 
   Fn::ForEach::Jobs:
     - Name
@@ -357,27 +353,6 @@ Resources:
             RoleArn: !GetAtt ScheduleRole.Arn
             RetryPolicy: {MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 900}
             Input: !Sub ['{"due": ${Due}}', {Due: !FindInMap [Looks, !Ref Name, Due]}]
-
-  # What no job can do: an e-mail before the account's free plan ends -----------------------------------------------------
-  Fn::ForEach::Reminders:
-    - Name
-    - [PlanFirst, PlanLast]
-    - "Remind${Name}":
-        Type: AWS::Scheduler::Schedule
-        Properties:
-          Name: !Sub "gridcast-daily-${Name}"
-          ScheduleExpression: !FindInMap [Reminders, !Ref Name, When]
-          ScheduleExpressionTimezone: America/New_York
-          FlexibleTimeWindow: {Mode: "OFF"}
-          Target:
-            Arn: !Ref AlarmTopic
-            RoleArn: !GetAtt ScheduleRole.Arn
-            RetryPolicy: {MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 86400}
-            Input: |-
-              Gridcast runs on an Amazon account whose free plan ends on 27 June 2027, or earlier if its credits run out. Then Amazon suspends the account:
-              the daily forecasts and the site stop. 90 days later it erases everything there, the saved forecasts too.
-
-              To keep them, upgrade the account in Amazon's settings under Billing before that day. If that is done, nothing else is needed.
 
 Outputs:
   Files: {Value: !Ref Files}
