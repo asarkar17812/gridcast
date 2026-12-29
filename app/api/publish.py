@@ -28,7 +28,9 @@ FOREVER = ["_expo/static", "assets"]  # Expo puts a fingerprint in the names of 
 def lay_out(folder):
     """Copy everything into `folder`, under the names it gets on Amazon."""
     shutil.copytree(local.WEBSITE, folder / "website")
-    (folder / "website/+not-found.html").rename(folder / "website/not-found.html")  # a plus can be read as a space
+    (folder / "website/+not-found.html").rename(folder / "website/not-found.html")
+    for file in list((folder / "website").rglob("*+*")):  # its script. Amazon's storage reads the plus in an address as a space
+        shutil.copy(file, file.with_name(file.name.replace("+", " ")))
     for name in [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]:
         file = folder / "data" / name
         file.parent.mkdir(parents=True, exist_ok=True)

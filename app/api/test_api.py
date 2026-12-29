@@ -1057,7 +1057,7 @@ def test_both_functions_get_all_the_code_they_need():
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "accuracy.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "accuracy.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "_expo/static/js/+not-found-3c.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")
@@ -1076,6 +1076,11 @@ def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, mo
     assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),
                       ("s3://site", "*.html"), ("s3://site", "*.js"), ("s3://site", "*.ttf")]
     assert all(call[-4:] == ["--exclude", "_expo/static/*", "--exclude", "assets/*"] for call in calls if call[:2] == ["s3", "sync"] and "s3://site" in call)
+
+
+def test_the_page_for_a_wrong_address_finds_its_script(built):
+    """Amazon's storage reads a plus in an address as a space, so it must find the script under that name."""
+    assert (built / "website/_expo/static/js/ not-found-3c.js").read_text() == "new _expo/static/js/+not-found-3c.js"
 
 
 def test_github_may_write_each_data_file_and_starts_when_a_public_one_changes(built):
