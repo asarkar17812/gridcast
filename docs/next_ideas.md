@@ -75,7 +75,7 @@ The network learns 1,000 steps on the days of all eleven zones and 100 more on t
 | | 31 January 2005 to 2008 | Statistic | 16 January 2025 to November 2026 | Statistic |
 |---|---|---|---|---|
 | **In the mix** | **0.9% (0.3 to 1.5)** | 2.3 | **-0.4% (-1.2 to 0.5)** | -0.6 |
-| June to August | 0.5% (-0.5 to 1.5) | 0.7 | -0.5% (-2.0 to 1.1) | -0.6 |
+| June to August | 0.5% (-0.5 to 1.5) | 0.7 | -0.5% (-2.0 to 1.1) | -0.5 |
 | The network by itself | 5.6% (4.2 to 7.1) | 5.4 | 2.2% (-0.5 to 5.1) | 1.1 |
 
 - **Dropped.** It nearly passed on the old years, and is behind on the recent days.
@@ -90,7 +90,7 @@ The network also needs the weather of each zone and, since 2023, its rooftop sol
 
 It did not get past the years for choosing, so it was never judged. On 2012 to 2014, t0-gamma in place of half of Chronos makes the mix **worse by 1.7% (0.8 to 2.7)** when it reads 11 months, and by 1.9% (0.8 to 3.0) with 22. By itself it loses to Chronos by 27 and 31%, too much for its different misses (0.8 alike) to make up for.
 
-@@ADJ@@
+The last check found that its makers recommend four adjustments that are off by default, and that they were off here. So it ran once more with them, on the same days and with 11 months. The mix is still **worse by 1.3% (0.3 to 2.4)**. Its first place in a public comparison did not carry over to this city.
 
 ### Everything that passed, together
 

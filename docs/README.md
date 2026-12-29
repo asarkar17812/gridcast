@@ -76,7 +76,7 @@ A pass changes no forecast by itself. 2026 means January to November.
 | [Should the days around holidays be marked?](holiday_windows.md) | **Failed.** Range loss there was 0.2% higher (-0.6 to 0.9), where 2% lower was asked. Electricity use is the same or up to 3% lower | 2003–2008 and 2010; 2025–2026, seen |
 | [Does more weather data help in heavy weather?](heavy_weather.md) | **One of four ideas passed.** Expected rain and snow cut range loss at 10:00 by 3.2% (1.5 to 5.0) on such days, or 2.5% (0.9 to 4.2) beyond a plain correction | 2015–2019; 2025–October 2026, seen |
 | [Is a forecast updated at noon better?](noon_forecast.md) | **Yes,** for 13:00 to 23:00, and [one was built](noon_2027.md): 23.1% (20.3 to 25.9) better than at 06:00, and 13.4% (9.8 to 16.8) in 2025–2026. It led the strongest simple rule at noon by 9.1% (7.4 to 11.0), but by little in summer | 2005–2008; 2025–2026, seen |
-| [What do four untried ideas add?](next_ideas.md) | **Under way.** The mix carried on to 21:00 and 06:00 passed and is part of the forecast of record. Running the pretrained model again passed at 06:00 and failed at 21:00. Three more questions are open | 31 January 2005–2008, then 2025–2026, seen |
+| [What do four untried ideas add?](next_ideas.md) | **Little beyond the mix.** The mix carried on to 21:00 and 06:00 passed and is part of the forecast of record. Running the pretrained model again passed at 06:00 (1.8% on the recent days) and failed at 21:00. A longer memory passed narrowly (0.3%). A network taught on all zones and a second pretrained model failed | 31 January 2005–2008, then 2025–2026, seen |
 
 ## Feasibility and the battery
 
