@@ -150,7 +150,7 @@ def of_2026(read, name):
     return json.loads(read(REPLAYED[name] if begun(read) else name))
 
 
-REPLAY = "The forecasts were made in December 2026, on days already past. The same days helped to choose how Gridcast works, so expect it to do less well on new days."
+REPLAY = "The forecasts were made in December 2026, for days already past. The same days helped to choose how Gridcast works, so expect it to do less well on new days."
 
 
 def stands_in(day, now):
@@ -248,7 +248,7 @@ def live(read, now):
     return {
         "days": days, "official": official,
         "next": None if tomorrow in own else f"Tomorrow's forecast comes {f'by about {OFFICIAL_BY}' if official else 'at about 10'} AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late.",
-        "rough": None if today in own else f"In a {'replay of' if official else 'test on'} 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's forecasts by "
+        "rough": None if today in own else f"{'On past days of' if official else 'In a test on'} 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's forecasts{', made afterward,' if official else ''} by "
                                            f"{round(whole)}. Lower is better. The estimate's band held the real number {TESTED['inside']}% of the time, and "
                                            f"{TESTED['inside_summer']}% in summer. It aims for 90%.",
         "until": _named(new_york(max(use)).date()) if today not in own else None,  # the last day with published use, on which the estimate rests
@@ -392,8 +392,8 @@ def scores(read):
     alike = [name for key, name in (("June-August", "in summer"), ("5% of hours forecast highest", "in the busiest hours"))
              if {rule[key]["verdict"], *(group["verdict"] for group, (each, _) in zip(groups, GROUPS) if each == key)} == {"No clear difference"}]
     return {
-        "summary": f"In a {'replay of' if official else 'test covering'} January to November 2026, Gridcast's average miss was {groups[0]['verdict']} than the grid operator's and "
-                   f"{rule['all hours']['verdict']} than a simple rule's." + (f" There was no clear difference {' or '.join(alike)}." if alike else ""),
+        "summary": (f"Gridcast's forecasts for January to November 2026 were made afterward. Their average miss was {rule['all hours']['verdict']} than a simple rule's and {groups[0]['verdict']} than the grid operator's." if official else
+                    f"In a test covering January to November 2026, Gridcast's average miss was {groups[0]['verdict']} than the grid operator's and {rule['all hours']['verdict']} than a simple rule's.") + (f" There was no clear difference {' or '.join(alike)}." if alike else ""),
         "limits": [REPLAY, _fixed_before(read)] if official else
                   ["The test was run in December 2026, on days already past, and you only have the author's word that the model was finished beforehand. The 2027 test is public."],
         "groups": groups,
@@ -408,8 +408,8 @@ def scores(read):
 def _fixed_before(read):
     """The one result on 2026 that wasn't chosen on 2026."""
     backup = json.loads(read(SCORES))["against ISO, stronger simple rule"]["all hours"][GRIDCAST]
-    return (f"Gridcast's backup, an earlier model that was fixed before it was scored on 2026, missed by {round(backup['mae'])}\u00a0megawatts, "
-            f"{_change(backup['mae_gain'])['verdict'].replace('smaller', 'less')} than the simple rule.")
+    return (f"Gridcast's backup is an earlier model that steps in when the main one has no forecast in time. It missed by {round(backup['mae'])}\u00a0megawatts on average, "
+            f"{_change(backup['mae_gain'])['verdict'].replace('smaller', 'less')} than the simple rule. It was finished before it was scored on 2026, but you only have the author's word for that.")
 
 
 # For technical readers ------------------------------------------------------------------------------------------------
@@ -523,10 +523,18 @@ def counted(number):
     return f"{number}\u00a0{'day' if number == 1 else 'days'}"
 
 
+PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
+
+
+def plain(why, official=False):
+    """Why a day has no score. Once another model makes the forecasts, whether a day counts still follows from the backup model's."""
+    return "the backup model made no forecast" if official and why == "no forecast was saved" else PLAIN.get(why, why)
+
+
 def daily(read, now):
     """How far off each forecast was on each day of 2027, and on average once there are enough days. The words are right on any day."""
     lines = [json.loads(line) for line in entries(read(DAILY))]
-    days = [{"day": line["day"], "title": short_date(line["day"]), "counts": line["counts"], "why": line.get("why"),
+    days = [{"day": line["day"], "title": short_date(line["day"]), "counts": line["counts"], "why": plain(line.get("why"), begun(read)),
              **{who: round(miss[who]) if (miss := line.get("mean_miss_mw")) else None for who in WHO}} for line in lines]
     so_far = lines[-1]["so_far"] if lines else {}
     means, scored = so_far.get("mean_miss_mw"), sum(day["gridcast"] is not None for day in days)
@@ -538,7 +546,7 @@ def daily(read, now):
     else:
         words = "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning."
     if stood_in := sum(bool(line.get("mean_miss_mw")) and line.get("record") == BACKUP for line in lines):
-        words += f" On {counted(stood_in)} the main model had no usable forecast in time, so the backup model's counts."
+        words += f" On {counted(stood_in)} Gridcast's main model had no usable forecast in time, so its backup's forecast was scored."
     result = VERDICT if scored or f"{new_york(now).date()}" > ENDS else None
     return {"words": words, "result": result, "so_far": {**{who: round(means[who]) for who in WHO}, "days": scored} if scored >= AVERAGED else None, "days": days}
 

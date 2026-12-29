@@ -11,19 +11,23 @@ import { Monthly } from './monthly';
 
 export function Accuracy({ scores }: { scores: Scores }) {
   const wide = useWide(), daily = useApi<DailyData>('daily');
+  const [limit, backup] = scores.limits;
   const begun = !!daily.data?.days.some(({ gridcast }) => gridcast !== null); // from the first score on, the 2027 test stands on top
   return (
     <>
       {begun && <Daily data={daily.data!}/>}
       <Inside style={styles.all}>
-        {(begun || scores.official) && <Sub>{scores.official ? 'A replay of 2026' : 'The 2026 test, on past days'}</Sub>}
+        {(begun || scores.official) && <Sub>{scores.official ? 'Forecasts for 2026, made afterward' : 'The 2026 test, on past days'}</Sub>}
         <T kind={wide ? 'lead' : 'body'} style={styles.lead}>{scores.summary} <T kind={wide ? 'lead' : 'body'} style={face('bold')}>Lower is better.</T></T>
         <Misses scores={scores} brief={begun}/>
         <View style={wide ? styles.leads : styles.lines}>
-          <T style={wide && styles.half}>On the {scores.hottest.days} days of 2026 expected to be busiest, the yellow band held the real number {scores.hottest.inside_90}% of the time. It aims for 90%.</T>
           <View style={[styles.lines, wide && styles.half]}>
-            {scores.limits.map((text) => <T key={text}>{text}</T>)}
-            <Go href="/how-it-works#technical">How it was tested, in detail</Go>
+            <T>On the {scores.hottest.days} days of 2026 expected to be busiest, the yellow band held the real number {scores.hottest.inside_90}% of the time. It aims for 90%.</T>
+            {backup && <T>{limit}</T>}
+          </View>
+          <View style={[styles.lines, wide && styles.half]}>
+            <T>{backup ?? limit}</T>
+            <Go href="/how-it-works#technical">More for technical readers</Go>
           </View>
         </View>
       </Inside>

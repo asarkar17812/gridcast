@@ -71,6 +71,7 @@ export default function Record() {
   const { data, failed, retry } = useApi<Saved>('record');
   const [result, setResult] = useState<Result>({ answer: '', checked: {} });
   const title = <T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T>;
+  const rule = <T style={[styles.line, styles.rule]}>Gridcast is compared with a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules of the test</Out></T>;
   if (!data) return <Screen path="/record" tab={TAB}><Inside style={styles.top}>{title}<Waiting failed={failed} retry={retry}/></Inside></Screen>;
   return (
     <Screen path="/record" tab={TAB}>
@@ -81,13 +82,14 @@ export default function Record() {
             <Fades on={tested} style={[styles.words, web && CELL]}>
               <T kind={wide ? 'large' : 'unit'}>{data.past.title}</T>
               <T style={styles.line}>{data.past.note}</T>
+              {rule}
             </Fades>
             <Fades on={!tested} style={[styles.words, web && CELL]}>
               <T kind={wide ? 'large' : 'unit'}>{data.test.title}</T>
               <T style={styles.line}>Since December 25, 2026, {data.days === 1 ? '1 forecast was' : `${data.days} forecasts were`} saved in advance, and {data.missed > 1 ? `${data.missed} days were` : data.missed ? '1 day was' : 'no day was'} skipped. {data.test.note}</T>
+              {rule}
             </Fades>
           </View>
-          <T style={styles.line}>Gridcast is compared with a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules of the test</Out></T>
         </Inside>
       )}/>
       <View style={styles.next}><Compare/></View>
@@ -98,6 +100,7 @@ export default function Record() {
 
 const styles = StyleSheet.create({
   top: { paddingTop: 4, paddingBottom: 22, gap: 16 },
+  rule: { marginTop: 8 },
   words: { gap: 6 }, // both texts keep their place, so that the buttons below stay under the reader's finger
   next: { paddingTop: 48 },
   codes: { gap: 10, paddingBottom: 56 },

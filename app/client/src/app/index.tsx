@@ -18,6 +18,7 @@ import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
 const START = "New York City's electricity use ", TITLE = `${START}right now`; // only its end changes
 const FORECAST = "Gridcast's forecast, made yesterday. It isn't a measurement.", NEXT = "Gridcast's forecast, made today.";
+const BEFORE = "Gridcast's forecast, made yesterday by the earlier model, now the backup. It isn't a measurement."; // on the day on which another model takes over
 const ROUGH = "There's no forecast from Gridcast for today. This is a rough estimate from public data.";
 const titleOf = (day: 'today' | 'tomorrow') => `${START}${day}`, TITLES = [TITLE, titleOf('today'), titleOf('tomorrow')];
 const TAB = "Gridcast forecasts New York City's electricity use";
@@ -47,7 +48,7 @@ const columns = (room: boolean, name: string): Column[] => [
   ['Weather', weather, 1.9],
 ];
 
-function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data: Data; coolers?: string; more: () => void }) {
+function LiveCity({ data: { days, official, next, rough, until }, coolers, more }: { data: Data; coolers?: string; more: () => void }) {
   const wide = useWide(), room = useRoom(350), still = useStill();
   const [seconds, setSeconds] = useState(() => Date.now() / 1000);
   const now = placeOf(days, seconds)!;
@@ -73,7 +74,7 @@ function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data:
     setMoved(false);
     if (date !== now.day.date) moment.glide(named.find((each) => each.date === date)!.peak, 550);
   };
-  const leadOf = ({ date, made, backup }: LiveDay) => (!made ? ROUGH : backup ?? (date === now.day.date ? FORECAST : NEXT));
+  const leadOf = ({ date, made, backup }: LiveDay) => (!made ? ROUGH : backup ?? (date !== now.day.date ? NEXT : official && date < '2027' ? BEFORE : FORECAST));
   const leads = [...new Set([FORECAST, NEXT, ...days.map(leadOf)])];
   const said = ({ date, made, hours, peak: top, busy, busy_days }: LiveDay) => `${date === now.day.date ? 'Today' : 'Tomorrow'}'s ${made ? 'forecast' : 'estimate'} for the whole city is highest around ${called(hours[top]).replace('Noon', 'noon')}, at about ${about(hours[top].q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${made && busy ? ` ${cautionOf({ busy, busy_days })}` : ''}`;
   const time = clockOf(now.day.hours, seconds);
@@ -147,7 +148,7 @@ export default function Live() {
   return (
     <Screen path="/" tab={TAB}>
       {current ? <LiveCity data={data} coolers={year.data?.home.coolers} more={() => toTop('/#gridcast', still ? 'fade' : 'glide')}/> : <Street year={year.data} failed={failed || !!data} retry={retry}/>}
-      <Part path="/" name="gridcast" title="What is Gridcast?"><What/></Part>
+      <Part path="/" name="gridcast" title="What is Gridcast?"><What official={data?.official}/></Part>
       {scores.data && <Part path="/" name="accuracy" title="How far off is Gridcast?"><Accuracy scores={scores.data}/></Part>}
       <Part path="/" name="better" title="What better forecasts could do"><Purpose/></Part>
       {year.data && <Part path="/" name="costs" title="What electricity costs at home"><Bill home={year.data.home}/></Part>}

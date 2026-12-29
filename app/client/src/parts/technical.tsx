@@ -172,7 +172,7 @@ function Cuts({ kinds, whose, name, most }: { kinds: Method['kinds']; whose: str
   const [loss, setLoss] = useState<'miss' | 'loss'>('miss');
   return (
     <Intervals title={`How much smaller ${whose} ${loss === 'miss' ? 'average miss' : 'range loss'} was than the simple rule's, 2026`} options={LOSSES} chosen={loss} onChoose={setLoss}
-      names={['Hours', 'Cut, with its 95% interval']} rows={kinds.map((kind) => ({ name: kind.name, values: kind[loss] }))} from={-12} to={most} ticks={most === 12 ? [-10, -5, 0, 5, 10] : [-10, 0, 10, 20, 30]} unit="%" sides={['Rule better', `${name} better`]}/>
+      names={['Hours', 'Cut, with its 95% interval']} rows={kinds.map((kind) => ({ name: kind.name, values: kind[loss] }))} from={-12} to={most === 30 ? 32 : most} ticks={most === 12 ? [-10, -5, 0, 5, 10] : [-10, 0, 10, 20, 30]} unit="%" sides={['Rule better', `${name} better`]}/>
   );
 }
 
@@ -205,7 +205,7 @@ const against: Column<NonNullable<Method['together']>['cuts'][number]>[] = [
 ];
 
 const JUMPS = ['Inputs', 'Models', 'Test', 'Years', 'Ranges', 'Each model', 'Each part', '2027 rules', 'Code'];
-const NOW = ['Inputs', 'Models', 'Past days', 'Replay', '2027 rules', 'Code'], EARLIER = ['Backup model', '2026 test', 'Years', 'Ranges', 'Each model', 'Each part'];
+const NOW = ['Inputs', 'Models', 'Past days', '2026', '2027 rules', 'Code'], EARLIER = ['Backup model', '2026 test', 'Years', 'Ranges', 'Each model', 'Each part'];
 
 /** Short texts beside each other. */
 function Side({ texts }: { texts: [name: string, text: string][] }) {
@@ -219,7 +219,7 @@ const RANGES: [string, string][] = [
   ['Caps', "The linear model may move the operator's forecast by about 8%, the trees by 6%. The weather-driven one first takes out the operator's mean miss of the last 28 days, and then moves it by at most about the largest step seen in training."],
 ];
 const CORRECTED: [string, string][] = [
-  ['Fitting', `The networks are fitted again every morning. The weather-driven model is ${FITTED} The pretrained model is used as it comes.`],
+  ['Fitting', 'The networks and the weather-driven model learn from all days from February 2023 to two days before the month. The pretrained model is used as it comes.'],
   ['Corrections', 'One is for mild days, by wind, cloud, the change in temperature and differences between stations. It is off from June to August and when the operator expects 8,000 MW or more. The other is for rain, snow and sun. Each moves all seven quantiles of an hour together, by at most a quarter of the width of the 90% range. The weights were fitted once, on January 2024 to November 2026.'],
   ['Holidays', "The pretrained model can't tell Christmas from a Sunday. It's left out on New Year's Day, July 4, Thanksgiving and Christmas, on the weekdays when they are observed, and whenever the National Weather Service forecast is missing. The other two then count half each."],
 ];
@@ -230,11 +230,11 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
   const all = method.held[0], busiest = method.held.at(-1)!, [first, low, high] = method.first_rule;
   const rules = (
     <Row jump={jump('2027 rules')} title="The 2027 test" text={official ? "Both models and the rules of the test were fixed before it began. The backup model dates from December 24, 2026, and the one that makes the forecasts now from December 28." : 'The model, its packages and these rules were fixed in December 2026.'}>
-      <Facts facts={[...test(official), ...(far ? [['So far', `${far.days} days are scored. The average miss is ${far.gridcast}\u00a0MW for Gridcast, ${far.backup}\u00a0MW for the backup model and ${far.simple_rule}\u00a0MW for the simple rule. Lower is better. ${far.stood_in ? `On ${far.stood_in} of these days the backup model's forecast counted as Gridcast's. ` : ''}The score is unfinished.`] as [string, string]] : [])]}/>
+      <Facts facts={[...test(official), ...(far ? [['So far', `${far.days} days are scored. The average miss is ${far.gridcast}\u00a0MW for Gridcast, ${far.backup}\u00a0MW for the backup model and ${far.simple_rule}\u00a0MW for the simple rule. Lower is better. ${far.stood_in ? `On ${far.stood_in} of these days the main model had no usable forecast in time, so the backup's was scored as Gridcast's. ` : ''}The score is unfinished.`] as [string, string]] : [])]}/>
     </Row>
   );
   const check = (
-    <Row jump={jump('Code')} title="Check it yourself" text="Code, scores and rules are public, with the commands that make these numbers from public data. So is each of Gridcast's own hourly forecasts since late December 2026.">
+    <Row jump={jump('Code')} title="Check it yourself" text={`Code, scores and rules are public, ${official ? "with the commands that make the numbers. Those for the backup model start from public data, but those for the current one need tables that hold the operator's files, which aren't public" : 'with the commands that make these numbers from public data'}. So is each of Gridcast's own hourly forecasts since late December 2026.`}>
       <View style={wide && styles.links}>
         {official && <Out href={`${CODE}/docs/combined_2027.md`}>Model notes and limits</Out>}
         {official && <Out href={`${CODE}/src/gridcast/combined.py`}>Code of the forecast</Out>}
@@ -265,10 +265,10 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
           <Row jump={jump('Past days')} title="On past days" text={<>On {together.days} days from January 16, 2025, to November 30, 2026, the average miss was {together.misses.gridcast}{'\u00a0'}MW for Gridcast, {together.misses.backup}{'\u00a0'}MW for its backup model and {together.misses.simple_rule}{'\u00a0'}MW for the simple rule. <T kind="strong">Lower is better.</T> The model's parts were chosen on these years, so expect a smaller difference on new days. The rule for holidays was found on some of them too. {together.inside_90}% of hours fell inside the 90% range. <Out href={`${CODE}/docs/together.md`} inline>Study of the model</Out></>}>
             <Table title="Cuts in range loss" about="Range loss is the pinball loss, averaged over the seven quantiles. Larger cuts are better. 95% intervals are in parentheses." columns={against} rows={together.cuts}/>
           </Row>
-          <Row jump={jump('Replay')} title="The replay of 2026" text={<>The other pages show these numbers. On the {together.held[0].days} days from January to November 2026, the average miss was {together.of_2026.gridcast}{'\u00a0'}MW for Gridcast, {together.of_2026.backup}{'\u00a0'}MW for its backup model and {together.of_2026.simple_rule}{'\u00a0'}MW for the simple rule. <T kind="strong">Lower is better.</T> Only the backup was fixed before it was scored on these days. {together.held[0].held[2]}% of hours fell inside Gridcast's 90% range, but only {together.held.at(-1)!.held[2]}% on the {together.held.at(-1)!.days} days expected to be busiest.</>}>
+          <Row jump={jump('2026')} title="2026, forecast afterward" text={<>These are the numbers on the other pages. On the {together.held[0].days} days from January to November 2026, the average miss was {together.of_2026.gridcast}{'\u00a0'}MW for Gridcast, {together.of_2026.backup}{'\u00a0'}MW for its backup model and {together.of_2026.simple_rule}{'\u00a0'}MW for the simple rule. <T kind="strong">Lower is better.</T> Only the backup was finished before it was scored on these days. Each month was forecast with models fitted on earlier days only, and the two corrections with weights learned from earlier days only. The daily forecasts use the fixed weights above, which were fitted on these days too. The two differ by about 3{'\u00a0'}MW on average. {together.held[0].held[2]}% of hours fell inside Gridcast's 90% range, but only {together.held.at(-1)!.held[2]}% on the {together.held.at(-1)!.days} days expected to be busiest.</>}>
             <Cuts kinds={together.kinds} whose="Gridcast's" name="Gridcast" most={30}/>
-            <T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> Peak and busiest hours are as forecast the day before. The intervals come from resamples of whole weeks. They don't allow for the choices made on these days.</T>
-            <Table title="Hours inside each range in the replay" about="The closer to the percentage above the column, the better." columns={held} rows={together.held}/>
+            <T kind="small" style={styles.lines}><T kind="smallStrong">Further right is better.</T> Peak and busiest hours are as forecast the day before. The intervals come from resamples of whole weeks. They allow for chance, but not for the choices made on these same days.</T>
+            <Table title="Hours inside each range, January to November 2026" about="The closer to the percentage above the column, the better." columns={held} rows={together.held}/>
           </Row>
           {rules}
           {check}

@@ -504,7 +504,7 @@ def test_the_home_table_adds_up():
 
 
 def _daily(scores, day="2027-01-20"):
-    return service.daily(lambda name: scores, service.midnight(day) + timedelta(hours=12))
+    return service.daily(lambda name: scores if name == service.DAILY else b"", service.midnight(day) + timedelta(hours=12))
 
 
 def test_the_daily_scores_start_empty_and_then_show_all_three():
@@ -532,7 +532,7 @@ def test_the_daily_scores_start_empty_and_then_show_all_three():
 ])
 def test_the_words_about_the_test_are_right_on_any_day(day, scored, title, words):
     now, scores = service.midnight(day) + timedelta(hours=12), [(80, 90, 85)] * scored
-    said = service.daily(lambda name: daily_scores(*scores), now)["words"]
+    said = service.daily(lambda name: daily_scores(*scores) if name == service.DAILY else b"", now)["words"]
     top = record.record(in_2027(scores, max(scored, 1), now), now)["test"]
     assert (top["title"].replace("\u00a0", " "), said.replace("\u00a0", " ")[:len(words)]) == (title, words)
     assert ("practice" in top["note"]) == (day < "2027") and ("March\u00a01, 2028" in top["note"]) == (day > "2027")
@@ -663,16 +663,16 @@ def test_from_the_first_official_forecast_on_the_days_of_2026_are_a_replay_with_
     assert all(answer["official"] for answer in (service.scores(read), record.record(read, now), real.real(read))) and service.method(read)["together"]
     assert [letter["backup"] for letter in record.record(read, now)["newest"]] == [None] * 3  # December is practice, by the model that all of it was made with
     said = service.scores(read)
-    assert said["summary"] == ("In a replay of January to November 2026, Gridcast's average miss was 18% smaller than the grid operator's and 15% smaller than a simple rule's. "
+    assert said["summary"] == ("Gridcast's forecasts for January to November 2026 were made afterward. Their average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's. "
                                "There was no clear difference in the busiest hours.")
-    assert said["limits"] == [service.REPLAY, "Gridcast's backup, an earlier model that was fixed before it was scored on 2026, missed by 119\u00a0megawatts, 4% less than the simple rule."]
+    assert said["limits"][0] == service.REPLAY and "It missed by 119\u00a0megawatts on average, 4% less than the simple rule. It was finished before it was scored on 2026" in said["limits"][1]
     assert [group["gridcast_mw"] for group in said["groups"]] == [106, 77, 184, 302] and said["hottest"] == {"days": 14, "inside_90": 77}
     assert said["months"]["words"] == "All three missed by the most in July."  # and not how often Gridcast was the closest
     seen = real.real(read)
     assert seen["limit"] == service.REPLAY and "On this day, Gridcast was the closest of the three." in [day["words"] for month in seen["months"] for day in month["days"]]
     whole = record.days(read, 2026, now)
     assert whole["how"] == "replayed" and whole["all"]["miss"] == {"gridcast": 106, "operator": 130, "simple_rule": 125}
-    assert record.record(read, now)["past"]["title"] == "Most of 2026 is a replay"
+    assert record.record(read, now)["past"]["title"] == "Most of 2026 was forecast afterward"
     together = service.method(read)["together"]
     assert together["of_2026"] == {"gridcast": 106, "backup": 119, "simple_rule": 125}
     assert [together["held"][n]["held"][2] for n in (0, -1)] == [93, 77] and together["kinds"][0]["miss"] == [14.8, 10.8, 19.4]
@@ -721,7 +721,7 @@ def test_the_daily_scores_say_on_how_many_days_the_backup_stood_in():
         line["record"] = "frozen" if n < 2 else "combined"
         line["mean_miss_mw"][service.BACKUP], line["so_far"]["mean_miss_mw"][service.BACKUP] = 81, 81.2
     scores = lambda some: b"".join(json.dumps(line).encode() + b"\n" for line in some)
-    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day the main model had no usable forecast in time, so the backup model's counts.") and "On 2\u00a0days the main" in _daily(scores(lines))["words"]
+    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day Gridcast's main model had no usable forecast in time, so its backup's forecast was scored.") and "On 2\u00a0days Gridcast's main" in _daily(scores(lines))["words"]
     assert set(_daily(scores(lines))["so_far"]) == {*service.WHO, "days"}  # a fourth number is for technical readers only
     backup = lambda some: service.method(files({service.DAILY: scores(some)}))["backup"]
     assert backup(lines) == {"days": 10, "stood_in": 2, "backup": 81, "gridcast": 80, "simple_rule": 85} and backup(lines[:9]) is None

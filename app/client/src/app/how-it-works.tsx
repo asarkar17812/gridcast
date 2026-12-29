@@ -30,14 +30,15 @@ const limits = (scores: Scores | undefined, official: boolean): [string, string]
   if (scores && official) {
     const [, other, summer] = scores.groups;
     return [
-      ['New days', "Its numbers for 2026 come from a replay, and the same days helped to choose how it works. So expect it to do less well on new days. The 2027 test will show how it does."],
-      ['Hot days', `It missed by ${summer.gridcast_mw} megawatts on average in summer, and by ${other.gridcast_mw} in the other months. In the busiest hours it wasn't clearly better than the operator.${band} When a thunderstorm breaks the heat, the city uses less than the forecast expects.`],
+      ['New days', "Its forecasts for 2026 were made afterward, and the same days helped to choose how it works. So expect it to do less well on new days. The 2027 test will show how it does."],
+      ['Hot days', `It missed by ${summer.gridcast_mw} megawatts on average in summer, and by ${other.gridcast_mw} in the other months. In the busiest hours it wasn't clearly better than the operator.${band}`],
+      ['Thunderstorms', 'When a thunderstorm breaks the heat, the city uses less than the forecast expects.'],
       ['A later start', `${later} Against the simple rule, made at the same time, its misses were ${scores.simple_rule.verdict}.`],
     ];
   }
   return [
     ['Hot days', `In 2026 Gridcast wasn't clearly better than the operator in summer or in the busiest hours.${band ?? ''}`],
-    ['Thunderstorms', 'When a thunderstorm breaks the heat, the city uses less than both forecasts expect.'],
+    ['Thunderstorms', 'When a thunderstorm breaks the heat, the city uses less than both forecasts expect. That accounted for about a tenth of Gridcast\'s misses in summer 2026.'],
     ['A later start', `${later}${scores ? ` Against the simple rule, made at the same time, its misses were only ${scores.simple_rule.verdict}.` : ''}`],
   ];
 };
@@ -49,6 +50,7 @@ export default function HowItWorks() {
     const missing = real.data ? year : real;
     return <Screen path={PATH} tab={TAB}><Inside style={styles.waiting}><T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T><Waiting failed={missing.failed} retry={missing.retry}/></Inside></Screen>;
   }
+  const falls = limits(scores.data, real.data.official);
   return (
     <Screen path={PATH} tab={TAB}>
       <Explore path={PATH} title={TITLE} year={year.data} real={real.data}/>
@@ -61,12 +63,12 @@ export default function HowItWorks() {
       </Inside>
       <Inside style={[styles.part, wide && styles.widePart]}>
         <Section>Where it falls short</Section>
-        <View style={wide && styles.three}>
-          {limits(scores.data, real.data!.official).map(([name, text]) => (
-            <View key={name} style={[styles.limit, wide && styles.half]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
+        <View style={wide && (falls.length > 3 ? styles.four : styles.three)}>
+          {falls.map(([name, text]) => (
+            <View key={name} style={[styles.limit, wide && (falls.length > 3 ? styles.pair : styles.half)]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
           ))}
         </View>
-        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses{real.data.official && ' in the replay'}, compared with the grid operator's. The range in parentheses allows for chance. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
+        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses{real.data.official && ' in forecasts made afterward'}, compared with the grid operator's. The range in parentheses allows for chance{real.data.official && ', but not for the model having been chosen on these same days'}. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
       </Inside>
       {scores.data && <Road groups={scores.data.groups}/>}
       <Inside style={styles.last}>
@@ -91,6 +93,8 @@ const styles = StyleSheet.create({
   kinds: { paddingBottom: 12, gap: 8, maxWidth: 600 },
   last: { paddingTop: 14, paddingBottom: 10 },
   three: { flexDirection: 'row', gap: 44 },
+  four: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 72, rowGap: 14 },
+  pair: { width: '44%', flexGrow: 1 },
   limit: { gap: 8, marginBottom: 14 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34 },
 });

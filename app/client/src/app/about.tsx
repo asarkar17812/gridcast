@@ -37,7 +37,7 @@ export default function About() {
           <View style={styles.text}>
             <Section>Does it work?</Section>
             <T>{scores?.official
-              ? `In a replay of January to November 2026, its misses were ${scores.simple_rule.verdict} than a simple rule's, but not clearly so in the busiest hours. That's no proof, because the same days helped to choose how it works.`
+              ? `It's too early to say. Its forecasts for January to November 2026 were made afterward. They missed by ${scores.simple_rule.verdict.replace('smaller', 'less')} than the operator's forecast with a simple correction, but not clearly less in the busiest hours. The same days helped to choose how Gridcast works, so expect it to do less well on new days.`
               : "A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026."} A public test covers all of 2027. Its result comes once, on or after March{'\u00a0'}1, 2028.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>

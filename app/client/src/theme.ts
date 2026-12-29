@@ -3,7 +3,7 @@ import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
 // The colours of the drawing, the same by day and by night. On a chart yellow is Gridcast's forecast and nothing else, and red
 // is what happened. The street's rough estimate and the averages of past days are white, or PLAIN as a band.
-export const COAL = '#122022', PAPER = '#f7f4e6', ROAD = '#2a3234', YELLOW = '#ffcb2e', GLOW = '#ffeeb3', PALE = '#ffdf7d', RED = '#d3261b', TEAL = '#0b5f6b', PLAIN = '#f1f3ec';
+export const COAL = '#122022', PAPER = '#f7f4e6', ROAD = '#2a3234', YELLOW = '#ffcb2e', GLOW = '#ffeeb3', PALE = '#ffdf7d', STRIPE = '#ffe694', RED = '#d3261b', TEAL = '#0b5f6b', PLAIN = '#f1f3ec';
 
 /** A drawing keeps its colours where a browser gives the page its own, as with Windows' high contrast. */
 export const DRAWN = Platform.OS === 'web' && ({ forcedColorAdjust: 'none' } as object);

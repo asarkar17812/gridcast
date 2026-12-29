@@ -20,7 +20,7 @@ export const onStreet = (day: RealDay, month: number): Shown => ({
   })),
 });
 
-export const leadOf = ({ saved, title }: RealDay, official: boolean) => `${saved ? "Gridcast's" : official ? 'A replayed' : 'A test'} forecast of the city's electricity use on ${title}, made ${saved ? 'the day before' : 'afterward'}.`;
+export const leadOf = ({ saved, title }: RealDay, official: boolean) => `${saved ? "Gridcast's" : official ? 'A' : 'A test'} forecast of the city's electricity use on ${title}, made ${saved ? 'the day before' : 'afterward'}.`;
 const dateOf = ({ title }: RealDay) => title.split(', ')[1]; // 'July 1'
 
 /** One hour in words, for a screen reader. */
@@ -88,7 +88,7 @@ export function useReal({ year, official }: Real, shown: Shown, moment: Moment, 
   };
   return {
     picture: {
-      lead: leadOf(day, official), hours, skies: shown, until, shown: seen[+happened], onMove: takeOver,
+      lead: leadOf(day, official), afterward: official && !day.saved, hours, skies: shown, until, shown: seen[+happened], onMove: takeOver,
       when: (at) => `Forecast for ${called(hours[near(at, hours)]).replace('Noon', 'noon')}, ${dateOf(day)}`, label: `Forecast for ${dateOf(day)}`, spoken: (each) => spoken(each, happened),
     },
     button: <Button onRoad label={SAYS[+happened]} all={SAYS} onPress={reveal}/>,

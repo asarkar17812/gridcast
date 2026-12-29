@@ -20,7 +20,6 @@ MONTHS = [f"{year}-{month:02}" for year in YEARS for month in range(1, 13)]
 SHOWN = ("q05", "q50", "q95")
 PRACTICE = "Practice for the 2027 test."
 COMBINED = "combined"  # what the list of the forecasts of record calls the official model. The other one is "frozen"
-PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
 
 
 # What was published ----------------------------------------------------------------------------------------------------------
@@ -176,7 +175,7 @@ def _saved(read, now, first):
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:
             why, what = score.get("why"), "No score" if score["counts"] else "Not counted, going by the backup model's forecast" if name in official else "Not counted"
-            lines[name] = _line(name, known, "none", f"{what}: {PLAIN.get(why, why)}." if why else f"{what}.")
+            lines[name] = _line(name, known, "none", f"{what}: {service.plain(why)}." if why else f"{what}.")
         else:
             lines[name] = _line(name, known, "wait", None if name >= today else "No score yet. It can take up to five days.")
         day += DAY
@@ -258,7 +257,7 @@ def past(official):
     """The same for the days of 2026 before the record began."""
     made = "The forecasts for January to November were made in December 2026, after the days were over."
     if official:
-        return {"title": "Most of 2026 is a replay", "note": f"{made} The same days helped to choose how Gridcast works, so expect it to do less well in 2027. The 2027 test counts only forecasts saved before their day began."}
+        return {"title": "Most of 2026 was forecast afterward", "note": f"{made} The same days helped to choose how Gridcast works, so expect it to do less well on new days. The 2027 test counts only forecasts saved before their day began."}
     return {"title": "Most of 2026 was tested afterward", "note": f"{made} The 2027 test counts only forecasts saved before their day began."}
 
 

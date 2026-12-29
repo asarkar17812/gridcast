@@ -98,13 +98,13 @@ const LUCK = 'With so few days, the differences may be luck.', FEW = 30, SOON = 
 const useLetters = (month?: string) => useApi<{ days: Data[] }>(month ? `letters/${month}` : undefined);
 
 /** One day's letter by itself, once it is here. */
-function Card({ day, checked }: { day: string; checked: Checked }) {
+function Card({ day, checked, official }: { day: string; checked: Checked; official: boolean }) {
   const { data, failed, retry } = useLetters(day.slice(0, 7)), here = data?.days.find((each) => each.day === day), kept = useRef<Data>(undefined);
   if (here) kept.current = here;
   const letter = here ?? (data || failed ? undefined : kept.current); // the last one stays until this one is here
   return (
     <Change mark={letter?.day ?? (failed ? 'lost' : 'none')}>
-      {letter ? <Letter letter={letter} checked={checked[letter.day]} scale={scaleOf([letter])} room="card"/> : !data && <View style={styles.wait}><Waiting failed={failed} retry={retry}/></View>}
+      {letter ? <Letter letter={letter} checked={checked[letter.day]} scale={scaleOf([letter])} room="card" official={official}/> : !data && <View style={styles.wait}><Waiting failed={failed} retry={retry}/></View>}
     </Change>
   );
 }
@@ -137,7 +137,8 @@ function Week({ data, letters, name, checked }: { data: Saved; letters: Data[]; 
 }
 
 const practiceOf = ({ how }: Days) => `The record begins on December 25, 2026. Its first seven days are practice for the 2027 test and count for nothing. ${how === 'replayed'
-  ? 'The model that is now the backup forecast them. The replay covers' : 'The test on past days covers'} January to November 2026.`;
+  ? 'Their forecasts are by the earlier model, now the backup. Those for January to November 2026 were made afterward.' : 'The test on past days covers January to November 2026.'}`;
+const AFTER = { replayed: 'forecast afterward', 'tested afterward': 'tested afterward' };
 /** The year goes on, and so its numbers do. */
 const goes = ({ year, months }: Days) => year > 2026 && !months[11].over;
 
@@ -151,7 +152,7 @@ function MonthHead({ data, month, wish, lines, color }: Told) {
       {kind ? `${count(lines.length, kind)} in ${MONTHS[Number(month.slice(5)) - 1]}${open}`
         : month === '2026-12' ? 'Practice days' : !scored ? 'No days scored yet'
           : wish === 'worst' ? `The ${scored === 1 ? 'only day scored' : `${scored} worst days`}${open}`
-            : data.year === 2026 ? `${scored} days, ${data.how}` : `${count(scored, 'all')} scored${open}`}
+            : data.year === 2026 ? `${scored} days, ${AFTER[data.how]}` : `${count(scored, 'all')} scored${open}`}
     </T>
   );
 }
@@ -207,8 +208,8 @@ function Month({ data, month, wish, day, checked, go }: { data: Days; month: str
     go(next);
   };
   const head = (color?: string) => <MonthHead {...{ data, month, wish, lines: some, color }}/>, words = (color?: string) => <MonthWords {...{ data, month, wish, color }}/>;
-  const card = chosen && <View ref={own}><Card day={chosen} checked={checked}/></View>, above = !beside; // before the house, because it answers the question, and always, so that the house stays where it is
-  if (large) return <View style={[styles.inside, wide && styles.wideInside]}><View style={styles.around}>{head()}{words()}<Found of={wish} lines={inOrder} chosen={day} choose={go} card={(each) => <Card day={each} checked={checked}/>}/></View></View>;
+  const card = chosen && <View ref={own}><Card day={chosen} checked={checked} official={data.how === 'replayed'}/></View>, above = !beside; // before the house, because it answers the question, and always, so that the house stays where it is
+  if (large) return <View style={[styles.inside, wide && styles.wideInside]}><View style={styles.around}>{head()}{words()}<Found of={wish} lines={inOrder} chosen={day} choose={go} card={(each) => <Card day={each} checked={checked} official={data.how === 'replayed'}/>}/></View></View>;
   return (
     <>
       {above && <View style={[styles.inside, wide && styles.wideInside, styles.first]}>{head()}</View>}
@@ -238,7 +239,7 @@ function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wis
   const kind = wish === 'all' || wish === 'worst' ? undefined : wish, own = kind ? data.kinds[kind] : data.all, scored = data.all.days;
   const open = goes(data) ? ' so far' : '';
   const title = wish === 'worst' ? `${turned ? 'Best' : 'Worst'} days of ${data.year}${open}` : kind ? `${count(some.length, kind)} in ${data.year}${open}`
-    : data.year === 2026 ? `${count(scored, 'all')} of 2026, ${data.how}` : `${count(scored, 'all')} scored in ${data.year}${scored ? open : ' yet'}`;
+    : data.year === 2026 ? `${count(scored, 'all')} of 2026, ${AFTER[data.how]}` : `${count(scored, 'all')} scored in ${data.year}${scored ? open : ' yet'}`;
   const rows = data.months.map((month, i) => ({ ...month, name: MONTHS[i] + (month.days && !month.over ? ', so far' : '') })).filter(({ days }) => days);
   const inside = [styles.inside, wide && styles.wideInside];
   const other = wish === 'worst' ? (turned ? 'See the worst days' : 'See the best days') : turned ? 'Show the newest first' : 'Show the worst first';
@@ -249,7 +250,7 @@ function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wis
           {wish !== 'worst' && <T>{turned ? 'Worst first.' : 'Newest first.'}</T>}
           <Quiet label={other} onPress={() => go({ turned: !turned, day: undefined })}/>
         </View>
-        <Found key={`${data.year}${wish}${turned}`} of={wish} lines={some} chosen={day} choose={(next) => go({ day: next })} card={(each) => <Card day={each} checked={checked}/>}/>
+        <Found key={`${data.year}${wish}${turned}`} of={wish} lines={some} chosen={day} choose={(next) => go({ day: next })} card={(each) => <Card day={each} checked={checked} official={data.how === 'replayed'}/>}/>
       </View>
     </View>
   );

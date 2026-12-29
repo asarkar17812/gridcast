@@ -56,7 +56,7 @@ def _day(name, kind, seen, levels, sky, score, saved, hottest, official):
         "made": saved[1] if saved else "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. "
                                      "One thing was different: past electricity use came from the grid operator's final figures.",
         "saved": saved and saved[0],
-        "score": score, "words": score and (f"This was a practice day for the 2027 test{', forecast by the model that is now the backup' if official else ''}, so its score counts for nothing." if saved else closest(score)),
+        "score": score, "words": score and ("This was a practice day for the 2027 test, so its score counts for nothing." if saved else closest(score)),
     }
 
 
