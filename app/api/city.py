@@ -11,6 +11,7 @@ import gzip
 import io
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -34,13 +35,28 @@ def key(at):
     return f"{at.astimezone(timezone.utc):%Y-%m-%dT%H}"
 
 
+PAUSE = 5  # seconds
+
+
+def opened(request, timeout):
+    """The answer of a server. One that takes no connection is asked once more after a moment: Iowa State's often takes the second."""
+    try:
+        return urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError:  # that is an answer
+        raise
+    except urllib.error.URLError as error:
+        print(f"Asked again after {error.reason}: {getattr(request, 'full_url', request)}")
+    time.sleep(PAUSE)
+    return urllib.request.urlopen(request, timeout=timeout)
+
+
 def get(address, since=None):
     """The file and when it was last changed, or None if it hasn't been since then."""
     headers = {"Accept-Encoding": "gzip", **({"If-Modified-Since": since} if since else {})}
     if address == FORECAST:
         headers["User-Agent"] = "electricity-weather-app/1.0"  # the weather service wants each app to name itself
     try:
-        with urllib.request.urlopen(urllib.request.Request(address, headers=headers), timeout=40) as response:
+        with opened(urllib.request.Request(address, headers=headers), timeout=25) as response:
             body = response.read()
             return gzip.decompress(body) if response.headers["Content-Encoding"] == "gzip" else body, response.headers["Last-Modified"]
     except urllib.error.HTTPError as error:

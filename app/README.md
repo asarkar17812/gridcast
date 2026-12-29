@@ -66,8 +66,13 @@ The [daily run](../forecasts/README.md) on my computer publishes Gridcast's fore
 Today's was made the morning before, so the number for this hour is a forecast, not a measurement. The page takes the forecast
 of 10:00, whose misses it quotes, or the one of 21:00 if that is missing.
 
-Until tomorrow's forecast is there, the page says that it comes at about 10 AM, and from 11 AM that it is late. If today has
-none, it shows a rough estimate, with a white band, and says so.
+For days from January 1, 2027 on, the newer model's forecasts on
+[`public-forecast-combined`](https://github.com/asarkar17812/gridcast/tree/public-forecast-combined) come first. The model above
+is then the backup: its forecast shows until the other is there, or if that one can't be used. The site makes this change by
+itself, once the first such forecast is public.
+
+Until tomorrow's forecast is there, the page says when it usually comes, and from 11 AM that it is late. If today has none, it
+shows a rough estimate, with a white band, and says so.
 
 | Data | From | New |
 |---|---|---|
@@ -236,7 +241,8 @@ At 50 minutes past every hour, New York time, the schedule `gridcast-refresh` st
 | `others.json` | Operator's and simple rule's forecasts for past days | Branch `operator-and-rule` |
 | `city.json`, `days.json` | Electricity use and weather, by hour and day | EIA, National Weather Service, Iowa State University |
 
-- **If one part fails,** its old copy stays, the others still run, and Amazon tries again. The CloudWatch log
+- **If one part fails,** a server that took no connection is asked once more. After that, its old copy stays, the others still
+  run, and Amazon tries again. The CloudWatch log
   `/aws/lambda/gridcast-refresh` keeps the error for 14 days.
 - **If it stays broken,** Amazon sends an email after three clock hours in which no run worked, and another when one works
   again ([`infra/alarm.tf`](infra/alarm.tf)). A single bad hour stays silent. The alarm does not notice a forecast that never
