@@ -25,8 +25,8 @@ FOLDERS = "data", "forecasts"
 SUBJECT = "Gridcast: something needs a look"
 HELP = """
 
-The jobs try again by themselves. If a second e-mail comes, ask Claude in the project: "Gridcast's alarm came, please look."
-What else to do: https://github.com/asarkar17812/gridcast/blob/main/docs/amazon.md#if-an-e-mail-comes"""
+The jobs try again by themselves. If a second e-mail comes, these are the steps, all in a browser:
+https://github.com/asarkar17812/gridcast/blob/main/docs/amazon.md#if-an-e-mail-comes"""
 LONGEST = 200_000  # characters. A topic takes 256 KB
 
 
