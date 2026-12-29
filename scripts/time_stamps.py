@@ -43,7 +43,8 @@ RULES = ("forecasts/README.md", "forecasts/frozen.json", "src/gridcast/load_scor
          "src/gridcast/evening_gains.py", "src/gridcast/evening_gains.json", "src/gridcast/evening.py", "src/gridcast/today.py", "src/gridcast/rain_snow_sun.py", "src/gridcast/mild_day.py",
          "docs/mix_2027.md", "scripts/mix_model.py", "scripts/other_methods.py", "scripts/mix_forecast.py", "scripts/compare_mix.py", "requirements-mix.txt",
          "docs/combined_2027.md", "forecasts/combined_files.json", "src/gridcast/combined.py", "src/gridcast/combined.json", "src/gridcast/combined_run.py", "src/gridcast/of_record.py",
-         "scripts/combined_forecast.py", "scripts/compare_combined.py")
+         "scripts/combined_forecast.py", "scripts/compare_combined.py",
+         "docs/noon_2027.md", "scripts/compare_noon.py", "src/gridcast/noon.py", "src/gridcast/noon.json", "src/gridcast/noon_run.py")
 BRANCH = "time-stamps"
 IN_TIME = {"daily": 0, "evening": 0, "today": 7, "noon": 13, "mix": 0,  # hours after midnight by which a day's line should be stamped: before the day, or before the hours the same-day and the noon forecast are judged on
            "combined": {"10:00": 0, "21:00": 0, "06:00": 7}}  # the combined record holds three forecasts for a day, each with its own line
