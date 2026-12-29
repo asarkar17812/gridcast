@@ -1,7 +1,9 @@
 """python -m pytest app/api      needs pytest; boto3 is replaced by a stand-in, so nothing is sent anywhere."""
+import contextlib
 import hashlib
 import json
 import re
+import socket
 import sys
 import threading
 import types
@@ -848,6 +850,7 @@ class Bucket(dict):
 
 @pytest.fixture
 def aws(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", socket.getaddrinfo)  # aws.py changes it, and it is put back after the test
     bucket = Bucket({name: local.read(name) for name in (*DATA, service.LEDGER)})
     boto3 = types.SimpleNamespace(resource=lambda kind: types.SimpleNamespace(Bucket=lambda name: bucket))
     monkeypatch.setitem(sys.modules, "boto3", boto3)
@@ -864,6 +867,35 @@ def test_amazon_gives_the_same_answers_as_this_computer(aws):
     assert json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["days"] >= 3
     assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"] is None  # although the bucket has no such file yet
     assert aws.api({"rawPath": "/api/ledger.jsonl"}, None)["statusCode"] == 404
+
+
+@pytest.mark.parametrize("ask", [lambda aws: aws.fetch("https://a.test"), lambda aws: city.get("https://a.test")[0]])
+def test_a_server_that_takes_no_connection_is_asked_once_more(aws, monkeypatch, ask):
+    faults, waited = [urllib.error.URLError("refused")], []
+
+    def urlopen(request, timeout):
+        if faults:
+            raise faults.pop()
+        return contextlib.nullcontext(types.SimpleNamespace(read=lambda: b"here", headers={"Content-Encoding": None, "Last-Modified": None}))
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(city.time, "sleep", waited.append)
+    assert ask(aws) == b"here" and waited == [city.PAUSE]
+    faults += [urllib.error.URLError("refused")] * 2
+    with pytest.raises(urllib.error.URLError, match="refused"):  # twice in a row: the next hourly run tries again
+        ask(aws)
+    faults += [urllib.error.HTTPError("https://a.test", 404, "Not Found", {}, None)]
+    with pytest.raises(urllib.error.HTTPError):  # an answer is an answer
+        ask(aws)
+    assert waited == [city.PAUSE] * 2
+
+
+def test_amazon_asks_for_no_address_that_it_cannot_reach(aws, monkeypatch):
+    asked = []
+    monkeypatch.setattr(aws, "addresses", lambda *given: asked.append(given) or [])
+    with pytest.raises(OSError):
+        socket.create_connection(("a.test", 443))  # as Python's own web code does
+    assert asked == [("a.test", 443, socket.AF_INET, socket.SOCK_STREAM)]
 
 
 def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):

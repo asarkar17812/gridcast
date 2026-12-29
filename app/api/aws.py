@@ -7,8 +7,8 @@ like. boto3 comes with Lambda, so nothing has to be installed.
 """
 import json
 import os
+import socket
 import urllib.error
-import urllib.request
 from datetime import datetime, timezone
 
 import boto3
@@ -22,6 +22,10 @@ import service
 LEDGER_URL = "https://raw.githubusercontent.com/asarkar17812/gridcast/main/forecasts/ledger.jsonl"
 DAILY_URL = "https://raw.githubusercontent.com/asarkar17812/gridcast/score-record/ledger.jsonl"
 bucket = boto3.resource("s3").Bucket(os.environ["BUCKET"])
+
+# The functions have no IPv6. Python would try such an address last and report only that, and the real fault would stay hidden
+addresses = socket.getaddrinfo
+socket.getaddrinfo = lambda host, port, family=0, *rest, **more: addresses(host, port, socket.AF_INET, *rest, **more)
 
 
 NEW = (service.FORECAST, service.PUBLIC, service.DAILY, service.DAYS, service.PRACTICED, service.OTHERS)  # what the hourly run makes. Before its first time, it is empty
@@ -63,7 +67,7 @@ def api(event, context):
 
 
 def fetch(address):
-    with urllib.request.urlopen(address, timeout=20) as response:
+    with city.opened(address, timeout=20) as response:
         return response.read()
 
 
