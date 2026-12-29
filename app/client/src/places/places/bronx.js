@@ -98,7 +98,7 @@ function draw() {
   return layer(back.done()) + bolts() + layer(s.done() + front.done())
     + only('!cold !storm', '8-22', `<div class="one" style="animation-duration:560ms">${layer(jets(1))}</div><div class="two" style="animation-duration:560ms">${layer(jets(0.82))}</div>`)
     + layer(ground)
-    + only('light !storm', '7-18', `<div class="at" style="left:985px;top:178px">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="flock" style="animation-delay:-${(i * 0.42 + (i % 2) * 0.2).toFixed(2)}s">${`<div class="at" style="top:${(i * 7) % 19}px">${beasts.bird(i % 3 ? '#e8e6da' : '#8a94a0', 1.25)}</div>`}</div>`).join('')}</div>`)
+    + only('light !storm', '7-18', `<div class="at" style="left:985px;top:178px">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="flock" style="animation-delay:-${(i * 0.42 + (i % 2) * 0.2).toFixed(2)}s">${`<div class="at" style="top:${(i * 7) % 19}px">${beasts.bird(i % 3 ? '#e8e6da' : '#8a94a0', { k: 1.25, wait: i * 0.13, glides: false })}</div>`}</div>`).join('')}</div>`)
     + only('summer dry', '11-21', put(1052, -2, stay(ices, 1.05)) + put(1096, -2, stay(stander(LOOKS.gold, { apron: true }), 1.12), true))
     + only('hot', '9-20', put(873, 0, stay(hydrant, 1.15) + `<div class="one" style="animation-duration:420ms">${stay(spray(66))}</div><div class="two" style="animation-duration:420ms">${stay(spray(58))}</div>`) + go(898, 1016, -4, 62, child('pink'), { way: 'fetch', left: false }) + go(912, 1010, -8, 54, child('gold'), { way: 'fetch', after: 0.5, left: false }))
     + only('warm dry', '16-22', put(560, -7, stay(chess('green', 'gold'))))

@@ -87,7 +87,7 @@ function draw() {
   return layer(back.done()) + bolts() + layer(s.done() + front.done() + street)
     + only('', '8-21', put(504, -4, stay(cart, 1.08) + steam(-10, -30, 0) + steam(2, -32, 1.6)) + put(537, -4, only('warm', '', stay(stander(LOOKS.green, { apron: true }))) + only('cold', '', stay(stander(LOOKS.green, { coat: true }))), true))
     + stack(988) + signal(1056)
-    + only('light !storm', '7-18', [[120, 0], [146, 0.4], [300, 0.7]].map(([x, wait], i) => put(x, -3, `<div style="animation-delay:-${wait}s">${beasts.pigeon()}</div>`, i === 1)).join(''))
+    + only('light !storm', '7-18', [[120, 0], [146, 0.4], [300, 0.7]].map(([x, wait], i) => put(x, -3, beasts.pigeon(1 + wait * 9), i === 1)).join(''))
     + only('', '5-23,0-0', go(-40, 1384, -4, 34, traveler('office', 'red'), { after: 0.72 }))
     + only('', '6-22', go(1384, -40, -6, 31, traveler('pink', 'yellow'), { after: 0.42 }))
     + only('', busy, go(-40, 1384, -7, 39, walker('gold', { ms: 520 }), { after: 0.16 }) + go(1384, -40, -3, 37, walker('blue', { ms: 540 }), { after: 0.72 }))

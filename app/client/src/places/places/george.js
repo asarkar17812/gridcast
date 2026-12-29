@@ -116,7 +116,7 @@ function draw() {
   return layer(back.done()) + bolts()
     + `<div class="harbor">${go(966, 1600, -2, 20, `<div class="bob">${stay(ferry(), 1)}</div>`, { way: 'cross', left: false, after: 0.12 })}<div class="calm">${waves(6, 'water', 0)}</div>${only('storm', '', waves(-6, 'deep', 0.7) + waves(4, 'water', 0))}</div>`
     + put(1004, -12, `<div class="bob">${stay(buoy)}</div>`)
-    + only('light !storm', '', `<div class="at" style="left:1130px;top:250px">${[0, 1, 2].map((i) => `<div class="flock" style="animation-duration:17s;animation-delay:-${i * 4.6}s">${`<div class="at" style="top:${i * 14}px">${beasts.bird('#f7f4e6', 1.5)}</div>`}</div>`).join('')}</div>`)
+    + only('light !storm', '', `<div class="at" style="left:1130px;top:250px">${[0, 1, 2].map((i) => `<div class="flock" style="animation-duration:17s;animation-delay:-${i * 4.6}s">${`<div class="at" style="top:${i * 14}px">${beasts.bird('#f7f4e6', { k: 1.5, wait: i * 1.3 })}</div>`}</div>`).join('')}</div>`)
     + layer(s.done() + quay.done() + near.done())
     + only('light !storm', '7-18', put(236, 44, beasts.turkey()) + put(266, 34, `<div style="animation-delay:-.5s">${beasts.turkey(0.9)}</div>`) + put(204, 54, beasts.turkey(0.86), true))
     + only('dark', '20-5', put(228, 46, beasts.deer()) + put(150, 60, `<div>${beasts.deer()}</div>`, true))

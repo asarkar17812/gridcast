@@ -107,7 +107,7 @@ function draw() {
     + only('!holiday', '', stack(746)) + signal(232)
     + only('dry !cold', '11-23', put(788, -2, stay(parasol('red', 'office', 'steel'))) + put(906, -2, stay(chess('gold', 'pink'))) + put(1026, -2, stay(parasol('blue', 'lilac', 'yellow'))) + put(1232, -2, stay(parasol('green', 'red', 'red'))))
     + only('dry', '9-19', put(388, -4, only('warm', '', stay(stander(LOOKS.pink, { arm: 'M0.4 -18.4L5 -19L7 -23' }))) + only('cold', '', stay(stander(LOOKS.pink, { coat: true, arm: 'M0.4 -18.4L5 -19L7 -23' }))), true))
-    + only('light !storm', '7-18', [[252, 0], [284, 0.5], [530, 0.3]].map(([x, wait], i) => put(x, -4, `<div style="animation-delay:-${wait}s">${beasts.pigeon()}</div>`, i === 1)).join(''))
+    + only('light !storm', '7-18', [[252, 0], [284, 0.5], [530, 0.3]].map(([x, wait], i) => put(x, -4, beasts.pigeon(1 + wait * 9), i === 1)).join(''))
     + only('', '7-9,16-18', go(-40, 1384, -7, 37, walker('office', { ms: 540 }), { after: 0.42 }) + go(1384, -40, -9, 34, walker('blue', { ms: 560 }), { after: 0.3 }))
     + only('', '7-22', go(1384, -40, -5, 25, walker('red'), { after: 0.6 }))
     + only('', '6-20', go(-40, 1384, -8, 26, walker('gold'), { after: 0.24 }))

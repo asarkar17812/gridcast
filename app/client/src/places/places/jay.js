@@ -109,7 +109,7 @@ function draw() {
     + only('', '8-19', go(1384, -40, -4, 27, walker('green'), { after: 0.84 }))
     + only('', '23-2', go(1384, -40, -6, 24, walker('lilac'), { after: 0.3 }))
     + only('light !storm', '', put(880, -5, beasts.squirrel()))
-    + only('light !storm', '7-18', [[560, 0], [590, 0.4]].map(([x, wait], i) => put(x, -5, `<div style="animation-delay:-${wait}s">${beasts.pigeon()}</div>`, i === 1)).join(''))
+    + only('light !storm', '7-18', [[560, 0], [590, 0.4]].map(([x, wait], i) => put(x, -5, beasts.pigeon(1 + wait * 9), i === 1)).join(''))
     + only('dark', '23-5', go(720, 440, -3, 30, beasts.rat(true), { way: 'sneak', after: 0.4 }))
     + drifting('cherry', 230) + weather();
 }
