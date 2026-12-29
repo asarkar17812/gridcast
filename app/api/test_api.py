@@ -1,7 +1,9 @@
 """python -m pytest app/api      needs pytest; boto3 is replaced by a stand-in, so nothing is sent anywhere."""
+import contextlib
 import hashlib
 import json
 import re
+import socket
 import sys
 import threading
 import types
@@ -625,7 +627,7 @@ def test_the_backup_model_shows_until_the_official_forecast_is_there(hour, words
     shown = lambda files: [(day["hours"][0]["q50"], day["backup"]) for day in service.live(lambda name: ({service.CITY: json.dumps(known_city(now))} | files).get(name) or local.read(name), now)["days"]]
     assert shown(both(official(days[0]), *days)) == [(5300, None), (5200, words)]
     assert shown(both(official(*days), *days)) == [(5300, None), (5300, None)]
-    assert shown(both(official(days[1]), *days)) == [(5200, "A forecast by Gridcast's backup model, not a measurement. The main model's didn't come in time."), (5300, None)]
+    assert shown(both(official(days[1]), *days)) == [(5200, "A forecast by Gridcast's backup model, not a measurement. The main model had no usable forecast in time."), (5300, None)]
 
 
 def test_only_an_official_forecast_that_was_in_time_counts():
@@ -693,7 +695,7 @@ def test_the_daily_scores_say_on_how_many_days_the_backup_stood_in():
         line["record"] = "frozen" if n < 2 else "combined"
         line["mean_miss_mw"][service.BACKUP], line["so_far"]["mean_miss_mw"][service.BACKUP] = 81, 81.2
     scores = lambda some: b"".join(json.dumps(line).encode() + b"\n" for line in some)
-    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day the main model's forecast didn't come in time, so the backup model's counts.") and "On 2\u00a0days the main" in _daily(scores(lines))["words"]
+    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day the main model had no usable forecast in time, so the backup model's counts.") and "On 2\u00a0days the main" in _daily(scores(lines))["words"]
     assert set(_daily(scores(lines))["so_far"]) == {*service.WHO, "days"}  # a fourth number is for technical readers only
     backup = lambda some: service.method(files({service.DAILY: scores(some)}))["backup"]
     assert backup(lines) == {"days": 10, "stood_in": 2, "backup": 81, "gridcast": 80, "simple_rule": 85} and backup(lines[:9]) is None
@@ -848,6 +850,7 @@ class Bucket(dict):
 
 @pytest.fixture
 def aws(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", socket.getaddrinfo)  # aws.py changes it, and it is put back after the test
     bucket = Bucket({name: local.read(name) for name in (*DATA, service.LEDGER)})
     boto3 = types.SimpleNamespace(resource=lambda kind: types.SimpleNamespace(Bucket=lambda name: bucket))
     monkeypatch.setitem(sys.modules, "boto3", boto3)
@@ -864,6 +867,35 @@ def test_amazon_gives_the_same_answers_as_this_computer(aws):
     assert json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["days"] >= 3
     assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"] is None  # although the bucket has no such file yet
     assert aws.api({"rawPath": "/api/ledger.jsonl"}, None)["statusCode"] == 404
+
+
+@pytest.mark.parametrize("ask", [lambda aws: aws.fetch("https://a.test"), lambda aws: city.get("https://a.test")[0]])
+def test_a_server_that_takes_no_connection_is_asked_once_more(aws, monkeypatch, ask):
+    faults, waited = [urllib.error.URLError("refused")], []
+
+    def urlopen(request, timeout):
+        if faults:
+            raise faults.pop()
+        return contextlib.nullcontext(types.SimpleNamespace(read=lambda: b"here", headers={"Content-Encoding": None, "Last-Modified": None}))
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(city.time, "sleep", waited.append)
+    assert ask(aws) == b"here" and waited == [city.PAUSE]
+    faults += [urllib.error.URLError("refused")] * 2
+    with pytest.raises(urllib.error.URLError, match="refused"):  # twice in a row: the next hourly run tries again
+        ask(aws)
+    faults += [urllib.error.HTTPError("https://a.test", 404, "Not Found", {}, None)]
+    with pytest.raises(urllib.error.HTTPError):  # an answer is an answer
+        ask(aws)
+    assert waited == [city.PAUSE] * 2
+
+
+def test_amazon_asks_for_no_address_that_it_cannot_reach(aws, monkeypatch):
+    asked = []
+    monkeypatch.setattr(aws, "addresses", lambda *given: asked.append(given) or [])
+    with pytest.raises(OSError):
+        socket.create_connection(("a.test", 443))  # as Python's own web code does
+    assert asked == [("a.test", 443, socket.AF_INET, socket.SOCK_STREAM)]
 
 
 def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):

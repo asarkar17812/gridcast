@@ -152,7 +152,7 @@ def stands_in(day, now):
     """Why the backup model's forecast shows, in a sentence. Before the day the official one may still come. Visitors read "main", because
     the page also says that Gridcast isn't an official forecast."""
     if now >= midnight(day):
-        return "A forecast by Gridcast's backup model, not a measurement. The main model's didn't come in time."
+        return "A forecast by Gridcast's backup model, not a measurement. The main model had no usable forecast in time."
     if new_york(now).hour < OFFICIAL_BY:
         return f"This forecast is from Gridcast's backup model. The main model's usually comes before {OFFICIAL_BY}\u00a0AM and replaces it."
     return "The main model's forecast is late, so this one is from Gridcast's backup model."
@@ -510,7 +510,7 @@ def daily(read, now):
     else:
         words = "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning."
     if stood_in := sum(bool(line.get("mean_miss_mw")) and line.get("record") == BACKUP for line in lines):
-        words += f" On {counted(stood_in)} the main model's forecast didn't come in time, so the backup model's counts."
+        words += f" On {counted(stood_in)} the main model had no usable forecast in time, so the backup model's counts."
     result = VERDICT if scored or f"{new_york(now).date()}" > ENDS else None
     return {"words": words, "result": result, "so_far": {**{who: round(means[who]) for who in WHO}, "days": scored} if scored >= AVERAGED else None, "days": days}
 

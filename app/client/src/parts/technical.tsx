@@ -40,7 +40,7 @@ const METHODS: typeof MODELS = [
 ];
 
 const test = (official: boolean): [string, string][] => [
-  ['Question', official ? "Is Gridcast's forecast better than the simple rule made at the same time? On a day when the main model's didn't come in time, the backup model's is judged." : 'Is the frozen model better than the simple rule made at the same time?'],
+  ['Question', official ? "Is Gridcast's forecast better than the simple rule made at the same time? On a day when the main model has no usable forecast in time, the backup model's is judged." : 'Is the frozen model better than the simple rule made at the same time?'],
   ['Counts as yes if', 'Average miss and range loss are both lower over the year, each with a 95% interval wholly on the better side. Anything else is reported as not shown.'],
   ['Days that count', `Those with a complete forecast by the ${official ? 'backup model' : 'frozen code'}, whose checksum was on GitHub before the day began. ${official ? 'So the change of model neither adds nor drops a day. ' : ''}With fewer than 300 of them, the result is reported as incomplete.`],
   ['Final score', `Made once, on or after March 1, 2028. One interim score, for January to April 2027, may be quoted before. The daily scores decide nothing.${official ? ' The backup model gets a score of its own, outside the question.' : ''}`],
