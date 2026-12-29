@@ -2,7 +2,19 @@
 
 *Plan and results of 28 December 2026. [The plan](#the-plan) and the settings were on GitHub before any score on the judged years. The frozen model, the [forecast of record for 2027](combined_2027.md) and the [mix recorded in 2027](mix_2027.md) are not touched. A pass here changes no forecast by itself.*
 
-**In short:** @@INSHORT@@
+**In short:** Three searches had left ranked lists of ideas that nobody had tested. Four were tested on years not used to choose them.
+
+| Idea | Verdict | Range loss, 2005 to 2008 | Range loss, 2025 and 2026 |
+|---|---|---|---|
+| The mix, carried on to 21:00 | **Shown** | 16.5% lower | 6.8% lower |
+| The mix, carried on to 06:00 | **Shown** | 15.1% lower | 4.1% lower |
+| Chronos run again at 06:00 | **Shown** | 2.9% lower | 1.8% lower |
+| Chronos reads 44 months in place of 22 | **Shown**, narrowly | 0.8% lower | 0.3% lower |
+| Chronos run again at 21:00 | Dropped | 4.2% lower | 0.2% higher |
+| A network taught on all eleven zones | Dropped | 0.9% lower | 0.4% higher |
+| A second pretrained model | Dropped before the judgement | | |
+
+The mix is compared with Gridcast's average of three parts, the other ideas with the mix. The recent days had been looked at before, so they confirm little by themselves. **Two small gains are left for the version after 2027:** a new run of Chronos at 06:00, and a longer memory.
 
 [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. Brackets are 95% intervals from resampled weeks. The *statistic* had to reach 2.5.
 
@@ -49,16 +61,65 @@ Compared with the mix of 10:00, with 22 months read.
 
 | | 31 January 2005 to 2008 | Statistic | 16 January 2025 to November 2026 | Statistic |
 |---|---|---|---|---|
-| **In the mix** | **0.8% (0.4 to 1.2)** | 2.9 | **0.3% (0.0 to 0.8)** | 1.3 |
+| **In the mix** | **0.8% (0.4 to 1.2)** | 2.9 | **0.3% (-0.04 to 0.75)** | 1.3 |
 | June to August | 1.0% (0.3 to 1.6) | 2.2 | 0.0% (-0.6 to 0.6) | 0.1 |
 
-- **Shown, by the smallest margin the rule allows.** On the recent days it is worth 0.1 MW of 30.3, and the interval touches zero. The rule asked there only that it is ahead.
+- **Shown, but by a hair.** On the recent days it is worth 0.1 MW of 30.3, and the interval includes zero. In June to August it is ahead there by 0.02 MW. Had it been behind by as little, it would only have been taken along.
 - **The recent days cannot show all of it.** In January 2025 there were 24 months to read. The full 44 are there only since September 2026.
 - **It costs nothing but computing time,** so it can go into the next version with other changes. By itself it would not show in a test of one year.
 
-@@NET@@
+### A network taught on all zones
 
-@@SECOND@@
+The network learns 1,000 steps on the days of all eleven zones and 100 more on the city's own. It takes the place of the network in the mix.
+
+| | 31 January 2005 to 2008 | Statistic | 16 January 2025 to November 2026 | Statistic |
+|---|---|---|---|---|
+| **In the mix** | **0.9% (0.3 to 1.5)** | 2.3 | **-0.4% (-1.2 to 0.5)** | -0.6 |
+| June to August | 0.5% (-0.5 to 1.5) | 0.7 | -0.5% (-2.0 to 1.1) | -0.6 |
+| The network by itself | 5.6% (4.2 to 7.1) | 5.4 | 2.2% (-0.5 to 5.1) | 1.1 |
+
+- **Dropped.** It nearly passed on the old years, and is behind on the recent days.
+- **The gain fades.** The new network is ahead of the old one in every month from January to June 2025 and behind in 15 of the 17 since. Meanwhile the city's own network caught up: its loss was 1.12 times that of the weather-driven part early in 2025, and 0.92 to 0.95 times in 2026.
+- **The number of days is not all of it,** because the network of 2005 to 2008 had three years too. The rest is not explained. The difference between the two spans may also be chance: 1.3 points, with a standard error of 0.7.
+- **It still helps the ten other zones,** in 2025 and 2026 by 6.7% on average and in all ten (every third month). So the idea works, but New York City no longer needs it. It may be worth another look for a place with a short record.
+- **Longer teaching alone is not the reason for the old gain.** With the same 1,100 steps on the city's days only, the network gets worse, by 4.1% on 11 months of the old years and by 2.9% on 8 months of the recent ones.
+
+The network also needs the weather of each zone and, since 2023, its rooftop solar. [all_zones.py](../scripts/all_zones.py) builds them for 2001 to 2014 and for 2023 to November 2026.
+
+### A second pretrained model
+
+It did not get past the years for choosing, so it was never judged. On 2012 to 2014, t0-gamma in place of half of Chronos makes the mix **worse by 1.7% (0.8 to 2.7)** when it reads 11 months, and by 1.9% (0.8 to 3.0) with 22. By itself it loses to Chronos by 27 and 31%, too much for its different misses (0.8 alike) to make up for.
+
+@@ADJ@@
+
+### Everything that passed, together
+
+Chronos reads 44 months at 10:00, the mix is moved at 21:00, and Chronos runs again at 06:00, there with 22 months. This only describes, because the parts were picked on the same years.
+
+| Made at, against today's way | 31 January 2005 to 2008 | 16 January 2025 to November 2026 |
+|---|---|---|
+| 10:00 | 17.2% (15.3 to 19.1), 40.6 to 33.6 MW | 6.9% (4.9 to 8.8), 32.4 to 30.2 MW |
+| 21:00 | 17.3% (15.6 to 19.1), 37.6 to 31.1 MW | 7.1% (5.1 to 9.0), 29.7 to 27.6 MW |
+| 06:00 | 17.6% (15.9 to 19.4), 39.1 to 32.2 MW | 5.8% (3.9 to 7.7), 30.1 to 28.3 MW |
+
+Nearly all of it is the mix itself, which the forecast of record for 2027 already has. The two additions are worth 0.3% at 10:00 and 21:00 and 1.8% at 06:00 on the recent days.
+
+## How it was checked
+
+- **Before the judgement,** two independent checks read the plan and the program. What they found was [mended](#changes-before-the-judgement).
+- **After it,** two reviews computed the figures again with programs of their own. All losses agree within 0.001 MW, and the verdicts follow the rule.
+- **Nothing known too late was used.** Load, forecasts and weather published after the hour of the forecast were replaced by nonsense. No forecast changed. No load of 2021 or 2022, which stay closed, is in any file.
+- **The new tables are right.** The program that builds the ten zones since 2023 makes the city's own table again value by value, but for six hours of a stuck meter that no forecast uses.
+- **The new network is the old one.** Taught on the city alone, it repeats the forecasts of the earlier study within 3 MW.
+- **The reviews also found** that the gain at 06:00 needs the network (without it, the mix carried on is level with today's way on the recent days), and that about half of the gain on 2005 to 2008 rests on Chronos.
+
+**Not checked:** whether Chronos-3 learnt from the load of 2005 to 2008. Its maker does not list its data by year, so those years may flatter it. The recent days start after the last data it can have seen. Also not checked: load as it was first published, before NYISO's corrections. Only made-up errors were tried.
+
+## What follows
+
+- **For 2027:** nothing changes. The mix carried on is in the forecast of record. The rest came too late to be tested with it.
+- **For the version after:** run Chronos again at 06:00, and let it read 44 months. Both belong in one bundle with other changes, tested as a whole.
+- **Not worth trying again on these years:** a new run at 21:00, a network taught on all zones for the city, t0-gamma, recent warmth or separate marks for kinds of day as inputs of Chronos, and taking the weather bulletin's error out of past misses.
 
 
 ## The plan

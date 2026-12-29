@@ -1,6 +1,7 @@
 """Four untried ideas for the next version of the load forecast, for docs/next_ideas.md. Nothing here runs live.
 
     python scripts/next_ideas.py series choose      the pretrained models on every third day of 2011 to 2014, with each setting
+    python scripts/next_ideas.py series adjusted    then adjusted: the second pretrained model with the adjustments that its makers recommend
     python scripts/next_ideas.py networks choose    the neural network on the ten other zones, taught on one zone or on all
     python scripts/next_ideas.py choose             the settings, from those years. Each idea is chosen once, by name if wanted
     python scripts/next_ideas.py series faults      then faults: the later runs once more on those years, with errors or gaps in the load they read
@@ -117,7 +118,9 @@ SETTINGS = {  # model, hours read, what is known ahead, when it is made (hour, t
     "at 06:00": ("chronos", om.REACH, BASE, 6),
     "second model, 22 months": ("t0", om.REACH, BASE, 10),
     "second model, 11 months": ("t0", om.REACH // 2, BASE, 10),
+    "second model, 11 months, all adjustments": ("t0 adjusted", om.REACH // 2, BASE, 10),  # added after a check of the first two
 }
+ADJUSTED = {k: True for k in ("symmetric_averaging", "trim_leading_missing", "clip_nonnegative", "snap_integers")}  # off by default, but its makers recommend them
 SPOILT = ", errors in the load"  # added to a setting: every hour of load read with an error of its own, as first published values may have
 MISSING = ", last two hours missing"
 SETTINGS |= {f"{n}{more}": SETTINGS[n] for n in ("at 21:00", "at 06:00") for more in (SPOILT, MISSING)}
@@ -170,14 +173,14 @@ def levels_of(name: str, load: np.ndarray, known: np.ndarray, ahead: int) -> np.
         q = q[0].squeeze(0).numpy()
     else:
         with torch.inference_mode():
-            q = model(name).predict(torch.tensor(load[None]), horizon=ahead, quantile_levels=list(ls.LEVELS), future_covariates=torch.tensor(known.T[None])).quantiles[0].numpy()
+            q = model(name).predict(torch.tensor(load[None]), horizon=ahead, quantile_levels=list(ls.LEVELS), future_covariates=torch.tensor(known.T[None]), **(ADJUSTED if name == "t0 adjusted" else {})).quantiles[0].numpy()
     return np.sort(q if q.shape[-1] == 7 else q.T, axis=1)
 
 
 def series_days(x: pd.DataFrame, days: list[pd.Timestamp], setting: str) -> pd.DataFrame:
     """Each day by itself. It never sees NYISO's forecast."""
     name, reach, known, made_at = SETTINGS[setting]
-    z, load = covariates(x, known, name == "t0").to_numpy(np.float32), x["load"].where(~frozen(x.index)).to_numpy(np.float32)
+    z, load = covariates(x, known, name.startswith("t0")).to_numpy(np.float32), x["load"].where(~frozen(x.index)).to_numpy(np.float32)
     day, hour, out = x["local_day"].to_numpy(), x["local_hour"].to_numpy(), []
     for d in days:
         rows = np.flatnonzero(day == np.datetime64(d))
@@ -587,6 +590,7 @@ def weather() -> dict:
 
 FED = ("44 months", "past warmth", "kinds of day")
 PAIR = ("second model, 22 months", "second model, 11 months")
+ADJUSTED_PAIR = ("second model, 11 months, all adjustments",)
 FRESH = {21: "at 21:00", 6: "at 06:00"}
 LEAST = 0.01  # what fading weights must add to a plain third before they are taken
 NOW = "own zone, as now"
@@ -629,7 +633,7 @@ def choose_series(settings: tuple[str, ...]) -> dict:
     x, made = world("choose")
     out = {}
     for s in settings:
-        f = run_of(s, x.index) if s not in PAIR else pair("choose", s)
+        f = run_of(s, x.index) if s not in PAIR + ADJUSTED_PAIR else pair("choose", s)
         out[s] = {"in the mix": compared("choose", mix(made, series=f), mix(made)), "by itself": compared("choose", run_of(s, x.index), made[SERIES])}
     best = max(out, key=lambda s: out[s]["in the mix"]["cut"][0])
     return out | {"chosen": best if out[best]["in the mix"]["cut"][0] > 0 else None}
@@ -802,6 +806,11 @@ if __name__ == "__main__":
     what = sys.argv[1:]
     if what == ["series", "choose"]:
         series(CHOOSE)
+    elif what == ["series", "adjusted"]:
+        series([(s, "old", "2012-01", "2014-12", 3) for s in ADJUSTED_PAIR])
+    elif what == ["adjusted"]:
+        record("second model with its makers' adjustments", choose_series(ADJUSTED_PAIR))
+        report(kept()["second model with its makers' adjustments"])
     elif what == ["together"]:
         record("everything that passed, together", together())
         report(kept()["everything that passed, together"])
