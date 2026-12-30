@@ -229,7 +229,7 @@ function Details({ method, hide }: { method: Method; hide: () => void }) {
   const rows = useRef<Record<string, ViewInstance | null>>({}), jump = (name: string) => (row: ViewInstance | null) => { rows.current[name] = row; };
   const all = method.held[0], busiest = method.held.at(-1)!, [first, low, high] = method.first_rule;
   const rules = (
-    <Row jump={jump('2027 rules')} title="The 2027 test" text={official ? "Both models and the rules of the test were fixed before it began. The backup model dates from December 24, 2026, and the one that makes the forecasts now from December 28." : 'The model, its packages and these rules were fixed in December 2026.'}>
+    <Row jump={jump('2027 rules')} title="The 2027 test" text={official ? "Both models and the rules of the test were fixed before its first day. The backup model dates from December 24, 2026, and the one that makes the forecasts now from December 28." : 'The model, its packages and these rules were fixed in December 2026.'}>
       <Facts facts={[...test(official), ...(far ? [['So far', `${far.days} days are scored. The average miss is ${far.gridcast}\u00a0MW for Gridcast, ${far.backup}\u00a0MW for the backup model and ${far.simple_rule}\u00a0MW for the simple rule. Lower is better. ${far.stood_in ? `On ${far.stood_in} of these days the main model had no usable forecast in time, so the backup's was scored as Gridcast's. ` : ''}The score is unfinished.`] as [string, string]] : [])]}/>
     </Row>
   );

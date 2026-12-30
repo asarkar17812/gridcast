@@ -16,8 +16,8 @@ export type Hour = {
 export type LiveDay = { date: string; month: number; hot: boolean; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[];
   made: string | null; busy: number | null; busy_days: number | null; // made: when Gridcast forecast it, or null for a rough estimate. busy: how often, in percent, the band held on days expected to be this busy, and how many there were
   backup: string | null }; // why the backup model's forecast shows, if it does
-/** From 2027 on another model may make the forecasts, and the one before it is its backup. `official` says that this has begun, here and in the
-    answers below. Until then no page speaks of a backup. From then on all numbers of 2026 are those of the new one, in a replay, except for the
+/** From December 30, 2026 on another model makes the forecasts, and the one before it is its backup. `official` says that its files are
+    there, here and in the answers below. Without them no page speaks of a backup. With them all numbers of 2026 are those of the new one, in a replay, except for the
     practice days of December.
     `next` says when tomorrow's forecast comes, as long as it isn't there. `rough` explains today's estimate, if there is one, and `until` its data. */
 export type Live = { days: LiveDay[]; official: boolean; next: string | null; rough: string | null; until: string | null };

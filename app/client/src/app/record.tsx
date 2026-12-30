@@ -13,7 +13,7 @@ import { size, useWide } from '../theme';
 
 const TAB = 'Forecast and reality, day by day | Gridcast';
 export const generateMetadata = () => page('/record', TAB, "What Gridcast forecast for New York City's electricity use, what the city used, and how far off the forecast was. The days of 2027 are a public test.",
-  'preview-record.png', "Seven drawn houses, one for each month from May to November 2026. Each window is a day, and the lower its shade, the further off Gridcast's forecast was. The lowest shades are in summer.");
+  'preview-record-2.png', "Seven drawn houses, one for each month from May to November 2026. Each window is a day, and the lower its shade, the further off Gridcast's forecast was. The lowest shades are in summer.");
 const TITLE = 'Forecast and reality, day by day';
 
 const GITHUB = 'https://github.com/asarkar17812/gridcast', web = Platform.OS === 'web';

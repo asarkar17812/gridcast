@@ -66,34 +66,36 @@ The [daily run](../forecasts/README.md) on my computer publishes Gridcast's fore
 Today's was made the morning before, so the number for this hour is a forecast, not a measurement. The page takes the forecast
 of 10:00, whose misses it quotes, or the one of 21:00 if that is missing.
 
-For days from January 1, 2027 on, the newer model's forecasts on
-[`public-forecast-combined`](https://github.com/asarkar17812/gridcast/tree/public-forecast-combined) come first. The model above
-is then the backup: its forecast shows until the other is there, or if that one can't be used. The site makes this change by
-itself, once the first such forecast is public.
+For days from December 30, 2026 on, the forecasts of a [newer model](../docs/combined_2027.md) on
+[`public-forecast-combined`](https://github.com/asarkar17812/gridcast/tree/public-forecast-combined) come first. Those for
+December are practice. The model above is the backup: its forecast shows until the other is there, or if that one can't be used.
+Record keeps the backup's forecast for every practice day, because their scores are for it.
 
 Until tomorrow's forecast is there, the page says when it usually comes, and from 11 AM that it is late. If today has none, it
 shows a rough estimate, with a white band, and says so.
 
 | Data | From | New |
 |---|---|---|
-| Gridcast's forecasts | [`latest.json`](https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast/latest.json) | Planned for about 9:40 AM |
+| Gridcast's forecasts | [`latest.json`](https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast-combined/latest.json) | Planned for about 10:30 AM |
+| The backup's forecasts | [`latest.json`](https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast/latest.json) | Planned for about 9:40 AM |
 | The city's electricity use | [EIA](https://www.eia.gov/electricity/gridmonitor/) | The next morning |
 | Weather forecast for Central Park | [National Weather Service](https://www.weather.gov/documentation/services-web-api) | Every hour |
 | Temperatures measured there | The same, through [Iowa State University](https://mesonet.agron.iastate.edu/) | Every hour |
 
-[`api/city.py`](api/city.py) gathers the last three. The rough estimate averages the same weekday and hour of the last three
+[`api/city.py`](api/city.py) gathers all but the forecasts. The rough estimate averages the same weekday and hour of the last three
 weeks, adjusted for the temperature now and in the last two days.
 
 [`api/fit_live.py`](api/fit_live.py) fitted it to 2023 to 2025 and tested it on January to November 2026. It missed by 217
-megawatts on average, and Gridcast by 119. Its band, meant to hold 90% of the hours, held 88%, and 82% in summer. Expect
+megawatts on average, and Gridcast by 106. Its band, meant to hold 90% of the hours, held 88%, and 82% in summer. Expect
 worse on the page: that test used measured temperatures, the page also forecast ones. And 217 is against the EIA's figures,
-119 against NYISO's.
+106 against NYISO's.
 
 ### How far off the forecasts were
 
-The average misses for 2026 come from a test on January to November, run in December on days already past. Unlike a
-daily forecast, it used NYISO's final figures of past use. Its scores are in [`data/audit`](../data/audit): `load_2026.json`
-overall, `load_by_day_2026.json` by day, and `load_days_2026.json` for days expected to be busiest.
+The average misses for 2026 are those of forecasts made in December 2026, for January to November. The same days helped to
+choose the newer model, so expect it to do less well on new days. Unlike a daily forecast, they used NYISO's final figures of
+past use. The scores are in [`data/audit`](../data/audit): `combined_2026.json` overall, `combined_by_day_2026.json` by day, and
+`combined_days_2026.json` for days expected to be busiest. The backup's are in the files that begin with `load_` instead.
 
 ### The daily scores
 
@@ -174,7 +176,7 @@ The typefaces are [Overpass](https://github.com/RedHatOfficial/Overpass) and
 [Sansita](https://github.com/Omnibus-Type/Sansita), both free to use, with their licenses in `client/public`.
 
 No program here makes the icons or the pictures for shared links, one for each page (`client/public/preview-*.png`). Replace
-them by hand. `preview.png` is a copy of Live's.
+them by hand, under a new name, because chat services keep the old picture of a name. `preview.png` is a copy of Live's.
 
 `client/public/.well-known/security.txt` says where to report a security problem. Renew its date before December 1, 2027,
 when it runs out.

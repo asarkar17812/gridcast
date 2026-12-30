@@ -18,12 +18,11 @@ import { PAPER, useRoom, useScreenKnown, useWide } from '../theme';
 
 const START = "New York City's electricity use ", TITLE = `${START}right now`; // only its end changes
 const FORECAST = "Gridcast's forecast, made yesterday. It isn't a measurement.", NEXT = "Gridcast's forecast, made today.";
-const BEFORE = "Gridcast's forecast, made yesterday by the earlier model, now the backup. It isn't a measurement."; // on the day on which another model takes over
 const ROUGH = "There's no forecast from Gridcast for today. This is a rough estimate from public data.";
 const titleOf = (day: 'today' | 'tomorrow') => `${START}${day}`, TITLES = [TITLE, titleOf('today'), titleOf('tomorrow')];
 const TAB = "Gridcast forecasts New York City's electricity use";
 export const generateMetadata = () => page('/', TAB, 'How much electricity the city is likely to use in each hour of today and tomorrow, drawn over a New York street. A new forecast comes every morning.',
-  'preview-live.png', "Lower Manhattan and the Brooklyn Bridge, drawn from midnight to midnight, each hour in its own light. Above them a yellow band: Gridcast's forecast of the city's electricity use for September 18, 2026, made afterward in a test.");
+  'preview-live-2.png', "Lower Manhattan and the Brooklyn Bridge, drawn from midnight to midnight, each hour in its own light. Above them a yellow band: Gridcast's forecast of the city's electricity use for September 18, 2026, made afterward in December.");
 
 const NEVER = new Moment(0), SHOWN = { outcome: false, normal: false };
 /** The day and the place on its scale at this moment. A number belongs to the middle of its hour. */
@@ -48,7 +47,7 @@ const columns = (room: boolean, name: string): Column[] => [
   ['Weather', weather, 1.9],
 ];
 
-function LiveCity({ data: { days, official, next, rough, until }, coolers, more }: { data: Data; coolers?: string; more: () => void }) {
+function LiveCity({ data: { days, next, rough, until }, coolers, more }: { data: Data; coolers?: string; more: () => void }) {
   const wide = useWide(), room = useRoom(350), still = useStill();
   const [seconds, setSeconds] = useState(() => Date.now() / 1000);
   const now = placeOf(days, seconds)!;
@@ -74,7 +73,7 @@ function LiveCity({ data: { days, official, next, rough, until }, coolers, more 
     setMoved(false);
     if (date !== now.day.date) moment.glide(named.find((each) => each.date === date)!.peak, 550);
   };
-  const leadOf = ({ date, made, backup }: LiveDay) => (!made ? ROUGH : backup ?? (date !== now.day.date ? NEXT : official && date < '2027' ? BEFORE : FORECAST));
+  const leadOf = ({ date, made, backup }: LiveDay) => (!made ? ROUGH : backup ?? (date !== now.day.date ? NEXT : FORECAST));
   const leads = [...new Set([FORECAST, NEXT, ...days.map(leadOf)])];
   const said = ({ date, made, hours, peak: top, busy, busy_days }: LiveDay) => `${date === now.day.date ? 'Today' : 'Tomorrow'}'s ${made ? 'forecast' : 'estimate'} for the whole city is highest around ${called(hours[top]).replace('Noon', 'noon')}, at about ${about(hours[top].q50)} megawatts (MW).${coolers ? ` One megawatt runs about ${coolers} window air conditioners.` : ''}${made && busy ? ` ${cautionOf({ busy, busy_days })}` : ''}`;
   const time = clockOf(now.day.hours, seconds);

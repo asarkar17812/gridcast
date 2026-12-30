@@ -645,9 +645,9 @@ def test_only_an_official_forecast_that_was_in_time_counts():
 
 
 def test_without_official_forecasts_nothing_speaks_of_a_backup():
-    days = ("2026-12-30", "2026-12-31")
+    days = ("2026-12-28", "2026-12-29")
     now = service.midnight(days[1]) + timedelta(hours=9)
-    for none in (lambda name: None, official(*days)):  # no such files, or only the practice run
+    for none in (lambda name: None, official(*days)):  # no such files, or only trials from before the site changed to that model
         kept = both(none, *days, before={"2027-01-01": {}})  # and what was there before goes
         assert service.OFFICIAL not in json.loads(kept[service.FORECAST]) and service.OFFICIAL not in json.loads(kept[service.PUBLIC])
         read = files(kept | {service.CITY: json.dumps(known_city(now))})
@@ -655,13 +655,29 @@ def test_without_official_forecasts_nothing_speaks_of_a_backup():
         assert "backup" not in json.dumps([*answers, service.method(read)]).replace('"backup": null', "") and not any(answer["official"] for answer in answers)
 
 
-def test_from_the_first_official_forecast_on_the_days_of_2026_are_a_replay_with_its_model():
+def test_the_last_practice_days_show_the_official_models_forecast_on_the_live_page_and_the_backups_on_the_record():
+    now, days = service.midnight("2026-12-30") + timedelta(hours=2), ("2026-12-29", "2026-12-30")
+    def pages(now, *there, backups=days):
+        read = files(both(official(*there), *backups) | {service.CITY: json.dumps(known_city(now))})
+        page = service.live(read, now)
+        return page, [(day["date"], day["hours"][0]["q50"], day["backup"]) for day in page["days"]], {day["day"]: (day["band"][0][1], day["backup"], day["state"]) for day in record.record(read, now)["newest"]}
+    page, live, kept = pages(now, days[1])
+    assert live == [("2026-12-30", 5300, None)] and page["official"] and page["next"] == "Tomorrow's forecast comes by about 11 AM."
+    assert kept == {"2026-12-29": (5200, None, "practice"), "2026-12-30": (5200, "The backup model's forecast, as on every practice day. The Live page shows the main model's.", "practice")}
+    _, live, kept = pages(now + timedelta(hours=8), days[1], backups=(*days, "2026-12-31"))
+    assert [day[1:] for day in live] == [(5300, None), (5200, "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it.")]
+    assert kept["2026-12-31"][1] is None  # the Live page shows the same one
+    _, _, kept = pages(now + timedelta(days=1), days[1], backups=(*days, "2026-12-31"))
+    assert kept["2026-12-30"][1] == "The backup model's forecast, as on every practice day. The Live page showed the main model's."
+
+
+def test_from_then_on_the_days_of_2026_are_a_replay_with_its_model():
     now, days = service.midnight("2026-12-31") + timedelta(hours=12), ("2026-12-30", "2026-12-31", "2027-01-01")
     read = files(both(official(*days), *days) | {service.CITY: json.dumps(known_city(now))})
     page = service.live(read, now)
-    assert [(day["date"], day["hours"][0]["q50"], day["backup"]) for day in page["days"]] == [("2026-12-31", 5200, None), ("2027-01-01", 5300, None)] and page["official"]
+    assert [(day["date"], day["hours"][0]["q50"], day["backup"]) for day in page["days"]] == [("2026-12-31", 5300, None), ("2027-01-01", 5300, None)] and page["official"]
     assert all(answer["official"] for answer in (service.scores(read), record.record(read, now), real.real(read))) and service.method(read)["together"]
-    assert [letter["backup"] for letter in record.record(read, now)["newest"]] == [None] * 3  # December is practice, by the model that all of it was made with
+    assert [letter["public"]["official"] for letter in record.record(read, now)["newest"]] == [True, False, False]  # the first day of the test, and two of practice
     said = service.scores(read)
     assert said["summary"] == ("Gridcast's forecasts for January to November 2026 were made afterward. Their average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's. "
                                "There was no clear difference in the busiest hours.")
@@ -814,7 +830,8 @@ def test_the_public_ledger_fits_together():
     assert service.broken(service.entries(local.read(service.LEDGER))) is None
 
 
-def test_the_app_carries_the_newest_answers():
+def test_the_app_carries_the_newest_answers(monkeypatch):
+    monkeypatch.setattr(local, "read_own", lambda file: json.dumps({service.OFFICIAL: {}}).encode())  # the numbers of the model that makes the forecasts now
     carried, now = json.loads(local.SAVED.read_text(encoding="utf-8")), json.loads(json.dumps(local.saved()))
     for each in (carried, now):
         each["real"]["months"][11]["days"] = []  # December's practice days are new every day

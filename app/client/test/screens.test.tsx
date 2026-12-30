@@ -510,7 +510,7 @@ test('the check on the website finds a changed file and a changed list', async (
 test('without a connection the scores show, and the record says so and tries again', async () => {
   online = false;
   const { unmount } = await render(<Live/>);
-  expect(screen.getByText(/average miss was 8% smaller than the grid operator's and 4% smaller than a simple rule's\. There was no clear difference in summer/)).toBeOnTheScreen();
+  expect(screen.getByText(/average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's\. There was no clear difference in the busiest hours/)).toBeOnTheScreen();
   await unmount();
   await render(<Record/>);
   await screen.findByText(/This didn't load/);

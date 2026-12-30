@@ -31,7 +31,8 @@ REPLAYED = {  # the same four files with the official model's forecasts of 2026.
 DAYS = "days.json"  # the same as in PAST for each day since the record began, gathered every hour by kinds.py
 BEGINS, JUDGED, ENDS = "2026-12-25", "2027-01-01", "2027-12-31"  # the record's first day, the first one that is scored, and the last
 OFFICIAL, OFFICIAL_BY = "official", 11  # in FORECAST and PUBLIC, the forecasts of the model that is official from JUDGED on. The hour by which they are here
-BACKUP = "frozen"  # the backup model's name in DAILY. It is the model of 24 December 2026, which also made every forecast before JUDGED and the 2026 test
+CHANGED = "2026-12-30"  # the first day whose forecast the live page takes from it, by the author's wish. It is practice until JUDGED
+BACKUP = "frozen"  # the backup model's name in DAILY. It is the model of 24 December 2026, which also made the forecasts of the record's practice days and the 2026 test
 PRACTICED = "practice.json"  # how far off each forecast was on the practice days of December 2026. They count for nothing
 OTHERS = "others.json"  # the grid operator's and the simple rule's forecast of each hour, for the record page only. Without the file, the page has no such lines
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
@@ -141,7 +142,7 @@ def forecasts(body):
 
 
 def begun(read):
-    """Whether the official model has taken over. Until then nothing on the site speaks of a backup."""
+    """Whether the site has changed to the official model. Without that model's files nothing on it speaks of a backup."""
     return OFFICIAL in json.loads(read(PUBLIC) or b"{}")
 
 
@@ -241,7 +242,7 @@ def live(read, now):
             shown = _live_day(day, levels.get, degrees, sky)
             busy = max(hour["q50"] for hour in shown["hours"]) >= BUSY
             days.append(shown | {"made": f"{new_york(made):%A} at {clock(new_york(made))}", "busy": _hottest(read)["inside_90"] if busy else None, "busy_days": _hottest(read)["days"] if busy else None,
-                                 "backup": stands_in(day, now) if official and day >= JUDGED and not is_official else None})
+                                 "backup": stands_in(day, now) if official and day >= CHANGED and not is_official else None})
         elif day == today:
             days.append(_live_day(day, lambda at: _rough(estimate(use, degrees, at)), degrees, sky) | {"made": None, "busy": None, "busy_days": None, "backup": None})
     whole = of_2026(read, SCORES)["against ISO as published"]["all hours"][COMBINED if official else GRIDCAST]["mae"]
