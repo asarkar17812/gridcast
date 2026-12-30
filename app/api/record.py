@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 import service
 from kinds import NAMES
-from service import AVERAGED, BEGINS, ENDS, JUDGED, MADE, OFFICIAL, VERDICT, WHO, broken, clock, counted, entries, forecasts, long_date, midnight, moment, new_york, short_date, sun
+from service import AVERAGED, BEGINS, CHANGED, ENDS, JUDGED, MADE, OFFICIAL, VERDICT, WHO, broken, clock, counted, entries, forecasts, long_date, midnight, moment, new_york, short_date, sun
 
 DAY = timedelta(days=1)
 NEWEST = 7  # days that the week shows
@@ -47,7 +47,7 @@ def public_days(body, kept, get, counts=None):
 
 
 def with_official(newest, public, get):
-    """The contents of FORECAST and PUBLIC, the backup model's forecasts, with the official model's beside them, from 1 January 2027 on.
+    """The contents of FORECAST and PUBLIC, the backup model's forecasts, with the official model's beside them, from CHANGED on.
     `get` returns a file of the official model's, or None if GitHub has no such file. Without their list, everything is as before.
 
     Which of the two is the forecast of record is decided by the daily run and listed on GitHub once a day has begun. Before that, the
@@ -64,9 +64,9 @@ def with_official(newest, public, get):
     decided = get("record.jsonl") or b""
     if number := broken(entries(decided)):
         raise ValueError(f"Line {number} of the forecasts of record does not fit the one before it")
-    of = lambda body: {(line["day"], line["made"]): line for line in map(json.loads, entries(body)) if line["day"] >= JUDGED}
+    of = lambda body: {(line["day"], line["made"]): line for line in map(json.loads, entries(body)) if line["day"] >= CHANGED}
     said, there = of(decided), of(listed)
-    if not (said or there):  # only trials so far
+    if not (said or there):  # only trials from before
         return newest, public
     counts = {key for key, line in there.items() if (said[key]["model"] == COMBINED if key in said else moment(line["published_at"]) < midnight(line["day"]))}
     days = public_days(listed, known, need, counts)
@@ -206,7 +206,10 @@ def _letters(read, now, days):
     here = []
     for day in (day for day in sorted(lines) if days is None or days(day)):
         saved, shown, backup = first.get(day), public.get(day), None
-        if official is not None and day >= JUDGED:
+        if day < JUDGED:
+            if official and day in official:  # the practice days stay with the model that their scores are for
+                backup = f"The backup model's forecast, as on every practice day. The Live page {'showed' if midnight(f'{date.fromisoformat(day) + DAY}') <= now else 'shows'} the main model's."
+        elif official is not None:
             if own := official.get(day):
                 saved, shown = {"made_at": own["made_at"], "forecast_sha256": own["saved"]}, own
             elif saved:
