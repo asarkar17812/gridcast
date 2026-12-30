@@ -68,7 +68,10 @@ Until 23:40 the jobs try again by themselves, so one e-mail in the morning often
 2. **If a program has a fault,** repair it on `main`, bring the code in and run the job, both as [below](#by-hand). Claude can do this step or all of them: "Gridcast's alarm came, please look." It needs the connector to Amazon, whose sign-in lasts twelve hours.
 3. **Go back to the Windows computer,** if Amazon itself is the trouble for longer. The [test rules](../forecasts/README.md) allow it without new checks. It must be on and signed in. The order matters, because two computers that write lines would break the record:
    - Switch the schedule off, by the stack's parameter `Schedule` set to `DISABLED`. Then look in the cluster `gridcast-daily` that no task is running. A job that seems dead is often only slow.
-   - In PowerShell, in the project folder: `git checkout -- forecasts/ledger.jsonl` and `git pull --ff-only origin main`, then `aws login`, then `aws s3 sync s3://NAME/gridcast . --exclude forecasts/ledger.jsonl` with the bucket's name, then `git checkout -- data/audit`. The daily ledger and the files in `data/audit` that are public come with the code, from GitHub.
+   - In PowerShell, in the project folder: `git pull --ff-only origin main`. If it refuses because `forecasts/ledger.jsonl` is changed here, stop:
+     the computer then holds lines of its own. Look at them with `git fetch origin main` and `git diff origin/main -- forecasts/ledger.jsonl`. Only if GitHub has
+     every line of the computer's file, run `git checkout -- forecasts/ledger.jsonl` and pull again.
+   - Then `aws login`, then `aws s3 sync s3://NAME/gridcast . --exclude forecasts/ledger.jsonl` with the bucket's name, then `git checkout -- data/audit`. The daily ledger and the files in `data/audit` that are public come with the code, from GitHub.
    - `python scripts/check_records.py` must name nothing but forecasts that are due. If it says that GitHub has other lines, stop there.
    - Switch the tasks on again: `Get-ScheduledTask "Gridcast*" | Enable-ScheduledTask`.
    - Note the day and the reason in the test rules.
