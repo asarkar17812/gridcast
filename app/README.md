@@ -4,9 +4,9 @@ Gridcast forecasts how much electricity New York City will use in each hour of t
 how far off they were, at <https://gridcastnyc.org>. The same code makes iPhone and Android versions, which have [never run
 on a phone](#what-is-not-done).
 
-<img src="../docs/images/site_how_it_works.png" width="820" alt="The page How it works for a hot day, July 1, 2026. Over a drawing of Union Square, a yellow band shows the test forecast for each hour, and a red line what the city used. At 4 PM the forecast was 10,380 megawatts, and the city used 9,630. The band held 21 of 24 hours.">
+<img src="../docs/images/site_how_it_works.png" width="820" alt="The page How it works for a hot day, July 1, 2026. Over a drawing of Union Square, a yellow band with light stripes shows a forecast for each hour, made afterward, and a red line what the city used. At 4 PM the forecast was 10,270 megawatts, and the city used 9,630. The band held 22 of 24 hours.">
 
-*A hot day on How it works. Yellow is the test forecast, made afterward, and red is what the city used.*
+*A hot day on How it works. Yellow is the forecast, with light stripes because it was made afterward, and red is what the city used.*
 
 ## Run it here
 
@@ -136,7 +136,7 @@ already there is not fetched again. For a new year, first add it to `YEARS` in t
 
 ### The record
 
-<img src="../docs/images/site_record.png" width="820" alt="The Record page for all of 2026, under the heading Most of 2026 was tested afterward. Each of twelve houses is a month, and each window a day. The lower a window's shade, the further off the forecast was. July has the most dark windows. Average miss in megawatts over the 334 days tested afterward: Gridcast 119, simple rule 125, grid operator 130.">
+<img src="../docs/images/site_record.png" width="820" alt="The Record page for all of 2026, under the heading Most of 2026 was forecast afterward. Each of twelve houses is a month, and each window a day. The lower a window's shade, the further off the forecast was. July has the most dark windows. Average miss in megawatts over the 334 days forecast afterward: Gridcast 106, simple rule 125, grid operator 130.">
 
 *Record, for all of 2026. The lower a window's shade, the further off that day's forecast was.*
 

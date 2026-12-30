@@ -40,8 +40,9 @@ def test_a_difference_that_could_be_chance_is_grey():
     svg = CHART["svg"]()
     for r in CHART["rows"]():
         for _, low, high in r["change"].values():
-            assert (low < 0 < high) == (r["label"] in ("Summer", "Busiest hours"))
-    assert svg.count(f'scale(0.02)" fill="{CHART["YELLOW"]}"') == svg.count(f'scale(0.02)" fill="{CHART["SOFT"]}"') == 4
+            assert (low < 0 < high) == (r["label"] == "Busiest hours")
+    clear, chance = (svg.count(f'scale(0.02)" fill="{CHART[colour]}"') for colour in ("YELLOW", "SOFT"))
+    assert (clear, chance) == (6, 2)
 
 
 def test_the_figure_of_the_site_matches_its_set_up():
@@ -56,7 +57,7 @@ def test_the_figure_of_the_site_matches_its_set_up():
 
 
 def test_the_load_numbers_in_the_text_match_the_scores():
-    s = saved("load_2026.json")
+    s, backup = saved("combined_2026.json"), saved("load_2026.json")
     against = [s[f"against {name}"] for name in CHART["OPPONENTS"]]
     rule, iso = (group["all hours"][name]["mae"] for group, name in zip(against, CHART["OPPONENTS"]))
     ours = against[0]["all hours"][MODEL]["mae"]
@@ -67,14 +68,15 @@ def test_the_load_numbers_in_the_text_match_the_scores():
     assert re.search(rf"from {first} to {last} 2026, Gridcast missed by {ours:.0f} megawatts on average and the operator by {iso:.0f},", TEXT)
     assert f"the operator's forecast, corrected for its recent misses. It missed by {rule:.0f}. All three are about {use} of what the city uses." in TEXT
     for group in against:
-        low, high = group["June-August"][MODEL]["mae_gain"][1:]
-        assert low < 0 < high and "In summer Gridcast did not clearly help." in TEXT
-        cut, low, high = group["5% of hours forecast highest"][MODEL]["mae_gain"]
-        assert low < cut < 0 < high and "At the busiest hours Gridcast did no better than either opponent, and possibly worse." in TEXT
-    top = saved("load_days_2026.json")["9,000 MW or more"]
-    assert f"the real figure 90% of the time. They managed {s['against benchmark']['all hours'][MODEL]['cover_90']:.0%}, but only [{top['model']['cover_90']:.0%} on the {top['days']} days]" in TEXT
+        low, high = group["5% of hours forecast highest"][MODEL]["mae_gain"][1:]
+        assert low < 0 < high and "At the busiest hours there was no clear difference from either opponent." in TEXT
+    assert "were made afterward, in December 2026. The same days helped to choose how it works, so expect it to do less well on new days." in TEXT
+    alone = backup["against benchmark"]["all hours"]
+    earlier = alone["FINAL MODEL (average of three)"]["mae"]
+    assert f"finished on December 24 before it was scored on 2026, missed by {earlier:.0f} megawatts on the same days." in TEXT
+    top = saved("combined_days_2026.json")["9,000 MW or more"]
+    assert f"the real figure 90% of the time. They managed {s['against benchmark']['all hours'][MODEL]['cover_90']:.0%}, but only {top['model']['cover_90']:.0%} on the {top['days']} days" in TEXT
     assert top["model"]["bias"] > 0 and "the forecast itself was too high" in TEXT  # bias: forecast less actual use
-    alone = s["against benchmark"]["all hours"]
     best = min(("linear", "boosted trees", "weather-driven"), key=lambda name: alone[name]["mae"])
     assert best == "weather-driven" and "[strongest model](src/gridcast/load_models/weather.py)" in TEXT
 
@@ -83,7 +85,7 @@ def test_the_operators_steady_error_in_the_text_matches_the_scores():
     s = saved("what_each_part_adds.json")["10:00, recent years"]["mean error"]["all hours"]
     gain = s["loss"]["NYISO"] - s["loss"]["the three models"]
     assert round(s["a fixed correction for each hour"]["MW"][0] / gain, 1) == 0.5
-    assert "About half of the gain on the operator in 2025 and 2026 was a [fixed correction for each hour]" in TEXT
+    assert "About half of the earlier model's gain on the operator in 2025 and 2026 was a [fixed correction for each hour]" in TEXT
     misses = saved("why_simple_works.json")["mean miss of each hour"]["2025 to November 2026, other months"]  # actual use less forecast
     years = [saved("baselines.json")["forecast"]["load"]["ISO forecast (posted D-1)"][y] for y in ("2025", "2026")]
     use = sum(y["n"] * y["mae"] / y["wape"] for y in years) / sum(y["n"] for y in years)  # of all months: that of the other months is not saved
