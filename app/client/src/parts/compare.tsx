@@ -10,7 +10,7 @@ import { PAINTS } from '../street/plan';
 import { DRAWN, PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
 import { Inside, Pair, Section, Sub, T, Unseen } from './basics';
 import { Change, glides, GOES } from './change';
-import { Backups, Shape, useOwn } from './daily';
+import { Shape, useOwn } from './daily';
 import { AZURE } from './road';
 
 const WHO = [['gridcast', 'Gridcast', YELLOW], ['simple_rule', 'Simple rule', PAPER], ['operator', 'Grid operator', AZURE]] as const;
@@ -73,7 +73,8 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
 }
 
 const FAIRER = <T>The simple rule is the fairer comparison, because it's made at the same time as Gridcast's forecast. The operator's is fixed about two and a half hours earlier, with less information.</T>; // what the rule is stands at the top of the page
-const PAST = <T key="past"><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>;
+/** Record's top says it too, but only above the days of 2026. */
+const past = ({ official, limits }: Scores) => (official ? <T key="past">{limits[0].replace('The forecasts', 'They')}</T> : <T key="past"><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>);
 
 export function Compare() {
   const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily'), wide = useWide();
@@ -90,10 +91,10 @@ export function Compare() {
       </Inside>
       {far && <Compared when="in the 2027 test" rows={[{ name: `${far.days} days scored`, ...far }]} most={most}/>}
       <Inside style={[styles.words, far && { paddingTop: wide ? 44 : 28 }]}>
-        {far && <Sub>The 2026 test, on past days</Sub>}
-        <Pair>{far ? [<T key="tested">{scores.summary}</T>, PAST] : [<Fragment key="tested"><T>{scores.summary}</T>{PAST}</Fragment>, FAIRER]}</Pair>
+        {far && <Sub>{scores.official ? 'Forecasts for 2026, made afterward' : 'The 2026 test, on past days'}</Sub>}
+        <Pair>{far ? [<T key="tested">{scores.summary}</T>, past(scores)] : [<Fragment key="tested"><T>{scores.summary}</T>{past(scores)}</Fragment>, FAIRER]}</Pair>
       </Inside>
-      <Backups when={scores.official}><Compared when="from January to November 2026" rows={tested} most={most}/></Backups>
+      <Compared when="from January to November 2026" rows={tested} most={most}/>
     </View>
   );
 }

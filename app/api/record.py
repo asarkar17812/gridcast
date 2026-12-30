@@ -20,7 +20,6 @@ MONTHS = [f"{year}-{month:02}" for year in YEARS for month in range(1, 13)]
 SHOWN = ("q05", "q50", "q95")
 PRACTICE = "Practice for the 2027 test."
 COMBINED = "combined"  # what the list of the forecasts of record calls the official model. The other one is "frozen"
-PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
 
 
 # What was published ----------------------------------------------------------------------------------------------------------
@@ -138,9 +137,10 @@ def _light(line):
 
 
 def tested(read):
-    """The days of 2026 up to the end of November, forecast in December 2026. From then to the record's first day there is no forecast."""
+    """The days of 2026 up to the end of November, forecast in December 2026 by the model that makes the forecasts now. From then to the
+    record's first day there is no forecast."""
     past = json.loads(read(service.PAST))["days"]
-    scored = {each["day"]: each for each in json.loads(read(service.TESTS))["days"]}
+    scored = {each["day"]: each for each in service.of_2026(read, service.TESTS)["days"]}
     return {day: _line(day, seen, "scored", None, scored[day]["mean_miss_mw"], scored[day]["hours"]) for day, seen in past.items()}
 
 
@@ -175,7 +175,7 @@ def _saved(read, now, first):
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:
             why, what = score.get("why"), "No score" if score["counts"] else "Not counted, going by the backup model's forecast" if name in official else "Not counted"
-            lines[name] = _line(name, known, "none", f"{what}: {PLAIN.get(why, why)}." if why else f"{what}.")
+            lines[name] = _line(name, known, "none", f"{what}: {service.plain(why)}." if why else f"{what}.")
         else:
             lines[name] = _line(name, known, "wait", None if name >= today else "No score yet. It can take up to five days.")
         day += DAY
@@ -222,7 +222,7 @@ def letters(read, month, now):
         return {"days": here}
     seen = json.loads(read(service.PAST))["days"]
     beside = others(read)
-    levels = {each["day"]: [hour["mw"] for hour in each["hours"]] for each in json.loads(read(service.CURVES))["days"] if each["day"][:7] == month}
+    levels = {each["day"]: [hour["mw"] for hour in each["hours"]] for each in service.of_2026(read, service.CURVES)["days"] if each["day"][:7] == month}
     return {"days": [{**_letter(line, None, None, None, now), "band": levels[day], "peak": _peak(day, levels[day]), "used": seen[day]["used"], "others": beside.get(day)}
                      for day, line in tested(read).items() if day[:7] == month]}
 
@@ -247,10 +247,18 @@ def days(read, year, now):
     lines, today = _of_year(read, year, now), new_york(now).date()
     months = [[line for line in lines if int(line["day"][5:7]) == month] for month in range(1, 13)]
     return {
-        "year": year, "days": [_light(line) for line in lines], "all": average(lines),
+        "year": year, "how": "replayed" if service.begun(read) else "tested afterward", "days": [_light(line) for line in lines], "all": average(lines),
         "months": [{"over": f"{today:%Y-%m}" > f"{year}-{number:02}", **average(month)} for number, month in enumerate(months, start=1)],
         "kinds": {name: average([line for line in lines if name in line["kinds"]]) for name in NAMES},
     }
+
+
+def past(official):
+    """The same for the days of 2026 before the record began."""
+    made = "The forecasts for January to November were made in December 2026, after the days were over."
+    if official:
+        return {"title": "Most of 2026 was forecast afterward", "note": f"{made} The same days helped to choose how Gridcast works, so expect it to do less well on new days. The 2027 test counts only forecasts saved before their day began."}
+    return {"title": "Most of 2026 was tested afterward", "note": f"{made} The 2027 test counts only forecasts saved before their day began."}
 
 
 def standing(scored, now):
@@ -271,7 +279,7 @@ def record(read, now):
     return {
         "official": service.begun(read),
         "tomorrow": {"title": long_date(tomorrow), "made": made.get(tomorrow)},
-        "test": standing(len(scored), now), "days": (in_time := sum(bool(each["saved"] and each["saved"]["in_time"]) for each in here)), "missed": len(here) - in_time,
+        "test": standing(len(scored), now), "past": past(service.begun(read)), "days": (in_time := sum(bool(each["saved"] and each["saved"]["in_time"]) for each in here)), "missed": len(here) - in_time,
         "entries": len(lines), "broken": broken(lines), "newest": here[::-1][:NEWEST],
         "first": here[0]["day"] if here else None, "last": here[-1]["day"] if here else None,
         "opens": {"year": YEARS[1] if len(scored) >= AVERAGED else YEARS[0], "day": scored[-1] if scored else max(json.loads(read(service.PAST))["days"])},

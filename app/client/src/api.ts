@@ -14,10 +14,11 @@ export type Hour = {
 };
 
 export type LiveDay = { date: string; month: number; hot: boolean; title: string; weekday: string; sunrise: number; sunset: number; peak: number; hours: Hour[];
-  made: string | null; busy: number | null; // made: when Gridcast forecast it, or null for a rough estimate. busy: how often, in percent, the band held on days expected to be this busy
+  made: string | null; busy: number | null; busy_days: number | null; // made: when Gridcast forecast it, or null for a rough estimate. busy: how often, in percent, the band held on days expected to be this busy, and how many there were
   backup: string | null }; // why the backup model's forecast shows, if it does
-/** From 2027 on another model may make the forecasts, and the one that made the 2026 test is its backup. `official` says that this has begun, here
-    and in the answers below. Until then no page speaks of a backup.
+/** From 2027 on another model may make the forecasts, and the one before it is its backup. `official` says that this has begun, here and in the
+    answers below. Until then no page speaks of a backup. From then on all numbers of 2026 are those of the new one, in a replay, except for the
+    practice days of December.
     `next` says when tomorrow's forecast comes, as long as it isn't there. `rough` explains today's estimate, if there is one, and `until` its data. */
 export type Live = { days: LiveDay[]; official: boolean; next: string | null; rough: string | null; until: string | null };
 
@@ -31,11 +32,12 @@ export type Month = { month: number; name: string; sunrise: number; sunset: numb
 /** A day of 2026 with Gridcast's forecast for each hour (the low end of the band, the middle and the high end) and what the city used.
     The practice days of December were `saved` in advance, and may not have a score yet. */
 export type RealDay = {
-  kind: Typical['kind']; date: string; title: string; sunrise: number; sunset: number; peak: number; worst: number; busy: number | null;
+  kind: Typical['kind']; date: string; title: string; sunrise: number; sunset: number; peak: number; worst: number; busy: number | null; busy_days: number | null;
   levels: [number, number, number][]; used: number[]; sky: Weather[]; note: string; verdict: string; made: string; saved: string | null; score: Three | null; words: string | null;
 };
 /** For each month the days that it has to show, and for each kind of day the average misses of the whole test. `most` is the largest miss of one of the days. */
-export type Real = { year: number; official: boolean; months: { name: string; days: RealDay[] }[]; kinds: Record<Typical['kind'], { days: number; miss: Three }>; most: number };
+/** `limit` says what a reader has to know about the numbers of a replay. */
+export type Real = { year: number; official: boolean; limit: string | null; months: { name: string; days: RealDay[] }[]; kinds: Record<Typical['kind'], { days: number; miss: Three }>; most: number };
 
 /** What appliances use and cost. A share is of the hungriest one's use. `coolers` says how many air conditioners one megawatt runs. */
 export type Home = { rows: { key: string; name: string; use: string; share: number; kwh: string; day: string; month: string }[]; cents: number; coolers: string; city: string };
@@ -45,7 +47,7 @@ type Change = { verdict: string; interval: string };
 /** How far off the three were in one month, in megawatts. */
 export type Missed = { name: string } & Three;
 export type Scores = {
-  summary: string;
+  summary: string; limits: string[]; // what a reader has to know about these numbers
   groups: (Change & { name: string; operator_mw: number; simple_mw: number; gridcast_mw: number })[];
   simple_mw: number; // the simple rule's average miss
   months: { rows: Missed[]; words: string };
@@ -56,6 +58,7 @@ export type Scores = {
 /** For technical readers. A cut against the simple rule has its middle and its 95% interval, in percent. */
 type Part = { name: string; adds: number[] };
 type Cuts = { miss: number[]; loss: number[] };
+type Beside = { gridcast: number; backup: number; simple_rule: number };
 export type Method = {
   hours: number;
   years: (Cuts & { name: string; inside_90: number })[];
@@ -66,9 +69,9 @@ export type Method = {
   weakest: { month: string; inside_90: number };
   parts: { name: string; misses: number[] }[]; // in 2024, 2025 and 2026
   adds: { whole: number[]; tested: number[]; summers: number[]; inputs: Part[]; models: Part[] }; // megawatts off the operator's average miss
-  /** The model that makes the forecasts from 2027 on, tested on days of 2025 and 2026, once it has begun. Everything above is about the other
-      one, which is its backup then. The misses are averages, the cuts those of the range loss. */
-  together: { days: number; inside_90: number; misses: { gridcast: number; backup: number; simple_rule: number }; cuts: { name: string; simple_rule: number[]; backup: number[] }[] } | null;
+  /** The model that makes the forecasts from 2027 on, on days of 2025 and 2026, once it has begun. Everything above is about the other one,
+      which is its backup then. The misses are averages, the cuts those of the range loss, and `kinds` and `held` as above. */
+  together: { days: number; inside_90: number; misses: Beside; of_2026: Beside; cuts: { name: string; simple_rule: number[]; backup: number[] }[]; kinds: Method['kinds']; held: Method['held'] } | null;
   backup: { days: number; stood_in: number; backup: number; gridcast: number; simple_rule: number } | null; // average misses in 2027, the backup model's beside the official ones
 };
 
@@ -93,10 +96,11 @@ export type Letter = Line & {
 };
 /** An average of a few days isn't there. */
 export type Average = { days: number; miss: Three | null };
-export type Days = { year: number; days: Line[]; all: Average; months: (Average & { over: boolean })[]; kinds: Record<DayKind, Average> };
+export type Days = { year: number; how: 'tested afterward' | 'replayed'; days: Line[]; all: Average; months: (Average & { over: boolean })[]; kinds: Record<DayKind, Average> };
 export type Saved = {
   official: boolean;
   test: { title: string; note: string }; // what the 2027 test has come to on this day, in words
+  past: { title: string; note: string }; // and how the forecasts for the days of 2026 were made
   tomorrow: { title: string; made: string | null };
   days: number; missed: number; entries: number; broken: number | null; newest: Letter[]; first: string | null; last: string | null;
   opens: { year: number; day: string }; // where the year and the month begin
@@ -133,7 +137,7 @@ export function useApi<T>(name?: 'real' | 'live' | 'year' | 'scores' | 'method' 
     try {
       const response = await fetch(`${address()}/api/${name}`);
       if (!response.ok) throw new Error(`${name}: ${response.status}`);
-      const data = await response.json();
+      const data = { ...(saved as Record<string, object>)[name], ...await response.json() }; // one that the browser kept from before an update may lack something
       if (name.includes('/')) kept.set(name, data);
       setGot({ name, data });
     } catch {

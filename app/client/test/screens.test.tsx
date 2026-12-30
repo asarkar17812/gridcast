@@ -13,11 +13,13 @@ import Record from '../src/app/record';
 import { check } from '../src/check';
 import { last } from '../src/street/moment';
 
-const ANSWERS = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
+/** The service's answers today, and those from the day on which another model makes the forecasts. */
+const [ANSWERS, AFTER] = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
   ['-c', [
     'import json, local, service',
-    'local.read_days = local.read_city = local.read_others = lambda: b""', 'local.read_own = lambda file: b""', // tests ask no other service
-    'print(json.dumps({path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}))'].join('\n')],
+    'local.read_days = local.read_city = local.read_others = lambda: b""', 'def answers(own):', '    local.read_own = lambda file: own', // tests ask no other service
+    '    return {path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}',
+    'print(json.dumps([answers(b""), answers(json.dumps({service.OFFICIAL: {}}).encode())]))'].join('\n')],
   { cwd: path.join(__dirname, '..', '..', 'api'), encoding: 'utf8' }));
 
 /** An answer of the live page, of the same shape as the service's: today's numbers climb by the hour, tomorrow's too. */
@@ -173,42 +175,48 @@ test('without a forecast for today, the main page shows a rough estimate and cal
   ANSWERS['/api/live'] = LIVE;
 });
 
-test('no page speaks of a backup before there is one, and then the main page says which forecast it shows', async () => {
+test('no page speaks of a backup or a replay before there is one', async () => {
   for (const Page of [Live, HowItWorks, Record, About]) {
     const { unmount } = await render(<Page/>);
     await waitFor(() => expect(screen.getAllByRole('heading').length).toBeGreaterThan(0));
-    expect(screen.queryAllByText(/backup model|now the backup|Gridcast's backup/)).toEqual([]);
+    expect(screen.queryAllByText(/backup model|now the backup|Gridcast's backup|forecast afterward/i)).toEqual([]);
     await unmount();
   }
-  const before = { ...ANSWERS }, words = "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it.", own = "Gridcast's backup";
-  for (const name of ['/api/scores', '/api/real', '/api/record']) ANSWERS[name] = { ...ANSWERS[name], official: true };
-  const cuts = ['Both years', '2025', '2026'].map((name, i) => ({ name, simple_rule: [14 + i, 11, 17], backup: [8 + i, 6, 11] }));
-  ANSWERS['/api/method'] = { ...ANSWERS['/api/method'], together: { days: 684, inside_90: 93, misses: { gridcast: 101, backup: 111, simple_rule: 116 }, cuts },
-    backup: { days: 12, stood_in: 2, backup: 84, gridcast: 78, simple_rule: 80 } };
-  ANSWERS['/api/live'] = { ...LIVE, official: true, days: [LIVE.days[0], { ...LIVE.days[1], backup: words, busy: 75 }] };
+});
+
+test('once another model makes the forecasts, the numbers of 2026 are its own, and each page says that they were made afterward', async () => {
+  const words = "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it.";
+  Object.assign(ANSWERS, AFTER, { '/api/live': { ...LIVE, official: true, days: [LIVE.days[0], { ...LIVE.days[1], backup: words, busy: 77, busy_days: 14 }] } });
+  ANSWERS['/api/method'] = { ...AFTER['/api/method'], backup: { days: 12, stood_in: 2, backup: 84, gridcast: 78, simple_rule: 80 } };
   const live = await render(<Live/>);
   await fireEvent.press(await screen.findByRole('radio', { name: 'Tomorrow' }));
   expect(screen.getByText(words)).toBeOnTheScreen();
-  expect(screen.getByText(/the backup model's band held the real number only 75% of the time/)).toBeOnTheScreen();
-  expect((await screen.findAllByText(own)).length).toBe(2); // above its average miss, and beside its line in the chart of the months
-  expect(screen.getByText(/^The earlier model\. .* steps in when the current one is late\.$/)).toBeOnTheScreen();
+  expect(screen.getByText(/On the 14 days in 2026 with a forecast this high, the yellow band held the real number only 77% of the time/)).toBeOnTheScreen();
+  await screen.findByText(/^Gridcast's forecasts for January to November 2026 were made afterward\. Their average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's\./);
+  expect(screen.getByText('Forecasts for 2026, made afterward')).toBeOnTheScreen();
+  expect(screen.getByText(/^The forecasts were made in December 2026, for days already past\. The same days helped to choose how Gridcast works/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Gridcast's backup is an earlier model .* missed by 119.megawatts on average, 4% less than the simple rule\. .* only have the author's word for that\.$/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Today' }));
   expect(screen.getByText("Gridcast's forecast, made yesterday. It isn't a measurement.")).toBeOnTheScreen();
   await live.unmount();
-  for (const [Page, said] of [[HowItWorks, /on days already past, with an earlier model that is now Gridcast's backup\.$/], [HowItWorks, /^This part is about the earlier model, now the backup/], [HowItWorks, /^Gridcast averages three forecasts made in different ways\..* an earlier model steps in as the backup\.$/], [HowItWorks, own],
-    [Record, own], [About, /January to November 2026, with an earlier model that is now Gridcast's backup\. The current one is tested in public/]] as const) {
+  for (const [Page, said] of [[HowItWorks, /^A forecast of the city's electricity use on .*, made afterward\.$/], [HowItWorks, /The same days helped to choose how Gridcast works, so expect it to do less well on new days\.$/],
+    [HowItWorks, /^Its forecasts for 2026 were made afterward, and the same days helped to choose how it works\./], [HowItWorks, /^When a thunderstorm breaks the heat, the city uses less than the forecast expects\./], [HowItWorks, /^Gridcast averages three forecasts made in different ways\..* an earlier model steps in as the backup\.$/],
+    [About, /^It's too early to say\. .* made afterward\. They missed by 15% less than the operator's forecast with a simple correction, but not clearly less in the busiest hours\./]] as const) {
+    if (Page === HowItWorks) inJuly();
     const { unmount } = await render(<Page/>);
     await waitFor(() => expect(screen.getAllByText(said).length).toBeGreaterThan(0));
     await unmount();
+    jest.restoreAllMocks();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   }
   await render(<HowItWorks/>);
   await fireEvent.press(await screen.findByRole('button', { name: 'Show the technical details' }));
   expect(await screen.findByText(/^On 684 days .* 101 MW for Gridcast, 111 MW for its backup model and 116 MW for the simple rule\..* expect a smaller difference on new days\./)).toBeOnTheScreen();
-  expect(screen.getByText('9.0% (6.0\u00a0to\u00a011.0)')).toBeOnTheScreen();
+  expect(screen.getByText(/On the 334 days from January to November 2026, the average miss was 106 MW for Gridcast, 119 MW for its backup model and 125 MW for the simple rule\./)).toBeOnTheScreen();
+  expect(screen.getByText('14.8% (10.8\u00a0to\u00a019.4)')).toBeOnTheScreen();
   for (const name of ['Pretrained', 'The backup model', 'Boosted trees']) expect(screen.getByText(name)).toBeOnTheScreen();
-  expect(screen.getByText("How much smaller the backup model's average miss was than the simple rule's, 2026")).toBeOnTheScreen();
-  expect(screen.getByText(/^12 days are scored\. .* On 2 of these days the backup model's forecast counted as Gridcast's\. The score is unfinished\.$/)).toBeOnTheScreen();
-  Object.assign(ANSWERS, before);
+  for (const whose of ["Gridcast's", "the backup model's"]) expect(screen.getByText(`How much smaller ${whose} average miss was than the simple rule's, 2026`)).toBeOnTheScreen();
+  expect(screen.getByText(/^12 days are scored\. .* On 2 of these days the main model had no usable forecast in time, so the backup's was scored as Gridcast's\. The score is unfinished\.$/)).toBeOnTheScreen();
 });
 
 test('as long as tomorrow has no forecast, the main page says when it comes', async () => {
@@ -509,4 +517,12 @@ test('without a connection the scores show, and the record says so and tries aga
   online = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(screen.getByText(/forecasts? (was|were) saved in advance/)).toBeOnTheScreen());
+});
+
+test('from then on the record says that most of 2026 was forecast afterward', async () => { // the last test, because a year that was read stays in memory
+  Object.assign(ANSWERS, AFTER);
+  await render(<Record/>);
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Year' }));
+  expect(await screen.findByText('Most of 2026 was forecast afterward')).toBeOnTheScreen();
+  expect(screen.getAllByText(/The same days helped to choose how Gridcast works, so expect it to do less well on new days\./)[0]).toBeOnTheScreen();
 });

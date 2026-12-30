@@ -6,7 +6,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type { Letter as Data } from '../api';
 import type { Checked } from '../check';
 import { lightAt } from '../street/light';
-import { COAL, DRAWN, PAPER, RED, TEAL, useRoom, YELLOW } from '../theme';
+import { stripes } from '../street/stripes';
+import { COAL, DRAWN, PAPER, RED, STRIPE, TEAL, useRoom, YELLOW } from '../theme';
 import { COMES, T } from './basics';
 import { Backups } from './daily';
 import { Score } from './score';
@@ -21,15 +22,18 @@ const PENS = {
 };
 
 /** The day's forecast, under the hours of the letter's edge, and over it the two others and what the city used. */
-function Curve({ band, used, others, low, high, height }: Pick<Data, 'used' | 'others'> & Scale & { band: NonNullable<Data['band']>; height: number }) {
-  const y = (mw: number) => ((100 * (high - mw)) / (high - low)).toFixed(1);
+function Curve({ band, used, others, low, high, height, every }: Pick<Data, 'used' | 'others'> & Scale & { band: NonNullable<Data['band']>; height: number; every?: number }) {
+  const at = (mw: number) => (100 * (high - mw)) / (high - low), y = (mw: number) => at(mw).toFixed(1);
   const line = (level: number) => band.map((hour, i) => `${i} ${y(hour[level])}`);
+  const area = `M${[...line(2), ...line(0).reverse()].join('L')}Z`;
   const pen = { stroke: COAL, vectorEffect: 'non-scaling-stroke', strokeLinejoin: 'round' } as const;
   const over = (hours?: (number | null)[]) => hours?.map((mw, i) => (mw === null ? '' : `${i && hours[i - 1] !== null ? 'L' : 'M'}${i} ${y(mw)}`)).join('');
   const real = over(used ?? undefined), [operator, simple] = [0, 1].map((which) => over(others?.map((hour) => hour && hour[which])));
   return (
     <Svg width="100%" height={height} viewBox={`0 -4 ${band.length - 1} 108`} preserveAspectRatio="none" aria-hidden>
-      <Path d={`M${[...line(2), ...line(0).reverse()].join('L')}Z`} fill={YELLOW} strokeWidth={1} {...pen}/>
+      <Path d={area} fill={YELLOW}/>
+      {every && <Path d={stripes(band.map((hour) => hour[0]), band.map((hour) => hour[2]), every, (hour) => hour, at)} fill={STRIPE}/>}
+      <Path d={area} fill="none" strokeWidth={1} {...pen}/>
       <Path d={`M${line(1).join('L')}`} fill="none" strokeWidth={1.8} {...pen}/>
       {operator && PENS.operator.map((own) => <Path key={own.stroke} d={operator} fill="none" {...pen} {...own}/>)}
       {simple && PENS.simple.map((own) => <Path key={own.stroke} d={simple} fill="none" {...pen} {...own}/>)}
@@ -39,11 +43,12 @@ function Curve({ band, used, others, low, high, height }: Pick<Data, 'used' | 'o
 }
 
 /** What the yellow band and the lines are. */
+const SWATCH = 'M1 6Q9 -1 15 3T29 2V10Q21 15 15 11T1 13Z';
 const NAMES = { band: "Gridcast's likely range", used: 'What the city used', operator: 'Grid operator, NYISO', simple: 'Simple rule' };
-const Key = ({ of, color }: { of: keyof typeof NAMES; color?: string }) => (
+const Key = ({ of, color, afterward }: { of: keyof typeof NAMES; color?: string; afterward?: boolean }) => (
   <View style={styles.key}>
     <Svg width={30} height={14} viewBox="0 0 30 14" aria-hidden>
-      {of === 'band' ? <><Path d="M1 6Q9 -1 15 3T29 2V10Q21 15 15 11T1 13Z" fill={YELLOW} stroke={COAL} strokeWidth={1}/><Path d="M1 9.5Q9 3 15 7T29 6" fill="none" stroke={COAL} strokeWidth={1.4}/></>
+      {of === 'band' ? <><Path d={SWATCH} fill={YELLOW}/>{afterward && <Path d="M4 11.8L7 2.8H10L7 11ZM11 10L14 2.7L17 4L14 10.5ZM18 12.3L21 4.5H24L21 12.8Z" fill={STRIPE}/>}<Path d={SWATCH} fill="none" stroke={COAL} strokeWidth={1}/><Path d="M1 9.5Q9 3 15 7T29 6" fill="none" stroke={COAL} strokeWidth={1.4}/></>
         : of !== 'used' ? PENS[of].map((own) => <Path key={own.stroke} d="M3 7H28" fill="none" {...own}/>)
         : [[PAPER, 5.6], [RED, 2.8]].map(([paint, wide]) => <Path key={paint} d="M2 9Q9 3 15 7T28 6" fill="none" stroke={paint as string} strokeWidth={wide} strokeLinecap="round"/>)}
     </Svg>
@@ -77,7 +82,7 @@ function Clock({ at, before }: { at: number; before: number }) {
 
 /** The date with the marks of its kinds, and when the forecast was saved and made public. Where the score lies further down, its main number
     stands beside the date. */
-function Head({ letter: { title, kinds, saved, public: shown, backup, score, trial }, checked, large, off }: { letter: Data; checked?: Checked[string]; large: boolean; off: boolean }) {
+function Head({ letter: { title, kinds, saved, public: shown, backup, band, score, trial }, checked, large, off }: { letter: Data; checked?: Checked[string]; large: boolean; off: boolean }) {
   const far = off && (score ?? trial);
   return (
     <View style={styles.few}>
@@ -91,6 +96,7 @@ function Head({ letter: { title, kinds, saved, public: shown, backup, score, tri
           Saved {whole(saved.made)}{saved.in_time ? '' : ', too late'}. {!shown ? 'Not public yet.' : shown.in_time ? `Public ${whole(shown.when)}.` : `Made public late, on ${whole(shown.when.split(',')[0])}.`}
         </T>
       )}
+      {!saved && band && <T kind="small" color={COAL}>Made afterward, in December 2026.</T>}
       {backup && <T kind="small" color={COAL}>{backup}</T>}
       {checked && <T kind="smallStrong" color={COAL} style={COMES}>{checked.good ? `Matches the list. Code\u00a0${checked.code.slice(0, 8)}` : "Its code doesn't match the list"}</T>}
     </View>
@@ -119,11 +125,11 @@ export function scaleOf(letters: Data[]): Scale {
 }
 
 /** What the lines on some letters mean. */
-function Keys({ letters, color }: { letters: Data[]; color?: string }) {
+function Keys({ letters, color, afterward }: { letters: Data[]; color?: string; afterward?: boolean }) {
   const others = letters.some((letter) => letter.others);
   return (
     <View style={styles.keys}>
-      <Key of="band" color={color}/>
+      <Key of="band" color={color} afterward={afterward}/>
       {letters.some(({ used }) => used) && <Key of="used" color={color}/>}
       {others && <Key of="operator" color={color}/>}
       {others && <Key of="simple" color={color}/>}
@@ -134,12 +140,12 @@ function Keys({ letters, color }: { letters: Data[]; color?: string }) {
 const STRIP = 'The strip on top runs from the day before to the day itself. The clock marks when the forecast was saved.';
 
 /** One day. A test on a past day has no clock and no sky, because nobody saved it before the day began. */
-export function Letter({ letter, checked, scale, room }: { letter: Data; checked?: Checked[string]; scale: Scale; room: 'pile' | 'card' }) {
-  const alone = room === 'card', wide = useRoom(1000) && !alone, before = wide ? EVE : 24, { saved, band } = letter;
+export function Letter({ letter, checked, scale, room, official }: { letter: Data; checked?: Checked[string]; scale: Scale; room: 'pile' | 'card'; official: boolean }) {
+  const alone = room === 'card', wide = useRoom(1000) && !alone, before = wide ? EVE : 24, { saved, band } = letter, afterward = official && !saved;
   const curve = band && (
     <View style={wide && styles.day}>
       <T kind="small" color={COAL} style={styles.inset}>{whole(letter.peak ?? '')}{!letter.used && (letter.score ?? letter.trial) ? ". The line of what the city used comes later, from another source." : ''}</T>
-      <Curve {...{ band, used: letter.used, others: letter.others, ...scale }} height={wide ? 168 : 132}/>
+      <Curve {...{ band, used: letter.used, others: letter.others, ...scale }} height={wide ? 168 : 132} every={afterward ? (wide ? 0.5 : 0.75) : undefined}/>
     </View>
   );
   const off = <Off letter={letter} main={wide} alone={alone}/>;
@@ -151,7 +157,7 @@ export function Letter({ letter, checked, scale, room }: { letter: Data; checked
         <View style={[styles.words, wide && styles.eve]}><Head letter={letter} checked={checked} large={wide || alone} off={!wide}/>{wide && off}</View>
         {curve}
       </View>
-      {alone && band && <View style={[styles.words, styles.meaning]}><Keys letters={[letter]} color={COAL}/>{saved && <T kind="small" color={COAL}>{STRIP}</T>}</View>}
+      {alone && band && <View style={[styles.words, styles.meaning]}><Keys letters={[letter]} color={COAL} afterward={afterward}/>{saved && <T kind="small" color={COAL}>{STRIP}</T>}</View>}
       {!wide && <View style={[styles.words, styles.under]}>{off}</View>}
       {saved && <Clock at={saved.hours} before={before}/>}
     </View>
@@ -167,10 +173,10 @@ export function Letters({ letters, checked, official }: { letters: Data[]; check
           <T kind="small">Average miss in megawatts. <T kind="smallStrong">Lower is better.</T></T>
           <T kind="small">{STRIP}</T>
         </View>
-        <View style={wide && styles.lines}><Keys letters={letters}/></View>
+        <View style={wide && styles.lines}><Keys letters={letters} afterward={official && letters.every(({ saved }) => !saved)}/></View>
       </View>
       <View role="list" aria-label="Saved forecasts, newest first" style={styles.pile}>
-        {letters.map((letter) => <Backups key={letter.day} when={official && letter.day < '2027'}><Letter letter={letter} checked={checked[letter.day]} scale={scale} room="pile"/></Backups>)}
+        {letters.map((letter) => <Backups key={letter.day} when={official && letter.day < '2027'}><Letter letter={letter} checked={checked[letter.day]} scale={scale} room="pile" official={official}/></Backups>)}
       </View>
     </View>
   );

@@ -4,10 +4,10 @@ import { type Ref, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { type DimensionValue, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import type { Hour } from '../api';
+import type { Hour, LiveDay } from '../api';
 import { Steady, T } from '../parts/basics';
 import { Mark } from '../parts/mark';
-import { COAL, DRAWN, PAPER, PLAIN, RED, ROAD, size, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { COAL, DRAWN, PAPER, PLAIN, RED, ROAD, size, STRIPE, useGutter, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import type { Place } from '../places/all';
 import { inkOn, type Light, lightAt, mix, setAbove, type Skies, topOf, turned } from './light';
 import { between, last, Moment, near, useMoment } from './moment';
@@ -66,16 +66,25 @@ function useSoft(lights: Light[], still: boolean) {
   return shown;
 }
 
-/** The band is yellow for a forecast of Gridcast's and white for everything else. From one to the other it turns while the
-    numbers move. */
-function usePaint(plain: boolean, still: boolean) {
-  const [way] = useState(() => new Moment(plain ? 0 : 1)), yellow = useMoment(way, (at) => at);
+/** From 0 to 1 and back, as something begins and ceases to be true. */
+function useTurned(on: boolean, still: boolean) {
+  const [way] = useState(() => new Moment(+on)), part = useMoment(way, (at) => at);
   useEffect(() => {
     way.still = still;
-    if (way.bound !== +!plain) way.glide(+!plain, 550);
-  }, [way, plain, still]);
+    if (way.bound !== +on) way.glide(+on, 550);
+  }, [way, on, still]);
   useEffect(() => () => way.stop(), [way]);
-  return useMemo(() => mix(PLAIN, YELLOW, yellow), [yellow]);
+  return part;
+}
+
+/** The band is yellow for a forecast of Gridcast's and white for everything else, and striped if it was made afterward. From one to
+    the other it turns while the numbers move. */
+function usePaint(plain: boolean, afterward: boolean, still: boolean) {
+  const yellow = useTurned(!plain, still), striped = useTurned(afterward, still);
+  return useMemo(() => {
+    const paint = mix(PLAIN, YELLOW, yellow);
+    return { paint, stripe: striped ? mix(paint, STRIPE, striped) : undefined };
+  }, [yellow, striped]);
 }
 
 /** The colour of words on the sky, right now. */
@@ -94,13 +103,16 @@ const useDry = (moment: Moment, lights: Light[]) => useMoment(moment, (at) => (
   [Math.floor(at), Math.ceil(at)].some((hour) => lights[hour]?.falls) ? blend(lights, at, ({ sky }) => sky) : ''));
 
 /** A piece of what it names: the band with the line in it, the red line, or the white dots. */
-const Key = ({ of, paint }: { of: 'band' | 'outcome' | 'normal'; paint: string }) => (of === 'normal'
+const Key = ({ of, paint, stripe }: { of: 'band' | 'outcome' | 'normal'; paint: string; stripe?: string }) => (of === 'normal'
   ? <View style={styles.dots}>{[0, 1, 2].map((i) => <View key={i} style={styles.dot}/>)}</View>
-  : of === 'band' ? <View style={[styles.mark, { backgroundColor: paint }]}><View style={styles.within}/></View> : <View style={[styles.mark, styles.thin, { backgroundColor: RED }]}/>
+  : of === 'band' ? <View style={[styles.mark, { backgroundColor: paint }]}>
+      {stripe && <Svg width={17} height={11} viewBox="0 0 17 11" style={styles.striped}><Path d="M0 11L3.500 0H6.500L3 11ZM6 11L9.500 0H12.500L9 11ZM12 11L15.500 0H17V4.700L15 11Z" fill={stripe}/></Svg>}
+      <View style={styles.within}/>
+    </View> : <View style={[styles.mark, styles.thin, { backgroundColor: RED }]}/>
 );
 
 /** The chosen moment in numbers. The slider says the same to a screen reader. */
-function Reading({ hours, moment, shown, lights, when, band, compared, row, paint }: { row: boolean; paint: string; hours: Hour[]; moment: Moment; shown: Shown; lights: Light[]; when: (at: number) => string; band: string; compared: string }) {
+function Reading({ hours, moment, shown, lights, when, band, compared, row, paint, stripe }: { row: boolean; paint: string; stripe?: string; hours: Hour[]; moment: Moment; shown: Shown; lights: Light[]; when: (at: number) => string; band: string; compared: string }) {
   const wide = useWide();
   const known = useScreenKnown(), scale = useTextScale(), { width } = useWindowDimensions();
   const points = row ? 84 : wide ? 60 : known ? Math.max(25, Math.min((width / scale - 237) / 3.25, 47)) : 47; // on a phone, the keys fit beside it
@@ -114,7 +126,7 @@ function Reading({ hours, moment, shown, lights, when, band, compared, row, pain
     [wide ? compared : compared.replace(/ day$/, ''), useMoment(moment, value('baseline')), 'normal'],
   ];
   const keys = lines.filter(([, , of]) => of === 'band' || shown[of]).map(([name, text, of]) => (
-    <View key={name} style={styles.key}><Key of={of} paint={paint}/><T kind={wide ? 'body' : 'small'} color={ink} style={styles.figures}>{name}{!wide && of === 'band' ? '\n' : ' '}{text}</T></View>
+    <View key={name} style={styles.key}><Key of={of} paint={paint} stripe={stripe}/><T kind={wide ? 'body' : 'small'} color={ink} style={styles.figures}>{name}{!wide && of === 'band' ? '\n' : ' '}{text}</T></View>
   ));
   return (
     <View aria-hidden>
@@ -233,7 +245,7 @@ function tall(wide: boolean, row: boolean, window: number) {
 
 /** On days this busy, the band held less often than it should: so many percent of the time. That stands below the picture, which
     doesn't always have room for it. */
-export const cautionOf = (busy: number | null, official = false) => (busy ? `On days in 2026 with a forecast this high, the ${official ? "backup model's" : 'yellow'} band held the real number only ${busy}% of the time. It aims for 90%.` : '');
+export const cautionOf = ({ busy, busy_days }: Pick<LiveDay, 'busy' | 'busy_days'>) => (busy ? `On the ${busy_days} days in 2026 with a forecast this high, the yellow band held the real number only ${busy}% of the time. It aims for 90%.` : '');
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);
@@ -256,6 +268,7 @@ export type PictureProps = {
   when: (at: number) => string; spoken: (hour: Hour) => string; onMove: () => void;
   label: string; // what the slider moves through, for a screen reader
   plain?: boolean; // not a forecast of Gridcast's
+  afterward?: boolean; // made after the day, which stripes in the band show
   band?: string; compared?: string; // what the band and the dotted line are called beside their numbers
   slider?: Ref<ViewInstance>; number?: Ref<ViewInstance>; // the large one, with its keys
   bare?: boolean; // the street alone, before there are numbers
@@ -263,7 +276,7 @@ export type PictureProps = {
   most?: number; // megawatts at the top of the picture
 };
 
-export function Picture({ path, title, start, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, band = 'Likely', compared = 'Normal day', slider, number, bare = false, time, most = 10000 }: PictureProps) {
+export function Picture({ path, title, start, lead, titles, leads, hours, skies, moment, until, shown, still, when, spoken, onMove, label, plain = false, afterward = false, band = 'Likely', compared = 'Normal day', slider, number, bare = false, time, most = 10000 }: PictureProps) {
   const wide = useWide(), gutter = useGutter();
   const scale = useTextScale();
   const here = usePathname() === path, moves = useLinger(here);
@@ -272,12 +285,12 @@ export function Picture({ path, title, start, lead, titles, leads, hours, skies,
   const [box, setBox] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
   const [numbers, setNumbers] = useState(''); // the lines of the scale that have their number: the others aren't drawn
-  const now = useMorph(hours, still, bare), count = now.length, paint = usePaint(plain, still);
+  const now = useMorph(hours, still, bare), count = now.length, { paint, stripe } = usePaint(plain, afterward, still);
   const at = useMemo(() => (box && head !== undefined
     ? frame(box.width, box.height, head + Math.max(wide ? 40 : 26, 20 * scale + 6), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky)), dry = useDry(moment, lights);
-  const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint}/>;
+  const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint} stripe={stripe}/>;
   const hand = useHand(at, now, moment, onMove);
   useFront(path, moment, here);
   useLayoutEffect(() => (here ? () => { last.clock = hours[near(moment.bound, hours)].clock; } : undefined), [here, hours, moment]);
@@ -285,7 +298,7 @@ export function Picture({ path, title, start, lead, titles, leads, hours, skies,
     <View testID="picture" style={[styles.picture, { backgroundColor: sky, minHeight: tall(wide, row, window.height) }]}
       onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>
       <Above moment={moment} lights={lights} here={here}/>
-      {at && <Scene at={at} place={place} hours={now} skies={skies} lights={drawn} soft={lights} time={time} moment={moment} shown={shown} until={until} still={still} here={moves} bare={bare} paint={paint} numbers={numbers}/>}
+      {at && <Scene at={at} place={place} hours={now} skies={skies} lights={drawn} soft={lights} time={time} moment={moment} shown={shown} until={until} still={still} here={moves} bare={bare} paint={paint} stripe={stripe} numbers={numbers}/>}
       <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, dry !== '' && ringed(dry), { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
         {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
@@ -324,6 +337,7 @@ const styles = StyleSheet.create({
   keys: { minWidth: size(212) },
   key: { flexDirection: 'row', gap: 8 },
   mark: { ...DRAWN, width: 20, height: 14, borderWidth: 1.5, borderColor: COAL, marginTop: size(3) },
+  striped: { position: 'absolute', left: 0, top: 0 },
   within: { position: 'absolute', left: 0, right: 0, top: 4.2, height: 2.6, backgroundColor: COAL },
   thin: { height: 7, borderColor: '#ffffff', marginTop: size(8) },
   dots: { ...DRAWN, width: 20, flexDirection: 'row', justifyContent: 'space-between', marginTop: size(9) },

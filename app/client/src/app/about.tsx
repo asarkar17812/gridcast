@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { type Scores, useApi } from '../api';
 import { page } from '../page';
 import { Go, Inside, leads, Out, Screen, Section, T } from '../parts/basics';
-import { byBackup } from '../parts/daily';
 import { LitWindow, Stone, Wall } from '../street/home';
 import { COAL, useColors, useWide } from '../theme';
 
@@ -37,7 +36,9 @@ export default function About() {
         <View style={[styles.answer, wide && styles.wideAnswer]}>
           <View style={styles.text}>
             <Section>Does it work?</Section>
-            <T>A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026{byBackup(!!scores?.official)}. {scores?.official ? 'The current one is tested in public on all of 2027. The' : 'A public test covers all of 2027. Its'} result comes once, on or after March{'\u00a0'}1, 2028.</T>
+            <T>{scores?.official
+              ? `It's too early to say. Its forecasts for January to November 2026 were made afterward. They missed by ${scores.simple_rule.verdict.replace('smaller', 'less')} than the operator's forecast with a simple correction, but not clearly less in the busiest hours. The same days helped to choose how Gridcast works, so expect it to do less well on new days.`
+              : "A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026."} A public test covers all of 2027. Its result comes once, on or after March{'\u00a0'}1, 2028.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>
               <Go href="/#accuracy">How far off is Gridcast?</Go>

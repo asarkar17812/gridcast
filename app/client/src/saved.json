@@ -2,6 +2,7 @@
  "real": {
   "year": 2026,
   "official": false,
+  "limit": null,
   "months": [
    {
     "name": "January",
@@ -189,6 +190,7 @@
       "peak": 17,
       "worst": 13,
       "busy": null,
+      "busy_days": null,
       "note": "High 34\u00b0F. The forecast had the busiest hour at 5 PM, with about 6,640 megawatts (MW).",
       "verdict": "The yellow band held 4 of 24 hours, and the other 20 are circled. It aims for about 22. The biggest miss was 420 MW, at 1 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -383,6 +385,7 @@
       "peak": 18,
       "worst": 13,
       "busy": null,
+      "busy_days": null,
       "note": "High 36\u00b0F, snow 1 in. The forecast had the busiest hour at 6 PM, with about 6,290 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 200 MW, at 1 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -582,6 +585,7 @@
       "peak": 17,
       "worst": 13,
       "busy": null,
+      "busy_days": null,
       "note": "High 41\u00b0F, rain 0.06 in. The forecast had the busiest hour at 5 PM, with about 6,800 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 110 MW, at 1 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -776,6 +780,7 @@
       "peak": 11,
       "worst": 7,
       "busy": null,
+      "busy_days": null,
       "note": "High 44\u00b0F, snow 1.4 in. The forecast had the busiest hour at 11 AM, with about 6,470 megawatts (MW).",
       "verdict": "The yellow band held 20 of 24 hours, and the other 4 are circled. It aims for about 22. The biggest miss was 260 MW, at 7 AM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -975,6 +980,7 @@
       "peak": 17,
       "worst": 9,
       "busy": null,
+      "busy_days": null,
       "note": "High 81\u00b0F, rain 0.01 in. The forecast had the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 110 MW, at 9 AM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -1169,6 +1175,7 @@
       "peak": 17,
       "worst": 18,
       "busy": null,
+      "busy_days": null,
       "note": "High 57\u00b0F, rain 0.59 in. The forecast had the busiest hour at 5 PM, with about 5,890 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 170 MW, at 6 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -1368,6 +1375,7 @@
       "peak": 17,
       "worst": 15,
       "busy": null,
+      "busy_days": null,
       "note": "High 54\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,680 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 130 MW, at 3 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -1562,6 +1570,7 @@
       "peak": 17,
       "worst": 21,
       "busy": null,
+      "busy_days": null,
       "note": "High 90\u00b0F. The forecast had the busiest hour at 5 PM, with about 6,920 megawatts (MW).",
       "verdict": "The yellow band held 6 of 24 hours, and the other 18 are circled. It aims for about 22. The biggest miss was 520 MW, at 9 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -1756,6 +1765,7 @@
       "peak": 18,
       "worst": 19,
       "busy": null,
+      "busy_days": null,
       "note": "High 50\u00b0F, rain 1.36 in. The forecast had the busiest hour at 6 PM, with about 5,160 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 100 MW, at 7 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -1955,6 +1965,7 @@
       "peak": 17,
       "worst": 11,
       "busy": null,
+      "busy_days": null,
       "note": "High 72\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,510 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 60 MW, at 11 AM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -2149,6 +2160,7 @@
       "peak": 16,
       "worst": 23,
       "busy": 75,
+      "busy_days": 14,
       "note": "High 93\u00b0F. The forecast had the busiest hour at 4 PM, with about 9,000 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 180 MW, at 11 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -2343,6 +2355,7 @@
       "peak": 20,
       "worst": 21,
       "busy": null,
+      "busy_days": null,
       "note": "High 56\u00b0F, rain 1.1 in. The forecast had the busiest hour at 8 PM, with about 4,950 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 140 MW, at 9 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -2542,6 +2555,7 @@
       "peak": 16,
       "worst": 23,
       "busy": null,
+      "busy_days": null,
       "note": "High 74\u00b0F, rain 0.02 in. The forecast had the busiest hour at 4 PM, with about 7,590 megawatts (MW).",
       "verdict": "The yellow band held 22 of 24 hours, and the other 2 are circled. It aims for about 22. The biggest miss was 440 MW, at 11 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -2736,6 +2750,7 @@
       "peak": 16,
       "worst": 22,
       "busy": 75,
+      "busy_days": 14,
       "note": "High 91\u00b0F, rain 0.21 in. The forecast had the busiest hour at 4 PM, with about 9,750 megawatts (MW).",
       "verdict": "The yellow band held 23 of 24 hours, and the other one is circled. It aims for about 22. The biggest miss was 660 MW, at 10 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -2930,6 +2945,7 @@
       "peak": 13,
       "worst": 6,
       "busy": null,
+      "busy_days": null,
       "note": "High 73\u00b0F, rain 1.24 in. The forecast had the busiest hour at 1 PM, with about 7,050 megawatts (MW).",
       "verdict": "The yellow band held 16 of 24 hours, and the other 8 are circled. It aims for about 22. The biggest miss was 350 MW, at 6 AM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -3129,6 +3145,7 @@
       "peak": 13,
       "worst": 20,
       "busy": null,
+      "busy_days": null,
       "note": "High 79\u00b0F, rain 0.34 in. The forecast had the busiest hour at 1 PM, with about 8,020 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 250 MW, at 8 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -3323,6 +3340,7 @@
       "peak": 16,
       "worst": 16,
       "busy": 75,
+      "busy_days": 14,
       "note": "High 93\u00b0F. The forecast had the busiest hour at 4 PM, with about 10,380 megawatts (MW).",
       "verdict": "The yellow band held 21 of 24 hours, and the other 3 are circled. It aims for about 22. The biggest miss was 750 MW, at 4 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -3517,6 +3535,7 @@
       "peak": 13,
       "worst": 17,
       "busy": null,
+      "busy_days": null,
       "note": "High 69\u00b0F, rain 1.03 in. The forecast had the busiest hour at 1 PM, with about 7,630 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 410 MW, at 5 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -3716,6 +3735,7 @@
       "peak": 16,
       "worst": 13,
       "busy": null,
+      "busy_days": null,
       "note": "High 81\u00b0F, rain 0.48 in. The forecast had the busiest hour at 4 PM, with about 8,590 megawatts (MW).",
       "verdict": "The yellow band held 19 of 24 hours, and the other 5 are circled. It aims for about 22. The biggest miss was 770 MW, at 1 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -3910,6 +3930,7 @@
       "peak": 16,
       "worst": 16,
       "busy": 75,
+      "busy_days": 14,
       "note": "High 91\u00b0F, rain 0.92 in. The forecast had the busiest hour at 4 PM, with about 9,530 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 510 MW, at 4 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -4104,6 +4125,7 @@
       "peak": 14,
       "worst": 12,
       "busy": null,
+      "busy_days": null,
       "note": "High 84\u00b0F, rain 2.87 in. The forecast had the busiest hour at 2 PM, with about 7,920 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 480 MW, at noon.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -4303,6 +4325,7 @@
       "peak": 16,
       "worst": 17,
       "busy": null,
+      "busy_days": null,
       "note": "High 75\u00b0F. The forecast had the busiest hour at 4 PM, with about 6,860 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 190 MW, at 5 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -4497,6 +4520,7 @@
       "peak": 19,
       "worst": 16,
       "busy": null,
+      "busy_days": null,
       "note": "High 63\u00b0F, rain 1.58 in. The forecast had the busiest hour at 7 PM, with about 5,200 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 150 MW, at 4 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -4696,6 +4720,7 @@
       "peak": 17,
       "worst": 12,
       "busy": null,
+      "busy_days": null,
       "note": "High 68\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,770 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 120 MW, at noon.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -4890,6 +4915,7 @@
       "peak": 19,
       "worst": 23,
       "busy": null,
+      "busy_days": null,
       "note": "High 60\u00b0F, rain 1.84 in. The forecast had the busiest hour at 7 PM, with about 5,350 megawatts (MW).",
       "verdict": "The yellow band held 21 of 24 hours, and the other 3 are circled. It aims for about 22. The biggest miss was 250 MW, at 11 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -5089,6 +5115,7 @@
       "peak": 17,
       "worst": 8,
       "busy": null,
+      "busy_days": null,
       "note": "High 64\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 50 MW, at 8 AM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -5283,6 +5310,7 @@
       "peak": 17,
       "worst": 16,
       "busy": null,
+      "busy_days": null,
       "note": "High 61\u00b0F, rain 1.66 in. The forecast had the busiest hour at 5 PM, with about 5,880 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 110 MW, at 4 PM.",
       "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
@@ -5301,157 +5329,352 @@
     "days": [
      {
       "kind": "normal",
-      "date": "2026-12-25",
-      "title": "Friday, December 25, 2026",
+      "date": "2026-12-26",
+      "title": "Saturday, December 26, 2026",
       "sunrise": 7,
       "sunset": 16,
       "levels": [
        [
-        4289,
-        4397,
-        4511
+        4630,
+        4750,
+        4879
        ],
        [
-        4111,
-        4213,
-        4320
+        4460,
+        4573,
+        4693
        ],
        [
-        3999,
-        4098,
-        4203
+        4334,
+        4445,
+        4560
        ],
        [
-        3935,
-        4035,
-        4139
+        4259,
+        4368,
+        4481
        ],
        [
-        3941,
-        4042,
-        4147
+        4255,
+        4364,
+        4477
        ],
        [
-        4042,
-        4151,
-        4264
+        4323,
+        4438,
+        4557
        ],
        [
-        4240,
-        4360,
-        4485
+        4479,
+        4604,
+        4733
        ],
        [
-        4453,
-        4588,
-        4727
+        4631,
+        4770,
+        4914
        ],
        [
-        4687,
-        4838,
-        4994
+        4718,
+        4866,
+        5019
        ],
        [
-        4852,
+        4808,
+        4964,
+        5128
+       ],
+       [
+        4875,
+        5039,
+        5211
+       ],
+       [
+        4936,
+        5106,
+        5286
+       ],
+       [
+        4973,
+        5150,
+        5338
+       ],
+       [
         5013,
-        5182
+        5186,
+        5374
        ],
        [
-        4963,
-        5130,
-        5306
-       ],
-       [
-        5016,
-        5192,
-        5378
-       ],
-       [
-        5032,
-        5213,
-        5406
-       ],
-       [
-        5069,
-        5245,
-        5436
-       ],
-       [
-        5131,
-        5302,
-        5488
-       ],
-       [
+        5044,
         5215,
+        5401
+       ],
+       [
+        5111,
+        5278,
+        5461
+       ],
+       [
+        5235,
+        5399,
+        5579
+       ],
+       [
+        5372,
+        5532,
+        5709
+       ],
+       [
+        5382,
+        5539,
+        5712
+       ],
+       [
+        5320,
+        5471,
+        5638
+       ],
+       [
+        5234,
         5381,
-        5562
+        5542
        ],
        [
-        5400,
-        5563,
-        5744
+        5118,
+        5260,
+        5415
        ],
        [
-        5490,
-        5651,
-        5828
+        4940,
+        5078,
+        5227
        ],
        [
-        5394,
-        5546,
-        5714
-       ],
-       [
-        5273,
-        5418,
-        5578
-       ],
-       [
-        5198,
-        5339,
-        5492
-       ],
-       [
-        5109,
-        5243,
-        5388
-       ],
-       [
-        4958,
-        5082,
-        5217
-       ],
-       [
-        4783,
-        4902,
-        5030
+        4744,
+        4877,
+        5019
        ]
       ],
       "used": [
-       4389,
-       4182,
-       4079,
-       4024,
-       4016,
-       4102,
-       4260,
-       4416,
-       4603,
-       4837,
-       5035,
-       5077,
-       5001,
-       5043,
-       5137,
-       5241,
-       5354,
-       5431,
-       5376,
-       5289,
-       5228,
-       5165,
-       5044,
-       4890
+       4730,
+       4586,
+       4493,
+       4429,
+       4413,
+       4481,
+       4656,
+       4822,
+       4940,
+       5026,
+       5082,
+       5115,
+       5118,
+       5148,
+       5184,
+       5256,
+       5398,
+       5513,
+       5493,
+       5432,
+       5347,
+       5252,
+       5066,
+       4865
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 18,
+      "worst": 8,
+      "busy": null,
+      "busy_days": null,
+      "note": "High 47\u00b0F. The forecast had the busiest hour at 6 PM, with about 5,540 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 70 MW, at 8 AM.",
+      "made": "This forecast was practice for the 2027 test. It was saved on December 25, before the day began, and published late, on December 27.",
+      "saved": "December 25",
+      "score": {
+       "gridcast": 34,
+       "operator": 54,
+       "simple_rule": 41
+      },
+      "words": "This was a practice day for the 2027 test, so its score counts for nothing."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-12-28",
+      "title": "Monday, December 28, 2026",
+      "sunrise": 7,
+      "sunset": 16,
+      "levels": [
+       [
+        4537,
+        4644,
+        4758
+       ],
+       [
+        4383,
+        4484,
+        4591
+       ],
+       [
+        4261,
+        4360,
+        4464
+       ],
+       [
+        4198,
+        4296,
+        4398
+       ],
+       [
+        4218,
+        4317,
+        4421
+       ],
+       [
+        4388,
+        4494,
+        4605
+       ],
+       [
+        4716,
+        4836,
+        4960
+       ],
+       [
+        5035,
+        5168,
+        5307
+       ],
+       [
+        5283,
+        5430,
+        5582
+       ],
+       [
+        5447,
+        5607,
+        5774
+       ],
+       [
+        5550,
+        5720,
+        5901
+       ],
+       [
+        5651,
+        5829,
+        6019
+       ],
+       [
+        5698,
+        5880,
+        6075
+       ],
+       [
+        5711,
+        5889,
+        6082
+       ],
+       [
+        5726,
+        5903,
+        6096
+       ],
+       [
+        5776,
+        5951,
+        6142
+       ],
+       [
+        5887,
+        6060,
+        6251
+       ],
+       [
+        5984,
+        6151,
+        6335
+       ],
+       [
+        5817,
+        5975,
+        6149
+       ],
+       [
+        5671,
+        5826,
+        5998
+       ],
+       [
+        5524,
+        5673,
+        5837
+       ],
+       [
+        5338,
+        5479,
+        5633
+       ],
+       [
+        5076,
+        5212,
+        5359
+       ],
+       [
+        4816,
+        4946,
+        5086
+       ]
+      ],
+      "used": [
+       4595,
+       4429,
+       4329,
+       4276,
+       4321,
+       4518,
+       4881,
+       5238,
+       5535,
+       5794,
+       5981,
+       6079,
+       6147,
+       6167,
+       6155,
+       6153,
+       6235,
+       6235,
+       6108,
+       5958,
+       5790,
+       5592,
+       5311,
+       5014
       ],
       "sky": [
        "clouds",
@@ -5480,16 +5703,17 @@
        "clouds"
       ],
       "peak": 17,
-      "worst": 8,
+      "worst": 13,
       "busy": null,
-      "note": "High 55\u00b0F, rain 0.23 in. The forecast had the busiest hour at 5 PM, with about 5,650 megawatts (MW).",
-      "verdict": "The yellow band held 16 of 24 hours, and the other 8 are circled. It aims for about 22. The biggest miss was 240 MW, at 8 AM.",
-      "made": "This forecast was practice for the 2027 test. It was saved on December 24, before the day began, and published late, on December 27.",
-      "saved": "December 24",
+      "busy_days": null,
+      "note": "High 46\u00b0F, rain 1.98 in. The forecast had the busiest hour at 5 PM, with about 6,150 megawatts (MW).",
+      "verdict": "The yellow band held 17 of 24 hours, and the other 7 are circled. It aims for about 22. The biggest miss was 280 MW, at 1 PM.",
+      "made": "This forecast was practice for the 2027 test. It was saved on December 27, before the day began.",
+      "saved": "December 27",
       "score": {
-       "gridcast": 113,
-       "operator": 75,
-       "simple_rule": 102
+       "gridcast": 126,
+       "operator": 145,
+       "simple_rule": 124
       },
       "words": "This was a practice day for the 2027 test, so its score counts for nothing."
      }
@@ -9428,6 +9652,9 @@
  },
  "scores": {
   "summary": "In a test covering January to November 2026, Gridcast's average miss was 8% smaller than the grid operator's and 4% smaller than a simple rule's. There was no clear difference in summer or in the busiest hours.",
+  "limits": [
+   "The test was run in December 2026, on days already past, and you only have the author's word that the model was finished beforehand. The 2027 test is public."
+  ],
   "groups": [
    {
     "name": "All hours",

@@ -12,6 +12,7 @@ import { brightness, type Light, lit, mix, type Skies, turned } from './light';
 import { between, ease, type Moment, near, useMoment } from './moment';
 import { People } from './people';
 import { build, dice, NARROW, type Paint, PAINTS, type Plan, rect, type Shape, type Street, WIDE, type Window } from './plan';
+import { stripes } from './stripes';
 import { Drawing, Ride } from './town';
 import { Drift, Fall, Heat } from './weather';
 
@@ -221,10 +222,11 @@ const Halo = memo(({ at, hours, color }: { at: Frame; hours: Hour[]; color: stri
   </G>
 ));
 
-const Band = memo(({ at, hours, paint }: { at: Frame; hours: Hour[]; paint: string }) => (
+const Band = memo(({ at, hours, paint, stripe }: { at: Frame; hours: Hour[]; paint: string; stripe?: string }) => (
   <>
     <Path d={band(at, hours, 'q05', 'q95')} fill={COAL} stroke={COAL} strokeWidth={at.narrow ? 4 : 5.6} strokeLinejoin="round"/>
     <Path d={band(at, hours, 'q05', 'q95')} fill={paint}/>
+    {stripe && <Path d={stripes(hours.map(({ q05 }) => q05), hours.map(({ q95 }) => q95), at.narrow ? 2 / 3 : 1 / 3, at.x, at.y)} fill={stripe}/>}
   </>
 ));
 
@@ -296,9 +298,9 @@ export type Shown = { outcome: boolean; normal: boolean }; // what happened, and
 const shimmer = ({ town, street }: Frame, { skyline }: Place) => [0, 1].map((odd) => skyline.map((up, i) => (
   i % 5 === 2 && (i % 10 > 4) === !!odd ? [0, 11, 22].map((aside, j) => `M${((i * 24 + aside - town!.left) * town!.x).toFixed(0)} ${(street - up * town!.y - 12 - (j % 2) * 5).toFixed(0)}q6 -5 0 -10t0 -10t0 -10`).join('') : '')).join(''));
 
-export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, here, bare, time, paint, numbers }: {
+export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, here, bare, time, paint, stripe, numbers }: {
   at: Frame; hours: Hour[]; skies: Skies; lights: Light[]; moment: Moment; shown: Shown; still: boolean; here: boolean; bare: boolean; // bare: the street alone, before there are numbers
-  paint: string; // of the band
+  paint: string; stripe?: string; // of the band, and of the stripes in it
   numbers: string; // the megawatts of the scale that found room for their number, between spaces
   until: Moment; // how far the day has run, when the reader asks what happened
   place?: Place | null; soft: Light[]; time?: number; // today's drawing, null for the street in plan.ts, and undefined until it is known; its light, and its clocks
@@ -332,7 +334,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
         {here && <Fall at={at} moment={moment} last={last} light={light}/>}
       </Turn>
       {!bare && <Glide moment={moment} last={last} light={light}>{(now) => <Sheet at={at}><Halo at={at} hours={hours} color={now.sky}/></Sheet>}</Glide>}
-      {!bare && <Sheet at={at}><Band at={at} hours={hours} paint={paint}/></Sheet>}
+      {!bare && <Sheet at={at}><Band at={at} hours={hours} paint={paint} stripe={stripe}/></Sheet>}
       <Fade on={shown.normal}><Sheet at={at}><Dotted at={at} hours={hours}/></Sheet></Fade>
       <Sheet at={at}>
         {!bare && <Middle at={at} hours={hours} thin={shown.normal}/>}

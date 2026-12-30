@@ -8,7 +8,7 @@ import type { Real, Year } from '../api';
 import { backToTop, Button, Inside, Pair, Quiet, Section, T, upTo } from '../parts/basics';
 import { Change, GOES, useRest } from '../parts/change';
 import { Compared } from '../parts/compare';
-import { Backups, byBackup, RULE } from '../parts/daily';
+import { Backups, RULE } from '../parts/daily';
 import { Curb, Marks } from '../parts/days';
 import { Months } from '../parts/months';
 import { Where } from '../parts/where';
@@ -50,15 +50,16 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
   const forecast = useReal(real, useMemo(() => onStreet(day, month), [day, month]), moment, still, () => (wide && !low ? backToTop(path, still ? 'fade' : 'glide', 40) : upTo(number.current, still))), average = usePast(year, useMemo(() => averaged(months[month], ofPast), [months, month, ofPast]), moment);
   const now = side === 'past' ? average : forecast;
   const most = useMemo(() => topFor(Math.max(...real.months.flatMap(({ days }) => days.flatMap(({ levels, used }) => [...levels.map(([,, q95]) => q95), ...used])))), [real]); // the same for all days, so that they can be compared
-  const leads = useMemo(() => [...real.months.flatMap(({ days }) => days.map(leadOf)), ...months.flatMap(({ kinds }) => kinds.map(({ lead }) => lead))].sort((a, b) => b.length - a.length).slice(0, 3), [real, months]);
+  const leads = useMemo(() => [...real.months.flatMap(({ days }) => days.map((each) => leadOf(each, real.official))), ...months.flatMap(({ kinds }) => kinds.map(({ lead }) => lead))].sort((a, b) => b.length - a.length).slice(0, 3), [real, months]);
   const why = went ? month !== went.to ? '' : `${now.none(names[went.from], wish)}, so this is ${names[went.to]}.` : kind !== wish ? `${now.none(names[month], wish)}, so this is a ${kind} one.` : '';
   const change = (next: typeof side) => { now.leave(); setSide(next); choice.moved(); };
   useEffect(() => { if (side === 'past') (back.current as unknown as HTMLElement | null)?.focus?.({ preventScroll: true }); }, [side]); // the link that led here is gone
   const mark = `${side} ${day.title} ${kind}`, told = useRest({ now, day, kind, side, reason: [why, now.caution].filter(Boolean).join(' ') }, mark, season.moving ? 120 : 0); // the words don't run along with the slider
   const all = real.kinds[told.kind], such = `${all.days} ${told.kind} days`, score = told.side === 'gridcast' ? told.day.score : null, few = all.days < 30;
-  const far = `${told.side === 'past' ? "An average of past days isn't a forecast. This is how far off the forecasts were on such days."
+  const trial = !!score && !!told.day.saved && real.official; // a practice day's score is that of the model that is now the backup, and the averages are the other one's
+  const far = trial ? `${told.day.words} One day says little.` : `${told.side === 'past' ? "An average of past days isn't a forecast. This is how far off the forecasts were on such days."
     : told.day.words ? `${told.day.words} One day says little${few ? `, and even over ${such} the difference could be luck` : ''}.`
-      : `This day has no score yet, so here is the average of the ${such} from January to November ${real.year}.${few ? ' With so few days, the difference could be luck.' : ''}`} ${told.day.saved && told.side === 'gridcast' ? 'The averages are from a test run' : 'The test was run'} in December 2026, on days already past${byBackup(real.official)}.`;
+      : `This day has no score yet, so here is the average of the ${such} from January to November ${real.year}.${few ? ' With so few days, the difference could be luck.' : ''}`} ${real.limit ?? `${told.day.saved && told.side === 'gridcast' ? 'The averages are from a test run' : 'The test was run'} in December 2026, on days already past.`}`;
   const kinds = <T kind="small">Hot days reached 90°F. Stormy days stayed below that and had at least half an inch of rain and no measurable snow. Snowy days had at least a tenth of an inch of snow. All other days are normal ones.</T>;
   return (
     <>
@@ -86,7 +87,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
         <Section>How far off were the forecasts?</Section>
         <Pair>{[<Change key="far" words mark={far}><T>{far}</T></Change>, RULE]}</Pair>
       </Inside>
-      <Backups when={real.official}><Compared when={`on ${told.kind} days`} rows={[...(score ? [{ id: 'day', name: `${told.day.title.replace(/^\w+, /, '')}${told.day.saved ? ', practice' : ''}`, ...score }] : []), { id: 'all', name: `All ${such}, January to November ${real.year}`, ...all.miss }]} most={real.most}/></Backups>
+      <Backups when={trial}><Compared when={trial ? 'on this day' : `on ${told.kind} days`} rows={[...(score ? [{ id: 'day', name: `${told.day.title.replace(/^\w+, /, '')}${told.day.saved ? ', practice' : ''}`, ...score }] : []), ...(trial ? [] : [{ id: 'all', name: `All ${such}, January to November ${real.year}`, ...all.miss }])]} most={real.most}/></Backups>
       <Change words mark={side}>
         <Inside style={[styles.notes, wide ? styles.two : styles.one]}>
           <View style={[styles.text, wide && styles.half]}>

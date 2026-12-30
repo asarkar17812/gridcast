@@ -97,7 +97,7 @@ function Row({ name, points }: { name: string; points: Point[] }) {
 const BAND = <T><T kind="strong">The yellow band.</T> Nobody can know tomorrow's use exactly. The line is Gridcast's forecast, and the band is the range where the real number is likely to be. It's wider when a day is harder to forecast.</T>;
 
 /** What Gridcast is, before its scores. Wide, the words on the band are below the band. */
-export function What() {
+export function What({ official }: { official?: boolean }) {
   const wide = useWide(), known = useScreenKnown(), page = usePage(), gutter = useGutter();
   return (
     <Inside>
@@ -107,7 +107,7 @@ export function What() {
         <View style={[styles.words, wide && styles.half]}>
           {!wide && BAND}
           <T><T kind="strong">Why forecast electricity?</T> At every moment, power plants have to supply as much as people use. So the state's grid operator, NYISO, makes its own forecast each day and uses it to plan which plants will run the next day.</T>
-          <T><T kind="strong">How it works.</T> Gridcast starts from the operator's public forecast and tries to improve it. It has learned from past days when that forecast tends to be too high or too low. It also uses weather forecasts, the calendar and the city's latest electricity use.</T>
+          <T><T kind="strong">How it works.</T> {official ? "Gridcast averages three forecasts. Two start from the operator's public forecast and correct it: they have learned from past days when it tends to be too high or too low. The third continues the city's own past use." : "Gridcast starts from the operator's public forecast and tries to improve it. It has learned from past days when that forecast tends to be too high or too low."} It also uses weather forecasts, the calendar and the city's latest electricity use.</T>
         </View>
         <View style={[styles.words, wide && styles.half]}>
           {wide && BAND}
