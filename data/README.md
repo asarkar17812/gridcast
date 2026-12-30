@@ -4,13 +4,14 @@ Gridcast's main source is the New York Independent System Operator (NYISO), whic
 affiliated with it.
 
 Only [audit/](audit) is in git, and only the files that [.gitignore](../.gitignore) names. The other folders hold source data
-or what the daily programs keep, with their logs and ledgers, and stay on my computer. So do the daily files in
+or what the daily programs keep, with their logs and ledgers, and stay in my private storage
+on Amazon. So do the daily files in
 [forecasts/](../forecasts/README.md), because they contain NYISO's load forecast for New York City (Zone J). Only the ledger
 with their checksums is in git.
 
 The [commands to reproduce the results](../docs/reproduce.md#the-commands-in-order) make `bronze/` and `silver/` again, except
-`bronze/nyiso_first/`. Do not rebuild them on the computer that keeps the daily record: rebuilt tables may differ slightly.
-[After a loss](../docs/daily_run.md#after-losing-the-disk) it uses its second copy.
+`bronze/nyiso_first/`. Do not rebuild them in the folder that keeps the daily record: rebuilt tables may differ slightly.
+After a loss it uses one of its [copies](../docs/amazon.md#what-is-kept-twice).
 
 | Folder | Content |
 |---|---|

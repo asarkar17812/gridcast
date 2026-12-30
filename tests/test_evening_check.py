@@ -89,11 +89,11 @@ def test_the_advice_fits_the_trouble(tmp_path, capsys):
     path.write_bytes(ledger(("2027-02-10", "main", {"frozen_code": False}), BOTH[1]))
     check.main(["--ledger", str(path)], at("2027-02-09 18:23"))
     said = capsys.readouterr().out
-    assert "changes nothing" in said and "forecast_tomorrow.py" not in said  # it would find the file and do nothing
+    assert "changes nothing" in said and "if-an-e-mail-comes" not in said  # it would find the file and do nothing
     path.write_bytes(ledger(BOTH[0]))
     check.main(["--ledger", str(path)], at("2027-02-09 18:23"))
     said = capsys.readouterr().out
-    assert "changes nothing" not in said and "forecast_tomorrow.py --upload-ledger" in said
+    assert "changes nothing" not in said and "docs/amazon.md#if-an-e-mail-comes" in said
 
 
 @pytest.mark.parametrize("time, words", [("11:23", "again at 13:00, 17:00, 21:00, 22:05, 22:50, 23:40."), ("21:58", "again at 22:05, 22:50, 23:40."), ("22:50", "again at 23:40."), ("23:41", "look now")])

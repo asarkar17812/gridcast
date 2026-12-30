@@ -20,12 +20,12 @@ endorse it. The forecasts are at [gridcastnyc.org](https://gridcastnyc.org).
 
 ## One day of Gridcast
 
-Every morning at 9:30, Gridcast [starts on my computer](docs/daily_run.md), which has to be on. It takes the operator's
-forecast, the weather forecast and recent electricity use, and makes its own forecast for the next day. If that fails, it
-tries again until shortly before midnight. The daily runs started on December 24, 2026.
+Every morning at 9:30, Gridcast [starts by itself on AWS](docs/amazon.md), Amazon's cloud. It takes the operator's forecast,
+the weather forecast and recent electricity use, and makes its own forecast for the next day. If that fails, it tries again
+until shortly before midnight. The daily runs started on my computer on December 24, 2026, and moved to AWS on December 30.
 
-The new forecast is due [on GitHub](forecasts/README.md#gridcasts-own-forecast-is-public) at about 10:30, and every hour a
-program on AWS fetches the newest one for the site. Once the day is over, the site's Record page sets it beside the
+The new forecast is due [on GitHub](forecasts/README.md#gridcasts-own-forecast-is-public) at about 10:30, and every hour
+another program on AWS fetches the newest one for the site. Once the day is over, the site's Record page sets it beside the
 operator's and what the city really used.
 
 ## Results

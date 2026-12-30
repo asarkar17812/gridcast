@@ -173,7 +173,7 @@ Most of the study's Phase 1 is in place: ingestion, checksummed raw files, Parqu
 | Step | Status |
 |---|---|
 | 1. Python 3.12 | Open: the forecasts and results still use 3.10. GitHub also runs the tests [on Linux with 3.12](../.github/workflows/tests.yml) |
-| 2. Daily load forecast | Running since 24 December, as a [Windows task](daily_run.md) with a [public record](../forecasts/README.md). An [evening](evening_forecast.md) and a [same-day](today_forecast.md) forecast were added on 27 December, each with its own record |
+| 2. Daily load forecast | Running since 24 December, [on Amazon](amazon.md) since 30 December, with a [public record](../forecasts/README.md). An [evening](evening_forecast.md) and a [same-day](today_forecast.md) forecast were added on 27 December, each with its own record |
 | 3. First-published files | The program and its [set-up](daily_run.md#first-versions-of-other-nyiso-files) are in the repository. Whether its task is running cannot be seen in the repository |
 
 Built since, beyond this list: a [Linux container](container.md), a [daily run in shadow](shadow_run.md) that writes no official record, the [web page](../demo/README.md) and the [app on Amazon](../app/README.md). None of them forecasts prices or runs the battery. That part has not changed since this report, apart from the code fix of 25 December.

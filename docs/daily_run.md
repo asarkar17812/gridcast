@@ -1,6 +1,10 @@
 # Alerts, copies and recovery for the daily run
 
-The daily forecast is made by a Windows task ([test rules](../forecasts/README.md)). This page is about what happens when
+*Since 30 December 2026 the same programs run [on Amazon](amazon.md), and that page says what happens there.* The Windows tasks on this
+page are switched off. They are the way back if Amazon fails for longer. What is said here about records, second copies and recovery
+holds for both.
+
+Until then the daily forecast was made by a Windows task ([test rules](../forecasts/README.md)). This page is about what happens when
 something goes wrong with it. A lost day of the 2027 test cannot be made good later. All times are New York time.
 
 The task, *Gridcast daily load forecast*, runs at 9:30, 10:30, 13:00, 17:00, 21:00, 22:05, 22:50 and 23:40 and logs to `data/live/run.log`.

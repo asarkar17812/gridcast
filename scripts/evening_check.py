@@ -8,7 +8,7 @@ and nothing in the ledger speaks against them, otherwise with 1 and the reasons.
 line reached GitHub, nor what is in the forecast files. scripts/live_report.py checks both.
 
 GitHub runs this every hour from late morning to evening (.github/workflows/evening_check.yml) and can send an e-mail if it
-fails. A computer that is off, signed out or without a network cannot report that itself. It needs only Python.
+fails. If nothing runs on Amazon at all, nothing there can be relied on to report it. It needs only Python.
 """
 import argparse
 import datetime as dt
@@ -76,17 +76,15 @@ def problems(ledger: bytes, frozen: dict, day: dt.date) -> list[str]:
     return out
 
 
-MISSING = """There is time until midnight in New York. If the computer that makes the forecasts is off or nobody is signed in, switch it on
-and sign in: it starts the missed run by itself about ten minutes later. {tries}
-To see why it failed, open data\\live\\run.log there. To try again at once, run:
-    .venv\\Scripts\\python.exe scripts\\forecast_tomorrow.py --upload-ledger"""
+MISSING = """There is time until midnight in New York. {tries}
+What to do if they go on failing, all in a browser: https://github.com/asarkar17812/gridcast/blob/main/docs/amazon.md#if-an-e-mail-comes"""
 USELESS = """There is time until midnight in New York, but running the forecast again changes nothing while that day's file exists.
 See "A forecast that would not count" in docs/daily_run.md."""
 
 
 def tries(now: dt.datetime) -> str:
     left = [t for t in LATER if t > f"{now:%H:%M}"]
-    return f"If it is on, it tries again at {', '.join(left)}." if left else "If it is on, its last try has begun or is over, so look now."
+    return f"The jobs on Amazon try again at {', '.join(left)}." if left else "The last try on Amazon has begun or is over, so look now."
 
 
 def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> int:
