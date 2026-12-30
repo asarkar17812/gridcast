@@ -89,8 +89,8 @@ Nothing goes to GitHub unless you add `--upload` or `--upload-ledger`.
 | `scripts/time_stamps.py` | Has two public authorities [time-stamp](../forecasts/README.md#a-second-clock) each record's newest line |
 | `scripts/live_report.py` | Lists saved and missed days, and checks the record. `--score` adds errors so far |
 
-All but `practice_score.py` and `live_report.py` run as Windows tasks on my computer, which must be on and signed in.
-[Alerts, copies and recovery](daily_run.md) has their hours and set-up.
+All but `practice_score.py` and `live_report.py` run every day [on Amazon](amazon.md). They can also run as Windows tasks, as they did
+until December 30, 2026: [Alerts, copies and recovery](daily_run.md) has the set-up.
 
 ## Rules the code enforces
 

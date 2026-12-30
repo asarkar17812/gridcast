@@ -19,10 +19,10 @@ The [forecast of record for 2027](combined_2027.md) and the [evening](evening_fo
 | Page | In short |
 |---|---|
 | [Reproduce the results](reproduce.md) | Setup, commands behind the front page's numbers, daily programs, and rules the code enforces |
-| [Alerts, copies and recovery](daily_run.md) | Scheduled tasks, who notices a failure, what is kept twice, and recovery after losing the disk |
+| [Alerts, copies and recovery](daily_run.md) | The Windows tasks, used until 30 December 2026 and kept as the way back: alerts, second copies, and recovery after losing the disk |
 | [Linux container](container.md) | Made the first two saved days again, byte for byte |
-| [Daily run in shadow on Linux](shadow_run.md) | Same forecasts as Windows on one live day, inputs equal up to rounding. The official run stays on Windows at least until the seven newest shared days all agree. A trial runs on Amazon |
-| [All daily jobs on Amazon](amazon.md) | Being set up: the same programs on a schedule there, the sign-in to GitHub, copies and alarms |
+| [Daily run in shadow on Linux](shadow_run.md) | Same forecasts as Windows on one live day, inputs equal up to rounding. The first step of the move to Amazon |
+| [All daily jobs on Amazon](amazon.md) | Where the official forecasts are made since 30 December 2026: the schedule, the sign-in to GitHub, copies, alarms, and what to do when one comes |
 | [The app](../app/README.md) | What it shows, how to run it and put it on Amazon, and what is not done |
 | [The first web page](../demo/README.md) | Four invented days beside the real 2026 scores and record. How to run it |
 

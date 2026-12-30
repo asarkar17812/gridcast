@@ -8,7 +8,7 @@
     python scripts/shadow_run.py --replay 2026-12-26   a past day again, offline, from the files fetched before each of its
                                                        official forecasts. Needs the official data/bronze, not the shadow's own
 
-The official record is written on one Windows computer only. This run works in SHADOW (--shadow, /shadow), reads the
+The official record is written in one place only (docs/amazon.md). This run works in SHADOW (--shadow, /shadow), reads the
 official files in OFFICIAL (--official, /official: its forecasts and data/live, mounted read-only), and has no way to
 upload. Its code, its 10:00 cut-off and its frozen models are the official ones. It refuses a folder that overlaps the
 official ones or whose ledger holds lines from another system, and a disk without the locks and names that saving rests

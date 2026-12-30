@@ -2,10 +2,10 @@
 
 [`scripts/shadow_run.py`](../scripts/shadow_run.py) does everything the daily run does, on Linux and in a folder of
 its own: download, check, join, forecast, save, log. It uses the official code, 10:00 cut-off and frozen models.
-**The official record is still written by the Windows task alone.** The shadow cannot add to it: it works on its own
+**The official record is written in one place alone,** since 30 December 2026 [on Amazon](amazon.md), before that by a Windows task. The shadow cannot add to it: it works on its own
 volumes, reads the official files read-only, holds no sign-in for GitHub, and refuses a folder that overlaps the official
-ones or has a ledger from another system. `forecast_tomorrow.py`, which writes the record, refuses to run anywhere but on
-Windows.
+ones or has a ledger from another system. `forecast_tomorrow.py`, which writes the record, runs on
+Linux only with `--official`.
 
 ## Use
 
@@ -88,7 +88,7 @@ and Linux compute functions such as the arctangent slightly differently, so this
 
 *Changed on 28 December 2026, before the test, by the author's decision:* the rule now allows differences of up to 0.000000001 in the inputs. In return it asks for
 the seven newest shared days, every one of them, instead of one shared day. A day that fails starts the count again and is reported all the same. It also asks for forecasts within
-1 MW and for the old run to be off first. Until all of that is shown, the Windows task stays where it is. If the new run fails
+1 MW and for the old run to be off first. Before the test a smaller check was allowed, and the run moved on 30 December. If the new run fails
 after a move, the run may go back to the old computer without new checks.
 
 **Not shown:** a real power cut, days with 23 or 25 hours, the first forecast of a new
@@ -96,7 +96,7 @@ month, and more than one live day.
 
 ## On Amazon
 
-*Since 28 December 2026, a trial.* The same container runs on Amazon beside the Windows computer, to show whether the daily run could move there. It saves
+*A trial from 28 to 30 December 2026. Since then the [official jobs](amazon.md) run on Amazon, and it is no longer needed.* The same container runs on Amazon beside the Windows computer, to show whether the daily run could move there. It saves
 its own forecasts and cannot write to the official record. [`infra/trial_run.yaml`](../infra/trial_run.yaml) describes all of it, apart from the app and its Terraform.
 
 - **When:** 9:34, 10:34, 13:04, 17:04 and 21:04, New York time, three or four minutes after the tries of the Windows task. A later try does nothing if the day is saved.

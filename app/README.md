@@ -59,7 +59,7 @@ What the city used comes from the U.S. Energy Information Administration (EIA). 
 
 ### The live page
 
-The [daily run](../forecasts/README.md) on my computer publishes Gridcast's forecasts to a GitHub branch,
+The [daily run](../docs/amazon.md), also on Amazon, publishes Gridcast's forecasts to a GitHub branch,
 [`public-forecast`](https://github.com/asarkar17812/gridcast/tree/public-forecast). Every hour, a
 [program on Amazon](#the-hourly-gathering) fetches the newest for the site.
 
