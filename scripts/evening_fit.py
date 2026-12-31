@@ -18,6 +18,7 @@ import four_ideas  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast import evening, mild_day  # noqa: E402
 from gridcast import rain_snow_sun as rss  # noqa: E402
+from gridcast.ingestion import weather  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 
@@ -27,7 +28,9 @@ def sky(days: pd.Series) -> pd.DataFrame:
     files = sorted((four_ideas.ROOT / "data" / "bronze" / "weather" / "nbm").glob("*/*.csv"))
     raw = pd.concat([pd.read_csv(f, usecols=["runtime", "ftime", "p06", "s06", "sol"]) for f in files])
     raw["run"], raw["time"] = (pd.to_datetime(raw[c]).dt.tz_localize("UTC") for c in ("runtime", "ftime"))
-    chosen = pd.read_parquet(four_ideas.SILVER / "weather_forecast.parquet", filters=[("source", "==", "nbm")]).groupby("local_day")["run_time"].first()
+    # as in weather_forecast.parquet, which backfill_weather.py cannot write before it has all of Open-Meteo's files as well
+    native = weather.load_nbm(f"{days.min():%Y-%m-%d}", f"{days.max():%Y-%m-%d}")
+    chosen = weather.nbm_day_ahead(native, pd.DatetimeIndex(days.unique()), weather.read_nbm_uploads()).groupby("local_day")["run_time"].first()
     tables = {}
     for run, g in raw[raw["run"].isin(set(chosen))].groupby("run"):
         t = g.drop_duplicates("time").set_index("time").sort_index()[["p06", "s06", "sol"]].set_axis(["rain", "snow", "sun"], axis=1).astype(float)

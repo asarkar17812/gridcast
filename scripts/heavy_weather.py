@@ -7,7 +7,8 @@
     python scripts/heavy_weather.py street     do 475 street sensors tell more than three stations? Summers of 2018 and 2019, in hindsight
     python scripts/heavy_weather.py after      after that: the same on January 2025 to October 2026, and the hindsight table for the years after 2014
 
-Needs scripts/heavy_weather_data.py, ``scripts/old_years.py download`` and ``build``, and ``scripts/structure.py fit 2011-01 2019-12``.
+Needs scripts/heavy_weather_data.py, ``scripts/old_years.py download`` and ``build``, ``scripts/structure.py fit 2011-01 2019-12`` and, for
+``after``, ``scripts/four_ideas.py parts``.
 The plan and the results are in docs/heavy_weather.md. Results go to data/audit/heavy_weather.json: cuts, and losses and errors in MW,
 none of NYISO's values.
 """
@@ -275,10 +276,16 @@ def old() -> tuple[pd.DataFrame, pd.DataFrame]:
     return structure.old_inputs().loc[f.index], f
 
 
+def recent_parts() -> pd.DataFrame:
+    """The three models and the simple rule one by one since January 2025, from ``scripts/four_ideas.py parts``, rounded as in the table behind the published results."""
+    parts = pd.read_parquet(bronze.ROOT / "data" / "silver" / "load_parts.parquet").astype("float32")
+    return parts[parts.index >= pd.Timestamp("2025-01-01", tz=EASTERN)]
+
+
 @lru_cache
 def recent_years() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """The same for 2025 and 2026, from the forecasts that scripts/all_cases.py keeps."""
-    x, parts = pd.read_parquet(bronze.ROOT / "data" / "silver" / "load_inputs.parquet"), pd.read_parquet(bronze.ROOT / "data" / "research" / "forecasts_recent.parquet")
+    """The same for 2025 and 2026."""
+    x, parts = pd.read_parquet(bronze.ROOT / "data" / "silver" / "load_inputs.parquet"), recent_parts()
     x = x[x["local_day"].between(*RECENT)]
     f = structure.mix({n: parts.loc[x.index, [f"{n}|{q}" for q in ls.LEVELS]].set_axis(old()[1].columns, axis=1) for n in structure.PLAIN}, structure.PLAIN)
     return x, f
