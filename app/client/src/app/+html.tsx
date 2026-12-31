@@ -37,7 +37,7 @@ html[native-dark-active] a{--native-dark-link-color:currentcolor;--native-dark-v
 html[data-painted] :is([data-testid=picture] :not([dir]),[data-stay],[data-stay] :not([dir]),svg,:empty){background-color:transparent!important;-webkit-background-clip:text!important;background-clip:text!important}`;
 
 // The service is asked for a page's answer while the scripts still load. They then find it in the browser.
-const ASK = `(()=>{const name={'/':'live','/how-it-works':'real','/record':'record'}[location.pathname];
+const ASK = `(()=>{const name={'/':'live','/map':'local','/how-it-works':'real','/record':'record'}[location.pathname];
 if(name)document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'/api/'+name}))})()`;
 
 // The pages know their addresses without a slash at the end.
