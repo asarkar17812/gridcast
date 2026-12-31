@@ -1,0 +1,51 @@
+{
+  "kind": "intervals",
+  "page": "docs/power_outages.md",
+  "title": "Passed by district, not by borough",
+  "level": "97.5%",
+  "note": "How much better the chances given for tomorrow were, by the score surprise.",
+  "sides": [
+    "worse",
+    "better"
+  ],
+  "rows": [
+    {
+      "group": "Homes without power, 5 boroughs"
+    },
+    {
+      "label": "Against the usual chance",
+      "value": "6.1",
+      "low": "2.5",
+      "high": "9.9"
+    },
+    {
+      "label": "Against a rule from warnings",
+      "note": "the plan asked for this too",
+      "value": "2.6",
+      "low": "-0.3",
+      "high": "5.6"
+    },
+    {
+      "group": "Reports to 311, 59 districts"
+    },
+    {
+      "label": "Against the usual chance",
+      "value": "3.2",
+      "low": "2.2",
+      "high": "4.4"
+    },
+    {
+      "label": "Against a rule from warnings",
+      "value": "2.4",
+      "low": "1.7",
+      "high": "3.1"
+    },
+    {
+      "label": "The weather alone",
+      "note": "weekday and recent reports given to both",
+      "value": "1.5",
+      "low": "0.5",
+      "high": "2.8"
+    }
+  ]
+}

@@ -109,8 +109,7 @@ python -m venv .venv
 On Linux, use `python3` in the third line and `.venv/bin/python` in the others.
 
 The tests need no data, and take about 13 minutes on GitHub's Windows machine. The [website](app/README.md#run-it-here) is
-quicker to run. [Reproduce the results](docs/reproduce.md) has the commands that download the data and score the earlier model
-again. The newer model's 106 megawatts can't be made again from this repository alone, and that page says why.
+quicker to run. [Reproduce the results](docs/reproduce.md) has the commands that download the data and make the numbers above.
 
 ## License
 

@@ -6,8 +6,7 @@
  "columns": 3,
  "key": {
   "step": "a program",
-  "ours": "a front page number",
-  "end": "not in the repository"
+  "ours": "a front page number"
  },
  "boxes": {
   "nyiso": {
@@ -51,38 +50,44 @@
   "old": {
    "at": [
     0,
-    4
+    3
    ],
    "title": "130, 125 and 119 MW",
    "text": "grid operator, simple rule, earlier model",
    "look": "ours"
   },
-  "keep": {
+  "net": {
+   "at": [
+    2,
+    3
+   ],
+   "title": "7 and 8. Two other methods",
+   "text": "a neural network and Chronos, in a set-up of their own"
+  },
+  "parts": {
    "at": [
     1,
     4
    ],
-   "title": "6. The newer model's past forecasts"
+   "title": "6. The weather-driven model by itself"
   },
-  "missing": {
-   "at": [
-    2,
-    4
-   ],
-   "title": "Study tables",
-   "text": "no program here writes two of the files",
-   "look": "end"
-  },
-  "past": {
+  "ten": {
    "at": [
     1,
     5
    ],
-   "title": "7. Score them"
+   "title": "9. The newer model's past forecasts"
+  },
+  "past": {
+   "at": [
+    1,
+    6
+   ],
+   "title": "10. Score them"
   },
   "new": {
    "at": [
-    1,
+    0,
     6
    ],
    "title": "106 MW",
@@ -108,19 +113,27 @@
    "check"
   ],
   [
+   "inputs",
+   "net"
+  ],
+  [
    "check",
    "old"
   ],
   [
    "check",
-   "keep"
+   "parts"
   ],
   [
-   "missing",
-   "keep"
+   "parts",
+   "ten"
   ],
   [
-   "keep",
+   "net",
+   "ten"
+  ],
+  [
+   "ten",
    "past"
   ],
   [
@@ -128,5 +141,5 @@
    "new"
   ]
  ],
- "alt": "Flow chart of which step needs which. Step 1 gets NYISO's files and step 3 joins them into a table. Step 2 gets weather forecasts. Step 4, the model's inputs, needs both, and step 5, which scores the earlier model for 2024, 2025 and 2026, needs step 4. Step 5 gives 130 MW for the grid operator, 125 for the simple rule and 119 for the earlier model. Gridcast's 106 MW, with the 93% and 77% of its range, comes from step 7, which needs step 6, the newer model's past forecasts. Step 6 also needs study tables, and no program in the repository writes two of their files."
+ "alt": "Flow chart of which step needs which. Step 1 gets NYISO's files and step 3 joins them into a table. Step 2 gets weather forecasts. Step 4, the model's inputs, needs both. Step 5, which scores the earlier model for 2024, 2025 and 2026, needs step 4 and gives 130 MW for the grid operator, 125 for the simple rule and 119 for the earlier model. Step 6, the weather-driven model by itself, needs step 5. Steps 7 and 8, two other methods in a set-up of their own, a neural network and Chronos, need step 4. Step 9, the newer model's past forecasts, needs steps 6 to 8. Step 10 scores them and gives Gridcast's 106 MW, with the 93% and 77% of its range."
 }

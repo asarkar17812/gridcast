@@ -17,7 +17,7 @@ flow       "columns": 3, "boxes": {"name": {"at": [column, row], "title": "...",
            around that side, for a way back. "key": {"source": "from outside"} explains the colors.
 intervals  "axis": "...", "rows": [{"label": "...", "note": "...", "value": "3.2", "low": "1.5", "high": "5.0"},
            {"group": "..."}], "unit": "%". Numbers are written as on the page. To the right is better. A dot is
-           full if its interval leaves out zero. "sides": ["worse", "better"] names the two sides of zero.
+           full if its interval leaves out zero. "sides": ["worse", "better"] names the two sides of zero. "level": "97.5%" for intervals other than 95%.
 bars       "rows": [{"label": "...", "note": "...", "value": "119", "look": "ours"}], "unit": " MW". Bars start at zero.
            "low" and "high" add an interval.
 
@@ -268,7 +268,7 @@ def intervals(sheet, spec: dict) -> int:
         sheet.parts.append(f'<path d="M{place(float(row["low"]))} {y}H{place(float(row["high"]))}" stroke="{colour}" stroke-width="2.5"/>')
         sheet.parts.append(f'<circle cx="{place(float(row["value"]))}" cy="{y}" r="6" fill="{TEAL if clear else PAPER}" stroke="{colour}" stroke-width="2.5"/>')
 
-    return rows_of(sheet, {"foot": "Lines are 95% intervals. A full dot: the interval leaves out zero. A hollow one: it could be chance.", "sides": ["worse", "better"], **spec}, mark)
+    return rows_of(sheet, {"foot": f"Lines are {spec.get('level', '95%')} intervals. A full dot: the interval leaves out zero. A hollow one: it could be chance.", "sides": ["worse", "better"], **spec}, mark)
 
 
 def bars(sheet, spec: dict) -> int:
@@ -401,7 +401,7 @@ def alt_text(spec: dict) -> str:
         return spec["alt"]
     unit, out = spec.get("unit", "%"), [f"Chart. {spec['title']}."]
     out += [f"{spec['note'].rstrip('.')}." if spec.get("note") else "", f"{spec['axis'].rstrip('.')}." if spec.get("axis") else ""]
-    out.append("In brackets: 95% intervals." if any("low" in row for row in spec["rows"]) else "")
+    out.append(f"In brackets: {spec.get('level', '95%')} intervals." if any("low" in row for row in spec["rows"]) else "")
     for row in spec["rows"]:
         if "group" in row:
             out.append(f"{row['group']}:")

@@ -101,6 +101,12 @@ Three early studies, marked †, have no plan on their page. A pass changes no f
 | [What does each part add?](what_each_part_adds.md) | About half of the backup's gain on NYISO's forecast comes from a fixed correction for each hour. No gain is established in the summers of 2025 and 2026 | 2025–2026, seen, and 2015–2019 |
 | [Why does a simple correction work?](why_simple_works.md) | Outside summer NYISO's forecast was about 1% too low in 2025 and 2026. The cause is unknown | 2005–2020 and 2023–2026, all seen |
 
+### Something else: power outages
+
+| Question | Answer | Judged on |
+|---|---|---|
+| [Can power outages be forecast?](power_outages.md) | **By district yes, for reports to 311; by borough not shown.** The score, *surprise*, was 3.2% (97.5% interval 2.2 to 4.4) lower than with the usual chance of the season. Less than half of that comes from the weather | 2022–2026 |
+
 ## Feasibility and the battery
 
 | Page | In short |

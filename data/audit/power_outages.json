@@ -1,0 +1,1578 @@
+{
+ "judged": {
+  "homes": {
+   "0": {
+    "rows": 7305,
+    "days": 1461,
+    "events": 340,
+    "rate": 0.0465,
+    "expected_events": 377.7,
+    "against_usual": [
+     5.82,
+     2.3,
+     9.41
+    ],
+    "against_warned": [
+     2.18,
+     -0.32,
+     4.73
+    ],
+    "squared_against_usual": [
+     4.28,
+     0.75,
+     7.92
+    ],
+    "warned_against_usual": [
+     3.72,
+     1.44,
+     6.26
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 1345,
+      "forecast": 0.0028,
+      "happened": 0.0015,
+      "events": 2
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 511,
+      "forecast": 0.0166,
+      "happened": 0.0235,
+      "events": 12
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 3196,
+      "forecast": 0.0324,
+      "happened": 0.031,
+      "events": 99
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 1442,
+      "forecast": 0.0678,
+      "happened": 0.0624,
+      "events": 90
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 522,
+      "forecast": 0.1404,
+      "happened": 0.1092,
+      "events": 57
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 166,
+      "forecast": 0.2442,
+      "happened": 0.247,
+      "events": 41
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 123,
+      "forecast": 0.4084,
+      "happened": 0.3171,
+      "events": 39
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.274,
+     "by_usual": 0.144
+    }
+   },
+   "1": {
+    "rows": 7305,
+    "days": 1461,
+    "events": 340,
+    "rate": 0.0465,
+    "expected_events": 369.2,
+    "against_usual": [
+     6.08,
+     2.46,
+     9.94
+    ],
+    "against_warned": [
+     2.59,
+     -0.29,
+     5.57
+    ],
+    "squared_against_usual": [
+     4.66,
+     0.81,
+     8.63
+    ],
+    "warned_against_usual": [
+     3.59,
+     1.25,
+     6.28
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 1357,
+      "forecast": 0.0029,
+      "happened": 0.0015,
+      "events": 2
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 550,
+      "forecast": 0.0167,
+      "happened": 0.0218,
+      "events": 12
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 3181,
+      "forecast": 0.0325,
+      "happened": 0.0308,
+      "events": 98
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 1397,
+      "forecast": 0.0677,
+      "happened": 0.0616,
+      "events": 86
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 547,
+      "forecast": 0.1381,
+      "happened": 0.1188,
+      "events": 65
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 169,
+      "forecast": 0.2432,
+      "happened": 0.2367,
+      "events": 40
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 104,
+      "forecast": 0.3992,
+      "happened": 0.3558,
+      "events": 37
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.265,
+     "by_usual": 0.144
+    },
+    "by_year": {
+     "2022": {
+      "events": 86,
+      "expected": 89.1,
+      "cut": [
+       1.5,
+       -1.61,
+       4.54
+      ]
+     },
+     "2023": {
+      "events": 60,
+      "expected": 93.1,
+      "cut": [
+       6.89,
+       -1.64,
+       15.69
+      ]
+     },
+     "2024": {
+      "events": 83,
+      "expected": 99.0,
+      "cut": [
+       6.74,
+       0.64,
+       13.2
+      ]
+     },
+     "2025": {
+      "events": 111,
+      "expected": 88.0,
+      "cut": [
+       8.88,
+       2.31,
+       15.27
+      ]
+     }
+    },
+    "by_season": {
+     "autumn": {
+      "events": 53,
+      "cut": [
+       7.75,
+       2.08,
+       13.09
+      ]
+     },
+     "spring": {
+      "events": 53,
+      "cut": [
+       -1.86,
+       -6.2,
+       2.01
+      ]
+     },
+     "summer": {
+      "events": 144,
+      "cut": [
+       7.57,
+       1.57,
+       13.22
+      ]
+     },
+     "winter": {
+      "events": 90,
+      "cut": [
+       8.36,
+       1.8,
+       16.16
+      ]
+     }
+    },
+    "by_borough": {
+     "Manhattan": {
+      "events": 3,
+      "expected": 5.8,
+      "rate": 0.0021,
+      "cut": [
+       2.14,
+       -7.5,
+       12.34
+      ]
+     },
+     "Bronx": {
+      "events": 61,
+      "expected": 66.6,
+      "rate": 0.0418,
+      "cut": [
+       5.21,
+       -0.73,
+       11.31
+      ]
+     },
+     "Brooklyn": {
+      "events": 63,
+      "expected": 69.1,
+      "rate": 0.0431,
+      "cut": [
+       4.23,
+       -0.8,
+       8.85
+      ]
+     },
+     "Queens": {
+      "events": 125,
+      "expected": 140.5,
+      "rate": 0.0856,
+      "cut": [
+       8.44,
+       3.75,
+       12.92
+      ]
+     },
+     "Staten Island": {
+      "events": 88,
+      "expected": 87.2,
+      "rate": 0.0602,
+      "cut": [
+       5.45,
+       -0.42,
+       11.62
+      ]
+     }
+    },
+    "five_times_as_many": {
+     "events": 26,
+     "median_chance": 0.161,
+     "median_usual": 0.074
+    }
+   },
+   "2": {
+    "rows": 7305,
+    "days": 1461,
+    "events": 340,
+    "rate": 0.0465,
+    "expected_events": 369.9,
+    "against_usual": [
+     5.77,
+     2.23,
+     9.6
+    ],
+    "against_warned": [
+     4.4,
+     1.07,
+     8.0
+    ],
+    "squared_against_usual": [
+     4.37,
+     0.58,
+     8.4
+    ],
+    "warned_against_usual": [
+     1.44,
+     0.54,
+     2.53
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 1359,
+      "forecast": 0.0029,
+      "happened": 0.0015,
+      "events": 2
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 510,
+      "forecast": 0.0167,
+      "happened": 0.0235,
+      "events": 12
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 3180,
+      "forecast": 0.0322,
+      "happened": 0.0321,
+      "events": 102
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 1437,
+      "forecast": 0.068,
+      "happened": 0.055,
+      "events": 79
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 551,
+      "forecast": 0.1386,
+      "happened": 0.1325,
+      "events": 73
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 164,
+      "forecast": 0.241,
+      "happened": 0.2317,
+      "events": 38
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 104,
+      "forecast": 0.3985,
+      "happened": 0.3269,
+      "events": 34
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.256,
+     "by_usual": 0.144
+    }
+   }
+  },
+  "reports": {
+   "0": {
+    "rows": 107498,
+    "days": 1822,
+    "events": 5644,
+    "rate": 0.0525,
+    "expected_events": 6113.4,
+    "against_usual": [
+     3.43,
+     2.45,
+     4.63
+    ],
+    "against_warned": [
+     2.23,
+     1.64,
+     2.82
+    ],
+    "squared_against_usual": [
+     2.34,
+     1.31,
+     3.61
+    ],
+    "warned_against_usual": [
+     1.23,
+     0.45,
+     2.12
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 22766,
+      "forecast": 0.005,
+      "happened": 0.0052,
+      "events": 118
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 18553,
+      "forecast": 0.0147,
+      "happened": 0.013,
+      "events": 241
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 28785,
+      "forecast": 0.0327,
+      "happened": 0.0303,
+      "events": 873
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 18886,
+      "forecast": 0.0712,
+      "happened": 0.0676,
+      "events": 1276
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 13101,
+      "forecast": 0.1392,
+      "happened": 0.1337,
+      "events": 1751
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 3561,
+      "forecast": 0.2389,
+      "happened": 0.2199,
+      "events": 783
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 1846,
+      "forecast": 0.4147,
+      "happened": 0.3261,
+      "events": 602
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.245,
+     "by_usual": 0.207
+    }
+   },
+   "1": {
+    "rows": 107498,
+    "days": 1822,
+    "events": 5644,
+    "rate": 0.0525,
+    "expected_events": 6099.5,
+    "against_usual": [
+     3.17,
+     2.2,
+     4.36
+    ],
+    "against_warned": [
+     2.39,
+     1.73,
+     3.14
+    ],
+    "squared_against_usual": [
+     2.09,
+     1.06,
+     3.36
+    ],
+    "warned_against_usual": [
+     0.79,
+     0.09,
+     1.64
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 22293,
+      "forecast": 0.0051,
+      "happened": 0.005,
+      "events": 112
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 18581,
+      "forecast": 0.0147,
+      "happened": 0.0138,
+      "events": 257
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 29102,
+      "forecast": 0.0327,
+      "happened": 0.0299,
+      "events": 871
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 19109,
+      "forecast": 0.0712,
+      "happened": 0.0675,
+      "events": 1290
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 13167,
+      "forecast": 0.1394,
+      "happened": 0.136,
+      "events": 1791
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 3462,
+      "forecast": 0.2396,
+      "happened": 0.2169,
+      "events": 751
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 1784,
+      "forecast": 0.4124,
+      "happened": 0.3206,
+      "events": 572
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.239,
+     "by_usual": 0.207
+    },
+    "by_year": {
+     "2022": {
+      "events": 1080,
+      "expected": 1085.3,
+      "cut": [
+       3.09,
+       1.56,
+       4.88
+      ]
+     },
+     "2023": {
+      "events": 914,
+      "expected": 1017.7,
+      "cut": [
+       2.49,
+       1.26,
+       3.82
+      ]
+     },
+     "2024": {
+      "events": 865,
+      "expected": 997.1,
+      "cut": [
+       1.14,
+       0.11,
+       2.19
+      ]
+     },
+     "2025": {
+      "events": 1217,
+      "expected": 1262.6,
+      "cut": [
+       4.45,
+       2.09,
+       7.74
+      ]
+     },
+     "2026": {
+      "events": 1568,
+      "expected": 1736.8,
+      "cut": [
+       3.97,
+       2.02,
+       6.44
+      ]
+     }
+    },
+    "by_season": {
+     "autumn": {
+      "events": 1144,
+      "cut": [
+       2.17,
+       1.39,
+       2.99
+      ]
+     },
+     "spring": {
+      "events": 1060,
+      "cut": [
+       2.44,
+       1.51,
+       3.36
+      ]
+     },
+     "summer": {
+      "events": 1724,
+      "cut": [
+       5.11,
+       2.43,
+       8.03
+      ]
+     },
+     "winter": {
+      "events": 1716,
+      "cut": [
+       2.45,
+       1.63,
+       3.26
+      ]
+     }
+    },
+    "by_borough": {
+     "Manhattan": {
+      "events": 662,
+      "expected": 694.7,
+      "rate": 0.0303,
+      "cut": [
+       3.58,
+       2.33,
+       4.87
+      ]
+     },
+     "Bronx": {
+      "events": 2056,
+      "expected": 2207.0,
+      "rate": 0.094,
+      "cut": [
+       2.56,
+       1.54,
+       3.64
+      ]
+     },
+     "Brooklyn": {
+      "events": 1956,
+      "expected": 2087.7,
+      "rate": 0.0596,
+      "cut": [
+       3.28,
+       2.15,
+       4.61
+      ]
+     },
+     "Queens": {
+      "events": 848,
+      "expected": 971.3,
+      "rate": 0.0332,
+      "cut": [
+       3.93,
+       2.68,
+       5.28
+      ]
+     },
+     "Staten Island": {
+      "events": 122,
+      "expected": 138.8,
+      "rate": 0.0223,
+      "cut": [
+       2.15,
+       -0.34,
+       4.57
+      ]
+     }
+    }
+   },
+   "2": {
+    "rows": 107498,
+    "days": 1822,
+    "events": 5642,
+    "rate": 0.0525,
+    "expected_events": 6115.8,
+    "against_usual": [
+     3.08,
+     2.15,
+     4.19
+    ],
+    "against_warned": [
+     2.53,
+     1.89,
+     3.25
+    ],
+    "squared_against_usual": [
+     2.06,
+     1.08,
+     3.25
+    ],
+    "warned_against_usual": [
+     0.57,
+     0.07,
+     1.23
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 21847,
+      "forecast": 0.0051,
+      "happened": 0.005,
+      "events": 110
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 18454,
+      "forecast": 0.0147,
+      "happened": 0.0131,
+      "events": 242
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 29406,
+      "forecast": 0.0327,
+      "happened": 0.0294,
+      "events": 866
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 19305,
+      "forecast": 0.0713,
+      "happened": 0.0685,
+      "events": 1322
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 13280,
+      "forecast": 0.1395,
+      "happened": 0.1342,
+      "events": 1782
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 3466,
+      "forecast": 0.2397,
+      "happened": 0.2213,
+      "events": 767
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 1740,
+      "forecast": 0.4089,
+      "happened": 0.3178,
+      "events": 553
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.24,
+     "by_usual": 0.207
+    }
+   }
+  }
+ },
+ "after_review": {
+  "homes": {
+   "0": {
+    "rows": 7305,
+    "days": 1461,
+    "events": 340,
+    "rate": 0.0465,
+    "expected_events": 377.2,
+    "against_usual": [
+     6.14,
+     2.6,
+     9.92
+    ],
+    "against_warned": [
+     2.28,
+     -0.43,
+     4.95
+    ],
+    "squared_against_usual": [
+     4.56,
+     0.86,
+     8.32
+    ],
+    "warned_against_usual": [
+     3.95,
+     1.66,
+     6.42
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 1347,
+      "forecast": 0.0028,
+      "happened": 0.0015,
+      "events": 2
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 548,
+      "forecast": 0.0167,
+      "happened": 0.0201,
+      "events": 11
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 3164,
+      "forecast": 0.0321,
+      "happened": 0.0313,
+      "events": 99
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 1417,
+      "forecast": 0.0674,
+      "happened": 0.0607,
+      "events": 86
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 537,
+      "forecast": 0.1401,
+      "happened": 0.1136,
+      "events": 61
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 164,
+      "forecast": 0.2436,
+      "happened": 0.2378,
+      "events": 39
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 128,
+      "forecast": 0.4065,
+      "happened": 0.3281,
+      "events": 42
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.274,
+     "by_usual": 0.144
+    },
+    "chance_of_20_percent_or_more": {
+     "area_days": 292,
+     "expected": 92.0,
+     "happened": 81
+    },
+    "without_the_10_best_days": {
+     "usual": [
+      2.88,
+      0.65,
+      5.19
+     ],
+     "warned": [
+      0.1,
+      -2.07,
+      2.06
+     ]
+    }
+   },
+   "1": {
+    "rows": 7305,
+    "days": 1461,
+    "events": 340,
+    "rate": 0.0465,
+    "expected_events": 369.4,
+    "against_usual": [
+     6.08,
+     2.46,
+     9.94
+    ],
+    "against_warned": [
+     2.4,
+     -0.37,
+     5.3
+    ],
+    "squared_against_usual": [
+     4.66,
+     0.81,
+     8.62
+    ],
+    "warned_against_usual": [
+     3.77,
+     1.31,
+     6.59
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 1357,
+      "forecast": 0.0029,
+      "happened": 0.0015,
+      "events": 2
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 547,
+      "forecast": 0.0167,
+      "happened": 0.0219,
+      "events": 12
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 3184,
+      "forecast": 0.0325,
+      "happened": 0.0308,
+      "events": 98
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 1396,
+      "forecast": 0.0677,
+      "happened": 0.0616,
+      "events": 86
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 548,
+      "forecast": 0.138,
+      "happened": 0.1186,
+      "events": 65
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 169,
+      "forecast": 0.2432,
+      "happened": 0.2367,
+      "events": 40
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 104,
+      "forecast": 0.3992,
+      "happened": 0.3558,
+      "events": 37
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.265,
+     "by_usual": 0.144
+    },
+    "chance_of_20_percent_or_more": {
+     "area_days": 273,
+     "expected": 82.6,
+     "happened": 77
+    },
+    "without_the_10_best_days": {
+     "usual": [
+      2.79,
+      0.54,
+      5.11
+     ],
+     "warned": [
+      0.08,
+      -2.04,
+      2.04
+     ]
+    }
+   },
+   "2": {
+    "rows": 7305,
+    "days": 1461,
+    "events": 340,
+    "rate": 0.0465,
+    "expected_events": 370.0,
+    "against_usual": [
+     5.77,
+     2.23,
+     9.59
+    ],
+    "against_warned": [
+     4.24,
+     1.05,
+     7.56
+    ],
+    "squared_against_usual": [
+     4.37,
+     0.58,
+     8.4
+    ],
+    "warned_against_usual": [
+     1.61,
+     0.61,
+     2.79
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 1359,
+      "forecast": 0.0029,
+      "happened": 0.0015,
+      "events": 2
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 510,
+      "forecast": 0.0168,
+      "happened": 0.0235,
+      "events": 12
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 3177,
+      "forecast": 0.0322,
+      "happened": 0.0321,
+      "events": 102
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 1438,
+      "forecast": 0.068,
+      "happened": 0.0549,
+      "events": 79
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 553,
+      "forecast": 0.1385,
+      "happened": 0.132,
+      "events": 73
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 164,
+      "forecast": 0.241,
+      "happened": 0.2317,
+      "events": 38
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 104,
+      "forecast": 0.3984,
+      "happened": 0.3269,
+      "events": 34
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.259,
+     "by_usual": 0.144
+    },
+    "chance_of_20_percent_or_more": {
+     "area_days": 268,
+     "expected": 81.0,
+     "happened": 72
+    },
+    "without_the_10_best_days": {
+     "usual": [
+      2.5,
+      0.28,
+      4.69
+     ],
+     "warned": [
+      1.31,
+      -0.94,
+      3.55
+     ]
+    }
+   }
+  },
+  "reports": {
+   "0": {
+    "rows": 107498,
+    "days": 1822,
+    "events": 5644,
+    "rate": 0.0525,
+    "expected_events": 6104.1,
+    "against_usual": [
+     3.45,
+     2.48,
+     4.65
+    ],
+    "against_warned": [
+     2.35,
+     1.74,
+     2.92
+    ],
+    "squared_against_usual": [
+     2.36,
+     1.33,
+     3.63
+    ],
+    "warned_against_usual": [
+     1.13,
+     0.33,
+     2.04
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 22830,
+      "forecast": 0.005,
+      "happened": 0.0052,
+      "events": 118
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 18573,
+      "forecast": 0.0147,
+      "happened": 0.0134,
+      "events": 248
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 28758,
+      "forecast": 0.0327,
+      "happened": 0.0301,
+      "events": 866
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 18880,
+      "forecast": 0.0712,
+      "happened": 0.0679,
+      "events": 1282
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 13058,
+      "forecast": 0.1392,
+      "happened": 0.1334,
+      "events": 1742
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 3562,
+      "forecast": 0.2388,
+      "happened": 0.2201,
+      "events": 784
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 1837,
+      "forecast": 0.4152,
+      "happened": 0.3288,
+      "events": 604
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.245,
+     "by_usual": 0.207
+    },
+    "chance_of_20_percent_or_more": {
+     "area_days": 5399,
+     "expected": 1613.2,
+     "happened": 1388
+    },
+    "without_the_10_best_days": {
+     "usual": [
+      2.69,
+      2.07,
+      3.38
+     ],
+     "warned": [
+      2.0,
+      1.46,
+      2.52
+     ],
+     "known": [
+      0.49,
+      0.06,
+      0.96
+     ],
+     "known_warned": [
+      -0.09,
+      -0.43,
+      0.25
+     ]
+    },
+    "against_known": [
+     1.19,
+     0.38,
+     2.2
+    ],
+    "squared_against_known": [
+     0.72,
+     -0.16,
+     1.83
+    ],
+    "against_known_warned": [
+     0.3,
+     -0.12,
+     0.74
+    ],
+    "squared_against_known_warned": [
+     0.0,
+     -0.45,
+     0.48
+    ],
+    "known_against_usual": [
+     2.29,
+     1.72,
+     2.83
+    ]
+   },
+   "1": {
+    "rows": 107498,
+    "days": 1822,
+    "events": 5644,
+    "rate": 0.0525,
+    "expected_events": 6099.7,
+    "against_usual": [
+     3.17,
+     2.19,
+     4.36
+    ],
+    "against_warned": [
+     2.42,
+     1.76,
+     3.18
+    ],
+    "squared_against_usual": [
+     2.09,
+     1.06,
+     3.36
+    ],
+    "warned_against_usual": [
+     0.76,
+     0.04,
+     1.63
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 22299,
+      "forecast": 0.0051,
+      "happened": 0.005,
+      "events": 112
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 18576,
+      "forecast": 0.0147,
+      "happened": 0.0138,
+      "events": 257
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 29097,
+      "forecast": 0.0327,
+      "happened": 0.03,
+      "events": 873
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 19113,
+      "forecast": 0.0712,
+      "happened": 0.0675,
+      "events": 1290
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 13163,
+      "forecast": 0.1394,
+      "happened": 0.1359,
+      "events": 1789
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 3466,
+      "forecast": 0.2396,
+      "happened": 0.2167,
+      "events": 751
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 1784,
+      "forecast": 0.4124,
+      "happened": 0.3206,
+      "events": 572
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.239,
+     "by_usual": 0.207
+    },
+    "chance_of_20_percent_or_more": {
+     "area_days": 5250,
+     "expected": 1566.0,
+     "happened": 1323
+    },
+    "without_the_10_best_days": {
+     "usual": [
+      2.41,
+      1.82,
+      3.07
+     ],
+     "warned": [
+      1.97,
+      1.44,
+      2.52
+     ],
+     "known": [
+      0.63,
+      0.12,
+      1.19
+     ],
+     "known_warned": [
+      0.22,
+      -0.14,
+      0.59
+     ]
+    },
+    "against_known": [
+     1.47,
+     0.47,
+     2.77
+    ],
+    "squared_against_known": [
+     0.93,
+     -0.14,
+     2.29
+    ],
+    "against_known_warned": [
+     0.7,
+     0.16,
+     1.39
+    ],
+    "squared_against_known_warned": [
+     0.32,
+     -0.24,
+     1.03
+    ],
+    "known_against_usual": [
+     1.73,
+     1.26,
+     2.19
+    ]
+   },
+   "2": {
+    "rows": 107498,
+    "days": 1822,
+    "events": 5642,
+    "rate": 0.0525,
+    "expected_events": 6115.9,
+    "against_usual": [
+     3.08,
+     2.15,
+     4.19
+    ],
+    "against_warned": [
+     2.47,
+     1.84,
+     3.2
+    ],
+    "squared_against_usual": [
+     2.06,
+     1.08,
+     3.25
+    ],
+    "warned_against_usual": [
+     0.62,
+     0.12,
+     1.27
+    ],
+    "bands": [
+     {
+      "from": -0.001,
+      "to": 0.01,
+      "area_days": 21849,
+      "forecast": 0.0051,
+      "happened": 0.005,
+      "events": 110
+     },
+     {
+      "from": 0.01,
+      "to": 0.02,
+      "area_days": 18448,
+      "forecast": 0.0147,
+      "happened": 0.0131,
+      "events": 242
+     },
+     {
+      "from": 0.02,
+      "to": 0.05,
+      "area_days": 29410,
+      "forecast": 0.0327,
+      "happened": 0.0294,
+      "events": 865
+     },
+     {
+      "from": 0.05,
+      "to": 0.1,
+      "area_days": 19308,
+      "forecast": 0.0713,
+      "happened": 0.0685,
+      "events": 1323
+     },
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "area_days": 13277,
+      "forecast": 0.1395,
+      "happened": 0.1342,
+      "events": 1782
+     },
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "area_days": 3466,
+      "forecast": 0.2397,
+      "happened": 0.2213,
+      "events": 767
+     },
+     {
+      "from": 0.3,
+      "to": 1.0,
+      "area_days": 1740,
+      "forecast": 0.4089,
+      "happened": 0.3178,
+      "events": 553
+     }
+    ],
+    "highest_5_percent": {
+     "share_of_events": 0.24,
+     "by_usual": 0.207
+    },
+    "chance_of_20_percent_or_more": {
+     "area_days": 5206,
+     "expected": 1542.2,
+     "happened": 1320
+    },
+    "without_the_10_best_days": {
+     "usual": [
+      2.35,
+      1.78,
+      2.99
+     ],
+     "warned": [
+      2.0,
+      1.49,
+      2.53
+     ],
+     "known": [
+      0.76,
+      0.26,
+      1.28
+     ],
+     "known_warned": [
+      0.4,
+      -0.02,
+      0.81
+     ]
+    },
+    "against_known": [
+     1.6,
+     0.59,
+     2.89
+    ],
+    "squared_against_known": [
+     1.06,
+     0.01,
+     2.39
+    ],
+    "against_known_warned": [
+     0.94,
+     0.31,
+     1.75
+    ],
+    "squared_against_known_warned": [
+     0.5,
+     -0.14,
+     1.31
+    ],
+    "known_against_usual": [
+     1.51,
+     1.05,
+     1.98
+    ]
+   }
+  }
+ },
+ "about_the_record": {
+  "homes": {
+   "events": 340,
+   "with_one_reading_only": 65
+  },
+  "reports": {
+   "share_of_district_days_by_year": {
+    "2022": 0.0502,
+    "2023": 0.0424,
+    "2024": 0.0401,
+    "2025": 0.0565,
+    "2026": 0.0736
+   },
+   "by_weekday_from_monday": [
+    0.0627,
+    0.0648,
+    0.0653,
+    0.0616,
+    0.0499,
+    0.0329,
+    0.0305
+   ],
+   "events_from_exactly_two_buildings": 0.763,
+   "events_up_to_2025": 4076,
+   "of_these_with_under_100_customers_out_in_the_borough": 0.463
+  }
+ }
+}

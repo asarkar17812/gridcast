@@ -146,7 +146,7 @@ The files are `combined_2026.json`, `combined_days_2026.json`, `combined_by_day_
 
 ## To make it again
 
-The program is [`together.py`](../scripts/together.py), and its results are in [`data/audit/together.json`](../data/audit/together.json). It needs the tables kept from the [study of other methods](other_methods.md), which hold values from NYISO and are not public, and for 2011 to 2014 the pretrained model's forecasts from [another study](next_ideas.md).
+The program is [`together.py`](../scripts/together.py), and its results are in [`data/audit/together.json`](../data/audit/together.json). Its tables hold values from NYISO and are not public. The [top of the program](../scripts/together.py) names the commands that make them. For the years back to 2011 those were not tried from a fresh copy. The forecasts of 10:00 for the 2026 test [were](reproduce.md#the-commands-in-order).
 
 <details><summary>The commands</summary>
 
