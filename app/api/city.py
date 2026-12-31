@@ -40,19 +40,19 @@ PAUSE = 5  # seconds
 
 
 def opened(request, timeout):
-    """The answer of a server. One that takes no connection is asked once more after a moment: Iowa State's often takes the second."""
+    """The answer of a server. One that takes no connection, or is too slow, is asked once more after a moment: Iowa State's often answers then."""
     try:
         return urllib.request.urlopen(request, timeout=timeout)
     except urllib.error.HTTPError:  # that is an answer
         raise
-    except urllib.error.URLError as error:
-        print(f"Asked again after {error.reason}: {getattr(request, 'full_url', request)}")
+    except (urllib.error.URLError, TimeoutError) as error:
+        print(f"Asked again after {getattr(error, 'reason', error)}: {getattr(request, 'full_url', request)}")
     time.sleep(PAUSE)
-    return urllib.request.urlopen(request, timeout=timeout)
+    return urllib.request.urlopen(request, timeout=max(timeout, 20))
 
 
 def patience(address):
-    """Seconds to wait for a server. Iowa State's answers within two or not at all, and Amazon ends the whole hourly run after two minutes."""
+    """Seconds to wait for a server at first. Iowa State's is often slow, and Amazon ends the whole hourly run after two minutes."""
     return 10 if "mesonet.agron" in address else 25
 
 

@@ -968,6 +968,21 @@ def test_a_server_that_takes_no_connection_is_asked_once_more(aws, monkeypatch, 
     assert waited == [city.PAUSE] * 2
 
 
+def test_a_slow_server_is_asked_once_more_with_more_time(aws, monkeypatch):
+    given = []
+
+    def urlopen(request, timeout):
+        given.append(timeout)
+        if len(given) % 2:
+            raise TimeoutError("timed out")
+        return contextlib.nullcontext(types.SimpleNamespace(read=lambda: b"here", headers={"Content-Encoding": None, "Last-Modified": None}))
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(city.time, "sleep", lambda seconds: None)
+    assert aws.fetch(city.DAILY.format(2027)) == b"here" and city.get(city.MEASURED)[0] == b"here"
+    assert given == [10, 20] * 2 and 2 * (sum(given[:2]) + city.PAUSE) < 90  # Amazon ends the whole hourly run after 120
+
+
 def test_amazon_asks_for_no_address_that_it_cannot_reach(aws, monkeypatch):
     asked = []
     monkeypatch.setattr(aws, "addresses", lambda *given: asked.append(given) or [])
