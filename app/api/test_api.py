@@ -1103,7 +1103,10 @@ def test_the_newest_forecasts_are_copied_and_a_damaged_file_is_not(aws, monkeypa
 
 
 def test_the_public_forecasts_are_copied_for_the_record(aws, monkeypatch):
-    listed, files = published("2026-12-25", "2026-12-26")
+    days = ("2026-12-25", "2026-12-26")
+    listed, files = published(*days)
+    aws.bucket[service.LEDGER] = ledger(*days)  # the real one grows every day, and the page shows only its last week
+    monkeypatch.setattr(aws, "now", lambda: NOON)
     monkeypatch.setattr(aws, "fetch", lambda address: listed if address == city.LIST else files[address.removeprefix(city.PUBLIC)])
     assert aws.refresh_public() == {"public until": "2026-12-26"}
     assert [entry["public"]["file"] for entry in json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["newest"] if entry["public"]] == ["days/2026-12-26.10.json", "days/2026-12-25.10.json"]
