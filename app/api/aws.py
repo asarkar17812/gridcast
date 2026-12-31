@@ -31,7 +31,7 @@ addresses = socket.getaddrinfo
 socket.getaddrinfo = lambda host, port, family=0, *rest, **more: addresses(host, port, socket.AF_INET, *rest, **more)
 
 
-NEW = (service.FORECAST, service.PUBLIC, service.DAILY, service.DAYS, service.PRACTICED, service.OTHERS, areas.LOCAL)  # what the hourly run makes. Before its first time, it is empty
+NEW = (service.FORECAST, service.PUBLIC, service.DAILY, service.DAYS, service.PRACTICED, service.OTHERS, areas.LOCAL, service.OUTAGES)  # what the hourly run makes, and the daily one for the outages. Before its first time, it is empty
 
 
 def known(name):
@@ -48,6 +48,8 @@ def now():
 
 ROUTES = {
     "/api/live": lambda read: service.live(read, now()),
+    "/api/local": lambda read: service.by_district(read, now()),
+    "/api/outages": lambda read: service.outages(read, now()),
     "/api/year": service.year,
     "/api/real": real.real,
     "/api/scores": service.scores,

@@ -216,9 +216,9 @@ export function Go({ href, color, children }: { href: Href & string; color?: str
 /** Where a link that leaves the app leads. A browser follows it by itself, to a tab of its own if it's a website. A phone has to be told. */
 export const leads = (href: string) => (Platform.OS === 'web' ? { href, ...(href.startsWith('http') && { hrefAttrs: { target: '_blank', rel: 'noopener' } }) } : { onPress: () => Linking.openURL(href) });
 
-/** A link that leaves the app, on a line of its own or within a sentence. */
-export function Out({ href, color, inline, children }: { href: string; color?: string; inline?: boolean; children: string }) {
-  return <T role="link" kind={inline ? 'smallStrong' : 'strong'} color={color} style={[!inline && styles.go, styles.link]} {...leads(href)}>{children}</T>;
+/** A link that leaves the app, on a line of its own or within a sentence. A `whole` one, such as a phone number, is never broken into two lines. */
+export function Out({ href, color, inline, whole, children }: { href: string; color?: string; inline?: boolean; whole?: boolean; children: string }) {
+  return <T role="link" kind={inline ? 'smallStrong' : 'strong'} color={color} style={[!inline && styles.go, styles.link, whole && styles.oneLine]} {...leads(href)}>{children}</T>;
 }
 
 /** What stands in for a screen's content until it is here. */
@@ -260,6 +260,7 @@ const styles = StyleSheet.create({
   outlined: { backgroundColor: 'transparent', borderWidth: 2, borderBottomWidth: 2 },
   quiet: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', userSelect: 'none' },
   link: { textDecorationLine: 'underline', ...(Platform.OS === 'web' && { whiteSpace: 'normal' } as object) }, // or a space at the end of a line would be underlined too
+  oneLine: Platform.OS === 'web' ? { textWrap: 'nowrap' } as object : {},
   unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', ...(Platform.OS === 'web' ? { clipPath: 'inset(50%)' } as object : { opacity: 0 }) },
   go: { alignSelf: 'flex-start', paddingVertical: 10 },
   waiting: { marginVertical: 60 },

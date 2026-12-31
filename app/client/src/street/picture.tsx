@@ -28,7 +28,7 @@ const SOFTLY = Platform.OS === 'web' && ({ transition: 'opacity 380ms' } as obje
 const LEVELS = ['q05', 'q50', 'q95', 'baseline', 'outcome'] as const;
 
 /** Another day's numbers don't jump into place: the line and its band move there. The first real ones stand there at once. */
-function useMorph(hours: Hour[], still: boolean, bare: boolean) {
+export function useMorph(hours: Hour[], still: boolean, bare: boolean) {
   const [shown, setShown] = useState(hours);
   const seen = useRef(hours), from = useRef(hours), began = useRef(!bare);
   useEffect(() => {
@@ -48,7 +48,7 @@ function useMorph(hours: Hour[], still: boolean, bare: boolean) {
 }
 
 /** The light around the words turns together with the picture behind them. Their own colour changes on the way. */
-function useSoft(lights: Light[], still: boolean) {
+export function useSoft(lights: Light[], still: boolean) {
   const [shown, setShown] = useState(lights);
   const seen = useRef(lights), from = useRef(lights);
   useEffect(() => {
@@ -88,18 +88,18 @@ function usePaint(plain: boolean, afterward: boolean, still: boolean) {
 }
 
 /** The colour of words on the sky, right now. */
-const useInk = (moment: Moment, lights: Light[]) => useMoment(moment, (at) => (at % 1 ? inkOn(blend(lights, at, ({ sky }) => sky)) : lights[near(at, lights)].ink));
+export const useInk = (moment: Moment, lights: Light[]) => useMoment(moment, (at) => (at % 1 ? inkOn(blend(lights, at, ({ sky }) => sky)) : lights[near(at, lights)].ink));
 
 /** A colour of the sky right now, between those of two hours. */
-function blend(lights: Light[], at: number, of: (light: Light) => string) {
+export function blend(lights: Light[], at: number, of: (light: Light) => string) {
   const hour = Math.max(0, Math.min(Math.floor(at), lights.length - 1));
   return mix(of(lights[hour]), of(lights[Math.min(hour + 1, lights.length - 1)]), turned(at - hour));
 }
 
 /** Rain and snow fall behind the words on the picture. The sky's colour around the letters keeps a drop from growing into one. */
-const ringed = (sky: string) => Platform.OS === 'web' && ({ textShadow: [2, 2, 3, 4].map((soft) => `0 0 ${soft}px ${sky}`).join(', ') } as object);
+export const ringed = (sky: string) => Platform.OS === 'web' && ({ textShadow: [2, 2, 3, 4].map((soft) => `0 0 ${soft}px ${sky}`).join(', ') } as object);
 /** That colour while it rains or snows. */
-const useDry = (moment: Moment, lights: Light[]) => useMoment(moment, (at) => (
+export const useDry = (moment: Moment, lights: Light[]) => useMoment(moment, (at) => (
   [Math.floor(at), Math.ceil(at)].some((hour) => lights[hour]?.falls) ? blend(lights, at, ({ sky }) => sky) : ''));
 
 /** A piece of what it names: the band with the line in it, the red line, or the white dots. */
@@ -170,7 +170,7 @@ function useNumbers({ at, place: town, hours, shown, scale }: { at: Frame; place
     });
     const line = 20 * scale, side = at.narrow ? 8 : 16;
     const all = (right: boolean) => marks.map((mark, i): Words => {
-      const text = mw(mark) + (i ? '' : ' MW'), w = (text.length * 8.2 + 22) * scale, edge = right ? width - side - w : side, up = y(mark) - line - 1;
+      const text = at.names?.[i] ?? mw(mark) + (i ? '' : ' MW'), w = (text.length * 8.2 + 22) * scale, edge = right ? width - side - w : side, up = y(mark) - line - 1;
       const free = (left: number) => hours.every((_, n) => x(n) < left - at.cell || x(n) > left + w + at.cell || up + line < chart[n][0] - 5 || up > chart[n][1] + 5)
         && houses.every((house) => left + w <= house.x || house.x + house.w <= left || up + line <= house.y);
       const ways = Array.from({ length: Math.floor((width - side - w) / STEP) }, (_, step) => step * STEP), away = ways.find((far) => free(right ? edge - far : edge + far));
@@ -195,7 +195,8 @@ function Label({ place: { x, y, w, h, text, lost, right }, of, still, at, hours,
   );
 }
 
-function Labels({ at, place, still, hours, moment, lights, shown, onNumbers }: { at: Frame; place?: Place | null; still: boolean; hours: Hour[]; moment: Moment; lights: Light[]; shown: Shown; onNumbers: (mw: string) => void }) {
+/** `only` the numbers of the scale or the hours, where something moves between the two. */
+export function Labels({ at, place, still, hours, moment, lights, shown, onNumbers, only }: { only?: 'scale' | 'hours'; at: Frame; place?: Place | null; still: boolean; hours: Hour[]; moment: Moment; lights: Light[]; shown: Shown; onNumbers: (mw: string) => void }) {
   const scale = useTextScale();
   const hour = useMoment(moment, (now) => near(now, hours));
   const { narrow, x } = at, ink = useInk(moment, lights), dry = useDry(moment, lights), sky = useMoment(moment, (now) => blend(lights, now, (light) => light.sky));
@@ -204,16 +205,16 @@ function Labels({ at, place, still, hours, moment, lights, shown, onNumbers }: {
   useLayoutEffect(() => onNumbers(numbers), [numbers, onNumbers]);
   return (
     <View aria-hidden style={StyleSheet.absoluteFill} pointerEvents="none">
-      {words.map((each) => <Label key={each.text} place={each} of={place?.id} still={still} at={at} hours={hours} moment={moment} ink={ink} back={{ dry, sky }}/>)}
-      {hours.map((each, i) => each.clock % every === 0 && each.clock !== hours[i - 1]?.clock && Math.abs(x(i) - x(hour)) > apart
+      {only !== 'hours' && words.map((each) => <Label key={each.text} place={each} of={place?.id} still={still} at={at} hours={hours} moment={moment} ink={ink} back={{ dry, sky }}/>)}
+      {only !== 'scale' && hours.map((each, i) => each.clock % every === 0 && each.clock !== hours[i - 1]?.clock && Math.abs(x(i) - x(hour)) > apart
         && <Name key={i} x={Math.max(x(i), 26 * scale)} y={foot}>{called(each)}</Name>)}
-      <ChosenHour at={at} hours={hours} moment={moment} y={foot}/>
+      {only !== 'scale' && <ChosenHour at={at} hours={hours} moment={moment} y={foot}/>}
     </View>
   );
 }
 
 /** The slider below the hours. Its thumb is the sun by day and the moon by night. */
-function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
+export function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
   at: Frame; hours: Hour[]; moment: Moment; lights: Light[]; label: string; spoken: (hour: Hour) => string; onMove: () => void; ref?: Ref<ViewInstance>;
 }) {
   const light = lights[useMoment(moment, (now) => near(now, hours))], r = 16;
@@ -226,7 +227,7 @@ function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
 }
 
 /** Tells the bar above the picture which colour the sky has, while this is the screen that shows. */
-function Above({ moment, lights, here }: { moment: Moment; lights: Light[]; here: boolean }) {
+export function Above({ moment, lights, here }: { moment: Moment; lights: Light[]; here: boolean }) {
   const back = useMoment(moment, (at) => blend(lights, at, ({ sky }) => sky)); // clouds stand further down, so the bar goes over into the picture without an edge
   const ink = useInk(moment, lights);
   useEffect(() => { if (here) setAbove(back, ink); }, [here, back, ink]);

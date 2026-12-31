@@ -37,15 +37,17 @@ html[native-dark-active] a{--native-dark-link-color:currentcolor;--native-dark-v
 html[data-painted] :is([data-testid=picture] :not([dir]),[data-stay],[data-stay] :not([dir]),svg,:empty){background-color:transparent!important;-webkit-background-clip:text!important;background-clip:text!important}`;
 
 // The service is asked for a page's answer while the scripts still load. They then find it in the browser.
-const ASK = `(()=>{const name={'/':'live','/how-it-works':'real','/record':'record'}[location.pathname];
+const ASK = `(()=>{const name={'/':'live','/map':'local','/how-it-works':'real','/record':'record'}[location.pathname];
 if(name)document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'/api/'+name}))})()`;
 
 // The pages know their addresses without a slash at the end.
 const PLAIN = `(()=>{const {pathname,search,hash}=location,plain=pathname.replace(/\\/+$/,'');if(plain&&plain!==pathname)history.replaceState(null,'',plain+search+hash)})()`;
 
 // On paper there is no window to scroll in: the page in sight takes as many sheets as it needs, without the menu and the street.
+// The map (data-whole) keeps its picture, in the size that fits the paper.
 const PRINT = `@media print{html,body,#root,#root div:has(main),main{display:block!important;position:static!important;height:auto!important;max-height:none!important;overflow:visible!important}
-#root [data-away],[role=navigation],[data-testid=picture]>:not([data-testid=head]){display:none!important}[data-testid=picture]{min-height:0!important}}`;
+#root [data-away],[role=navigation],[data-testid=picture]:not([data-whole])>:not([data-testid=head]){display:none!important}[data-testid=picture]{min-height:0!important}[data-curb]{padding-left:24px!important;padding-right:24px!important}
+[data-whole]{width:var(--wide);height:var(--high);zoom:var(--paper);print-color-adjust:exact;-webkit-print-color-adjust:exact}}`;
 
 // With the system's own colours, as in Windows' high contrast, whatever is chosen or open has the system's highlight, and not
 // the field that moves to it (data-field). The days in a month's house have a ring of their own, on a drawing.

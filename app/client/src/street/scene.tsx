@@ -20,6 +20,7 @@ import { Drift, Fall, Heat } from './weather';
 export type Frame = {
   width: number; height: number; street: number; top: number; plan: Plan; narrow: boolean; sy: number; strip: number; cell: number; edge: number;
   marks: number[]; // the megawatts that have a line across the sky
+  names?: string[]; // what they are called, where the scale isn't in megawatts of the whole city
   town?: { x: number; y: number; left: number }; // points for each unit of today's drawing, and the unit at the left edge
   x: (hour: number) => number; y: (mw: number) => number; hourAt: (x: number) => number;
 };
@@ -298,9 +299,10 @@ export type Shown = { outcome: boolean; normal: boolean }; // what happened, and
 const shimmer = ({ town, street }: Frame, { skyline }: Place) => [0, 1].map((odd) => skyline.map((up, i) => (
   i % 5 === 2 && (i % 10 > 4) === !!odd ? [0, 11, 22].map((aside, j) => `M${((i * 24 + aside - town!.left) * town!.x).toFixed(0)} ${(street - up * town!.y - 12 - (j % 2) * 5).toFixed(0)}q6 -5 0 -10t0 -10t0 -10`).join('') : '')).join(''));
 
-export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, here, bare, time, paint, stripe, numbers }: {
+export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, shown, until, still, here, bare, alone, time, paint, stripe, numbers }: {
   at: Frame; hours: Hour[]; skies: Skies; lights: Light[]; moment: Moment; shown: Shown; still: boolean; here: boolean; bare: boolean; // bare: the street alone, before there are numbers
   paint: string; stripe?: string; // of the band, and of the stripes in it
+  alone?: boolean; // the band is only a thick line, without one in it
   numbers: string; // the megawatts of the scale that found room for their number, between spaces
   until: Moment; // how far the day has run, when the reader asks what happened
   place?: Place | null; soft: Light[]; time?: number; // today's drawing, null for the street in plan.ts, and undefined until it is known; its light, and its clocks
@@ -337,7 +339,7 @@ export const Scene = memo(({ at, place, hours, skies, lights, soft, moment, show
       {!bare && <Sheet at={at}><Band at={at} hours={hours} paint={paint} stripe={stripe}/></Sheet>}
       <Fade on={shown.normal}><Sheet at={at}><Dotted at={at} hours={hours}/></Sheet></Fade>
       <Sheet at={at}>
-        {!bare && <Middle at={at} hours={hours} thin={shown.normal}/>}
+        {!bare && !alone && <Middle at={at} hours={hours} thin={shown.normal}/>}
         <Rect y={street} width={width} height={height - street} fill={ROAD}/>
         {hours.map((_, i) => {
           const from = i ? at.x(i) - cell / 2 : 0, to = i < last ? at.x(i) + cell / 2 : width;
