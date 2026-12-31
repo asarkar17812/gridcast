@@ -43,6 +43,10 @@ resource "aws_cloudwatch_metric_alarm" "refresh" {
 
 resource "aws_sns_topic" "alarm" {
   name = "gridcast-alarm"
+
+  lifecycle {
+    prevent_destroy = true # a new topic would be silent until somebody clicks the link again
+  }
 }
 
 resource "aws_sns_topic_subscription" "alarm" { # Amazon first sends a link to this address. Without a click on it, no alarm arrives

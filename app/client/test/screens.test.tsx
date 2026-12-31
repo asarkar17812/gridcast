@@ -175,6 +175,53 @@ test('without a forecast for today, the main page shows a rough estimate and cal
   ANSWERS['/api/live'] = LIVE;
 });
 
+test('a page left open past its last day gets the new days, or says that they did not load', async () => {
+  const past = { ...LIVE, days: LIVE.days.map((day) => ({ ...day, hours: day.hours.map((hour) => ({ ...hour, start: hour.start - 3 * 86400 })) })) };
+  let times = 0;
+  Object.defineProperty(ANSWERS, '/api/live', { configurable: true, enumerable: true, get: () => (times++ ? LIVE : past) });
+  const { unmount } = await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  expect(times).toBe(2); // it asked again by itself
+  await unmount();
+  Object.defineProperty(ANSWERS, '/api/live', { configurable: true, enumerable: true, writable: true, value: past });
+  await render(<Live/>);
+  await screen.findByText(/This didn't load/);
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+});
+
+test('a reader whose clock is a day off still sees the hour of New York', async () => {
+  const now = Date.now();
+  ANSWERS['/api/live'] = { ...LIVE, now: now / 1000 };
+  const wrong = jest.spyOn(Date, 'now').mockReturnValue(now + 26 * 3600000);
+  await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  await measure();
+  const at = Number(slider().props['aria-valuenow'] ?? slider().props.accessibilityValue.now);
+  expect(Math.abs(at - (now / 1000 - LIVE.days[0].hours[0].start) / 3600 + 0.5)).toBeLessThanOrEqual(0.6);
+  wrong.mockRestore();
+});
+
+test('an answer from days ago, which the browser brings back with its page, is not taken for today', async () => {
+  const days = LIVE.days.map((day) => ({ ...day, hours: day.hours.map((hour) => ({ ...hour, start: hour.start - 2 * 86400, q50: 1000 })) })), now = Date.now() / 1000;
+  const usual = global.fetch as jest.Mock;
+  global.fetch = jest.fn((url: string, options?: RequestInit) => (new URL(url).pathname === '/api/live'
+    ? Promise.resolve({ ok: true, json: async () => (options?.cache === 'no-cache' ? { ...LIVE, now } : { ...LIVE, days, now: now - 2 * 86400 }) }) : usual(url))) as unknown as typeof fetch;
+  await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  await measure();
+  expect(slider().props.accessibilityValue?.text ?? slider().props['aria-valuetext']).toMatch(/about 5,\d+ megawatts/);
+});
+
+test('an hour without weather is shown without it', async () => {
+  ANSWERS['/api/live'] = { ...LIVE, days: LIVE.days.map((day) => ({ ...day, hours: day.hours.map((hour) => ({ ...hour, degrees: null, sky: 'clear', words: '' })) })) };
+  await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  await measure();
+  await fireEvent.press(screen.getByRole('button', { name: 'All hours as a table' }));
+  expect(screen.getAllByText('Not known')).toHaveLength(24);
+  expect(screen.queryByText(/null|undefined|NaN/)).toBeNull();
+});
+
 test('no page speaks of a backup or a replay before there is one', async () => {
   for (const Page of [Live, HowItWorks, Record, About]) {
     const { unmount } = await render(<Page/>);
@@ -187,21 +234,21 @@ test('no page speaks of a backup or a replay before there is one', async () => {
 test('once another model makes the forecasts, the numbers of 2026 are its own, and each page says that they were made afterward', async () => {
   const words = "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it.";
   Object.assign(ANSWERS, AFTER, { '/api/live': { ...LIVE, official: true, days: [LIVE.days[0], { ...LIVE.days[1], backup: words, busy: 77, busy_days: 14 }] } });
-  ANSWERS['/api/method'] = { ...AFTER['/api/method'], backup: { days: 12, stood_in: 2, backup: 84, gridcast: 78, simple_rule: 80 } };
+  ANSWERS['/api/method'] = { ...AFTER['/api/method'], backup: { days: 12, stood_in: 2, backup: 84, gridcast: 78, simple_rule: 80, operator: 82 } };
   const live = await render(<Live/>);
   await fireEvent.press(await screen.findByRole('radio', { name: 'Tomorrow' }));
   expect(screen.getByText(words)).toBeOnTheScreen();
-  expect(screen.getByText(/On the 14 days in 2026 with a forecast this high, the yellow band held the real number only 77% of the time/)).toBeOnTheScreen();
+  expect(screen.getByText(/In forecasts for 2026, made afterward, the yellow band held the real number only 77% of the time on the 14 days/)).toBeOnTheScreen();
   await screen.findByText(/^Gridcast's forecasts for January to November 2026 were made afterward\. Their average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's\./);
   expect(screen.getByText('Forecasts for 2026, made afterward')).toBeOnTheScreen();
-  expect(screen.getByText(/^The forecasts were made in December 2026, for days already past\. The same days helped to choose how Gridcast works/)).toBeOnTheScreen();
+  expect(screen.getByText('The days of 2026 also helped to choose how Gridcast works, so expect it to do less well on new days.')).toBeOnTheScreen();
   expect(screen.getByText(/^Gridcast's backup is an earlier model .* missed by 119.megawatts on average, 4% less than the simple rule\. .* only have the author's word for that\.$/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Today' }));
   expect(screen.getByText("Gridcast's forecast, made yesterday. It isn't a measurement.")).toBeOnTheScreen();
   await live.unmount();
   for (const [Page, said] of [[HowItWorks, /^A forecast of the city's electricity use on .*, made afterward\.$/], [HowItWorks, /The same days helped to choose how Gridcast works, so expect it to do less well on new days\.$/],
-    [HowItWorks, /^Its forecasts for 2026 were made afterward, and the same days helped to choose how it works\./], [HowItWorks, /^When a thunderstorm breaks the heat, the city uses less than the forecast expects\./], [HowItWorks, /^Gridcast averages three forecasts made in different ways\..* an earlier model steps in as the backup\.$/],
-    [About, /^It's too early to say\. .* made afterward\. They missed by 15% less than the operator's forecast with a simple correction, but not clearly less in the busiest hours\./]] as const) {
+    [HowItWorks, /^Its forecasts for 2026 were made afterward, and the same days helped to choose how it works\./], [HowItWorks, /^When a thunderstorm breaks the heat, the city uses less than the forecast expects\./], [HowItWorks, /If it doesn't come in time, an earlier model steps in as the backup\.$/], [HowItWorks, /averages three forecasts made in different ways\./],
+    [About, /^It's too early to say\. .* made afterward\. On average they missed by 15% less than a simple rule: the operator's forecast, corrected for its recent misses\. In the busiest hours there was no clear difference\./]] as const) {
     if (Page === HowItWorks) inJuly();
     const { unmount } = await render(<Page/>);
     await waitFor(() => expect(screen.getAllByText(said).length).toBeGreaterThan(0));
@@ -251,14 +298,15 @@ test('the main page says what appliances cost, also while the live numbers are m
   const [heater] = ANSWERS['/api/year'].home.rows;
   online = false;
   await render(<Live/>);
-  await screen.findByText(/This didn't load/);
+  expect((await screen.findAllByText(/This didn't load/)).length).toBeGreaterThan(0);
   expect(screen.queryByRole('slider')).toBeNull();
   expect(screen.getByText('What electricity costs at home')).toBeOnTheScreen();
   expect(screen.getByText(heater.name)).toBeOnTheScreen();
   expect(screen.getByText(heater.day)).toBeOnTheScreen();
   online = true;
-  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Try again' })[0]);
   await screen.findByRole('radio', { name: 'Tomorrow' });
+  await waitFor(() => expect(screen.queryByText(/This didn't load/)).toBeNull()); // one button brings back all
 });
 
 test('a month without such a day leads to the nearest one that had it, and says so', async () => {
@@ -523,6 +571,6 @@ test('from then on the record says that most of 2026 was forecast afterward', as
   Object.assign(ANSWERS, AFTER);
   await render(<Record/>);
   await fireEvent.press(await screen.findByRole('radio', { name: 'Year' }));
-  expect(await screen.findByText('Most of 2026 was forecast afterward')).toBeOnTheScreen();
+  expect(await screen.findByText('Most of 2026, forecast afterward')).toBeOnTheScreen();
   expect(screen.getAllByText(/The same days helped to choose how Gridcast works, so expect it to do less well on new days\./)[0]).toBeOnTheScreen();
 });

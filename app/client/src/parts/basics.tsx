@@ -227,13 +227,19 @@ export function Waiting({ failed, onRoad, retry }: { failed: boolean; onRoad?: b
   if (!failed) return <ActivityIndicator aria-label="Loading" color={colors.ink} size="large" style={styles.waiting}/>;
   return (
     <View role="alert" style={styles.failed}>
-      <T color={onRoad ? PAPER : undefined}>This didn't load. Check your connection.</T>
+      <T color={onRoad ? PAPER : undefined}>This didn't load. Check your connection, or try again later.</T>
       <Button label="Try again" onRoad={onRoad} onPress={retry}/>
     </View>
   );
 }
 
+/** What stands in for a screen that broke. Only a fresh page brings back what is missing. */
+export const Broken = ({ again }: { again: () => void }) => (
+  <View role="main" style={styles.broken}><View role="alert" style={styles.failed}><T>This page didn't load.</T><Button label="Load it again" onPress={again}/></View></View>
+);
+
 const styles = StyleSheet.create({
+  broken: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   scrolls: Platform.OS === 'web' ? ({ overflowY: 'scroll' } as object) : {}, // also on a short page, so that all are equally wide
   screen: { width: '100%', flexGrow: 1 },
   hidden: { visibility: 'hidden' } as object,

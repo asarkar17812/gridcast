@@ -99,6 +99,8 @@ export function Daily({ data: { words: said, result, so_far: far, days } }: { da
   const margin = useMargin();
   const [table, setTable] = useState(false);
   const without = days.filter((day) => day.gridcast === null), begun = without.length < days.length;
+  const note = [!far && 'An average needs 10 scored days.', days.slice(-many).some(({ gridcast }) => gridcast === null) && '× marks a day without a score.',
+    days.length > many && `The chart shows the ${many} newest days. The averages cover every scored day.`].filter(Boolean).join(' ');
   const words = (
     <Inside style={styles.words}>
       <Sub>The 2027 test, day by day</Sub>
@@ -111,7 +113,7 @@ export function Daily({ data: { words: said, result, so_far: far, days } }: { da
       {words}
       <View style={wide && styles.row}>
         <View style={[styles.means, wide && [styles.wideMeans, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
-          <T kind="small">Average miss {far ? `over ${far.days} days` : 'on each day'}, in megawatts. <T kind="smallStrong">Lower is better.</T></T>
+          <T kind="small">Average miss {far ? `over ${far.days} days` : 'on each day'}, in megawatts. <T kind="smallStrong">Lower&nbsp;is&nbsp;better.</T></T>
           <View style={wide ? styles.list : styles.three}>
             {WHO.map(([who, name]) => (
               <View key={who} style={[styles.mean, !wide && styles.close]}>
@@ -120,7 +122,7 @@ export function Daily({ data: { words: said, result, so_far: far, days } }: { da
               </View>
             ))}
           </View>
-          {(!far || without.length > 0 || days.length > many) && <T kind="small">{[!far && 'An average needs 10 scored days.', without.length > 0 && '× marks a day without a score.', days.length > many && `The chart shows the ${many} newest days. The averages cover every scored day.`].filter(Boolean).join(' ')}</T>}
+          {note !== '' && <T kind="small">{note}</T>}
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart days={days}/></View>
       </View>

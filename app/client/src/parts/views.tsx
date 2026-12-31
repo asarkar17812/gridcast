@@ -89,7 +89,7 @@ function Averages({ of, color }: { of: NonNullable<Average['miss']>; color?: str
 }
 
 const OPEN = 'These scores are unfinished and decide nothing.';
-const UNIT = <>Average miss in megawatts. <T kind="strong">Lower is better.</T></>;
+const UNIT = <>Average miss in megawatts. <T kind="strong">Lower&nbsp;is&nbsp;better.</T></>;
 const LUCK = 'With so few days, the differences may be luck.', FEW = 30, SOON = `An average needs ${AVERAGED} scored days.`;
 
 // Views -------------------------------------------------------------------------------------------------------------------------
@@ -98,13 +98,13 @@ const LUCK = 'With so few days, the differences may be luck.', FEW = 30, SOON = 
 const useLetters = (month?: string) => useApi<{ days: Data[] }>(month ? `letters/${month}` : undefined);
 
 /** One day's letter by itself, once it is here. */
-function Card({ day, checked, official }: { day: string; checked: Checked; official: boolean }) {
+function Card({ day, checked, official, beside, told }: { day: string; checked: Checked; official: boolean; beside?: boolean; told?: boolean }) {
   const { data, failed, retry } = useLetters(day.slice(0, 7)), here = data?.days.find((each) => each.day === day), kept = useRef<Data>(undefined);
   if (here) kept.current = here;
   const letter = here ?? (data || failed ? undefined : kept.current); // the last one stays until this one is here
   return (
     <Change mark={letter?.day ?? (failed ? 'lost' : 'none')}>
-      {letter ? <Letter letter={letter} checked={checked[letter.day]} scale={scaleOf([letter])} room="card" official={official}/> : !data && <View style={styles.wait}><Waiting failed={failed} retry={retry}/></View>}
+      {letter ? <Letter letter={letter} checked={checked[letter.day]} scale={scaleOf([letter])} room="card" official={official} beside={beside} told={told}/> : !data && <View style={styles.wait}><Waiting failed={failed} retry={retry}/></View>}
     </Change>
   );
 }
@@ -113,10 +113,10 @@ const RED = "The red line is what the city used, from the U.S. Energy Informatio
 const OTHERS = "The dashed line is the forecast of NYISO, New York's grid operator, not Gridcast's.";
 
 /** The letters of a week, once all of them are here. */
-function useWeek(data: Saved, back: number) {
-  const last = shift(data.last ?? data.opens.day, -7 * back), first = shift(last, -6), before = first.slice(0, 7) !== last.slice(0, 7);
-  const one = useLetters(back ? last.slice(0, 7) : undefined), other = useLetters(back && before ? first.slice(0, 7) : undefined);
-  const here = !back || (one.data && (!before || other.data)), letters = useMemo(() => (back ? [...(other.data?.days ?? []), ...(one.data?.days ?? [])].filter(({ day }) => day >= first && day <= last).reverse() : data.newest), [back, one.data, other.data, first, last, data]);
+function useWeek(data: Saved, week?: string) {
+  const last = week ?? data.last ?? data.opens.day, first = shift(last, -6), before = first.slice(0, 7) !== last.slice(0, 7);
+  const one = useLetters(week ? last.slice(0, 7) : undefined), other = useLetters(week && before ? first.slice(0, 7) : undefined);
+  const here = !week || (one.data && (!before || other.data)), letters = useMemo(() => (week ? [...(other.data?.days ?? []), ...(one.data?.days ?? [])].filter(({ day }) => day >= first && day <= last).reverse() : data.newest), [week, one.data, other.data, first, last, data]);
   return { letters: here ? letters : undefined, failed: one.failed || other.failed, retry: () => { one.retry(); other.retry(); } };
 }
 
@@ -128,7 +128,7 @@ function Week({ data, letters, name, checked }: { data: Saved; letters: Data[]; 
       <Unseen role="heading" aria-level={2}>{`The forecasts of ${name}`}</Unseen>
       <Letters letters={letters} checked={checked} official={data.official}/>
       <View style={[styles.notes, wide && styles.columns]}>
-        <T kind="small" style={wide && styles.column}>{RED}</T>
+        {letters.some(({ used }) => used) && <T kind="small" style={wide && styles.column}>{RED}</T>}
         {letters.some(({ others }) => others) && <T kind="small" style={wide && styles.column}>{OTHERS}</T>}
         {begins && <T kind="small" style={wide && styles.column}>The record begins on December 25, 2026. Its first seven days are practice for the 2027 test and count for nothing.{late ? ' Forecasts became public on December 27, so those for December 25 to 27 were published late.' : ''}</T>}
       </View>
@@ -166,17 +166,16 @@ function MonthWords({ data, month, wish, color }: Omit<Told, 'lines'>) {
       {wish === 'worst' && !practice && <T color={color}>Gridcast's largest misses of the month. Days picked this way can't show which forecast is better.</T>}
       {kind && <Sub style={[styles.above, color !== undefined && { color }]}>{data.year === 2026 ? `In all of 2026: ${count(own.days, kind)}` : `In ${goes(data) ? `${data.year} so far` : `all of ${data.year}`}: ${own.days || 'no'} scored ${KINDS[kind][own.days === 1 ? 'day' : 'days']}`}</Sub>}
       {(kind || (wish === 'all' && !practice)) && (own.miss
-        ? <><T color={color}>Average miss in megawatts. <T kind="strong" color={color}>Lower is better.</T></T><Averages of={own.miss} color={color}/></>
+        ? <><T color={color}>Average miss in megawatts. <T kind="strong" color={color}>Lower&nbsp;is&nbsp;better.</T></T><Averages of={own.miss} color={color}/></>
         : own.days > 0 && <T color={color}>{SOON}</T>)}
       {kind && own.miss && own.days < FEW && <T kind="small" color={color}>{LUCK}</T>}
-      {data.year > 2026 && own.days > 0 && <T kind="small" color={color}>{OPEN}</T>}
     </View>
   );
 }
 
 const columnsOf = (own: string): Column<Line & { name: string }>[] => [
   ['Day', ({ title }) => title, 1.2],
-  ...WHO.map(([who, name]): Column<Line & { name: string }> => [who === 'gridcast' ? own : name, ({ score, state }) => (score ? String(score[who]) : state === 'wait' ? 'Not yet' : 'None'), 1]),
+  ...WHO.map(([who, name]): Column<Line & { name: string }> => [who === 'gridcast' ? own : name, ({ score, trial, state }) => (score ?? trial ? String((score ?? trial)![who]) : state === 'wait' ? 'Not yet' : 'None'), 1]),
   ['Weather', ({ weather }) => weather ?? '', 1.8, 'words'],
 ];
 const AS_TABLE = 'Average miss in megawatts. Lower is better';
@@ -208,13 +207,14 @@ function Month({ data, month, wish, day, checked, go }: { data: Days; month: str
     go(next);
   };
   const head = (color?: string) => <MonthHead {...{ data, month, wish, lines: some, color }}/>, words = (color?: string) => <MonthWords {...{ data, month, wish, color }}/>;
-  const card = chosen && <View ref={own}><Card day={chosen} checked={checked} official={data.how === 'replayed'}/></View>, above = !beside; // before the house, because it answers the question, and always, so that the house stays where it is
+  const averaged = !!(wish === 'all' ? month !== '2026-12' && data.months[Number(month.slice(5)) - 1].miss : wish !== 'worst' && data.kinds[wish].miss); // beside the house, what the numbers are stands above the card
+  const card = chosen && <View ref={own}><Card day={chosen} checked={checked} official={data.how === 'replayed'} beside={beside} told={beside && averaged}/></View>, above = !beside; // before the house, because it answers the question, and always, so that the house stays where it is
   if (large) return <View style={[styles.inside, wide && styles.wideInside]}><View style={styles.around}>{head()}{words()}<Found of={wish} lines={inOrder} chosen={day} choose={go} card={(each) => <Card day={each} checked={checked} official={data.how === 'replayed'}/>}/></View></View>;
   return (
     <>
       {above && <View style={[styles.inside, wide && styles.wideInside, styles.first]}>{head()}</View>}
       <House year={data.year} month={Number(month.slice(5))} {...{ lines, found, chosen }} choose={choose}>
-        {beside ? (room) => <View style={[styles.panel, room]}><View style={styles.words}>{head(walls.onsky)}{words(walls.onsky)}</View>{card}</View> : undefined}
+        {beside ? <View style={styles.panel}><View style={styles.words}>{head(walls.onsky)}{words(walls.onsky)}</View>{card}</View> : undefined}
       </House>
       <Curb>
         {!beside && !wide && <View style={styles.letter}>{card}</View>}
@@ -222,7 +222,7 @@ function Month({ data, month, wish, day, checked, go }: { data: Days; month: str
       </Curb>
       <View style={[styles.inside, wide && styles.wideInside]}>
         {!beside && <View style={[styles.around, wide && styles.pair]}>{wide && <View style={styles.half}>{card}</View>}<View style={[styles.words, wide && styles.half]}>{!above && head()}{words()}</View></View>}
-        <AllDays lines={lines} title={`${spell(month)}, every day`}/>
+        <AllDays lines={lines} title={month === '2026-12' ? 'Practice days in December 2026' : `${spell(month)}, every day`}/>
       </View>
     </>
   );
@@ -293,18 +293,18 @@ function Year({ data, wish, turned, day, checked, go, enter }: { data: Days; wis
 export function Views({ data, checked, top }: { data: Saved; checked: Checked; top: (tested: boolean) => ReactNode }) {
   const wide = useWide(), still = useStill();
   const newest = data.last ?? data.opens.day, [from, setFrom] = useState(0), begin = useRef<ViewInstance>(null), opened = useRef(false);
-  const [{ view, back, month, year, day, wish, turned }, move, settle] = usePlace({ view: 'week', back: 0, month: data.opens.day.slice(0, 7), year: data.opens.year, wish: 'all', turned: false }, newest, data.first);
+  const [{ view, week: until, month, year, day, wish, turned }, move, settle] = usePlace({ view: 'week', month: data.opens.day.slice(0, 7), year: data.opens.year, wish: 'all', turned: false }, newest, data.first);
   const go = (next: Parameters<typeof move>[0], side = 0) => { setFrom(side); move(next); };
   const end = newest.slice(0, 7), { data: days, failed, retry } = useApi<Days>(view === 'week' ? undefined : `days/${view === 'month' ? Number(month.slice(0, 4)) : year}`);
-  const week = useWeek(data, view === 'week' ? back : 0), mine = view === 'week' ? week : { failed, retry };
-  const last = shift(newest, -7 * back), start = shift(last, -6), first = data.first && data.first > start ? data.first : start;
+  const week = useWeek(data, view === 'week' ? until : undefined), mine = view === 'week' ? week : { failed, retry };
+  const last = until ?? newest, start = shift(last, -6), first = data.first && data.first > start ? data.first : start;
   const name = view === 'week' ? span(first, last) : view === 'month' ? spell(month) : String(year);
-  const turn = (by: -1 | 1) => go(view === 'week' ? { back: back - by } : view === 'month' ? { month: later(month, by), day: undefined } : { year: year + by, day: undefined }, by);
-  const off = (by: -1 | 1) => (view === 'week' ? (by > 0 ? back === 0 : !data.first || start <= data.first) : view === 'month' ? (by > 0 ? month >= end : month <= FIRST) : by > 0 ? year >= Number(end.slice(0, 4)) : year <= 2026);
+  const turn = (by: -1 | 1) => go(view === 'week' ? { week: shift(last, 7 * by) < newest ? shift(last, 7 * by) : undefined } : view === 'month' ? { month: later(month, by), day: undefined } : { year: year + by, day: undefined }, by);
+  const off = (by: -1 | 1) => (view === 'week' ? (by > 0 ? !until : !data.first || start <= data.first) : view === 'month' ? (by > 0 ? month >= end : month <= FIRST) : by > 0 ? year >= Number(end.slice(0, 4)) : year <= 2026);
   /** Another view of what is in sight: a month's year, and a year's last month or the one that was just open. */
   const show = (next: Name) => {
     const here = view === 'week' ? data.opens.day.slice(0, 7) : view === 'month' || month.startsWith(String(year)) ? month : year === Number(end.slice(0, 4)) ? end : `${year}-12`;
-    go({ view: next, day: undefined, ...(next === 'week' ? { wish: 'all', back: 0, turned: false } : next === 'month' ? { month: here } : { year: view === 'week' ? data.opens.year : Number(here.slice(0, 4)) }) });
+    go({ view: next, day: undefined, ...(next === 'week' ? { wish: 'all', week: undefined, turned: false } : next === 'month' ? { month: here } : { year: view === 'week' ? data.opens.year : Number(here.slice(0, 4)) }) });
   };
   useEffect(() => { // who opens a house, far down on a phone, sees its month from the top
     if (opened.current) toView(begin.current, still, wide);
@@ -345,7 +345,7 @@ export function Views({ data, checked, top }: { data: Saved; checked: Checked; t
           <Wishes wish={wish} year={view === 'week' ? data.opens.year : undefined} choose={(next) => next !== wish && go({ wish: next, day: undefined, turned: false, ...(view === 'week' && { view: 'year' as const, year: data.opens.year }) })}/>
         </View>
         <Backups when={data.official && now.view === 'month' && now.month === '2026-12'}><Change mark={now.mark} from={now.from}>
-          <View aria-busy={waits} style={[waits && styles.waits, WAITS]}>
+          <View aria-busy={waits && !now.failed} style={[waits && !now.failed && styles.waits, WAITS]}>
             {now.failed ? <View style={[inside, styles.space]}><Waiting failed={mine.failed} retry={mine.retry}/></View>
               : now.view === 'week' ? <View style={inside}><Week data={data} letters={now.letters!} name={now.name} checked={checked}/></View>
                 : now.view === 'month' ? <Month {...{ data: now.days!, month: now.month, wish: now.wish, day, checked }} go={(next) => go({ day: next })}/>
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   apart: { paddingRight: 8 }, // from the next name, in a third of a phone
   chip: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   figure: { fontVariant: ['tabular-nums'] },
-  panel: { position: 'absolute', top: 28, gap: 22 },
+  panel: { gap: 22 },
   around: { paddingTop: 18, gap: 18 },
   pair: { flexDirection: 'row', gap: 72 },
   half: { flex: 1 },

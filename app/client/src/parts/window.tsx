@@ -6,7 +6,7 @@ import Svg, { G, Path } from 'react-native-svg';
 
 import type { DayKind, Line } from '../api';
 import { PAINTS, rect } from '../street/plan';
-import { COAL, PAPER, YELLOW } from '../theme';
+import { COAL, PAPER, useRoom, YELLOW } from '../theme';
 import { T } from './basics';
 
 // Megawatts at which the shade comes down one step. Fixed on 28 December 2026, before the 2027 test began.
@@ -133,7 +133,7 @@ export const whole = (text: string) => text.replace(/ (?=[AP]M|MW)/g, '\u00a0').
 
 /** What the windows mean, on the dark strip below a street or a house. `lines` are the days that are lit there. */
 export function Legend({ lines, wide, note }: { lines: Line[]; wide: boolean; note?: string }) {
-  const w = wide ? 46 : 42, h = wide ? 44 : 38, gap = 18, at = (i: number) => 4 + i * (w + gap), some = (which: Line['state']) => lines.some(({ state }) => state === which);
+  const some = useRoom(330), w = wide ? 46 : some ? 42 : 34, h = wide ? 44 : 38, gap = some ? 18 : 14, at = (i: number) => 4 + i * (w + gap), has = (which: Line['state']) => lines.some(({ state }) => state === which);
   return (
     <View style={wide ? styles.wideLegend : styles.legend}>
       <View style={styles.told}>
@@ -152,9 +152,9 @@ export function Legend({ lines, wide, note }: { lines: Line[]; wide: boolean; no
           </View>
         </View>
         <View style={styles.states}>
-          {some('practice') && <State look={{ state: 'practice' }}>Practice day</State>}
-          {some('wait') && <State look={{ state: 'wait' }}>Forecast saved, no score yet</State>}
-          {some('none') && <State look={{ state: 'none' }}>No score</State>}
+          {has('practice') && <State look={{ state: 'practice' }}>Practice day</State>}
+          {has('wait') && <State look={{ state: 'wait' }}>Forecast saved, no score yet</State>}
+          {has('none') && <State look={{ state: 'none' }}>No score</State>}
         </View>
       </View>
     </View>

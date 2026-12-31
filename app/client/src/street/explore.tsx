@@ -65,7 +65,7 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
     <>
       <Picture {...now.picture} number={number} lead={known ? told.now.picture.lead : "Gridcast's forecast of the city's electricity use on a real day."} leads={leads} path={path} title={title} moment={moment} still={still} bare={!known} most={most}/>
       <Curb full={<Months months={months} moment={season} onMove={choice.moved}/>}>
-        <View style={wide ? styles.row : styles.said}>
+        <View style={wide ? styles.row : styles.choose}>
           <Marks label="Weather" options={KINDS} chosen={went ? wish : kind} onChoose={choice.choose} large={wide} onRoad width={wide ? undefined : (i) => (four ? COLUMNS[i] : '50%')}/>
           {wide && <View style={styles.push}/>}
           {now.button ?? <Button ref={back} onRoad label={SAYS[2]} all={SAYS} onPress={() => change('gridcast')}/>}
@@ -75,12 +75,12 @@ export function Explore({ path, title, year, real }: { path: string; title: stri
         <Change mark={side}>
           <View style={wide && styles.links}>
             {side === 'gridcast' && <View {...GOES}><Quiet label="Show the average of past days instead" kind="small" color={PAPER} onPress={() => change('past')}/></View>}
-            <View {...{ dataSet: { stay: 'where' } }}><Where/></View>
+            <View {...GOES} style={wide && styles.asks}>{now.asks}</View>
+            <View {...{ dataSet: { stay: 'where' } }} style={styles.where}><Where/></View>
           </View>
         </Change>
       </Curb>
       <Inside style={styles.below}>
-        <Change mark={side}><View style={wide && styles.asks}>{now.asks}</View></Change>
         <Change mark={side + now.opens}>{now.below}</Change>
       </Inside>
       <Inside style={styles.far}>
@@ -108,10 +108,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 24 },
   push: { flexGrow: 1 },
   said: { gap: 6 },
+  choose: { gap: 14 },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 24 },
   words: { maxWidth: 640 },
-  below: { paddingTop: 12, gap: 10 },
-  asks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34 },
+  below: { gap: 10 },
+  asks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 },
+  where: { flexShrink: 1 },
   far: { paddingTop: 30, paddingBottom: 16, gap: 12 },
   notes: { paddingTop: 20 },
   one: { gap: 10 },

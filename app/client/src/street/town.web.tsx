@@ -123,7 +123,8 @@ export function Drawing({ at, place, skies, lights, moment, homes, still, here, 
   const { month, hours } = skies;
   const [year] = useMemo(() => [new Moment(1)], []), months = useRef({ before: month, month });
   const draw = () => {
-    const now = moment.at, low = Math.max(0, Math.min(Math.floor(now), lights.length - 1)), high = Math.min(low + 1, lights.length - 1), way = turned(now - low), i = near(now, hours);
+    const now = moment.at, end = Math.min(lights.length, hours.length) - 1; // while one day turns into another, they can differ by the hour of a clock change
+    const low = Math.max(0, Math.min(Math.floor(now), end)), high = Math.min(low + 1, end), way = turned(now - low), i = near(now, hours);
     const a = lights[low], b = lights[high], share = (of: (light: Light) => unknown) => (of(a) ? 1 - way : 0) + (of(b) ? way : 0);
     const lies = skies.snow || hours.slice(0, i + 1).some(({ sky }) => sky === 'snow'), { falls } = lights[i];
     const weather: Now['weather'] = falls === 'rain' ? 'storm' : falls === 'snow' || lies ? 'snow' : skies.hot ? 'hot' : 'normal';

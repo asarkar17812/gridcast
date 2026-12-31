@@ -5,6 +5,8 @@ that the app shows each new forecast's entry, does the same with Gridcast's newe
 2027, of the practice days before it and with the two other forecasts of the record page, gathers the weather and the city's electricity use for the live page, and notes for the record page what each day was
 like. boto3 comes with Lambda, so nothing has to be installed.
 """
+import functools
+import http.client
 import json
 import os
 import socket
@@ -44,30 +46,30 @@ def now():
 
 
 ROUTES = {
-    "/api/live": lambda: service.live(read, now()),
-    "/api/year": lambda: service.year(read),
-    "/api/real": lambda: real.real(read),
-    "/api/scores": lambda: service.scores(read),
-    "/api/method": lambda: service.method(read),
-    "/api/daily": lambda: service.daily(read, now()),
-    "/api/record": lambda: record.record(read, now()),
-    **{f"/api/days/{year}": lambda year=year: record.days(read, year, now()) for year in record.YEARS},
-    **{f"/api/letters/{month}": lambda month=month: record.letters(read, month, now()) for month in record.MONTHS},
+    "/api/live": lambda read: service.live(read, now()),
+    "/api/year": service.year,
+    "/api/real": real.real,
+    "/api/scores": service.scores,
+    "/api/method": service.method,
+    "/api/daily": lambda read: service.daily(read, now()),
+    "/api/record": lambda read: record.record(read, now()),
+    **{f"/api/days/{year}": lambda read, year=year: record.days(read, year, now()) for year in record.YEARS},
+    **{f"/api/letters/{month}": lambda read, month=month: record.letters(read, month, now()) for month in record.MONTHS},
 }
 
 
 def api(event, context):
-    route = ROUTES.get(event["rawPath"])
+    route, once = ROUTES.get(event["rawPath"]), functools.cache(read)  # one answer takes each file from the bucket only once
     return {
         "statusCode": 200 if route else 404,
         # Five minutes: copies near the visitor answer most requests, and a new entry still shows soon.
         "headers": {"content-type": "application/json", "cache-control": "public, max-age=300"},
-        "body": json.dumps(route() if route else {"error": "not found"}),
+        "body": json.dumps(route(once) if route else {"error": "not found"}),
     }
 
 
 def fetch(address):
-    with city.opened(address, timeout=20) as response:
+    with city.opened(address, timeout=min(20, city.patience(address))) as response:
         return response.read()
 
 
@@ -162,12 +164,17 @@ def refresh_city():
 
 
 def refresh_days():
-    """What the city used on each day of the record, and what kind of day it was."""
-    old, weather, at = json.loads(read(service.DAYS) or b"{}"), {}, now()
-    for year in kinds.years(old, at):
-        weather |= kinds.reported(fetch(city.DAILY.format(year)))
+    """What the city used on each day of the record, and what kind of day it was. Without new weather reports, its use still goes on."""
+    old, weather, at, problem = json.loads(read(service.DAYS) or b"{}"), {}, now(), None
+    try:
+        for year in kinds.years(old, at):
+            weather |= kinds.reported(fetch(city.DAILY.format(year)))
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
+        problem = error
     days = kinds.follow(old, json.loads(read(service.CITY))["use"], weather, at)
     bucket.Object(service.DAYS).put(Body=json.dumps(days).encode())
+    if problem:
+        raise problem
     return {"days until": max(days, default=None)}
 
 

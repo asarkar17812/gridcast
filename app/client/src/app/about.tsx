@@ -37,7 +37,7 @@ export default function About() {
           <View style={styles.text}>
             <Section>Does it work?</Section>
             <T>{scores?.official
-              ? `It's too early to say. Its forecasts for January to November 2026 were made afterward. They missed by ${scores.simple_rule.verdict.replace('smaller', 'less')} than the operator's forecast with a simple correction, but not clearly less in the busiest hours. The same days helped to choose how Gridcast works, so expect it to do less well on new days.`
+              ? `It's too early to say. Its forecasts for January to November 2026 were made afterward. On average they missed by ${scores.simple_rule.verdict.replace('smaller', 'less')} than a simple rule: the operator's forecast, corrected for its recent misses. In the busiest hours there was no clear difference. The same days helped to choose how Gridcast works, so expect it to do less well on new days.`
               : "A bit, but not clearly in summer or in the busiest hours. That's from a test covering January to November 2026."} A public test covers all of 2027. Its result comes once, on or after March{'\u00a0'}1, 2028.</T>
             <View style={styles.links}>
               <Go href="/how-it-works">How it works</Go>
@@ -46,7 +46,7 @@ export default function About() {
           </View>
           <View style={styles.text}>
             <Section>What it's made with</Section>
-            <T>The models are in Python, the app in React Native. The website runs on Amazon's cloud.</T>
+            <T>The models are in Python, the app in React Native. The daily forecasts and the website run on Amazon's cloud.</T>
             <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
           </View>
           {!wide && apart}
