@@ -46,7 +46,7 @@ export default function About() {
           </View>
           <View style={styles.text}>
             <Section>What it's made with</Section>
-            <T>The models are in Python, the app in React Native. The website runs on Amazon's cloud.</T>
+            <T>The models are in Python, the app in React Native. The daily forecasts and the website run on Amazon's cloud.</T>
             <Out href="https://github.com/asarkar17812/gridcast">Code on GitHub</Out>
           </View>
           {!wide && apart}
