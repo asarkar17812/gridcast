@@ -17,10 +17,10 @@ export type Camera = { s: number; x: number; y: number }; // points for each uni
 export type Use = Record<string, number[]>; // megawatts in each hour, by district
 const FIXED = { vectorEffect: 'non-scaling-stroke', strokeLinejoin: 'round' } as const; // lines are as thick as they are, however close the map is
 
-/** Where the whole city stands. Beside a street it leaves the free corner at the left to the title. */
+/** Where the whole city stands. It leaves the free corner at the left to the title, and on a phone to the search field and the colours' meaning. */
 export function whole(width: number, height: number, beside: boolean): Camera {
   const air = beside ? 14 : 4, s = Math.min((width - 2 * air) / WIDTH, (height - 2 * air) / HEIGHT);
-  return { s, x: beside ? width - air - WIDTH * s : (width - WIDTH * s) / 2, y: beside ? (height - HEIGHT * s) / 2 : air };
+  return { s, x: beside ? width - air - WIDTH * s : Math.max((width - WIDTH * s) / 2, Math.min(width - air - WIDTH * s, 195 - 470 * s)), y: beside ? (height - HEIGHT * s) / 2 : air };
 }
 /** On a phone, a district and those around it, in the upper part of the picture. */
 export function close({ box: [l, t, r, b] }: Area, width: number, height: number): Camera {
@@ -220,7 +220,7 @@ export function Sign({ hover, chosen, camera, width, height, corner, use, moment
   const area = areaOf(id), shape = area ?? otherOf(id), mw = area && use?.[area.id];
   if (!shape || (area && !use)) return null;
   const now = mw ? mw[Math.min(hour, mw.length - 1)] : 0, other = chosen && chosen !== area ? use?.[chosen.id] : undefined;
-  const lines = !area ? ['No number for parks, airports and beaches'] : !mw ? ['No number: another utility serves it'] : [`About ${say(now)} MW, ${say(now / area.sqmi)} per square mile`, `Busiest around ${hourName(mw.indexOf(Math.max(...mw)))}`,
+  const lines = !area ? ['No number for parks, airports and beaches'] : !mw ? ['No number: another utility serves it'] : [`About ${say(now)} MW`, `${say(now / area.sqmi)} MW per square mile`, `Busiest around ${hourName(mw.indexOf(Math.max(...mw)))}`,
     ...(other ? [against(now, other[Math.min(hour, other.length - 1)], short(chosen!))] : [])];
   const px = shape.at[0] * camera.s + camera.x, py = shape.at[1] * camera.s + camera.y, up = 24, { w, h } = size;
   const above = py - up - h >= 4, top = above ? py - up - h : Math.min(py + up, height - h - 4), low = top < corner.bottom ? corner.right : 6;

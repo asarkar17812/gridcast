@@ -71,3 +71,6 @@ export function find(text: string): Found[] {
   return NAMES.map(({ name, area, own }) => { const each = plain(name); return { area, name: own === 9 ? name : undefined, rank: (each.startsWith(wish) ? 0 : ` ${each}`.includes(` ${wish}`) ? 10 : 90) + own }; })
     .filter(({ rank }) => rank < 60).sort((a, b) => a.rank - b.rank).filter(({ area }) => !seen.has(area.id) && seen.add(area.id)).slice(0, 5);
 }
+
+/** The neighborhoods of a district, each once. The city's list joins some with hyphens. */
+export const hoodsOf = ({ hoods }: Area) => [...new Set(hoods.flatMap((hood) => hood.replace(/ \(.*?\)/g, '').split(/(?<!Bedford|Co)-/)))];

@@ -4,7 +4,7 @@ import { type DimensionValue, Platform, Pressable, StyleSheet, View, type ViewIn
 import Svg, { Path } from 'react-native-svg';
 
 import { type Hour, type Live, type LiveDay, type Local, type Outages, useApi, type Year } from '../api';
-import { type Area, AREAS, areaOf, boroughOf } from '../map/areas';
+import { type Area, AREAS, areaOf, boroughOf, hoodsOf } from '../map/areas';
 import { useChoice } from '../map/choice';
 import { CityMap, Key, Sign, Stops, type Use, whole } from '../map/city';
 import { Find } from '../map/find';
@@ -205,7 +205,7 @@ function Below({ area, use = {}, day, days, moment, place, choose, onDay, table,
       <View style={wide ? styles.columns : styles.stack}>
         <View style={[wide && styles.half, styles.said]}>
           <T color={PAPER}>{words}</T>
-          {area && <Words mark={area.id}><T kind="small" color={PAPER}>{`Includes ${area.hoods.map((hood) => hood.replace(/ \(.*\)/, '')).join(', ')}.${place?.text && place.name === area.name ? ` The street is drawn from the district's buildings. ${place.text}` : ''}`}</T></Words>}
+          {area && <Words mark={area.id}><T kind="small" color={PAPER}>{`${hoodsOf(area).join(', ') === area.name ? '' : `Includes ${hoodsOf(area).join(', ')}. `}${place?.text && place.name === area.name ? `The street is drawn from the district's buildings. ${place.text}` : ''}`}</T></Words>}
         </View>
         <View style={wide && styles.half}>
           <T kind="strong" color={PAPER}>{beside.length ? `Next to it at ${time}` : `The most for their size at ${time}`}</T>
