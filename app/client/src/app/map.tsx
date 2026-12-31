@@ -61,6 +61,7 @@ const Back = ({ onPress }: { onPress: () => void }) => (
   <Pressable role="button" onPress={onPress} style={styles.back}><Arrow/><T kind="smallStrong" color={COAL}>Whole city</T></Pressable>
 );
 
+const WEB = Platform.OS === 'web', WHOLE = { dataSet: { whole: '' } } as object; // on paper: see +html.tsx
 type Day = LiveDay | (Pick<LiveDay, 'hours' | 'month' | 'sunrise' | 'sunset' | 'hot'> & { date: '' });
 type Shown = { day: Day; days: LiveDay[]; use?: Use; homes?: Local['homes']; bare: boolean; wait?: ReactNode; outages?: Outages; onDay: (date: string) => void; start: number; today: string };
 
@@ -132,7 +133,7 @@ function City({ day, days, use, homes, bare, wait, onDay, start, today, outages 
     <Street {...box2} narrow={narrow} line={line} place={place} skies={day} lights={lights} soft={soft} moment={moment} still={still} here={here} bare={bare || (!!area && !own)}/>);
   return (
     <>
-      <View testID="picture" style={[styles.picture, { backgroundColor: sky, minHeight: heightOf(beside, (head ?? 0) + foot + 300 * Math.min(scale, 1.5)) }]}
+      <View testID="picture" {...WHOLE} style={[styles.picture, WEB && { '--wide': `${W}px`, '--high': `${H}px`, '--paper': Math.min(1, 730 / Math.max(1, W)).toFixed(3) } as object, { backgroundColor: sky, minHeight: heightOf(beside, (head ?? 0) + foot + 300 * Math.min(scale, 1.5)) }]}
         onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>
         <Above moment={moment} lights={soft} here={here}/>
         {sizes && base && <>
@@ -228,7 +229,7 @@ function Below({ area, use = {}, homes = {}, split, day, days, today, moment, pl
         <Quiet label={table ? 'Hide the table' : 'All districts as a table'} kind="small" color={PAPER} aria-expanded={table} onPress={() => setTable(!table)}/>
       </View>
       <View style={wide ? styles.columns : styles.stack}>
-        <View style={[wide && (split ? { width: split - 48 } : styles.half), styles.said]}>
+        <View style={[wide && (split ? { width: split - 48, maxWidth: '55%' } : styles.half), styles.said]}>
           <T color={PAPER} style={styles.wording}>{words}</T>
           <Words mark={area?.id ?? ''}><T kind="small" color={PAPER} style={styles.small}>{area ? `${hoods === area.name ? '' : `Includes ${hoods}. `}${drawn}`
             : "No hourly electricity use is published for any part of the city, so these numbers are estimates. The districts, the airports, the subway and other uses add up to Gridcast's forecast for the city."}</T></Words>
