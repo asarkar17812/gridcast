@@ -14,6 +14,7 @@ Ends with 0 if all is well and 2 if a file could not be copied, differs or is go
 import argparse
 import base64
 import hashlib
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -31,12 +32,23 @@ LONGEST = 200_000  # characters. A topic takes 256 KB
 
 
 def files(root: Path) -> dict[str, Path]:
-    """Every file worth keeping, by its place in the project folder. Locks and unfinished files are not."""
-    out = {}
-    for folder in FOLDERS:
-        for path in (root / folder).rglob("*"):
-            if path.is_file() and path.name != "run.lock" and path.suffix not in (".part", ".pyc"):
-                out[path.relative_to(root).as_posix()] = path
+    """Every file worth keeping, by its place in the project folder. Locks and unfinished files are not.
+
+    Nearly every download has a folder of its own, and a network disk takes a moment for each. So many folders are read at once."""
+    def look(folder: str) -> tuple[list[str], list[str]]:
+        with os.scandir(folder) as entries:
+            found = list(entries)
+        return [e.path for e in found if e.is_dir(follow_symlinks=False)], [e.path for e in found if e.is_file()]
+
+    out, folders = {}, [str(root / folder) for folder in FOLDERS if (root / folder).is_dir()]
+    with ThreadPoolExecutor(16) as pool:
+        while folders:
+            looked, folders = list(pool.map(look, folders)), []
+            for inner, here in looked:
+                folders += inner
+                for path in map(Path, here):
+                    if path.name != "run.lock" and path.suffix not in (".part", ".pyc"):
+                        out[path.relative_to(root).as_posix()] = path
     return out
 
 
@@ -71,7 +83,9 @@ def in_parallel(work, names: list[str]) -> list[str]:
 def copy(s3, bucket: str, folder: str, root: Path = ROOT) -> tuple[int, list[str]]:
     """Bring the bucket up to date. Returns how many files were copied and the problems found."""
     here, there = files(root), stored(s3, bucket, folder)
-    new = [name for name, path in here.items() if is_new(path, there.get(name))]
+    with ThreadPoolExecutor(16) as pool:
+        changed = pool.map(lambda name: is_new(here[name], there.get(name)), here)
+        new = [name for name, is_changed in zip(here, changed) if is_changed]
 
     def send(name: str) -> None:
         data = here[name].read_bytes()

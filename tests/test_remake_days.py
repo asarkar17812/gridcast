@@ -93,6 +93,17 @@ def test_the_newest_seven_must_reach_a_second_month(remake):
     assert remake(False) == 2
 
 
+def test_the_nightly_look_takes_only_the_newest_days_and_asks_for_no_second_month(remake, capsys):
+    rewrite(lambda lines: lines[-10:])  # five days of February
+    assert remake(False, 3) == 0
+    said = capsys.readouterr().out
+    assert said.count("same file byte for byte") == 6 and "2027-02-03" in said and "2027-02-02" not in said and "move" not in said
+    shifted("2027-02-04", "filter", 50.0)
+    assert remake(False, 3) == 1 and "ABOVE THE LIMIT" in capsys.readouterr().out
+    rewrite(lambda lines: [e for e in lines if e["set"] == "main"])
+    assert remake(False, 3) == 1  # a set without any saved day
+
+
 @pytest.mark.parametrize("kept", [[], ["2027-02-05"], ["2027-01-28", "2027-01-29"]])
 def test_every_set_needs_its_own_days(remake, kept):
     """Trouble with one set never stops the other from being saved, so a day may lack one."""

@@ -654,3 +654,56 @@ def test_only_the_bulletin_behind_the_saved_inputs_is_the_first(evening_of):
     x = inputs_from(FIRST)
     assert evening_run.first_bulletin(DAY, x)[1] == pd.Timestamp("2027-01-11 00:00", tz="UTC")
     assert evening_run.first_bulletin(DAY, x.assign(temp=x["temp"] + 0.01)) is None
+
+
+ARCHIVE, NEWER_SITE = "https://mis.nyiso.com/public/csv/palIntegrated/20270111palIntegrated.csv", "https://oasis-postings.prod.nysdi.com/load.csv"
+
+
+@pytest.fixture
+def nyiso_with(monkeypatch):
+    """NYISO's two sites at 21:10 on 11 January 2027. ``archive`` and ``newer`` say when each wrote the day's file (UTC), None that it has none.
+    Returns the address of the file that was taken and all that were asked."""
+    monkeypatch.setattr(live, "now", at("2027-01-11 21:10"))
+
+    def ask(archive, newer, get=evening_run.load_file, listed=NEWER_SITE):
+        asked, written = [], {ARCHIVE: archive, listed: newer}
+
+        def answer(url, params=None, timeout=None, headers=None):
+            asked.append(url)
+            reply = requests.Response()
+            reply.url, reply.status_code = url, 200
+            if url == evening_run.nyiso.PORTAL_LIST:
+                assert params["startDate"] == params["endDate"] == "2027-01-11" and params["postingName"] == "INT_RT_ACT_LOAD"
+                reply._content = json.dumps([{"fileDate": "2027-01-11", "fileUrl": listed}] if newer else []).encode()
+            elif written[url]:
+                reply._content, reply.headers["Last-Modified"] = b'"Time Stamp"\n1\n', f"{pd.Timestamp(written[url]):%a, %d %b %Y %H:%M:%S} GMT"
+            else:
+                reply.status_code = 404
+            return reply
+
+        monkeypatch.setattr(requests, "get", answer)
+        return get(TODAY).url, asked
+
+    return ask
+
+
+@pytest.mark.parametrize("get", [evening_run.load_file, evening_run.load_file_once])
+def test_a_load_file_that_the_archive_lacks_or_left_behind_comes_from_nyisos_newer_site(nyiso_with, get):
+    both = [ARCHIVE, evening_run.nyiso.PORTAL_LIST, NEWER_SITE]
+    assert nyiso_with("2027-01-12 02:05", "2027-01-12 02:06", get) == (ARCHIVE, [ARCHIVE])  # as long as the archive is written, nothing else is asked
+    assert nyiso_with(None, "2027-01-12 02:06", get) == (NEWER_SITE, both)
+    assert nyiso_with("2027-01-11 10:05", "2027-01-12 02:06", get) == (NEWER_SITE, both)  # the archive's file ends at 5 in the morning
+    assert nyiso_with("2027-01-11 10:05", "2027-01-11 10:04", get) == (ARCHIVE, both)  # both stopped: NYISO has nothing newer
+
+
+def test_trouble_with_the_newer_site_leaves_the_archives_file_or_its_error(nyiso_with):
+    assert nyiso_with("2027-01-11 10:05", None)[0] == ARCHIVE
+    assert nyiso_with("2027-01-11 10:05", "2027-01-12 02:06", listed="https://example.org/load.csv")[0] == ARCHIVE  # not NYISO's address
+    with pytest.raises(requests.HTTPError, match="404"):
+        nyiso_with(None, None)
+
+
+def test_a_finished_day_is_read_from_the_archive_however_old_its_file_is(nyiso_with, monkeypatch):
+    monkeypatch.setattr(live, "now", at("2027-01-15 09:05"))
+    assert nyiso_with("2027-01-12 05:45", "2027-01-12 05:46") == (ARCHIVE, [ARCHIVE])
+    assert nyiso_with("2027-01-12 04:05", "2027-01-12 05:46")[0] == NEWER_SITE  # written before the day was over

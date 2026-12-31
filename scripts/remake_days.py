@@ -2,6 +2,7 @@
 
     python scripts/remake_days.py                 the newest days that decide whether the daily run may move here
     python scripts/remake_days.py --all           every saved day
+    python scripts/remake_days.py --newest 3      only the newest three: the nightly look on Amazon, which says nothing about a move
     python scripts/remake_days.py --year 2026     the frozen model for a tested year, against the stored result (about 2 minutes)
                                                   needs data/silver/load_model_2026.parquet, from load_check.py
 
@@ -115,10 +116,11 @@ def enough(days: list[str]) -> bool:
     return len(days) >= NEEDED and len({d[:7] for d in days}) > 1
 
 
-def saved_days(everything: bool) -> int:
-    """The rule holds for every method, and a set can be missing on a day, so each set needs its own seven days."""
+def saved_days(everything: bool, newest: int | None = None) -> int:
+    """The rule holds for every method, and a set can be missing on a day, so each set needs its own seven days. With ``newest``
+    only so many days of each set are made again. Then the question is not a move, but whether they still come out as they were saved."""
     entries = recorded()
-    days = {name: sorted(of) if everything else deciding(of) for name, of in entries.items()}
+    days = {name: sorted(of)[-newest:] if newest else sorted(of) if everything else deciding(of) for name, of in entries.items()}
     first = min((d for chosen in days.values() for d in chosen), default="")
     problems, largest = not_frozen() + other_history(), 0.0
     problems += [f"the ledger was changed or cut after its line for {day}" for day in broken_chain() if day >= first]
@@ -138,6 +140,10 @@ def saved_days(everything: bool) -> int:
         print(f"{day} {name:7s} mean difference at most {worst:.4f} MW ({mean.idxmax()}), single hours at most {gap.to_numpy().max():.2f} MW" + (", same file byte for byte" if same else "") + ("" if fine else "  ABOVE THE LIMIT"))
     counts = ", ".join(f"{len(chosen)} days of '{name}'" for name, chosen in days.items())
     print(f"\n{platform.system()} {platform.machine()}, Python {platform.python_version()}: {counts}; largest mean difference {largest:.4f} MW, limit {LIMIT:g} MW")
+    if newest:
+        fine = not problems and all(days.values())
+        print("The newest saved days come out as they were saved." if fine else "A saved day does not come out as it was saved, or there is none.")
+        return int(not fine)
     if problems:
         print("The daily run may NOT move here.")
         return 1
@@ -175,5 +181,6 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--all", action="store_true")
     a.add_argument("--year", type=int)
+    a.add_argument("--newest", type=int, metavar="DAYS")
     options = a.parse_args()
-    sys.exit(tested_year(options.year) if options.year else saved_days(options.all))
+    sys.exit(tested_year(options.year) if options.year else saved_days(options.all, options.newest))
