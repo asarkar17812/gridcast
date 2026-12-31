@@ -1,6 +1,85 @@
 # Can power outages be forecast by borough and by district?
 
-*Plan of 31 December 2026. The plan was committed before any forecast for 2022 to 2026 was made with this method.*
+*Plan and results of 31 December 2026. [The plan](#the-plan) was committed before any forecast for 2022 to 2026 was made with this method, and is unchanged. This is not an official warning. In an outage, call the utility: Con Edison, or PSEG Long Island in the Rockaways.*
+
+**In short:**
+
+- **By borough: not shown.** The chance that 1,000 customers lose power at once was forecast better than by the usual chance of the season, by 6.1% (2.5 to 9.9). But no lead over a simple rule from weather warnings is established (2.6%, -0.3 to 5.6), and the plan asked for that.
+- **By district: passed, for reports to 311 and not for outages.** The forecast beat the usual chance by 3.2% (2.2 to 4.4) and the rule from warnings by 2.4% (1.7 to 3.1).
+- **Less than half of that comes from the weather.** The rest is the weekday and the number of recent reports. With those given to both sides, weather is left with 1.5% (0.5 to 2.8), most of it on a few very hot days.
+- **Chances of 20% and more were too high:** 1,566 events expected, 1,323 happened. They should be shown as "20% or more".
+
+Percentages are cuts in *surprise*, [explained below](#the-test), and brackets hold 97.5% intervals from resampled weeks.
+
+## Results
+
+### The verdict
+
+Tomorrow's forecast, on 1,461 days for the boroughs and 1,822 for the districts, as judged once by the plan:
+
+| | Homes without power, 5 boroughs | Reports, 59 districts |
+|---|---|---|
+| Area days with the event | 340 of 7,305 (4.7%) | 5,644 of 107,498 (5.3%) |
+| 1. Surprise against the usual chance | 6.1% (2.5 to 9.9) | 3.2% (2.2 to 4.4) |
+| 2. Squared error against the usual chance | 4.7% (0.8 to 8.6) | 2.1% (1.1 to 3.4) |
+| 3. Surprise against the rule from warnings | **2.6% (-0.3 to 5.6)** | 2.4% (1.7 to 3.1) |
+| Expected for each event that happened | 1.09 | 1.08 |
+| The same where the chance was 10% or more | 1.11 | 1.09 |
+| **Passes** | **No, on point 3** | **Yes** |
+
+Today's forecast and that for the day after tomorrow pass points 1 and 2 for both events, with cuts of 5.8% each for the boroughs, and 3.4 and 3.1% for the districts.
+
+### How true the chances were
+
+| Chance given for tomorrow | Boroughs: days | Given | Happened | Districts: days | Given | Happened |
+|---|---|---|---|---|---|---|
+| Up to 1% | 1,357 | 0.3% | 0.1% | 22,293 | 0.5% | 0.5% |
+| 1 to 2% | 550 | 1.7% | 2.2% | 18,581 | 1.5% | 1.4% |
+| 2 to 5% | 3,181 | 3.3% | 3.1% | 29,102 | 3.3% | 3.0% |
+| 5 to 10% | 1,397 | 6.8% | 6.2% | 19,109 | 7.1% | 6.8% |
+| 10 to 20% | 547 | 13.8% | 11.9% | 13,167 | 13.9% | 13.6% |
+| 20 to 30% | 169 | 24.3% | 23.7% | 3,462 | 24.0% | 21.7% |
+| 30% and more | 104 | 39.9% | 35.6% | 1,784 | 41.2% | 32.1% |
+
+On most days the chance is near the usual one, and the forecast says little. It says most in heat. On 2 and 3 July 2026 the average district was given a chance of 36 and 37%, about 3.6 times the usual, and two or more buildings reported in 46 and 36% of the districts.
+
+### Where the gain comes from
+
+| | Boroughs | Districts |
+|---|---|---|
+| Winter | 8.4% (95% interval 1.8 to 16.2) | 2.5% (1.6 to 3.3) |
+| Spring | -1.9% (-6.2 to 2.0) | 2.4% (1.5 to 3.4) |
+| Summer | 7.6% (1.6 to 13.2) | 5.1% (2.4 to 8.0) |
+| Autumn | 7.8% (2.1 to 13.1) | 2.2% (1.4 to 3.0) |
+
+- **Large outages stay a surprise.** On the 26 borough days with 5,000 customers or more without power, the middle chance given the day before was 16%, against a usual 7%.
+- **Manhattan** had 3 such days in four years, too few to judge.
+
+### What two independent checks found
+
+After the judging a second program was written from the plan, and a reviewer tried to refute the result. The second program gave the same events, chances and cuts.
+
+**The rivals were too weak for the districts.** Only the forecast knew the weekday and the recent reports. Reports are twice as frequent on Wednesdays as on Sundays, and their number grew from 4.0% of district days in 2024 to 7.4% in 2026. With the same terms on both sides:
+
+| Tomorrow's forecast for the districts | Surprise | Without its ten best days |
+|---|---|---|
+| Against the usual chance, as planned | 3.2% (2.2 to 4.4) | 2.4% (1.8 to 3.1) |
+| Against the usual chance, weekday and recent reports | 1.5% (0.5 to 2.8) | 0.6% (0.1 to 1.2) |
+| Against the same and the warnings | 0.7% (0.2 to 1.4) | 0.2% (-0.1 to 0.6) |
+
+So the pass stands as planned, but it must not be told as "weather forecasts beat official warnings".
+
+**The gain for the boroughs sits in a few days,** too. Without the ten best, 2.8% (0.5 to 5.1) is left against the usual chance and nothing against the warnings.
+
+**A report is not an outage.** 46% of the events fell on days when at no moment 100 customers in the borough were without power, and three quarters were reports from exactly two buildings.
+
+**Five faults were repaired after the judging.** Together they move the cuts for tomorrow by at most 0.2 points and change no verdict: today's forecast missed the rain of six early hours; a few repeated rows of the weather archive were counted twice; the rule from warnings left out short warnings of thunderstorms and floods and those cancelled before they began; and two formulas failed at values that did not occur. The table under [the verdict](#the-verdict) shows the run as judged. Both runs are in `data/audit/power_outages.json`.
+
+### What the record can't see
+
+- **Manhattan's blackout of 13 July 2019** falls in the gap of the source.
+- **Small outages** below 1,000 customers. 65 of the 340 events rest on a single reading, so some may be errors of a map.
+- **Who doesn't call 311.** Some districts report more than others for the same trouble.
 
 ## The plan
 
@@ -52,3 +131,18 @@ The two records were looked at for all years to find out what they are: the numb
 The threshold of 1,000 customers and that of two buildings were set by how often they are reached, 5.7% of borough days (2017 to 2021) and 3.1% of district days (2018 to 2021), and not by how well they can be forecast.
 
 On those years, forecast in the same way, the surprise of tomorrow's forecast was 6.8% (95% interval 4.1 to 9.6) below the usual chance for the boroughs and about 4.9% for the districts, whose chances above 10% were about a fifth too high.
+
+## Later
+
+- **The boroughs can be asked again.** EAGLE-I published 2025 in February 2026, so 2026 should follow early in 2027. *Fixed on 31 December 2026, before those numbers exist:* the forecast for the boroughs is shown only if, on 2022 to 2026 together, points 1 to 3 hold with 99% intervals and the cut against the rule from warnings on 2026 alone is above zero.
+- **Sources that were left out:** the fire department's electrical calls by district since 2005, because they are published only every few months; Con Edison's live outage map, because its [terms](https://www.coned.com/en/terms-and-conditions) forbid collecting it by program without written consent; and the city's list of emergencies, which stopped in 2022.
+
+## Make it again
+
+```
+python scripts/outage_data.py
+python scripts/power_outages.py explore
+python scripts/power_outages.py judge
+python scripts/power_outages.py review
+python scripts/power_outages.py record
+```

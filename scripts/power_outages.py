@@ -2,6 +2,9 @@
 
     python scripts/power_outages.py explore   the years up to 2021, on which the method was chosen
     python scripts/power_outages.py judge     2022 to 2025 for the boroughs and 2022 to 2026 for the districts, once, as the plan says
+    python scripts/power_outages.py review    the same days with what two independent checks asked for afterward
+    python scripts/power_outages.py record    what the page says about the two records themselves; needs review first
+    python scripts/power_outages.py past DIR  the days with an outage so far, by month and area, for the site
     python scripts/power_outages.py fit       the weights for a daily forecast, learnt from all years, to src/gridcast/outages.json
 
 Needs scripts/outage_data.py. Each year is forecast with weights learnt from earlier years only, from the weather forecast that was out by
@@ -74,9 +77,9 @@ def kind(name: str) -> str | None:
         return "wind"
     if "heat" in n:
         return "heat"
-    if "thunderstorm watch" in n or "tornado watch" in n:
+    if "thunderstorm" in n or "tornado" in n:
         return "storm"
-    if "flood watch" in n and "coastal" not in n:
+    if "flood" in n and "coastal" not in n:
         return "rain"
     if any(w in n for w in ("winter", "snow", "blizzard", "freezing rain", "ice storm")):
         return "snow"
@@ -91,7 +94,8 @@ def warnings(ahead: int) -> pd.DataFrame:
         for e in json.loads((data.HOME / "alerts" / f"{zone}.json").read_text(encoding="utf-8"))["events"]:
             if what := kind(e["name"]):
                 sent, begins, ends = local(e["product_id"][:12], "%Y%m%d%H%M"), local(e["issue"]), local(e["expire"])
-                for day in pd.date_range(begins.normalize(), (ends - pd.Timedelta(minutes=1)).normalize()):
+                last = max((ends - pd.Timedelta(minutes=1)).normalize(), begins.normalize())  # one that was cancelled before it began still counts for its first day
+                for day in pd.date_range(begins.normalize(), last):
                     if sent < day - ahead * o.DAY + pd.Timedelta(hours=HOUR):
                         rows.add((day, borough, f"warned_{what}"))
     t = pd.DataFrame(sorted(rows), columns=["day", "borough", "kind"]).assign(v=1.0)
@@ -128,10 +132,11 @@ def table(event: str, ahead: int, until: pd.Timestamp) -> pd.DataFrame:
 
 
 def design(event: str, d: pd.DataFrame, kind_: str) -> tuple[np.ndarray, np.ndarray]:
+    """``warned`` is the rule from warnings: the usual chance, raised for each kind of warning. ``known_warned`` starts from what is known without weather."""
     of = o.homes_design if event == "homes" else o.reports_design
-    if kind_ != "warned":
+    if "warned" not in kind_:
         return of(d, kind_)
-    x, penalty = of(d, "usual")  # the rule from warnings: the usual chance, raised for each kind of warning
+    x, penalty = of(d, "usual" if kind_ == "warned" else "known")
     w = d[list(KINDS)].to_numpy(dtype=float)
     x, penalty = np.hstack([x, w]), np.r_[penalty, np.full(5, 3.0)]
     if event == "homes":
@@ -153,12 +158,12 @@ def chance(event: str, d: pd.DataFrame, kind_: str, beta: np.ndarray, size: floa
     return np.clip(o.chance_of_event(line) if event == "homes" else o.chance_of_two(np.exp(line), size), 1e-4, 1 - 1e-4)
 
 
-def forward(event: str, d: pd.DataFrame, years) -> pd.DataFrame:
+def forward(event: str, d: pd.DataFrame, years, kinds=("usual", "warned", "weather")) -> pd.DataFrame:
     """Every year with weights learnt from the days before it. For the first days of January the days ahead of the last making are left out."""
     out = []
     for year in years:
         past, now = d[d["day"] < pd.Timestamp(year, 1, 1) - 4 * o.DAY], d[d["day"].dt.year == year]
-        out.append(now.assign(**{k: chance(event, now, k, *learn(event, past, k)) for k in ("usual", "warned", "weather")}))
+        out.append(now.assign(**{k: chance(event, now, k, *learn(event, past, k)) for k in kinds}))
     return pd.concat(out, ignore_index=True)
 
 
@@ -225,9 +230,88 @@ def judge() -> None:
             f = forward(event, table(event, h, LAST[event]), TESTED[event])
             out[event][str(h)] = summary(f, 97.5) | (more(f, event) if h == 1 else {})
             f.to_parquet(data.HOME / f"judged_{event}_{h}.parquet")
-    AUDIT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(json.dumps(out, indent=1))
+    save("judged", out)
+
+
+def without_best(f: pd.DataFrame, than: str, days: int = 10) -> list[float]:
+    """The same cut without the days that gain most."""
+    gain = (surprise(f[than], f["y"]) - surprise(f["weather"], f["y"])).groupby(f["day"]).sum()
+    return cut(f[~f["day"].isin(gain.nlargest(days).index)], "weather", than, level=97.5)
+
+
+def review() -> None:
+    """What two independent checks asked for after the judging, with the faults that they found repaired. It changes no verdict."""
+    out = {}
+    for event in ("homes", "reports"):
+        out[event] = {}
+        for h in o.AHEAD:
+            extra = ("known", "known_warned") if event == "reports" else ()
+            f = forward(event, table(event, h, LAST[event]), TESTED[event], ("usual", "warned", "weather", *extra))
+            s = summary(f, 97.5)
+            high = f[f["weather"] >= 0.2]
+            s["chance_of_20_percent_or_more"] = {"area_days": len(high), "expected": round(float(high["weather"].sum()), 1), "happened": int(high["y"].sum())}
+            s["without_the_10_best_days"] = {k: without_best(f, k) for k in ("usual", "warned", *extra)}
+            for k in extra:
+                s[f"against_{k}"], s[f"squared_against_{k}"] = cut(f, "weather", k, level=97.5), cut(f, "weather", k, squared, 97.5)
+            if extra:
+                s["known_against_usual"] = cut(f, "known", "usual", level=97.5)
+            out[event][str(h)] = s
+            f.to_parquet(data.HOME / f"review_{event}_{h}.parquet")
+    save("after_review", out)
+
+
+def record() -> None:
+    """What the page says about the two records themselves, on the days that were judged."""
+    parts = [pd.read_csv(data.HOME / f"eagle_{y}.csv", dtype={"fips_code": str}).rename(columns={"sum": "customers_out"}) for y in TESTED["homes"]]
+    t = pd.concat(parts, ignore_index=True).dropna(subset=["customers_out"])
+    day = pd.to_datetime(t["run_start_time"], utc=True).dt.tz_convert(EASTERN).dt.tz_localize(None).dt.normalize()
+    high = (t["customers_out"] >= o.CUSTOMERS).groupby([day.rename("day"), t["fips_code"].map(COUNTY).rename("area")]).sum()
+    high = high[(high > 0) & (high.index.get_level_values("day") >= pd.Timestamp(TESTED["homes"][0], 1, 1))]
+    f = pd.read_parquet(data.HOME / "review_reports_1.parquet", columns=["day", "area", "size", "y"])
+    hit = f[f["y"] == 1]
+    out = customers_out().stack().rename("out").reset_index()
+    both = hit.assign(borough=hit["area"].str[0]).merge(out, left_on=["day", "borough"], right_on=["day", "area"])
+    share = lambda by: f["y"].groupby(by).mean().round(4)  # noqa: E731
+    save("about_the_record", {
+        "homes": {"events": len(high), "with_one_reading_only": int((high == 1).sum())},
+        "reports": {"share_of_district_days_by_year": {int(k): float(v) for k, v in share(f["day"].dt.year).items()}, "by_weekday_from_monday": share(f["day"].dt.dayofweek).tolist(),
+                    "events_from_exactly_two_buildings": round(float((hit["size"] == 2).mean()), 3),
+                    "events_up_to_2025": len(both), "of_these_with_under_100_customers_out_in_the_borough": round(float((both["out"] < 100).mean()), 3)}})
+
+
+EVENTS = {  # what the site says that it counts
+    "homes": "At least 1,000 electricity customers in the borough without power at the same time, on the utilities' own outage maps",
+    "reports": "People in at least two different buildings in the district reported to 311 that they had no electricity",
+}
+
+
+def past(folder: Path) -> None:
+    """The days with the event so far, by month of the year, for the site: ``covered`` is the number of days that the record holds."""
+    out = {"version": 1, "from": {}, "to": {}}
+    for event, level in (("homes", "boroughs"), ("reports", "districts")):
+        size, least = (customers_out(), o.CUSTOMERS) if event == "homes" else (buildings_reported(), o.BUILDINGS)
+        month, hit = size.index.month, (size >= least)
+        out["from"][level], out["to"][level] = (f"{d:%Y-%m-%d}" for d in (size.index[0], size.index[-1]))
+        out[level] = {"event": EVENTS[event], "areas": {a: {"months": [int(v) for v in hit[a].groupby(month).sum()], "covered": [int(v) for v in size[a].notna().groupby(month).sum()], "days": int(hit[a].sum())} for a in size}}
+        if event == "homes":
+            out[level]["any"] = {"days": int(hit.any(axis=1).sum()), "covered": len(hit)}
+            out[level]["worst"] = {a: [{"day": f"{d:%Y-%m-%d}", "customers": int(v)} for d, v in size[a].nlargest(5).items()] for a in size}
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "past_outages.json").write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    for level in ("boroughs", "districts"):
+        t = pd.DataFrame({a: v["months"] for a, v in out[level]["areas"].items()}).T
+        print(t.assign(days=t.sum(axis=1), covered=[sum(v["covered"]) for v in out[level]["areas"].values()]).to_string() if level == "boroughs" else t.sum(axis=1).describe())
+
+
+def save(part: str, result: dict) -> None:
+    have = json.loads(AUDIT.read_text(encoding="utf-8")) if AUDIT.exists() else {}
+    have[part] = result
+    AUDIT.write_text(json.dumps(have, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps(result, indent=1))
 
 
 if __name__ == "__main__":
-    {"explore": explore, "judge": judge}[sys.argv[1]]()
+    if sys.argv[1] == "past":
+        past(Path(sys.argv[2]))
+    else:
+        {"explore": explore, "judge": judge, "review": review, "record": record}[sys.argv[1]]()

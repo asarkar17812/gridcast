@@ -35,7 +35,7 @@ RAIN_CLASSES = {0: 0.0, 1: 0.05, 2: 0.17, 3: 0.37, 4: 0.75, 5: 1.5, 6: 2.5}  # G
 def bulletin_rows(table: pd.DataFrame, blend: bool) -> pd.DataFrame:
     """One row per station and forecast hour from the Iowa archive's table: only the last run of each morning, in °F, knots, inches and percent."""
     t = table.assign(run=pd.to_datetime(table["runtime"]), valid=pd.to_datetime(table["ftime"]))
-    t = t[t["run"].dt.hour <= READY]
+    t = t[t["run"].dt.hour <= READY].drop_duplicates(["station", "run", "valid"])  # the archive repeats a few rows
     made = t["run"].dt.normalize()
     t = t[t["run"] == t.groupby(["station", made])["run"].transform("max")]
     number = lambda name: pd.to_numeric(t[name], errors="coerce") if name in t else pd.Series(np.nan, t.index)  # noqa: E731
@@ -63,15 +63,15 @@ def daily_weather(rows: pd.DataFrame) -> dict[int, pd.DataFrame]:
     """For each day ahead a table by target day: the seven numbers as known on the morning of making, averaged over the stations.
 
     Rain, snow and ice are sums over six hours and count for the day of the middle of those hours, thunder likewise over three. For
-    today the hours before the newest run come from the run of the day before."""
-    r = rows.assign(at=_local_day(rows["valid"], 0.02), wet=_local_day(rows["valid"], 3), storm=_local_day(rows["valid"], 1.5), felt=0.6 * rows["tmp"] + 0.4 * rows["dpt"])
-    first = r.groupby(["station", "made"])["valid"].min().rename("first").reset_index()
-    old = r.assign(made=r["made"] + DAY).merge(first, on=["station", "made"])
-    old = old[old["valid"] < old["first"]].drop(columns="first")
-    r = pd.concat([r, old], ignore_index=True)
+    today the hours before the newest run come from the run of the day before, and so does rain that the newest run does not give for its first hours."""
     keys = ["station", "made"]
+    first = rows.groupby(keys)["valid"].min().rename("first").reset_index()
+    old = rows.assign(made=rows["made"] + DAY).merge(first, on=keys)
+    old = old[old["valid"] <= old["first"]].drop(columns="first")
+    r = rows.set_index([*keys, "valid"]).combine_first(old.set_index([*keys, "valid"])).reset_index()
+    r = r.assign(at=_local_day(r["valid"], 0.02), wet=_local_day(r["valid"], 3), storm=_local_day(r["valid"], 1.5), felt=0.6 * r["tmp"] + 0.4 * r["dpt"])
     calm = r.groupby([*keys, r["at"].rename("day")]).agg(gust=("gust", "max"), felt=("felt", "max"), coldest=("tmp", "min"), hours=("tmp", "count"))
-    wet = r.groupby([*keys, r["wet"].rename("day")]).agg(rain=("rain", "sum"), snow=("snow", "sum"), ice=("ice", "sum"))
+    wet = r.groupby([*keys, r["wet"].rename("day")])[["rain", "snow", "ice"]].sum(min_count=1)
     storm = r.groupby([*keys, r["storm"].rename("day")]).agg(thunder=("thunder", "max"))
     t = calm.join(wet).join(storm)
     t = t[t.pop("hours") >= 6].groupby(["made", "day"]).mean()
@@ -124,14 +124,17 @@ def homes_design(d: pd.DataFrame, kind: str) -> tuple[np.ndarray, np.ndarray]:
 
 
 def reports_design(d: pd.DataFrame, kind: str) -> tuple[np.ndarray, np.ndarray]:
-    """``usual``: the district's mean of the last 365 days known, and season. ``weather``: also the weekday, how many came lately, and the weather."""
+    """``usual``: the district's mean of the last 365 days known, and season. ``known``: also the weekday and how many came lately. ``weather``: also the weather."""
     parts, penalty = [np.ones((len(d), 1)), np.log(d[["year"]].to_numpy(dtype=float) + 0.02), season(d["day"], 2)], [0.01, 0.1, *[1.0] * 4]
-    if kind == "weather":
+    if kind in ("known", "weather"):
         v = {c: d[c].to_numpy(dtype=float) for c in ("year", "month", "week", "city_year", "city_week", "city_last")}
         lately = np.log([(v["month"] + 0.05) / (v["year"] + 0.05), (v["week"] + 0.1) / (v["year"] + 0.1), (v["city_week"] + 2) / (v["city_year"] + 2), (v["city_last"] + 4) / (v["city_year"] + 4)]).T
+        parts += [_marks(pd.Series(pd.DatetimeIndex(d["day"]).dayofweek), range(6)), lately]
+        penalty += [1.0] * 10
+    if kind == "weather":
         w = weather_terms(d)
-        parts += [_marks(pd.Series(pd.DatetimeIndex(d["day"]).dayofweek), range(6)), lately, w, _by(_marks(d["area"].str[0], BOROUGHS), w)]
-        penalty += [*[1.0] * 10, *[100.0] * 9, *[1000.0] * 45]
+        parts += [w, _by(_marks(d["area"].str[0], BOROUGHS), w)]
+        penalty += [*[100.0] * 9, *[1000.0] * 45]
     return np.hstack(parts), np.array(penalty)
 
 
@@ -158,12 +161,13 @@ def chance_of_event(line: np.ndarray) -> np.ndarray:
 
 def spread(mean: np.ndarray, y: np.ndarray) -> float:
     """How much more the counts vary than by pure chance: the size of a negative binomial, whose variance is mean + mean²/size."""
-    return float((mean**2).sum() / max(((y - mean) ** 2 - mean).sum(), 1e-9))
+    return float((mean**2).sum() / max(((y - mean) ** 2 - mean).sum(), 1e-6 * (mean**2).sum()))
 
 
 def chance_of_two(mean: np.ndarray, size: float) -> np.ndarray:
-    p = size / (size + np.asarray(mean, dtype=float))
-    return 1 - p**size - size * p**size * (1 - p)
+    mean = np.asarray(mean, dtype=float)
+    none = np.exp(-size * np.log1p(mean / size))
+    return 1 - none * (1 + mean * size / (size + mean))
 
 
 # --- the reports of the last days ------------------------------------------------------------
