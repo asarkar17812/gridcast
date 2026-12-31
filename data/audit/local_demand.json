@@ -1,0 +1,142 @@
+{
+ "note": "How far off the estimates of docs/local_demand.md are. 'sum': all differences added, as a percentage of the total. 'median': the median area's difference in percent.",
+ "1 unseen months": {
+  "areas": 172,
+  "estimate": {
+   "sum": 5.1,
+   "median": 4.3
+  },
+  "year before": {
+   "sum": 6.1,
+   "median": 5.5
+  },
+  "floor area": {
+   "sum": 27.4,
+   "median": 24.5
+  },
+  "residents": {
+   "sum": 60.7,
+   "median": 62.4
+  }
+ },
+ "2 unseen places": {
+  "areas": 175,
+  "from buildings alone": {
+   "sum": 12.5,
+   "median": 11.4
+  },
+  "pairs": 122,
+  "pairs split by buildings": {
+   "sum": 6.2,
+   "median": 5.0
+  },
+  "pairs split by floor area": {
+   "sum": 8.0,
+   "median": 5.8
+  },
+  "pairs split in halves": {
+   "sum": 27.7,
+   "median": 20.9
+  }
+ },
+ "3 busiest hours of networks": {
+  "days": 30,
+  "the city's busiest hour": 16,
+  "2022": {
+   "networks": 66,
+   "estimate in the window": 60,
+   "city's hour in the window": 47,
+   "rank correlation of window and noon over evening": -0.73,
+   "mean estimated hour by window": {
+    "11": 14.2,
+    "14": 15.6,
+    "16": 16.7,
+    "19": 17.0
+   }
+  },
+  "2024": {
+   "networks": 66,
+   "estimate in the window": 55,
+   "city's hour in the window": 50,
+   "rank correlation of window and noon over evening": -0.73,
+   "mean estimated hour by window": {
+    "11": 14.2,
+    "14": 15.2,
+    "16": 16.4,
+    "19": 17.0
+   }
+  },
+  "peak in MW, median difference": 12.0
+ },
+ "4 the state's busiest hour": {
+  "2023-09-06 17:00": {
+   "areas": 175,
+   "estimate": {
+    "sum": 5.2,
+    "median": 4.8
+   },
+   "yearly use": {
+    "sum": 10.6,
+    "median": 8.6
+   },
+   "floor area": {
+    "sum": 22.9,
+    "median": 17.8
+   },
+   "residents": {
+    "sum": 53.9,
+    "median": 53.7
+   }
+  },
+  "2024-07-08 17:00": {
+   "areas": 174,
+   "estimate": {
+    "sum": 4.6,
+    "median": 4.0
+   },
+   "yearly use": {
+    "sum": 7.9,
+    "median": 6.9
+   },
+   "floor area": {
+    "sum": 23.8,
+    "median": 18.0
+   },
+   "residents": {
+    "sum": 56.1,
+    "median": 55.3
+   }
+  },
+  "2025-06-24 18:00": {
+   "areas": 172,
+   "estimate": {
+    "sum": 5.5,
+    "median": 4.3
+   },
+   "yearly use": {
+    "sum": 10.3,
+    "median": 8.1
+   },
+   "floor area": {
+    "sum": 22.0,
+    "median": 17.6
+   },
+   "residents": {
+    "sum": 53.8,
+    "median": 54.1
+   }
+  }
+ },
+ "part of the models' ups and downs in the city's total": {
+  "base": [
+   0.771,
+   0.358,
+   0.47
+  ],
+  "cool": [
+   0.15,
+   0.493,
+   1.0
+  ]
+ }
+}
