@@ -43,6 +43,16 @@ export type Real = { year: number; official: boolean; limit: string | null; mont
 export type Home = { rows: { key: string; name: string; use: string; share: number; kwh: string; day: string; month: string }[]; cents: number; coolers: string; city: string };
 export type Year = { months: Month[]; busiest: string; night: string; since: number; until: string; home: Home };
 
+/** Gridcast's forecast for the city, split by community district: megawatts in each hour of the same days as on the live page. */
+/** The chance of a power outage and the usual one, in percent, for the levels whose forecast passed its test. `top`: at least so high. The other
+    levels have the days with an outage in past years, by month, of so many days on record. */
+export type Level = 'districts' | 'boroughs';
+export type Odds = { chance: number; usual: number; top: boolean };
+export type Chance = { level: Level; days: { date: string; today: boolean; areas: Record<string, Odds> }[] };
+export type Past = { level: Level; from: string; to: string; areas: Record<string, { months: number[]; days: number; covered: number; worst: { day: string; customers: number } | null }> };
+export type Outages = { draft?: string; chance: Chance[]; past: Past[] };
+export type Local = { draft?: string; days: { date: string; areas: Record<string, number[]> }[] };
+
 type Change = { verdict: string; interval: string };
 /** How far off the three were in one month, in megawatts. */
 export type Missed = { name: string } & Three;
@@ -128,7 +138,7 @@ export const ahead = (names: string[]) => names.filter((name) => !kept.has(name)
 });
 
 /** Some answers come with the app, so they show at once. The service then brings anything newer. Without a name nothing is asked for. */
-export function useApi<T>(name?: 'real' | 'live' | 'year' | 'scores' | 'method' | 'daily' | 'record' | `days/${number}` | `letters/${string}`) {
+export function useApi<T>(name?: 'real' | 'live' | 'local' | 'outages' | 'year' | 'scores' | 'method' | 'daily' | 'record' | `days/${number}` | `letters/${string}`) {
   const known = () => name && (kept.get(name) ?? (saved as Record<string, unknown>)[name]) as T | undefined;
   const [got, setGot] = useState<{ name?: string; data?: T; failed?: boolean }>({});
   const load = useCallback(async () => {

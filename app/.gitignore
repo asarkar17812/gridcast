@@ -6,3 +6,6 @@ api/.days.json
 api/.public.json
 api/.others.json
 api/.score.jsonl
+api/.local.json
+api/.outages.json
+api/.past_outages.json

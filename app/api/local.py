@@ -6,7 +6,8 @@
 
 Once the app is built (see ../README.md), the first address shows it too. What is new every day comes from the internet, at most once
 an hour, and is kept in .city.json, .forecast.json, .public.json, .others.json and .days.json. The daily scores of 2027 show if a copy of them lies
-in .score.jsonl.
+in .score.jsonl, and drafts of the map page's numbers, if there are any, from
+.local.json, .outages.json and .past_outages.json.
 """
 import json
 import sys
@@ -92,6 +93,12 @@ def read_days():
     return DAYS.read_bytes()
 
 
+def read_draft(name):
+    """Numbers of the map page that are not online, for whoever works on it."""
+    file = Path(__file__).with_name(f".{name}")
+    return file.read_bytes() if file.exists() else b""
+
+
 def read(name):
     if name == service.DAYS:
         return read_days()
@@ -106,6 +113,8 @@ def read(name):
         return file.read_bytes() if file.exists() else b""
     if name == service.OTHERS:
         return read_others()
+    if name in (service.LOCAL, service.OUTAGES, service.OUT_BEFORE):
+        return read_draft(name)
     if name == service.PRACTICED:
         file = ROOT / "data/audit/practice_days_2026.json"
         return file.read_bytes() if file.exists() else b""
@@ -116,6 +125,8 @@ def read(name):
 
 ROUTES = {
     "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
+    "/api/local": lambda: service.by_district(read, datetime.now(timezone.utc), drafts=True),
+    "/api/outages": lambda: service.outages(read, datetime.now(timezone.utc), drafts=True),
     "/api/year": lambda: service.year(read),
     "/api/real": lambda: real.real(read),
     "/api/scores": lambda: service.scores(read),

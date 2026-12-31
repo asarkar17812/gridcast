@@ -12,9 +12,9 @@ import { useAbove } from '../street/light';
 import { useStill, WALK } from '../street/moment';
 import { PAPER, RED, ROAD, useBar, useColors, useGutter, useRoom, useScreenKnown, useTextScale, useWide } from '../theme';
 
-const STREET = ['/', '/how-it-works', '/record', '/about']; // the screens, side by side in this order
+const STREET = ['/', '/map', '/how-it-works', '/record', '/about']; // the screens, side by side in this order
 const NAMES = STREET.map((path) => path.slice(1) || 'index');
-const PICTURES = STREET.slice(0, 2); // here the frame is part of the sky, which changes with the hour
+const PICTURES = STREET.slice(0, 3); // here the frame is part of the sky, which changes with the hour
 
 const CURVE = 'cubic-bezier(0.65, 0, 0.35, 1)'; // of everything that changes during a walk, so that the menu's sky and the screen's stay one
 type Walk = { from?: number; to: number };
@@ -210,6 +210,7 @@ function App() {
         <TabList asChild>
           <Bar>
             <TabTrigger name="index" href="/" asChild><Tab path="/">Live</Tab></TabTrigger>
+            <TabTrigger name="map" href="/map" asChild><Tab path="/map">Map</Tab></TabTrigger>
             <TabTrigger name="how-it-works" href="/how-it-works" asChild><Tab path="/how-it-works">How it works</Tab></TabTrigger>
             <TabTrigger name="record" href="/record" asChild><Tab path="/record">Record</Tab></TabTrigger>
             <TabTrigger name="about" href="/about" asChild><Tab path="/about">About</Tab></TabTrigger>

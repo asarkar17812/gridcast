@@ -37,6 +37,7 @@ def offline(monkeypatch):
     for name in ("read_city", "read_days", "read_others"):
         monkeypatch.setattr(local, name, lambda: b"")
     monkeypatch.setattr(local, "read_own", lambda file: b"")
+    monkeypatch.setattr(local, "read_draft", lambda name: b"")
 
 
 def files(made_up):
@@ -327,6 +328,79 @@ def test_the_live_page_survives_gaps_but_not_a_lost_month():
     with pytest.raises(LookupError):
         live(now, lost)
     assert len(live(now, lost, own("2026-12-26"))["days"]) == 1  # a forecast needs only the weather
+
+
+# The map ----------------------------------------------------------------------------------------------------------------
+
+def split_day(day, hours=24, total=5200, **more):
+    """A made-up day of the city by district: every district uses the same, and a tenth of the city's use belongs to none."""
+    each = 0.9 * total / len(service.DISTRICTS)
+    return {"day": day, "hours": hours, "areas": {name: {"mw": [each] * hours} for name in service.DISTRICTS}, "other": {"mw": [0.1 * total] * hours}} | more
+
+
+def mapped(now, *days, forecasts=None, drafts=False, **more):
+    """What the map gets on a day for which Gridcast forecast 5,200 megawatts at every hour."""
+    files = {service.CITY: json.dumps(known_city(now)), service.FORECAST: own(*(day["day"] for day in days)) if forecasts is None else forecasts, service.LOCAL: json.dumps({"version": 1, "days": days} | more).encode()}
+    return service.by_district(lambda name: files[name] if name in files else local.read(name), now, drafts)
+
+
+def test_the_districts_add_up_to_the_forecast_that_the_live_page_shows():
+    assert len(service.DISTRICTS) == 58
+    got = mapped(NOON, split_day("2026-12-26", total=5000), split_day("2026-12-27"))  # today's was split from an older forecast
+    assert [day["date"] for day in got["days"]] == ["2026-12-26", "2026-12-27"] and "draft" not in got
+    for day in got["days"]:
+        assert [sum(area[hour] for area in day["areas"].values()) for hour in range(24)] == pytest.approx([0.9 * 5200] * 24, abs=3)
+
+
+def test_the_map_has_no_day_without_a_forecast_or_without_its_districts():
+    assert mapped(NOON) == {"days": []}  # no file yet
+    assert mapped(NOON, split_day("2026-12-26"), forecasts=b"") == {"days": []}  # a rough estimate is not split
+    assert mapped(NOON, split_day("2026-12-25")) == {"days": []}  # over
+    summer = service.midnight("2027-03-14") + timedelta(hours=12)
+    assert [len(next(iter(day["areas"].values()))) for day in mapped(summer, split_day("2027-03-14", 23))["days"]] == [23]
+
+
+@pytest.mark.parametrize("fault", [{"other": {"mw": [900] * 24}, "areas": {}}, {"other": {"mw": [4000] * 24}}])
+def test_districts_that_do_not_fit_the_city_are_refused(fault):
+    with pytest.raises(ValueError, match="The districts of 2026-12-26"):
+        mapped(NOON, split_day("2026-12-26", **fault))
+
+
+def odds(*days, **more):
+    return {"version": 1, "districts": {"days": [{"day": day, "areas": {"101": {"chance": 0.034, "usual": 0.02}, "414": {"chance": 0.2, "usual": 0.08, "top": True}}} for day in days]}} | more
+
+
+PAST = {"version": 1, "from": {"boroughs": "2014-11-02", "districts": "2014-04-01"}, "to": {"boroughs": "2025-12-31", "districts": "2026-12-28"},
+        "boroughs": {"areas": {"1": {"months": [1] * 12, "covered": [300] * 12, "days": 12}}, "worst": {"1": [{"day": "2020-08-07", "customers": 69973}, {"day": "2021-07-01", "customers": 2003}]}},
+        "districts": {"areas": {"101": {"months": [0] * 12, "covered": [400] * 12, "days": 0}}}}
+
+
+def out(ahead=None, before=None, drafts=False):
+    files = {service.OUTAGES: json.dumps(ahead).encode() if ahead else b"", service.OUT_BEFORE: json.dumps(before).encode() if before else b""}
+    return service.outages(files.get, NOON, drafts)
+
+
+def test_the_chance_of_an_outage_is_shown_for_today_and_tomorrow_beside_the_usual_one():
+    got = out(odds("2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28"), PAST)
+    assert [(day["date"], day["today"]) for day in got["chance"][0]["days"]] == [("2026-12-26", True), ("2026-12-27", False)]
+    assert got["chance"][0]["days"][0]["areas"] == {"101": {"chance": 3.4, "usual": 2.0, "top": False}, "414": {"chance": 20.0, "usual": 8.0, "top": True}}
+    assert [(past["level"], past["areas"]["1"]["covered"], past["areas"]["1"]["worst"]["customers"]) for past in got["past"]] == [("boroughs", 3600, 69973)]
+
+
+def test_without_a_chance_for_these_days_the_record_of_past_years_stands_in():
+    assert out() == {"chance": [], "past": []}
+    got = out(odds("2026-12-25"), PAST)
+    assert got["chance"] == [] and [past["level"] for past in got["past"]] == ["districts", "boroughs"]
+    with pytest.raises(ValueError, match="don't fit"):
+        out({"districts": {"days": [{"day": "2026-12-26", "areas": {"101": {"chance": 1.2, "usual": 0.1}}}]}})
+
+
+def test_drafts_never_come_out_online():
+    day = split_day("2026-12-26")
+    assert mapped(NOON, day, draft="made up") == {"days": []}
+    assert mapped(NOON, day, draft="made up", drafts=True)["draft"] == "made up"
+    for ahead, before in ((odds("2026-12-26", draft="made up"), PAST), (odds("2026-12-26"), PAST | {"draft": "made up"})):
+        assert out(ahead, before) == {"chance": [], "past": []} and out(ahead, before, drafts=True)["draft"] == "made up"
 
 
 USE = b"""BA,Date,Hour,Sub-Region,Demand,Local,UTC

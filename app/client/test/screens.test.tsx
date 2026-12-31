@@ -17,7 +17,7 @@ import { last } from '../src/street/moment';
 const [ANSWERS, AFTER] = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
   ['-c', [
     'import json, local, service',
-    'local.read_days = local.read_city = local.read_others = lambda: b""', 'def answers(own):', '    local.read_own = lambda file: own', // tests ask no other service
+    'local.read_days = local.read_city = local.read_others = lambda: b""', 'local.read_draft = lambda name: b""', 'def answers(own):', '    local.read_own = lambda file: own', // tests ask no other service
     '    return {path: answer() for path, answer in local.ROUTES.items() if path != "/api/live"}',
     'print(json.dumps([answers(b""), answers(json.dumps({service.OFFICIAL: {}}).encode())]))'].join('\n')],
   { cwd: path.join(__dirname, '..', '..', 'api'), encoding: 'utf8' }));
