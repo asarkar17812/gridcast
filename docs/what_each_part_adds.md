@@ -2,7 +2,7 @@
 
 *Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any result, and [added to](#added-on-27-december-2026-after-the-result-for-2025-and-2026) after the first one. The forecasts are measured as they are: nothing here chooses, tunes or changes one. The frozen model and its [2027 test](../forecasts/README.md) are not touched. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**The answer:** on 2025 and 2026 the forecast of 10:00 missed by 14.8 MW less than NYISO's (10.3 to 19.7). About half of that is a plain correction of a steady error in NYISO's forecast. Weather forecasts add the next largest part, and on 2015 to 2019 they were the largest. In the summers of 2025 and 2026 the whole gain was only 1.4 MW (-3.8 to 6.7).
+**The answer:** on 2025 and 2026 the forecast of 10:00 missed by 14.8 MW less than NYISO's (10.3 to 19.7). About half of that is a plain correction of a steady error in NYISO's forecast. Weather forecasts add the next largest part, and on 2015 to 2019 they were the largest. In the summers of 2025 and 2026 the whole gain was 1.4 MW (-3.8 to 6.7).
 
 <img src="images/what_each_part_adds.svg" width="820" alt="Chart. Three steps take 14.8 MW off NYISO's miss. The frozen model's forecast of 10:00, on seen days of 2025 and 2026. Shorter is better. Mean miss in MW after each step. NYISO's forecast as published: 125.4 MW. 1. Take off its past misses, saves 7.5 MW: 117.9 MW. 2. Add a quarter of this morning's unusual miss, saves 2.0 MW: 115.9 MW. 3. Use three models instead of steps 1 and 2, saves 5.3 MW: 110.6 MW.">
 
