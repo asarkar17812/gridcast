@@ -4,7 +4,7 @@
 
 *Changed on 28 December 2026, before the test, by the author's decision:* a [new forecast](#the-forecast-of-record) takes the place of the frozen model's at all three hours. What this page says of the three forecasts below stays true. They are the frozen model's, are still recorded every day, and stand in when the new one is not there in time.
 
-**In short:** three forecasts are recorded in 2027, and a candidate beside them. For each, the model is fixed and named by checksum, every saved forecast names the files it was made with, and the rules it is judged by are public and dated. All of it, code, numbers, package versions and rules, is one commit of this repository, marked with the tag `test-2027`.
+**In short:** 2027 records [the forecast of record](#the-forecast-of-record) and the frozen model's, each at 10:00, 21:00 and 06:00, a [forecast made at noon](#the-noon-forecast), and a [candidate](#a-candidate-recorded-beside-them) beside them. For each, the model is fixed and named by checksum, every saved forecast names the files it was made with, and the rules it is judged by are public and dated. All of it, code, numbers, package versions and rules, is one commit of this repository, marked with the tag `test-2027`.
 
 ## The forecast of record
 
@@ -65,7 +65,7 @@ The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts
 
 - **The list.** [`forecasts/rules.jsonl`](../forecasts/rules.jsonl) holds the checksums of the rules and of the code that applies them, with `frozen.json` and the model files of the two later forecasts among them. The line in force is the newest one written before 31 December 2026 at 09:30 New York time, when the first forecast that counts is made.
   A test fails if one of these files changes without a new line.
-- **The tag.** `test-2027` marks the commit that holds that line: `git checkout test-2027` gives every file as it stood. It is set once, on 30 December 2026, after the last change before the test, and is never moved. If the tag and the list ever differ, the list decides.
+- **The tag.** `test-2027` marks the commit that holds that line: `git checkout test-2027` gives every file as it stood. It was set once, on 31 December 2026 at 06:03 New York time, after the last change before the first forecast that counts, and is never moved. If the tag and the list ever differ, the list decides.
 - **The clock.** That line is [time-stamped](../forecasts/README.md#a-second-clock) by two public authorities, and GitHub lists when the commit and the tag arrived.
 - **Every forecast of 2027 points back to it.** Its ledger line holds the checksums of the model files, which must equal those at the tag.
 
