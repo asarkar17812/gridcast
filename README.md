@@ -86,6 +86,7 @@ I've also wanted more exposure to actual logistics and end-to-end software, rath
 | [Evening, same-day and noon forecasts](docs/how_it_works.md#four-forecasts-of-the-same-day) | Each corrects the one before |
 | [The filter, another forecast by data assimilation](docs/data_assimilation.md) | Kalman filter with MCMC. Weaker in 2025 |
 | [Battery simulation](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours) | Linear and dynamic programming |
+| By district: [electricity use](docs/local_demand.md) and [outage reports](docs/power_outages.md) | The city's forecast, split by measured use and buildings, as an estimate. The chance that people report a power outage to 311, from the season, the weekday, recent reports and the weather. Both on [one map](https://gridcastnyc.org/map) |
 | [Website](app/README.md) | React Native pages, fed by Python on AWS Lambda |
 | [Studies on past years](docs/README.md#studies-on-past-years) | What else was tried. About half brought no clear gain |
 | [All pages](docs/README.md) | With a list of [the words used](docs/words.md) |
