@@ -97,6 +97,9 @@ ledger line that meets every rule:
 3. Run `.venv\Scripts\python scripts/forecast_tomorrow.py --copy-to FOLDER --upload-ledger`. It adds a second line and
    uploads it.
 
+**On Amazon** the two places in step 2 are `/projects/gridcast` and `/projects/gridcast-copy`. For step 3, start this [by hand](amazon.md#by-hand):
+`python /projects/gridcast/scripts/run_jobs.py morning --copy-to /projects/gridcast-copy`. This was not tried there.
+
 This has been tested on made-up days only. Note it in the change list of the [test rules](../forecasts/README.md).
 
 ## First versions of other NYISO files

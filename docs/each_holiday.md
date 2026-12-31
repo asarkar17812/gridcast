@@ -37,11 +37,11 @@ Range loss with a mark for each kind of day, against the frozen model. A positiv
 
 - **It fails, narrowly.** It does carry over to 2025 and 2026, but the plan asks for both. In the years on which the way was chosen the gain had been 4.7%.
 - **Christmas gained nothing certain.** On the five Christmas holidays of 2015 to 2019 the range loss was 2.1% higher, while the mean error fell from 171 to 169 MW. Five days say little either way.
-- **Days off school gained in all three periods,** by 7.8, 3.8 and 5.7%. The gain is clearest in the weather-driven part alone: on all named days 6.7% (2.7 to 11.2) in 2015 to 2019 and 7.0% (3.1 to 11.6) since 2025. On all other days of 2015 to 2019 that part is 0.4% worse (0.2 to 0.7). These figures were picked out afterwards and prove nothing.
+- **Days off school gained in all three periods:** by 7.8% in the years on which the way was chosen, 3.8% in 2015 to 2019 and 5.7% since 2025. The gain is clearest in the weather-driven part alone: on all named days 6.7% (2.7 to 11.2) in 2015 to 2019 and 7.0% (3.1 to 11.6) since 2025. On all other days of 2015 to 2019 that part is 0.4% worse (0.2 to 0.7). These figures were picked out afterwards and prove nothing.
 
 ## How far each kind of day lowers load
 
-<img src="images/each_holiday_load.svg" width="820" alt="Chart. Only the big holidays are like a Sunday. Change in electricity use on workdays that are holidays, 2005 to 2019, against an ordinary day. A Sunday has 12.9% less than a weekday. In brackets: 95% intervals. Christmas Day: −15.4% (−17.0 to −13.8). Labor Day: −11.8% (−13.3 to −10.4). Presidents' Day: −8.5% (−9.3 to −7.7). Martin Luther King Day: −6.3% (−7.2 to −5.3). Columbus Day: −3.5% (−4.4 to −2.6). Veterans Day: −1.7% (−2.3 to −1.0). School midwinter recess: −1.0% (−1.6 to −0.4).">
+<img src="images/each_holiday_load.svg" width="820" alt="Chart. Only the big holidays are like a Sunday. Change in electricity use on workdays that are holidays, 2005 to 2019, against an ordinary day. A Sunday has 12.9% less than a weekday. In brackets: 95% intervals. Christmas Day: −15.4% (−17.0 to −13.8). Thanksgiving: −14.4% (−15.0 to −13.7). Memorial Day: −13.1% (−14.5 to −11.7). New Year's Day: −12.3% (−13.6 to −10.9). Independence Day: −11.9% (−13.3 to −10.5). Labor Day: −11.8% (−13.3 to −10.4). Presidents' Day: −8.5% (−9.3 to −7.7). Martin Luther King Day: −6.3% (−7.2 to −5.3). Columbus Day: −3.5% (−4.4 to −2.6). Veterans Day: −1.7% (−2.3 to −1.0). School midwinter recess: −1.0% (−1.6 to −0.4).">
 
 **Do employers follow the federal holidays?** Only some of them.
 

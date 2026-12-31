@@ -9,6 +9,14 @@ report forecasts that are missing and records that do not hold together. [Words 
 
 **If an e-mail has come, go to [the steps](#if-an-e-mail-comes).** The rules for the move and what its checks showed are in the [test rules](../forecasts/README.md).
 
+## How it is built, and why
+
+- **Containers that run only when a job is due.** There is no server to keep up to date, and only the minutes used are paid for.
+- **A folder on a network disk.** The programs find their files as they did on the computer, so the same code runs in both places.
+- **Several tries for each forecast.** A later try mends what failed before and otherwise does nothing.
+- **A watcher outside.** It reads only what is public on GitHub, so it notices even if nothing here runs.
+- **Few rights.** The key to GitHub opens this one repository, and the jobs can add to the second copy but not delete from it.
+
 ## What runs, and where
 
 [`infra/daily_run.yaml`](../infra/daily_run.yaml) describes it all as one stack, `gridcast-daily`, apart from the app and its Terraform.
@@ -59,15 +67,21 @@ The jobs need nobody: no computer of the author's and no Claude. The Amazon acco
 
 ## If an e-mail comes
 
-<img src="images/alarm.svg" width="820" alt="Flow chart of what to do if an e-mail comes. Is it a second e-mail? If not, wait: the jobs try again by themselves, until 23:40. If it is, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost.">
+<img src="images/alarm.svg" width="820" alt="Flow chart of what to do if an e-mail comes. Does the e-mail say that something needs a look? If so, look at what it names: later tries do not mend a record. If not, a forecast is not on GitHub. Is it the first such e-mail today, and before 21:00? If so, wait: the jobs try again by themselves, until 23:40. If not, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it, and after 23:40 start one by hand. If not, did GitHub refuse the upload? If so, check the deploy key: with a new one, the next job uploads what was saved. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost.">
 
-Until 23:40 the jobs try again by themselves, so one e-mail in the morning often settles itself. If a second one comes, take the first of these ways that works. A day without a line on GitHub before midnight, New York time, is lost and stays lost.
+**Which e-mail is it?**
+
+- ***A forecast is not on GitHub.*** Until 23:40 the jobs try again by themselves, so one such e-mail in the morning often settles itself. If a second one comes, or the first comes after 21:00, start with step 1 at once: few tries are left.
+- ***Something needs a look.*** It names a record that is not whole, or a saved forecast that no longer comes out. Waiting does not mend that. Look at what it names, then go on with step 1 or 3.
+
+Take the first of these ways that works. A day without a line on GitHub before midnight, New York time, is lost and stays lost.
 Two forecasts close earlier: from 10:00 no same-day forecast is made, and from 16:00 no noon forecast.
 
 1. **Read what the last job said.** On Amazon's console, in the region of the stack: CloudWatch, *Log groups*, `/gridcast-daily/run`, the newest stream. Each program ends with a line `--- NAME ended with CODE`, and the lines before a code that is not 0 say why.
    If a source didn't answer, the next try settles it. If there is no newer stream, no job has started: start one as [below](#by-hand).
-2. **If a program has a fault,** repair it on `main`, bring the code in and run the job, both as [below](#by-hand). Claude can do this step or all of them: "Gridcast's alarm came, please look." It needs the connector to Amazon, whose sign-in lasts twelve hours.
-3. **Go back to the Windows computer,** if Amazon itself is the trouble for longer. The [test rules](../forecasts/README.md) allow it without new checks. It must be on and signed in. The order matters, because two computers that write lines would break the record:
+2. **If GitHub refuses the upload,** look under [Settings, Deploy keys](https://github.com/asarkar17812/gridcast/settings/keys) whether the key is still there and may write. If not, a [new key](#the-sign-in-to-github) is needed. The next job then uploads what was saved, if that is still before midnight.
+3. **If a program has a fault,** repair it on `main`, bring the code in and run the job, both as [below](#by-hand). Claude can do this step or all of them: "Gridcast's alarm came, please look." It needs the connector to Amazon, whose sign-in lasts twelve hours.
+4. **Go back to the Windows computer,** if Amazon itself is the trouble for longer. The [test rules](../forecasts/README.md) allow it without new checks. It must be on and signed in. The order matters, because two computers that write lines would break the record:
    - Switch the schedule off, by the stack's parameter `Schedule` set to `DISABLED`. Then look in the cluster `gridcast-daily` that no task is running. A job that seems dead is often only slow.
    - In PowerShell, in the project folder: `git pull --ff-only origin main`. If it refuses because `forecasts/ledger.jsonl` is changed here, stop:
      the computer then holds lines of its own. Look at them with `git fetch origin main` and `git diff origin/main -- forecasts/ledger.jsonl`. Only if GitHub has
@@ -96,7 +110,7 @@ whose name begins with `gridcast-daily`, and a public address. Under the overrid
 
 - **A job started with the first command** does not copy to the bucket. The next scheduled job does.
 - **New packages** need a new image: update the stack with another `Commit`, then start the build `gridcast-daily`. Do both between two jobs.
-- **If the disk is lost:** clone this repository into `gridcast` on a new one, copy the bucket's folder `gridcast` over it, make a new key, and give its public half to GitHub. No trial of this is recorded.
+- **If the disk is lost:** clone this repository into `gridcast` on a new one, copy the bucket's folder `gridcast` over it, make a new key, and give its public half to GitHub. The bucket's copy was tried with the way back to the computer, on 29 and 30 December 2026. A new disk and a new key were not.
 
 ## What is kept twice
 
@@ -118,11 +132,11 @@ knows GitHub by the key that [GitHub publishes](https://docs.github.com/en/authe
 ## Cost, and taking it all down
 
 **Amazon charges for** the running container and its public address, the disk and its daily copies, the bucket, the images and their builds, the logs, the
-function, the schedules and the e-mails. The repository holds no estimate for this stack. The warning about the whole account's bill is [the app's](../app/README.md#put-it-on-amazon).
+function, the schedules and the e-mails. That comes to about $3 a month, an estimate of 28 December 2026 from list prices. The warning about the whole account's bill is [the app's](../app/README.md#put-it-on-amazon).
 
 **Made outside the stack:** the role `gridcast-daily-setup`, the deploy key, the project folder on the disk, and the e-mail topic. The topic is the app's
 ([`app/infra/alarm.tf`](../app/infra/alarm.tf)), and its address gets mail only after a click on Amazon's link.
-**`terraform destroy` in `app/infra` removes the topic, and Amazon's e-mails about these jobs stop with it.**
+**Once Terraform manages the topic, `terraform destroy` in `app/infra` removes it, and Amazon's e-mails about these jobs stop with it.** On 31 December 2026 it does not yet: the topic was made outside it.
 
 **To remove it** (not tried): switch the schedule off, then delete the stack, the role `gridcast-daily-setup` and the deploy key on GitHub. The disk and the bucket stay until they are deleted by hand. They hold
 files that no download brings back.

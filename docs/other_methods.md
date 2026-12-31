@@ -10,7 +10,7 @@
 
 **Why it helps:** the two methods that matter miss on other days than Gridcast does. One is a neural network. The other was trained beforehand on public time series and never sees NYISO's forecast.
 
-**What followed:** [an equal mix of three methods](#how-to-mix-them-into-gridcast), now part of the forecast of record for 2027.
+**What followed:** [an equal mix of three methods](#how-to-mix-them-into-gridcast), now part of the forecast of record for 2027. It was put together after these results, so they do not test it. The [busiest days of 2003 to 2008](extreme_days.md) did, and 2027 will.
 
 ## Results
 

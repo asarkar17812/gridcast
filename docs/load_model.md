@@ -4,7 +4,7 @@
 
 This is Gridcast's backup. It forecasts New York City's electricity use, its *load*, for each hour of the next day. Since the [forecast of record](combined_2027.md) changed for 2027, it runs every day beside the newer model and stands in when that one fails.
 
-**How it did:** from January to November 2026 it missed by 119 MW on average, NYISO's own forecast by 130 MW. The gain came from outside summer. On the busiest days it was no better, and possibly worse.
+**How it did:** from January to November 2026 it missed by 119 MW on average, the stronger simple rule by 125 MW and NYISO's own forecast by 130 MW. The gain came from outside summer. On the busiest days it was no better, and possibly worse.
 
 <img src="images/load_model_days.svg" width="820" alt="Chart. Better on ordinary days, not on the hottest. January to November 2026, by the peak that NYISO forecast for the day. Shorter is better. Mean miss in MW. Below 8,000 MW: 291 days: Backup model: 101 MW. Benchmark: 113 MW. 8,000 to 9,000 MW: 29 days: Backup model: 182 MW. Benchmark: 186 MW. 9,000 MW or more: only 14 days: Backup model: 366 MW. Benchmark: 347 MW.">
 

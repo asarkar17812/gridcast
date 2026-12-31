@@ -166,7 +166,7 @@ def flow(sheet, spec: dict) -> int:
             if abs(q - s) < 1:  # beside a level arrow there is little room: above its middle
                 if sheet.length(label, NOTE, "strong") > abs(r - p) - 2:
                     raise ValueError(f"no room for the label {label!r}")
-                sheet.write((p + r) / 2, q - 6, label, NOTE, "strong", COAL, "middle")
+                sheet.write((p + r) / 2 + (3 if r < p else -3), q - 7, label, NOTE, "strong", COAL, "middle")  # clear of the tip
             else:
                 sheet.write(p + 7, q + (18 if s > q else -9), label, NOTE, "strong")
     for name, (x, top, w, h) in boxes.items():

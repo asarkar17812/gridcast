@@ -30,20 +30,21 @@ started on my computer on December 24, 2026, and moved to AWS on December 30.
 
 <img src="docs/images/ten_oclock.svg" width="820" alt="Flow chart. The weather forecast, the calendar and the electricity used so far go to three methods: the weather-driven model, the neural network and Chronos. NYISO's forecast and how far it missed lately go to the first two only. Chronos never sees them. The three results are averaged, a third each. Weather corrections for mild days and for rain, snow and sun follow. The result is Gridcast's forecast for each hour of tomorrow, with its range. On four big holidays, and when the weather bulletin is missing, the average leaves Chronos out.">
 
-Three methods that work differently rarely make the same mistake, so averaging them helps. [How Gridcast makes its
-forecasts](docs/how_it_works.md) explains each box, and the three later forecasts that correct this one during the day.
+The forecast is named after 10:00 because it uses nothing published later. The three methods work differently, so where one is
+too high and another too low, their misses partly cancel. [How Gridcast makes its forecasts](docs/how_it_works.md) explains each box, and the three later forecasts
+that correct this one.
 
 ## Results
 
 <img src="docs/images/misses_2026.svg" width="820" alt="Chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026. Gridcast's were made afterward. Each forecast is a house, and a lower one is better. In brackets: 95% intervals. All hours: Gridcast 106, simple rule 125, grid operator 130. Gridcast's misses: −15% (−19 to −11%) against the simple rule, −18% (−24 to −13%) against the grid operator. Outside summer: Gridcast 77, simple rule 97, grid operator 104. Gridcast's misses: −21% (−26 to −15%) against the simple rule, −26% (−34 to −19%) against the grid operator. Summer: Gridcast 184, simple rule 199, grid operator 197. Gridcast's misses: −7% (−10 to −4%) against the simple rule, −7% (−10 to −3%) against the grid operator. Busiest hours: Gridcast 302, simple rule 315, grid operator 317. Gridcast's misses: −4% (−9 to +6%) against the simple rule, −5% (−14 to +5%) against the grid operator.">
 
-The brackets show how uncertain each result is. They leave out [how years differ](docs/load_model.md#results), and are
-slightly too narrow.
+The brackets show how uncertain each result is. They do not cover [how much one year differs from
+another](docs/load_model.md#results), and are slightly too narrow.
 
 - **Two models:** the [one behind these numbers](docs/combined_2027.md) was finished on December 28, 2026. An
   [earlier model](docs/load_model.md), finished on December 24 before it was scored on 2026, missed by 119 megawatts on the
   same days. It is now the backup and steps in when the newer one fails.
-- **Busiest hours:** At the busiest hours there was no clear difference from either opponent.
+- **No clear gain at the top.** At the busiest hours there was no clear difference from either opponent.
 - **Ranges:** Gridcast's ranges should hold the real figure 90% of the time. They managed 93%, but only 77% on the 14 days
   expected to be busiest, when the forecast itself was too high.
 - **Where the gain comes from:** About half of the earlier model's gain on the operator in 2025 and 2026 was a
@@ -83,7 +84,7 @@ I've also wanted more exposure to actual logistics and end-to-end software, rath
 | [Tomorrow's forecast](docs/combined_2027.md) | Weather-driven model, neural network (PyTorch) and pretrained time-series model (Chronos), averaged and corrected |
 | [The backup](docs/load_model.md) | Average of [three models](src/gridcast/load_models): ridge regression, boosted trees (LightGBM) and the weather-driven one |
 | [Evening, same-day and noon forecasts](docs/how_it_works.md#four-forecasts-of-the-same-day) | Each corrects the one before |
-| [Another forecast, by data assimilation](docs/data_assimilation.md) | Kalman filter with MCMC. Weaker in 2025 |
+| [The filter, another forecast by data assimilation](docs/data_assimilation.md) | Kalman filter with MCMC. Weaker in 2025 |
 | [Battery simulation](docs/feasibility_report.md#battery-the-untapped-value-is-in-the-next-few-hours) | Linear and dynamic programming |
 | [Website](app/README.md) | React Native pages, fed by Python on AWS Lambda |
 | [Studies on past years](docs/README.md#studies-on-past-years) | What else was tried. About half brought no clear gain |
@@ -109,7 +110,7 @@ On Linux, use `python3` in the third line and `.venv/bin/python` in the others.
 
 The tests need no data, and take about 13 minutes on GitHub's Windows machine. The [website](app/README.md#run-it-here) is
 quicker to run. [Reproduce the results](docs/reproduce.md) has the commands that download the data and score the earlier model
-again. The newer model's 106 MW can't be made again from this repository alone, and that page says why.
+again. The newer model's 106 megawatts can't be made again from this repository alone, and that page says why.
 
 ## License
 

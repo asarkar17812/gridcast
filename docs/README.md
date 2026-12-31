@@ -8,7 +8,7 @@
 | [The 2027 test in short](test_2027.md) | What is tested, which forecast is judged, and what the public record can prove |
 | [Words used in these pages](words.md) | What a range loss and an interval are, and which forecast is meant by which name |
 
-Every other page opens with its answer, and most with a figure.
+Each study opens with its answer and a figure.
 
 **Looking for something else?** [The forecasts](#how-the-forecasts-work) · [How they run](#how-they-run) · [The rules for 2027](#rules-fixed-before-2027) · [Studies](#studies-on-past-years) · [The battery](#feasibility-and-the-battery)
 
@@ -16,7 +16,7 @@ Every other page opens with its answer, and most with a figure.
 
 | Page | In short |
 |---|---|
-| [The forecast of record for 2027](combined_2027.md) | Every formula and weight of the forecasts of 10:00, 21:00 and 06:00, and when the backup stands in |
+| [The forecast of record for 2027](combined_2027.md) | How the forecasts of 10:00, 21:00 and 06:00 are calculated, and when the backup stands in. How it did on past days is [with the study](together.md#results) that put it together |
 | [The backup](load_model.md) | The model frozen on 24 December 2026. It missed by 119 MW on average from January to November 2026, the grid operator NYISO by 130. [When to trust it](load_model.md#when-to-trust-it), and [why summer is hard](load_model.md#why-summer-is-hard) |
 | [The filter, by data assimilation](data_assimilation.md) | Another forecast of 10:00: a Kalman filter with sampled parameters. Weaker than the backup |
 | [Data](../data/README.md) | Folders, sources with their terms, and traps in the data |
@@ -58,41 +58,41 @@ These rules are not reworded; anything added carries its date. No final score co
 
 Three early studies, marked †, have no plan on their page. A pass changes no forecast by itself.
 
-**How to read the answers.** "Better by 5%" means a [range loss](words.md) 5% lower, and brackets are 95% intervals. 2026 means January to November. *Seen* years had been looked at many times, so a gain there confirms nothing. Older years are better evidence, but electricity use and NYISO's forecast were different then.
+**How to read the answers.** "Better by 5%" means a [range loss](words.md) 5% lower than that of Gridcast's forecast at the time of the study, and brackets are 95% intervals. 2026 means January to November. If the last column names two spans of years, the answer is for the first, unless it says otherwise. *Seen* years had been looked at many times, so a gain there confirms nothing. Older years are better evidence, but electricity use and NYISO's forecast were different then.
 
 ### Part of today's forecasts
 
 | Question | Answer | Judged on |
 |---|---|---|
-| [Do three different methods together do better?](other_methods.md) | **Yes,** by 5.8% (3.5 to 7.9) since 16 January 2025. None of seven new methods did by itself. One criterion was missed | 2015–2019; 2025–2026, seen |
+| [Do three different methods together do better?](other_methods.md) | **Yes,** by 5.8% (3.5 to 7.9) since 16 January 2025. None of seven new methods did by itself. One mark of the plan was missed | 2015–2019; 2025–2026, seen |
 | [And on the busiest days?](extreme_days.md) | **Yes,** by 10.7% (7.1 to 14.0) on 216 busy days. Two other ideas failed, and nothing tested would have mended 2026's errors | 2003–2008, not scored before |
-| [Do the parts that passed work together?](together.md) | **Yes.** At 10:00 by 8.9% (6.7 to 11.1), at 21:00 by 7.1% (5.2 to 9.0), at 06:00 by 5.4% (3.2 to 7.5), but at 06:00 no gain is established in 2025. Without a holiday rule found on some of these days: 8.1, 6.6 and 4.8% | 2016–2019; 2025–2026, all seen |
-| [What do four untried ideas add?](next_ideas.md) | **Little beyond the mix,** which also works at 21:00 and 06:00. Two small gains wait for a later version | 31 January 2005–2008; 2025–2026, seen |
-| [Do weather corrections help?](load_experiments.md) † | **One kept,** for mild days. Mean error 1.8% lower in 2025 and 1.9% in 2026, without an interval | 2025–2026, seen |
+| [Do the parts that passed work together?](together.md) | **Yes.** In 2025 and 2026 at 10:00 by 8.9% (6.7 to 11.1), at 21:00 by 7.1% (5.2 to 9.0), at 06:00 by 5.4% (3.2 to 7.5), but at 06:00 no gain is established in 2025 alone. Without a holiday rule found on some of these days: 8.1, 6.6 and 4.8% | 2016–2019; 2025–2026, all seen |
+| [What do four untried ideas add?](next_ideas.md) | **Little beyond the average of three methods,** which also works at 21:00 and 06:00. Two small gains wait for a later version | 31 January 2005–2008; 2025–2026, seen |
+| [Do weather corrections help?](load_experiments.md) † | **One kept,** for mild days, chosen after seeing both years. Mean error 1.8% lower in 2025 and 1.9% in 2026, without an interval | 2025–2026, seen |
 | [Do four further ideas help?](four_ideas.md) | **None clearly.** Rain, snow and sun passed narrowly, by 0.5% (0.2 to 0.9) | 2025–2026, seen |
-| [Does more weather data help in heavy weather?](heavy_weather.md) | **Rain and snow do,** by 3.2% (1.5 to 5.0) on such days. Three other ideas did not pass | 2015–2019; 2025–October 2026, seen |
+| [Does more weather data help in heavy weather?](heavy_weather.md) | **Rain and snow do,** by 3.2% (1.5 to 5.0) on such days, of which about 2.5% comes from rain and snow themselves. Three other ideas did not pass | 2015–2019; 2025–October 2026, seen |
 | [Can the forecast be better in all cases?](all_cases.md) | **At 21:00 yes,** by 5.5% (3.7 to 7.4), mostly from knowing more. At 10:00 and 17:00 no | 2025–2026, seen |
-| [Is a forecast made on the day better?](same_day.md) | **Yes.** At 06:00 by 10.6% (8.1 to 12.8), but not established from 8,000 MW up. A simple rule gets over half of that | 2025–2026, seen |
+| [Is a forecast made on the day better?](same_day.md) | **Yes.** At 06:00 better than the evening one by 10.6% (8.1 to 12.8), but not established from 8,000 MW up. A simple rule gets over half of that | 2025–2026, seen |
 | [Does a fresher weather bulletin help later forecasts?](fresher_bulletin.md) | **A little:** evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2) | 2025–2026, seen |
 | [Does another structure help?](structure.md) | **In the evening yes,** by 3.5% (2.4 to 4.5), when each known hour's miss is used separately | 2015–2019; 2025–2026, seen |
-| [Does that hold with the fresher bulletin?](evening_hourly.md) | **Yes,** by 5.2% (3.3 to 7.0). Not established in spring and autumn, nor at 06:00 | 2025–2026, seen |
-| [Is a forecast updated at noon better?](noon_forecast.md) | **Yes,** by 23.1% (20.3 to 25.9) for 13:00 to 23:00, and by 13.4% (9.8 to 16.8) in 2025–2026. Little of it in summer goes beyond a simple rule | 2005–2008; 2025–2026, seen |
+| [Does that hold with the fresher bulletin?](evening_hourly.md) | **Yes,** by 5.2% (3.3 to 7.0). Not established in spring, in autumn and from 7,000 to 9,000 MW, nor at 06:00 | 2025–2026, seen |
+| [Is a forecast updated at noon better?](noon_forecast.md) | **Yes,** by 23.1% (20.3 to 25.9) for the hours from 13:00 on, and by 13.4% (9.8 to 16.8) in 2025–2026. Little of it in summer goes beyond a simple rule | 2005–2008; 2025–2026, seen |
 
 ### Tried and left out
 
 | Question | Answer | Judged on |
 |---|---|---|
-| [Should school and religious days off be marked?](school_days.md) | **Not now.** Religious days off passed, with load 2.5% lower (98.3% interval 1.0 to 4.6), but no such effect is seen since 2023 | 2005–2019 |
+| [Should school and religious days off be marked?](school_days.md) | **Not now.** Religious days off passed, with load 2.5% lower against NYISO's forecast (98.3% interval 1.0 to 4.6), but no such effect is seen since 2023 | 2005–2019 |
 | [Should weekend holidays be marked?](next_load_model.md) † | **No.** On all 16, load was 1.0% lower (-0.4 to 2.5) | 2005–2019 |
 | [Should the model learn each holiday by itself?](each_holiday.md) | **Failed, narrowly:** better by 2.6% (0.7 to 4.6) on those days, just short of the plan's mark. Also takes apart Christmas 2026's miss | 2015–2019; 2025–2026, seen |
-| [Should the days around holidays be marked?](holiday_windows.md) | **No.** Worse by 0.2% (-0.6 to 0.9) there | 2003–2008 and 2010; 2025–2026, seen |
+| [Should the days around holidays be marked?](holiday_windows.md) | **No.** Nothing gained there: -0.2% (-0.9 to 0.6) | 2003–2008 and 2010; 2025–2026, seen |
 | [Does more weather data help on hot days?](hot_days_weather.md) | **None of four ideas clearly.** The sea breeze came closest | Summers 2009–2019; 2025–2026, seen |
 | [Does data other than weather help?](new_data.md) | **Nothing added.** Electricity buyers' orders gained 3.3% (98.75% interval 0.7 to 5.7), but nothing reliable in 2026 | 2016–2019; 2025–2026, seen |
 | [Does a fresher weather bulletin help at 10:00?](fresher_bulletin_ten.md) | **No.** It added 0.2% (-0.1 to 0.5) | 2025–2026, seen |
-| [How wide should the range be?](range_width.md) | **No rule passed.** Narrower ranges at 06:00 gained 1.7% (1.4 to 2.1), but nothing in spring | 2010–2019; the gain, 2013–2019 |
+| [How wide should the range be?](range_width.md) | **No rule passed.** Narrower ranges at 06:00 gained 1.7% (98.75% interval 1.26 to 2.16), but nothing in spring | 2010–2019; the gain, 2013–2019 |
 | [Should same-day ranges be narrower?](narrow_ranges.md) | **No.** Better by 1.4% (0.7 to 2.2) over all hours, but not on days of 9,000 MW or more | 2025–2026, seen |
 | [Should ranges widen when methods disagree?](disagreement.md) | **Not worth a test in 2027.** Better by 2 to 3% on those days, but by 0.0% (-0.7 to 0.7) over all days since January 2025 | 2003–2008, 2011–2019 and 2025–2026, all seen |
-| [Does Gridcast time a battery better?](peak_timing.md) † | **No.** In a simulation, hours chosen by Gridcast, not NYISO's forecast, left the city's daily peak 0.1 MW higher | 2025–2026, seen |
+| [Does Gridcast time a battery better?](peak_timing.md) † | **No clear gain.** In a simulation, hours chosen by Gridcast's forecast instead of NYISO's left the city's daily peak 0.1 MW higher, which could be chance | 2025–2026, seen |
 
 ### Where the gain comes from
 
@@ -105,4 +105,4 @@ Three early studies, marked †, have no plan on their page. A pass changes no f
 
 | Page | In short |
 |---|---|
-| [Phase 0 feasibility report](feasibility_report.md) | Why Gridcast was chosen over healthcare, and battery tests. Price forecasts a few hours ahead added 4.5% (1.7 to 8.2) to simulated 2025 earnings, against bids from day-ahead prices alone, without wear. That is not provably more than a simple bidding rule |
+| [Phase 0 feasibility report](feasibility_report.md) | Why Gridcast was chosen over a healthcare project, and battery tests. Price forecasts a few hours ahead added 4.5% (1.7 to 8.2) to simulated 2025 earnings, against bids from day-ahead prices alone, without wear. That is not provably more than a simple bidding rule |
