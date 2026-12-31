@@ -86,7 +86,8 @@ def test_the_kept_load_file_is_read_by_its_checksum(tmp_path, monkeypatch):
     _, other = evening_run.todays_load(pd.Timestamp("2027-01-11"))
     again = ce.kept_load(other)
     assert again.dtype == float and np.isnan(again.iloc[5]) and again.iloc[6] == 5081  # a value that is no number is no load, as in the run
-    next((tmp_path / "data" / "evening" / "load").rglob("*.csv")).write_bytes(b"damaged")
+    kept = {row["sha256"]: row["path"] for _, row in bronze.read_jsonl(evening_run.home() / "manifest.jsonl")}
+    (tmp_path / kept[sha]).write_bytes(b"damaged")  # by its name: two files are kept, and the disk lists them in any order
     assert ce.kept_load(sha) is None
 
 

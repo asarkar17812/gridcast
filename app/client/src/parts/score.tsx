@@ -3,14 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { G, Line } from 'react-native-svg';
 
 import type { Letter } from '../api';
-import { COAL, RED, useTextScale } from '../theme';
+import { COAL, RED, size, useTextScale } from '../theme';
 import { T } from './basics';
 import { Shape, useOwn } from './daily';
 import { STEPS } from './window';
 
 const NAMES = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operator', 'Grid operator']] as const;
 const USUAL = STEPS.at(-1)!; // the scale ends here, so that days can be compared, unless one of the three was further off
-const LANE = 24;
+const LANE = 24, NAMED = 119; // the longest name's width, so that the red line stands in the same place in every report
 
 export function Score({ score }: { score: NonNullable<Letter['score']> }) {
   const own = useOwn(), WHO = NAMES.map(([who, name]) => [who, who === 'gridcast' ? own : name] as const);
@@ -18,7 +18,7 @@ export function Score({ score }: { score: NonNullable<Letter['score']> }) {
   const at = (mw: number) => `${(100 * mw) / most}%` as const, lane = Math.max(LANE, 22 * scale);
   return (
     <View role="img" aria-label={`Average miss in megawatts: ${WHO.map(([who, name]) => `${name} ${score[who]}`).join(', ')}. Lower is better`} style={styles.score}>
-      <View>{WHO.map(([who, name]) => <View key={who} style={[styles.lane, { height: lane }]}><T kind="small" color={COAL} numberOfLines={1}>{name}</T></View>)}</View>
+      <View style={{ width: size(NAMED) }}>{WHO.map(([who, name]) => <View key={who} style={[styles.lane, { height: lane }]}><T kind="small" color={COAL} numberOfLines={1}>{name}</T></View>)}</View>
       <View style={[styles.plot, { marginRight: 40 * scale }]}>
         <Svg width="100%" height={3 * lane} style={styles.over}>
           <Line x1={0} x2={0} y1={0} y2={3 * lane} stroke={RED} strokeWidth={5}/>

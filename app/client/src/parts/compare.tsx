@@ -8,7 +8,7 @@ import { type Daily, type Scores, useApi } from '../api';
 import { useStill } from '../street/moment';
 import { PAINTS } from '../street/plan';
 import { DRAWN, PAPER, RED, ROAD, useColors, useRoom, useMargin, useTextScale, useWide, YELLOW } from '../theme';
-import { Inside, Pair, Section, Sub, T, Unseen } from './basics';
+import { Inside, Pair, Section, Sub, T, Unseen, Waiting } from './basics';
 import { Change, glides, GOES } from './change';
 import { Shape, useOwn } from './daily';
 import { AZURE } from './road';
@@ -42,7 +42,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
   const figures = beside ? 108 * scale : undefined, words = beside ? { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin } : { paddingHorizontal: wide ? 40 : 16 }; // the edge of the words above
   return (
     <View style={styles.compared}>
-      <Inside><T>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
+      <Inside><T>Average miss in megawatts. <T kind="strong">Lower&nbsp;is&nbsp;better.</T></T></Inside>
       <View role="table" aria-label={`Average miss ${when}, in megawatts. Lower is better`}>
         <View role="row" style={beside && styles.row}>
           <View role="columnheader" style={styles.hidden}><Unseen>Averaged over</Unseen></View>
@@ -74,10 +74,10 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
 
 const FAIRER = <T>The simple rule is the fairer comparison, because it's made at the same time as Gridcast's forecast. The operator's is fixed about two and a half hours earlier, with less information.</T>; // what the rule is stands at the top of the page
 /** Record's top says it too, but only above the days of 2026. */
-const past = ({ official, limits }: Scores) => (official ? <T key="past">{limits[0].replace('The forecasts', 'They')}</T> : <T key="past"><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>);
+const past = ({ official, limits }: Scores) => (official ? <T key="past">{limits[0]}</T> : <T key="past"><T kind="strong">These forecasts weren't saved in advance.</T> The test was run in December 2026, on days already past.</T>);
 
 export function Compare() {
-  const { data: scores } = useApi<Scores>('scores'), { data: daily } = useApi<Daily>('daily'), wide = useWide();
+  const { data: scores } = useApi<Scores>('scores'), { data: daily, failed, retry } = useApi<Daily>('daily'), wide = useWide();
   if (!scores) return null;
   const far = daily?.so_far;
   const tested = scores.groups.map(({ name, gridcast_mw, simple_mw, operator_mw }): Row => ({ name, gridcast: gridcast_mw, simple_rule: simple_mw, operator: operator_mw }));
@@ -85,13 +85,14 @@ export function Compare() {
   return (
     <View style={styles.all}>
       <Inside style={styles.words}>
-        <Section>{far ? 'How the forecasts compare' : 'How the forecasts compare in 2026'}</Section>
-        {far && <Sub>The 2027 test</Sub>}
+        <Section>{far || !daily ? 'How the forecasts compare' : 'How the forecasts compare in 2026'}</Section>
+        {(far || !daily) && <Sub>The 2027 test</Sub>}
+        {!daily && <Waiting failed={failed} retry={retry}/>}
         {far && <Pair>{[<T key="so far">{daily.words}</T>, FAIRER]}</Pair>}
       </Inside>
       {far && <Compared when="in the 2027 test" rows={[{ name: `${far.days} days scored`, ...far }]} most={most}/>}
-      <Inside style={[styles.words, far && { paddingTop: wide ? 44 : 28 }]}>
-        {far && <Sub>{scores.official ? 'Forecasts for 2026, made afterward' : 'The 2026 test, on past days'}</Sub>}
+      <Inside style={[styles.words, (far || !daily) && { paddingTop: wide ? 44 : 28 }]}>
+        {(far || !daily) && <Sub>{scores.official ? 'Forecasts for 2026, made afterward' : 'The 2026 test, on past days'}</Sub>}
         <Pair>{far ? [<T key="tested">{scores.summary}</T>, past(scores)] : [<Fragment key="tested"><T>{scores.summary}</T>{past(scores)}</Fragment>, FAIRER]}</Pair>
       </Inside>
       <Compared when="from January to November 2026" rows={tested} most={most}/>

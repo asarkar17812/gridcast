@@ -1,5 +1,5 @@
 // A month as an apartment house. Each window is a day, its number stands on the sill, and the chosen one has a frame.
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
@@ -14,6 +14,7 @@ import { Around, Cornice, Roof, Shop, Snow, winter } from './masonry';
 import { Drawing, Glow, lookOf, Panes, type Place, told } from './window';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const PANEL = 28; // how far down stands what is beside the house
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** The weekday of a month's first day, and its number of days. The month counts from 1. */
@@ -26,9 +27,11 @@ export function useSpan() {
   return [real?.of === width ? real.width : width, onLayout] as const;
 }
 
-type Props = { year: number; month: number; lines: Line[]; found: Set<string>; chosen?: string; choose: (day: string, keys?: boolean) => void; children?: (room: { left: number; width: number }) => React.ReactNode };
+type Props = { year: number; month: number; lines: Line[]; found: Set<string>; chosen?: string; choose: (day: string, keys?: boolean) => void; children?: ReactNode };
 
-/** `found` are the days of the chosen kind. The others keep their date and go dark. What stands beside the house is told its room. */
+/** `found` are the days of the chosen kind. The others keep their date and go dark. What stands beside the house may be higher than
+    it. Then there is more sky, so that nothing of it is cut off, and it
+    stays, so that the house doesn't move with every day that is chosen. */
 export function House({ year, month, lines, found, chosen, choose, children }: Props) {
   const wide = useWide(), walls = useWalls(), gutter = useGutter(), still = useStill();
   const [width, onLayout] = useSpan();
@@ -36,7 +39,8 @@ export function House({ year, month, lines, found, chosen, choose, children }: P
   const g = wide
     ? { x: gutter, cell: Math.min(97, (width - 2 * gutter - 28) / 7), side: 14, lintel: 22, window: 42, floor: 97, pane: 62, over: 5, foot: 78, sky: 62, frieze: 26, board: 38, mark: 17, gap: 3 }
     : { x: 7, cell: (width - 26) / 7, side: 6, lintel: 18, window: 31, floor: 80, pane: Math.min(42, (width - 26) / 7 - 9), over: 3, foot: 56, sky: 44, frieze: 22, board: 27, mark: 12, gap: 1 };
-  const w = 7 * g.cell + 2 * g.side, top = g.sky, begin = top + 14 + g.frieze, shop = begin + rows * g.floor + 6, height = shop + g.foot, left = g.x + g.side;
+  const [panel, setPanel] = useState(0), least = g.sky + 14 + g.frieze + rows * g.floor + 6 + g.foot;
+  const w = 7 * g.cell + 2 * g.side, top = g.sky + (children ? Math.max(0, PANEL + panel + 24 - least) : 0), begin = top + 14 + g.frieze, shop = begin + rows * g.floor + 6, height = shop + g.foot, left = g.x + g.side;
   const days = Array.from({ length: count }, (_, i) => {
     const line = lines.find((one) => Number(one.day.slice(8)) === i + 1), at = first + i;
     return { number: i + 1, line, lit: !!line && found.has(line.day), x: left + g.cell * (at % 7) + (g.cell - g.pane) / 2, y: begin + 4 + Math.floor(at / 7) * g.floor };
@@ -63,7 +67,7 @@ export function House({ year, month, lines, found, chosen, choose, children }: P
       <Shop x={g.x} y={shop} w={w} h={g.foot} board={g.board} walls={walls}/>
     </Svg>
   );
-  const drawn = useMemo(() => picture, [width, year, month, wide, lines, found, gutter, walls]); // eslint-disable-line react-hooks/exhaustive-deps -- only these change it, not the choice of a day
+  const drawn = useMemo(() => picture, [width, top, year, month, wide, lines, found, gutter, walls]); // eslint-disable-line react-hooks/exhaustive-deps -- only these change it, not the choice of a day
   const far = useMemo(() => behind, [width, height, month, wide, gutter, walls]); // eslint-disable-line react-hooks/exhaustive-deps
   const small = wide ? 'smallStrong' : 'tiny', frame = lit.find((one) => one.line!.day === chosen);
   return (
@@ -87,7 +91,7 @@ export function House({ year, month, lines, found, chosen, choose, children }: P
           <T role="heading" aria-level={2} kind={wide ? 'sign' : 'unit'} color={PAPER} style={[styles.middle, { left: g.x, width: w, top: shop + (wide ? 5 : 1) }]}>{MONTHS[month - 1]} {year}</T>
         </View>
       </View>
-      {children?.({ left: g.x + w + 44, width: Math.min(448, width - g.x - w - 84) })}
+      {children && <View onLayout={({ nativeEvent }) => setPanel(Math.max(panel, Math.ceil(nativeEvent.layout.height)))} style={{ position: 'absolute', top: PANEL, left: g.x + w + 44, width: Math.min(448, width - g.x - w - 84) }}>{children}</View>}
     </View>
   );
 }

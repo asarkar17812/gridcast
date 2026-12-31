@@ -152,6 +152,7 @@ def of_2026(read, name):
 
 
 REPLAY = "The forecasts were made in December 2026, for days already past. The same days helped to choose how Gridcast works, so expect it to do less well on new days."
+LIMIT = "The days of 2026 also helped to choose how Gridcast works, so expect it to do less well on new days."  # where the words beside it already say how they were made
 
 
 def stands_in(day, now):
@@ -213,24 +214,26 @@ def _rough(middle):
 
 
 def _live_day(day, levels, degrees, sky):
-    """One day on the street. `levels` gives an hour's megawatts from the moment it begins."""
+    """One day on the street. `levels` gives an hour's megawatts from the moment it begins. An hour without known weather has no degrees."""
     begins, ends = midnight(day), midnight((date.fromisoformat(day) + timedelta(days=1)).isoformat())
     times = [begins + timedelta(hours=h) for h in range(int((ends - begins).total_seconds()) // 3600)]
     local = [new_york(at) for at in times]
     hours = []
     for at, here, name in zip(times, local, _hour_names(local)):
-        weather = sky.get(at, {})
+        weather, warm = sky.get(at, {}), None
+        with suppress(LookupError):
+            warm = round(temperature(degrees, at))
         hours.append({"name": name, "clock": here.hour, "start": int(at.timestamp()), **levels(at),
-                      "degrees": round(temperature(degrees, at)), "sky": weather.get("sky", "clear"), "words": weather.get("words", "")})
+                      "degrees": warm, "sky": weather.get("sky", "clear"), "words": weather.get("words", "")})
     middle = [hour["q50"] for hour in hours]
     sunrise, sunset = sun(day)
     return {"date": day, "title": _named(date.fromisoformat(day)), "weekday": f"{date.fromisoformat(day):%A}",
-            "month": date.fromisoformat(day).month, "hot": max(hour["degrees"] for hour in hours) >= 90, "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": middle.index(max(middle)), "hours": hours}
+            "month": date.fromisoformat(day).month, "hot": max(hour["degrees"] or 0 for hour in hours) >= 90, "sunrise": sunrise.hour, "sunset": sunset.hour, "peak": middle.index(max(middle)), "hours": hours}
 
 
 def live(read, now):
     """Gridcast's forecast for today and tomorrow. Today's was made yesterday. If there is none for today, a rough estimate stands
-    in and says so. Tomorrow's is left out until it is there."""
+    in and says so, or nothing if the weather for it is missing too. Tomorrow's is left out until it is there."""
     city, own, official = json.loads(read(CITY)), forecasts(body) if (body := read(FORECAST)) else {}, begun(read)
     use, sky = ({moment(f"{hour}:00Z"): value for hour, value in city[name].items()} for name in ("use", "expected"))
     degrees = {at: hour["degrees"] for at, hour in sky.items()} | {moment(f"{hour}:00Z"): value for hour, value in city["measured"].items()}
@@ -244,12 +247,14 @@ def live(read, now):
             days.append(shown | {"made": f"{new_york(made):%A} at {clock(new_york(made))}", "busy": _hottest(read)["inside_90"] if busy else None, "busy_days": _hottest(read)["days"] if busy else None,
                                  "backup": stands_in(day, now) if official and day >= CHANGED and not is_official else None})
         elif day == today:
-            days.append(_live_day(day, lambda at: _rough(estimate(use, degrees, at)), degrees, sky) | {"made": None, "busy": None, "busy_days": None, "backup": None})
-    whole = of_2026(read, SCORES)["against ISO as published"]["all hours"][COMBINED if official else GRIDCAST]["mae"]
+            with suppress(LookupError):
+                days.append(_live_day(day, lambda at: _rough(estimate(use, degrees, at)), degrees, sky) | {"made": None, "busy": None, "busy_days": None, "backup": None})
+    saved = of_2026(read, SCORES)
+    whole, simple = saved["against ISO as published"]["all hours"][COMBINED if official else GRIDCAST]["mae"], saved["against ISO, stronger simple rule"]["all hours"][SIMPLE]["mae"]
     return {
-        "days": days, "official": official,
-        "next": None if tomorrow in own else f"Tomorrow's forecast comes {f'by about {OFFICIAL_BY}' if official else 'at about 10'} AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late.",
-        "rough": None if today in own else f"{'On past days of' if official else 'In a test on'} 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's forecasts{', made afterward,' if official else ''} by "
+        "now": int(now.timestamp()), "days": days, "official": official,
+        "next": None if tomorrow in own else f"Tomorrow's forecast comes {f'by about {OFFICIAL_BY}' if official else 'at about 10'} AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late." if today in own else "There's no forecast for tomorrow either.",
+        "rough": None if today in own else f"{'On past days of' if official else 'In a test on'} 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, a simple rule by {round(simple)}, and Gridcast's forecasts{', made afterward,' if official else ''} by "
                                            f"{round(whole)}. Lower is better. The estimate's band held the real number {TESTED['inside']}% of the time, and "
                                            f"{TESTED['inside_summer']}% in summer. It aims for 90%.",
         "until": _named(new_york(max(use)).date()) if today not in own else None,  # the last day with published use, on which the estimate rests
@@ -272,7 +277,7 @@ def _typical(month, name, kind, normal):
     return {
         **kind, "kind": name, "name": button, "title": f"{heading} {month} day", "peak": at(max),
         "lead": f"The city's average use on {kind['days']} {button.lower()} {month} weekdays.",
-        "note": f"Highest around {hour(at(max))}, at about {about(top)} megawatts (MW)." + (compared or f" Lowest around {hour(at(min))}, at about {about(low)}."),
+        "note": f"Highest around {hour(at(max))}, at about {about(top)} megawatts\u00a0(MW)." + (compared or f" Lowest around {hour(at(min))}, at about {about(low)}."),
     }
 
 
@@ -395,7 +400,7 @@ def scores(read):
     return {
         "summary": (f"Gridcast's forecasts for January to November 2026 were made afterward. Their average miss was {rule['all hours']['verdict']} than a simple rule's and {groups[0]['verdict']} than the grid operator's." if official else
                     f"In a test covering January to November 2026, Gridcast's average miss was {groups[0]['verdict']} than the grid operator's and {rule['all hours']['verdict']} than a simple rule's.") + (f" There was no clear difference {' or '.join(alike)}." if alike else ""),
-        "limits": [REPLAY, _fixed_before(read)] if official else
+        "limits": [LIMIT, _fixed_before(read)] if official else
                   ["The test was run in December 2026, on days already past, and you only have the author's word that the model was finished beforehand. The 2027 test is public."],
         "groups": groups,
         "simple_mw": round(simple["all hours"][SIMPLE]["mae"]),
@@ -484,7 +489,7 @@ def _backups_miss(read):
     if scored < AVERAGED or BACKUP not in means:
         return None
     stood_in = sum(bool(line.get("mean_miss_mw")) and line.get("record") == BACKUP for line in lines)
-    return {"days": scored, "stood_in": stood_in, **{name: round(means[who]) for name, who in (("backup", BACKUP), ("gridcast", "gridcast"), ("simple_rule", "simple_rule"))}}
+    return {"days": scored, "stood_in": stood_in, **{name: round(means[who]) for name, who in (("backup", BACKUP), *((who, who) for who in WHO))}}
 
 
 def method(read):
@@ -514,7 +519,8 @@ def method(read):
 # The 2027 test, day by day ---------------------------------------------------------------------------------------------
 
 WHO = ("gridcast", "operator", "simple_rule")
-SUMMER = "2027-07-01"  # with a month of summer days scored, the page no longer says that the score knows nothing about summer
+SUMMER = [("2027-06-01", " and nothing about summer"), ("2027-07-01", " or about summer")]  # what the score can't say yet, before each of these days
+LATE = timedelta(days=5)  # after its end. By then a day's score has usually come
 AVERAGED = 10  # scored days. The average of fewer is not shown
 VERDICT = "The result comes once, on or after March\u00a01, 2028."
 
@@ -524,26 +530,35 @@ def counted(number):
     return f"{number}\u00a0{'day' if number == 1 else 'days'}"
 
 
-PLAIN = {"fewer than 12 usable hours": "too many hours are missing", "NYISO's load for the day could not be read": "the real numbers can't be read"}  # the reasons of scripts/daily_score.py in other words
-
-
 def plain(why, official=False):
-    """Why a day has no score. Once another model makes the forecasts, whether a day counts still follows from the backup model's."""
-    return "the backup model made no forecast" if official and why == "no forecast was saved" else PLAIN.get(why, why)
+    """Why a day has no score: the reasons of scripts/daily_score.py and scripts/live_report.py in other words. Once another model makes the
+    forecasts, whether a day counts still follows from the backup model's."""
+    if not why:
+        return None
+    who = "the backup model" if official else "Gridcast"
+    words = {
+        "no forecast was saved": f"{who} made no forecast",
+        "fewer than 12 usable hours": "too many hours are missing",
+        "NYISO's load for the day could not be read": "the real numbers can't be read",
+        "made after the day began": f"{who}'s forecast was made after the day began",
+        "not on GitHub before the day began": f"{who}'s forecast wasn't on public record before the day began",
+        "not known whether it was on GitHub in time": f"it isn't certain that {who}'s forecast was on public record in time",
+    }
+    return " and ".join(dict.fromkeys(words.get(each, f"{who}'s saved forecast failed a check") for each in why.split("; ")))
 
 
 def daily(read, now):
     """How far off each forecast was on each day of 2027, and on average once there are enough days. The words are right on any day."""
-    lines = [json.loads(line) for line in entries(read(DAILY))]
-    days = [{"day": line["day"], "title": short_date(line["day"]), "counts": line["counts"], "why": plain(line.get("why"), begun(read)),
+    lines, official = [json.loads(line) for line in entries(read(DAILY))], begun(read)
+    days = [{"day": line["day"], "title": short_date(line["day"]), "counts": line["counts"], "why": plain(line.get("why"), official),
              **{who: round(miss[who]) if (miss := line.get("mean_miss_mw")) else None for who in WHO}} for line in lines]
     so_far = lines[-1]["so_far"] if lines else {}
     means, scored = so_far.get("mean_miss_mw"), sum(day["gridcast"] is not None for day in days)
     if f"{new_york(now).date()}" > ENDS:
-        words = f"The year is over, with {counted(scored)} scored. The score is still unfinished and decides nothing."
+        words = f"The year is over, with {counted(scored)} scored{'' if days and days[-1]['day'] == ENDS else ' so far'}. The score is still unfinished and decides nothing."
     elif scored:
         words = f"So far {'one day is' if scored == 1 else f'{counted(scored)} are'} scored. "
-        words += ("That says little about a year and nothing about summer. " if days[-1]["day"] < SUMMER else "") + "The score is unfinished and decides nothing."
+        words += next((f"That says little about a year{more}. " for until, more in SUMMER if days[-1]["day"] < until), "") + "The score is unfinished and decides nothing."
     else:
         words = "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning."
     if stood_in := sum(bool(line.get("mean_miss_mw")) and line.get("record") == BACKUP for line in lines):
