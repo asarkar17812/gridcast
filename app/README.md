@@ -233,7 +233,7 @@ change daily. Live numbers appear after the first gathering.
 
 ### The hourly gathering
 
-At 50 minutes past every hour, New York time, the schedule `gridcast-refresh` starts a function that writes eight files:
+At 50 minutes past every hour, New York time, the schedule `gridcast-refresh` starts a function that writes nine files:
 
 | File | Content | From |
 |---|---|---|
@@ -242,6 +242,7 @@ At 50 minutes past every hour, New York time, the schedule `gridcast-refresh` st
 | `score.jsonl` | Daily scores of 2027 | Branch `score-record` |
 | `others.json` | Operator's and simple rule's forecasts for past days | Branch `operator-and-rule` |
 | `city.json`, `days.json` | Electricity use and weather, by hour and day | EIA, National Weather Service, Iowa State University |
+| `local.json` | The newest forecasts, [split over the city's districts](../docs/local_demand.md) | `forecast.json`, `city.json` and the fixed `areas.json` |
 
 - **If one part fails,** a server that took no connection is asked once more. After that, its old copy stays, the others still
   run, and Amazon tries again. The CloudWatch log

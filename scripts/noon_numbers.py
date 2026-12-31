@@ -66,7 +66,7 @@ def starts() -> dict[str, list[tuple[pd.DataFrame, pd.DataFrame]]]:
     The combined forecast and the stronger simple rule were made for 2025 and 2026 only."""
     x, base, rule = noon.old_years()
     now, morning = recent_morning()
-    simple = pd.read_parquet(noon.FITS_RECENT).filter(like="simple rule|").set_axis(ls.LEVELS, axis=1).dropna()
+    simple = heavy_weather.recent_parts().filter(like="simple rule|").set_axis(ls.LEVELS, axis=1).dropna()
     mixed, old = pd.read_parquet(COMBINED).set_axis(ls.LEVELS, axis=1), (x, noon.earlier(x, base)["06:00"])
     return {"combined": [old, (now.loc[mixed.index], mixed)], "frozen": [old, (now, morning)], "rule": [(x, rule), (now.loc[simple.index], simple)]}
 

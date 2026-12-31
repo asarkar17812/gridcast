@@ -69,6 +69,7 @@ data/audit/*
 !data/audit/new_data.json
 !data/audit/structure.json
 !data/audit/other_methods.json
+!data/audit/power_outages.json
 !data/audit/extreme_days.json
 !data/audit/evening_hourly.json
 !data/audit/what_each_part_adds.json
@@ -89,6 +90,7 @@ data/audit/*
 !data/audit/noon_2027.json
 !data/audit/noon_2028.json
 !data/audit/why_simple_works.json
+!data/audit/local_demand.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
 !data/audit/compare_mix_2027.json

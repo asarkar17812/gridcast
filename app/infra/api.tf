@@ -26,7 +26,7 @@ data "archive_file" "code" {
   type        = "zip"
   output_path = "${path.module}/.terraform/api.zip"
   dynamic "source" {
-    for_each = ["aws.py", "city.py", "kinds.py", "real.py", "record.py", "service.py"]
+    for_each = ["areas.py", "aws.py", "city.py", "kinds.py", "real.py", "record.py", "service.py"]
     content {
       filename = source.value
       content  = file("${path.module}/../api/${source.value}")
@@ -37,7 +37,7 @@ data "archive_file" "code" {
 locals {
   functions = { # what each may do, besides reading the data and writing its log
     api     = []
-    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "forecast.json", "public.json", "score.jsonl", "practice.json", "others.json", "city.json", "days.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
+    refresh = [{ Effect = "Allow", Action = "s3:PutObject", Resource = [for name in ["ledger.jsonl", "forecast.json", "public.json", "score.jsonl", "practice.json", "others.json", "city.json", "days.json", "local.json"] : "${aws_s3_bucket.data.arn}/${name}"] }]
   }
 }
 
