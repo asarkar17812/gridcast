@@ -25,7 +25,7 @@ def bulletin(station: str, day: date, seed: int) -> tuple[str, list[dict]]:
     rng, run = np.random.default_rng(seed), datetime(day.year, day.month, day.day, 6)
     ahead = list(range(6, 73, 3))
     v = {"TMP": rng.integers(60, 100, 23), "DPT": rng.integers(40, 75, 23), "GST": rng.integers(5, 45, 23), "Q06": rng.integers(0, 90, 23), "T03": rng.integers(0, 60, 23), "PSN": rng.integers(0, 60, 23), "PZR": rng.integers(0, 30, 23)}
-    there = lambda name, i: (i % 2 == 0 and not (name == "Q06" and i == 0 and seed % 2)) if name == "Q06" else True  # noqa: E731  rain stands under every second hour, and sometimes not under the first
+    there = lambda name, i: name != "Q06" or (i % 2 == 0 and (i > 0 or seed % 2 == 0))  # noqa: E731  rain stands under every second hour, and sometimes not under the first
     lines = [f" {station}    NBM  NBS GUIDANCE    {run:%m/%d/%Y}  0600 UTC", " UTC " + "".join(f"{(run + timedelta(hours=h)).hour:3d}" for h in ahead), " FHR " + "".join(f" {h:02d}" for h in ahead)]
     lines += [f" {name} " + "".join(f"{v[name][i]:3d}" if there(name, i) else "   " for i in range(23)) for name in ROWS]
     table = [{"station": station, "runtime": f"{run}", "ftime": f"{run + timedelta(hours=h)}", **{c: v[n][i] if there(n, i) else None for n, c in ROWS.items()}} for i, h in enumerate(ahead)]
