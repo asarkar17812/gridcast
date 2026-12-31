@@ -1,17 +1,21 @@
 """Do the findings that passed hold when they are put together? The plan and the results are in docs/together.md. Nothing here runs live.
 
-    python scripts/together.py make 2024      in the mix's own environment: its network and pretrained model on 2024, which is only learnt from
+    python scripts/together.py make recent    in the mix's own environment: its network and pretrained model on 2024 to November 2026, month by month
+    python scripts/together.py make earlier   the same on 2011 to 2019. Only what follows the forecast of 10:00 learns from these years
+    python scripts/together.py make tables    joins those months into the two tables that the studies read
     python scripts/together.py make blind     in the mix's own environment: every part on 119 days as if the weather bulletin had been missing
     python scripts/together.py make old       in Gridcast's environment: its three parts on 2011 to 2019, month by month
     python scripts/together.py                the test, by the rule on the page
     python scripts/together.py fit            the fixed numbers of the new forecasts, written to src/gridcast/combined.json
     python scripts/together.py rules          the new forecasts against the simple rules of the same hours, and how likely 2027 is to show it
     python scripts/together.py keep FOLDER    the new forecasts of January 2025 to November 2026 as tables, for studies that build on them
+    python scripts/together.py ten FOLDER     the one of 10:00 alone, which scripts/combined_past.py reads. It needs no year before 2023
 
-It needs what scripts/evening_hourly.py needs, the forecasts kept from docs/other_methods.md in data/research/other_methods
-(forecasts_old.parquet, forecasts_recent.parquet, and in "recent" what ``make 2024`` writes) and, for the days of 2011 to 2014 that
-study left out, the pretrained model's forecasts of scripts/next_ideas.py. Results go to data/audit/together.json: cuts as shares
-(0.05 is 5%) and losses in MW, none of NYISO's values. Exploratory: all these years have been looked at many times.
+``ten`` needs what scripts/evening_fit.py needs, ``make recent`` and ``make tables``. The rest also needs what scripts/evening_hourly.py
+needs, ``make old``, ``make earlier`` (after scripts/older_years.py download and inputs) and, for the days of 2011 to 2014 that the study
+of other methods left out, the pretrained model's forecasts of scripts/next_ideas.py. Whoever ran scripts/other_methods.py has the months
+of 2011 to 2019, 2025 and 2026 already, and ``make`` leaves them alone. Results go to data/audit/together.json: cuts as shares (0.05 is
+5%) and losses in MW, none of NYISO's values. Exploratory: all these years have been looked at many times.
 """
 from __future__ import annotations
 
@@ -87,18 +91,42 @@ def make(what: str) -> None:
     if what == "blind":
         with ProcessPoolExecutor(4) as pool:
             return list(pool.map(blind_month, [(look, m) for look, months in BLIND_MONTHS.items() for m in months])) and None
-    if what == "2024":
+    if what == "tables":
+        return make_tables()
+    if what in ("recent", "earlier"):
         import other_methods
 
-        months = [str(m) for m in pd.period_range("2024-01", "2024-12", freq="M")]
-        (METHODS / "recent").mkdir(parents=True, exist_ok=True)
+        years, span = ("recent", ("2024-01", "2026-11")) if what == "recent" else ("old", TABLES["old"])
+        months = [str(m) for m in pd.period_range(*span, freq="M")]
+        (METHODS / years).mkdir(parents=True, exist_ok=True)
         with ProcessPoolExecutor(4) as pool:
-            list(pool.map(other_methods.fit_month, [("recent", NETWORK, m) for m in months]))
-            list(pool.map(other_methods.series_month, [("recent", SERIES, m) for m in months]))
-    else:
+            list(pool.map(other_methods.fit_month, [(years, NETWORK, m) for m in months]))
+            list(pool.map(other_methods.series_month, [(years, SERIES, m) for m in months]))
+    elif what == "old":
         structure.FITS.mkdir(parents=True, exist_ok=True)
         with ProcessPoolExecutor(4) as pool:
             list(pool.map(structure.one_month, [(p, str(m)) for p in OLD_PARTS for m in pd.period_range("2011-01", "2019-12", freq="M")]))
+
+
+TABLES = {"old": ("2011-01", "2019-12"), "recent": ("2025-01", "2026-11")}  # 2024 is only learnt from and stays in its months
+NOT_SCORED = "2012-11"  # after Hurricane Sandy no day of this month has all its hours
+
+
+def make_tables() -> None:
+    """forecasts_old.parquet and forecasts_recent.parquet: a row an hour, a column for each method and level, from the months that ``make recent``,
+    ``make earlier`` and scripts/other_methods.py keep. A table that exists is left alone, because it may hold methods whose months are gone."""
+    for years, span in TABLES.items():
+        path, months = METHODS / f"forecasts_{years}.parquet", [str(m) for m in pd.period_range(*span, freq="M") if str(m) != NOT_SCORED]
+        names = sorted({f.stem[:-8] for f in (METHODS / years).glob("*-????-??.parquet")})
+        if path.exists() or not names:
+            print(f"{path.name}: {'there already' if path.exists() else 'no months to join'}")
+            continue
+        files = {n: [METHODS / years / f"{n}-{m}.parquet" for m in months] for n in names}
+        if gone := [f.name for of_one in files.values() for f in of_one if not f.exists()]:
+            raise SystemExit(f"{path.name} is not written, {len(gone)} months are missing: {', '.join(gone[:5])}")
+        table = pd.concat([pd.concat([pd.read_parquet(f) for f in of_one]).add_prefix(f"{n}|") for n, of_one in files.items()], axis=1).sort_index()
+        table.astype("float32").to_parquet(path)
+        print(f"{path.name}: {len(table)} hours of {', '.join(names)}")
 
 
 OLD_PARTS = ("weather-driven, short", "linear", "boosted trees")  # a memory of four years, about what the model of 2027 has
@@ -540,9 +568,19 @@ def keep(folder: Path) -> None:
     """Every day from January 2025 to November 2026, with all numbers learnt from earlier days only. The file of 06:00 has the forecast of 21:00
     for the hours before 06:00."""
     w = recent_world()
-    folder.mkdir(parents=True, exist_ok=True)
     for hour, q in monthly_numbers(w).items():
-        q[w.x["local_day"] >= "2025-01-01"].set_axis([str(level) for level in ls.LEVELS], axis=1).to_parquet(folder / f"recent_{hour:02d}.parquet")
+        write(folder, hour, w.x, q)
+
+
+def write(folder: Path, hour: int, x: pd.DataFrame, q: pd.DataFrame) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    q[x["local_day"] >= "2025-01-01"].set_axis([str(level) for level in ls.LEVELS], axis=1).to_parquet(folder / f"recent_{hour:02d}.parquet")
+
+
+def ten(folder: Path) -> None:
+    """The forecast of 10:00 as ``keep`` writes it, without the old years, from which only the later forecasts learn."""
+    x, _, mix, two, history = recent_ten()
+    write(folder, 10, x, corrected(x, begin(x, mix, two), evening_fit.sky(history["local_day"]), "2025-01", history)["both"])
 
 
 def rules() -> None:
@@ -606,8 +644,8 @@ if __name__ == "__main__":
         fit()
     elif sys.argv[1:] == ["rules"]:
         rules()
-    elif sys.argv[1:2] == ["keep"]:
-        keep(Path(sys.argv[2]))
+    elif sys.argv[1:2] in (["keep"], ["ten"]) and len(sys.argv) == 3:
+        {"keep": keep, "ten": ten}[sys.argv[1]](Path(sys.argv[2]))
     elif not sys.argv[1:]:
         main()
     else:
