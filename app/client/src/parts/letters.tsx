@@ -109,7 +109,7 @@ function Off({ letter: { score, trial, state, why, weather, over }, main, alone 
   return (
     <View style={styles.few}>
       {far && main && <T kind="unit" color={COAL}>{far.gridcast} MW off on average</T>}
-      {far && alone && <T kind="small" color={COAL}>Average miss in megawatts. <T kind="smallStrong" color={COAL}>Lower is better.</T></T>}
+      {far && alone && <T kind="small" color={COAL}>Average miss in megawatts. <T kind="smallStrong" color={COAL}>Lower&nbsp;is&nbsp;better.</T></T>}
       {far && <Score score={far}/>}
       {state === 'practice' ? <T kind="small" color={COAL}>{why} {trial ? "It doesn't count." : soon}</T> : !score && <T kind="small" color={COAL}>{why ?? soon}</T>}
       {over && weather && <T kind="small" color={COAL}>{whole(weather)}</T>}
@@ -140,7 +140,8 @@ function Keys({ letters, color, afterward }: { letters: Data[]; color?: string; 
 const STRIP = 'The strip on top runs from the day before to the day itself. The clock marks when the forecast was saved.';
 
 /** One day. A test on a past day has no clock and no sky, because nobody saved it before the day began. */
-export function Letter({ letter, checked, scale, room, official }: { letter: Data; checked?: Checked[string]; scale: Scale; room: 'pile' | 'card'; official: boolean }) {
+export function Letter({ letter, checked, scale, room, official, beside = false, told = false }: { letter: Data; checked?: Checked[string]; scale: Scale; room: 'pile' | 'card'; official: boolean;
+  beside?: boolean; told?: boolean }) { // a card beside a house has less room, and what its numbers are may be told above it
   const alone = room === 'card', wide = useRoom(1000) && !alone, before = wide ? EVE : 24, { saved, band } = letter, afterward = official && !saved;
   const curve = band && (
     <View style={wide && styles.day}>
@@ -148,7 +149,7 @@ export function Letter({ letter, checked, scale, room, official }: { letter: Dat
       <Curve {...{ band, used: letter.used, others: letter.others, ...scale }} height={wide ? 168 : 132} every={afterward ? (wide ? 0.5 : 0.75) : undefined}/>
     </View>
   );
-  const off = <Off letter={letter} main={wide} alone={alone}/>;
+  const off = <Off letter={letter} main={wide} alone={alone && !told}/>;
   return (
     <View role={alone ? undefined : 'listitem'} style={styles.letter}>
       {saved && <Edge {...letter} before={before}/>}
@@ -157,7 +158,7 @@ export function Letter({ letter, checked, scale, room, official }: { letter: Dat
         <View style={[styles.words, wide && styles.eve]}><Head letter={letter} checked={checked} large={wide || alone} off={!wide}/>{wide && off}</View>
         {curve}
       </View>
-      {alone && band && <View style={[styles.words, styles.meaning]}><Keys letters={[letter]} color={COAL} afterward={afterward}/>{saved && <T kind="small" color={COAL}>{STRIP}</T>}</View>}
+      {alone && band && <View style={[styles.words, styles.meaning]}><Keys letters={[letter]} color={COAL} afterward={afterward}/>{saved && !beside && <T kind="small" color={COAL}>{STRIP}</T>}</View>}
       {!wide && <View style={[styles.words, styles.under]}>{off}</View>}
       {saved && <Clock at={saved.hours} before={before}/>}
     </View>
@@ -165,15 +166,15 @@ export function Letter({ letter, checked, scale, room, official }: { letter: Dat
 }
 
 export function Letters({ letters, checked, official }: { letters: Data[]; checked: Checked; official: boolean }) {
-  const wide = useRoom(1000), scale = scaleOf(letters);
+  const wide = useRoom(1000), scale = scaleOf(letters), has = (what: (letter: Data) => unknown) => letters.some(what); // only what is there is explained
   return (
     <View style={styles.pile}>
       <View style={[styles.top, wide && styles.beside]}>
         <View style={wide && styles.eve}>
-          <T kind="small">Average miss in megawatts. <T kind="smallStrong">Lower is better.</T></T>
-          <T kind="small">{STRIP}</T>
+          {has(({ score, trial }) => score ?? trial) && <T kind="small">Average miss in megawatts. <T kind="smallStrong">Lower&nbsp;is&nbsp;better.</T></T>}
+          {has(({ saved }) => saved) && <T kind="small">{STRIP}</T>}
         </View>
-        <View style={wide && styles.lines}><Keys letters={letters} afterward={official && letters.every(({ saved }) => !saved)}/></View>
+        <View style={wide && styles.lines}>{has(({ band }) => band) && <Keys letters={letters} afterward={official && letters.every(({ saved }) => !saved)}/>}</View>
       </View>
       <View role="list" aria-label="Saved forecasts, newest first" style={styles.pile}>
         {letters.map((letter) => <Backups key={letter.day} when={official && letter.day < '2027'}><Letter letter={letter} checked={checked[letter.day]} scale={scale} room="pile" official={official}/></Backups>)}

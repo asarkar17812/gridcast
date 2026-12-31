@@ -1,10 +1,10 @@
 // The record checked by the reader's own browser: it asks GitHub, not this app's service, and works every code out again.
-import type { Letter } from './api';
+import { type Letter, within } from './api';
 
 const GITHUB = 'https://raw.githubusercontent.com/asarkar17812/gridcast/';
 
 async function read(file: string) {
-  const answer = await fetch(GITHUB + file, { cache: 'no-store' });
+  const answer = await fetch(GITHUB + file, { cache: 'no-store', signal: within(30) });
   if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
   return answer.arrayBuffer();
 }

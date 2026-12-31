@@ -8,6 +8,7 @@ What the thermometer in Central Park showed in the past weeks comes from Iowa St
 """
 import csv
 import gzip
+import http.client
 import io
 import json
 import re
@@ -39,15 +40,20 @@ PAUSE = 5  # seconds
 
 
 def opened(request, timeout):
-    """The answer of a server. One that takes no connection is asked once more after a moment: Iowa State's often takes the second."""
+    """The answer of a server. One that takes no connection, or is too slow, is asked once more after a moment: Iowa State's often answers then."""
     try:
         return urllib.request.urlopen(request, timeout=timeout)
     except urllib.error.HTTPError:  # that is an answer
         raise
-    except urllib.error.URLError as error:
-        print(f"Asked again after {error.reason}: {getattr(request, 'full_url', request)}")
+    except (urllib.error.URLError, TimeoutError) as error:
+        print(f"Asked again after {getattr(error, 'reason', error)}: {getattr(request, 'full_url', request)}")
     time.sleep(PAUSE)
-    return urllib.request.urlopen(request, timeout=timeout)
+    return urllib.request.urlopen(request, timeout=max(timeout, 20))
+
+
+def patience(address):
+    """Seconds to wait for a server at first. Iowa State's is often slow, and Amazon ends the whole hourly run after two minutes."""
+    return 10 if "mesonet.agron" in address else 25
 
 
 def get(address, since=None):
@@ -56,7 +62,7 @@ def get(address, since=None):
     if address == FORECAST:
         headers["User-Agent"] = "electricity-weather-app/1.0"  # the weather service wants each app to name itself
     try:
-        with opened(urllib.request.Request(address, headers=headers), timeout=25) as response:
+        with opened(urllib.request.Request(address, headers=headers), timeout=patience(address)) as response:
             body = response.read()
             return gzip.decompress(body) if response.headers["Content-Encoding"] == "gzip" else body, response.headers["Last-Modified"]
     except urllib.error.HTTPError as error:
@@ -66,11 +72,12 @@ def get(address, since=None):
 
 
 def used(body):
-    """Megawatts for each hour, from the lines of one region. Each line ends with the end of its hour, in UTC."""
+    """Megawatts for each hour, from the lines of one region. Each line ends with the end of its hour, in UTC. The city has never used less
+    than 3,000 or more than 12,000, so a number far outside is a mistake in the file, and the hour counts as missing."""
     lines = [line.decode() for line in body.splitlines() if REGION in line]
     hours = {}
     for *_, megawatts, _, end in csv.reader(lines):
-        if megawatts:
+        if megawatts and 1000 < float(megawatts) < 20000:
             hours[key(datetime.strptime(end, "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=timezone.utc) - timedelta(hours=1))] = int(float(megawatts))
     return hours
 
@@ -130,7 +137,7 @@ def gather(old, now, get=get):
     for step in (*(lambda half=half: use(half) for half in halves(now)), thermometer, forecast):
         try:
             step()
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:  # an answer can also break off
             problems.append(f"{type(error).__name__}: {error}")
     oldest = key(now - timedelta(weeks=WEEKS))
     for name in ("use", "measured", "expected"):

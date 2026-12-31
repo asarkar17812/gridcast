@@ -90,7 +90,7 @@ const DRAWN: Record<string, ReactNode> = {
   ),
 };
 
-const HEADS = [['Appliance', 'name'], ['Electricity a day', 'kwh'], ['Cost a day', 'day'], ['Cost in 30 days', 'month']] as const;
+const HEADS = [['Appliance', 'name'], ['Electricity a day', 'kwh'], ['Cost a day', 'day'], ['Cost in 30\u00a0days', 'month']] as const;
 
 export function Bill({ home: { rows, cents, city } }: { home: Year['home'] }) {
   const wide = useWide(), two = useRoom(1150), beside = useRoom(385); // or else the numbers stand below the name
