@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 345" width="720" height="345" role="img" aria-labelledby="d">
-<desc id="d">x</desc>
+<desc id="d">Flow chart of a day of Gridcast. Public data comes in from outside: NYISO's forecast, the weather, electricity used so far. At 9:30, on AWS, three methods are averaged and corrected. Out comes the forecast for tomorrow: 24 hours, each with a likely range. It goes into the public record, on GitHub before the day begins and never changed afterward. gridcastnyc.org shows it within about an hour. When the day is over, it is set beside what the city really used.</desc>
 <defs>
 <path id="strong100" d="M0 0m261 12q-99 0 -154 -71q-56 -71 -56 -197q0 -80 27 -140q26 -60 74 -93q47 -34 111 -34q67 0 108 50l0 -190l131 -59l0 722l-131 0l0 -42q-34 54 -110 54zm22 -126q31 0 53 -10q21 -10 35 -31l0 -201q-14 -19 -38 -30q-24 -11 -50 -11q-48 0 -74 36q-27 36 -27 105q0 46 12 77q12 32 34 49q23 16 55 16z"/>
 <path id="strong101" d="M0 0m290 12q-74 0 -128 -33q-54 -32 -82 -93q-29 -60 -29 -142q0 -82 29 -142q30 -60 83 -93q54 -32 127 -32q63 0 114 26q51 26 81 80q30 54 30 136q0 14 -1 33q0 19 -3 39l-331 0q1 33 15 57q14 25 38 39q24 13 57 13q37 0 64 -12q27 -12 51 -40l76 78q-34 39 -81 62q-48 24 -110 24zm-109 -323l207 0q-3 -31 -15 -54q-12 -22 -34 -34q-21 -12 -52 -12q-42 0 -72 25q-29 26 -34 75z"/>

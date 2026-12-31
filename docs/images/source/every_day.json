@@ -84,5 +84,5 @@
       "score"
     ]
   ],
-  "alt": "x"
+  "alt": "Flow chart of a day of Gridcast. Public data comes in from outside: NYISO's forecast, the weather, electricity used so far. At 9:30, on AWS, three methods are averaged and corrected. Out comes the forecast for tomorrow: 24 hours, each with a likely range. It goes into the public record, on GitHub before the day begins and never changed afterward. gridcastnyc.org shows it within about an hour. When the day is over, it is set beside what the city really used."
 }

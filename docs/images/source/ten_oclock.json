@@ -1,6 +1,7 @@
 {
   "kind": "flow",
   "page": "docs/how_it_works.md",
+  "also": ["README.md"],
   "title": "Inside the forecast of 10:00",
   "note": "On four big holidays, and when the weather bulletin is missing, the average leaves Chronos out.",
   "columns": 4,

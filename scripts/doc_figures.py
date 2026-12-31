@@ -5,7 +5,7 @@
 
 Each figure is described in docs/images/source/NAME.json and drawn into docs/images/NAME.svg, in the look of the
 README's chart and with its letters (scripts/readme_chart.py). The same file gives the words for screen readers. After
-drawing, the program prints the line that the page needs. tests/test_doc_figures.py checks that figure, page and
+drawing, the program prints the line that the page needs, and a line for each further page named in "also". tests/test_doc_figures.py checks that figure, page and
 description agree, and that every number in a chart is written on its page.
 
 Three kinds, and in every one a text may hold only the characters of CHARACTERS in readme_chart.py:
@@ -412,8 +412,8 @@ def alt_text(spec: dict) -> str:
     return " ".join(part for part in out if part).replace("|", " ")
 
 
-def draw(name: str) -> tuple[str, str]:
-    """The figure, and the line for its page."""
+def draw(name: str) -> tuple[str, dict[str, str]]:
+    """The figure, and the line for each page that shows it."""
     spec = json.loads((SOURCES / f"{name}.json").read_text(encoding="utf-8"))
     sheet = Sheet()
     sheet.parts.append("")  # the ground, once the height is known
@@ -422,12 +422,16 @@ def draw(name: str) -> tuple[str, str]:
     words = alt_text(spec)
     if any(c in words for c in '"<>&'):
         raise ValueError(f"{name}: the description can't hold quotation marks, <, > or &")
-    folder = "docs/images" if spec["page"] == "README.md" else "images" if spec["page"].startswith("docs/") else "../docs/images"
-    return chart["svg"](sheet, height, words), f'<img src="{folder}/{name}.svg" width="820" alt="{words}">'
+    lines = {}
+    for page in (spec["page"], *spec.get("also", [])):
+        folder = "docs/images" if page == "README.md" else "images" if page.startswith("docs/") else "../docs/images"
+        lines[page] = f'<img src="{folder}/{name}.svg" width="820" alt="{words}">'
+    return chart["svg"](sheet, height, words), lines
 
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or sorted(file.stem for file in SOURCES.glob("*.json")):
-        picture, line = draw(name)
+        picture, lines = draw(name)
         (ROOT / "docs" / "images" / f"{name}.svg").write_text(picture, encoding="utf-8", newline="\n")
-        print(ascii(line) if not line.isascii() and not sys.stdout.encoding.lower().startswith("utf") else line)
+        for line in lines.values():
+            print(ascii(line) if not line.isascii() and not sys.stdout.encoding.lower().startswith("utf") else line)

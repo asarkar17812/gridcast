@@ -15,7 +15,7 @@
         0,
         0
       ],
-      "title": "1. The frozen forecast is there",
+      "title": "1. Is the frozen forecast there?",
       "text": "Made by the fixed code, complete, and its record was on GitHub before the day began",
       "look": "question"
     },
@@ -33,7 +33,7 @@
         0,
         1
       ],
-      "title": "2. The combined one is there in time",
+      "title": "2. Is the combined one there in time?",
       "text": "Its record was on GitHub before the day began",
       "look": "question"
     },
@@ -42,7 +42,7 @@
         0,
         2
       ],
-      "title": "3. Its file is in order",
+      "title": "3. Is its file in order?",
       "text": "Complete, made by the fixed files, and the one its record names",
       "look": "question"
     },
@@ -97,5 +97,5 @@
       "yes"
     ]
   ],
-  "alt": "Flow chart with three checks. Check 1, the frozen forecast is there: made by the fixed code, complete, and its record was on GitHub before the day began. If no, the day is left out for every method alike, and the number and kinds of such days are reported. If yes, check 2, the combined forecast is there in time: its record was on GitHub before the day began. If no, the frozen forecast is judged as the stand-in, the day stays in the test, and the reason is kept. If yes, check 3, its file is in order: complete, made by the fixed files, and the one its record names. If no, the frozen forecast is judged as the stand-in. If yes, the combined forecast is judged."
+  "alt": "Flow chart with three checks. Check 1: is the frozen forecast there, made by the fixed code, complete, and its record on GitHub before the day began? If no, the day is left out for every method alike, and the number and kinds of such days are reported. If yes, check 2: is the combined forecast there in time, its record on GitHub before the day began? If no, the frozen forecast is judged as the stand-in, the day stays in the test, and the reason is kept. If yes, check 3: is its file in order, complete, made by the fixed files, and the one its record names? If no, the frozen forecast is judged as the stand-in. If yes, the combined forecast is judged."
 }

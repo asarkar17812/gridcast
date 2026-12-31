@@ -14,12 +14,11 @@ SPECS = {name: json.loads((FIGURES["SOURCES"] / f"{name}.json").read_text(encodi
 
 @pytest.mark.parametrize("name", NAMES)
 def test_the_figure_is_drawn_from_its_description_and_is_on_its_page(name):
-    page = ROOT / SPECS[name]["page"]
-    if not page.exists():
+    if not (ROOT / SPECS[name]["page"]).exists():
         pytest.skip("the page is not here, as in the container")
-    picture, line = FIGURES["draw"](name)
+    picture, lines = FIGURES["draw"](name)
     assert (ROOT / "docs" / "images" / f"{name}.svg").read_text(encoding="utf-8") == picture  # python scripts/doc_figures.py
-    assert line in page.read_text(encoding="utf-8")
+    assert all(line in (ROOT / page).read_text(encoding="utf-8") for page, line in lines.items())
 
 
 @pytest.mark.parametrize("name", [name for name in NAMES if "rows" in SPECS[name] and SPECS[name]["kind"] in ("intervals", "bars")])

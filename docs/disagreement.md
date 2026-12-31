@@ -9,9 +9,9 @@
 [Range loss and the other terms](words.md) are explained on another page. The figure shows the best of three candidates.
 
 - **Why so little is left:** the days of disagreement hold only 9% of all range loss, and the narrowing on other days that goes with it costs as much.
-- **On busy days since January 2025** the best candidate lost 1.8% (0.0 to 3.1).
+- **On busy days since January 2025** the best candidate lost 1.8% (0.1 to 3.1).
 
-*Noted on 31 December 2026:* on this page three ends of intervals are 0.1 off the saved results. For the best candidate in 2025 and 2026 they give -1.8% (-3.1 to -0.1) on busy days, so that loss is established, if barely, and -0.9% (-1.9 to 0.3) in June to August. For busy days of 2011 to 2019 they give 0.4% (-0.1 to 0.9). The figure uses the saved ones. No verdict changes.
+*Corrected on 31 December 2026:* three ends of intervals on this page had been rounded wrongly by 0.1. On busy days since January 2025 the loss reaches from 0.1%, not 0.0%, so it is established, if barely. No verdict changes.
 
 ## What this means
 
@@ -59,10 +59,10 @@ Cut in range loss against the recorded mix, with 95% intervals:
 | | 2025 and 2026 | 53 | 2.1% (-0.1 to 4.6) | 84.4 → 85.3% |
 | **June to August** | 2003 to 2008 | 548 | 0.4% (0.0 to 0.8) | 92.1 → 90.1% |
 | | 2011 to 2019 | 582 | 0.3% (-0.2 to 0.7) | 92.5 → 90.9% |
-| | 2025 and 2026 | 184 | -0.9% (-1.9 to 0.2) | 88.8 → 85.0% |
+| | 2025 and 2026 | 184 | -0.9% (-1.9 to 0.3) | 88.8 → 85.0% |
 | **$B$ of 1.25 or more** | 2003 to 2008 | 216 | 0.1% (-0.5 to 0.7) | 93.0 → 90.5% |
-| | 2011 to 2019 | 249 | 0.4% (-0.2 to 0.9) | 92.5 → 90.4% |
-| | 2025 and 2026 | 77 | -1.8% (-3.1 to 0.0) | 89.8 → 84.7% |
+| | 2011 to 2019 | 249 | 0.4% (-0.1 to 0.9) | 92.5 → 90.4% |
+| | 2025 and 2026 | 77 | -1.8% (-3.1 to -0.1) | 89.8 → 84.7% |
 
 - **The harm comes from the narrowing.** By themselves, the old years ask for ranges 8 to 10% narrower than the recorded mix, those of 2025 and 2026 for only 4%. With the numbers from the old years, the 90% range of 2025 and 2026 became 12% narrower on summer days and on busy days, where the mix's ranges were not too wide.
 - **The middle hardly moves:** the mean error falls by 0.3 to 0.5 MW.

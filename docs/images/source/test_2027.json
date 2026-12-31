@@ -11,8 +11,8 @@
   "signs": [
     {
       "at": 0.97,
-      "title": "December 30, 2026",
-      "text": "the model and the rules for the test are marked",
+      "title": "Before January 1",
+      "text": "the model and the rules are fixed and public",
       "width": 165,
       "lean": 0.2
     },
@@ -40,5 +40,5 @@
       "lean": 0.8
     }
   ],
-  "alt": "Timeline of the 2027 test. December 30, 2026: the model and the rules for the test are marked. January 1 to December 31, 2027: the days that are judged. From January 2: a score for each day, which decides nothing. From May 1: one interim look at January to April may be quoted. March 1, 2028, or later: the final score, once."
+  "alt": "Timeline of the 2027 test. Before January 1: the model and the rules are fixed and public. January 1 to December 31, 2027: the days that are judged. From January 2: a score for each day, which decides nothing. From May 1: one interim look at January to April may be quoted. March 1, 2028, or later: the final score, once."
 }

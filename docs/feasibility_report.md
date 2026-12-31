@@ -174,7 +174,7 @@ Most of the study's Phase 1 is in place.
 2. Keep the daily load forecast running (started 24 December 2026). New days are the only clean test left for it, and for any improved version.
 3. Start a daily capture of first-published files now ([notes](daily_run.md#first-versions-of-other-nyiso-files)). NYISO keeps daily files for only about 10 days, and first versions cannot be recovered later.
 
-*Where these stand on 27 December 2026:*
+*Where these stand on 27 December 2026, step 2 on 30 December:*
 
 | Step | Status |
 |---|---|

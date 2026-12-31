@@ -2,7 +2,7 @@
  "kind": "flow",
  "page": "docs/amazon.md",
  "title": "If an e-mail comes",
- "note": "Teal boxes are questions. A day without a line on GitHub before midnight, New York time, stays lost.",
+ "note": "A day without a line on GitHub before midnight, New York time, stays lost.",
  "columns": 3,
  "boxes": {
   "second": {
@@ -10,7 +10,7 @@
     1,
     0
    ],
-   "title": "A second e-mail",
+   "title": "Is it a second e-mail?",
    "look": "question"
   },
   "wait": {
@@ -26,7 +26,7 @@
     1,
     1
    ],
-   "title": "Log: a job has started since",
+   "title": "Log: has a job started since?",
    "look": "question"
   },
   "start": {
@@ -41,7 +41,7 @@
     1,
     2
    ],
-   "title": "A source did not answer",
+   "title": "Did a source not answer?",
    "look": "question"
   },
   "next": {
@@ -56,7 +56,7 @@
     1,
     3
    ],
-   "title": "A program is at fault",
+   "title": "Is a program at fault?",
    "look": "question"
   },
   "repair": {
@@ -118,5 +118,5 @@
    "no"
   ]
  ],
- "alt": "Flow chart of what to do if an e-mail comes. Is it a second e-mail: if not, wait, because the jobs try again by themselves, until 23:40. If it is, read the log. If no job has started since, start a job by hand. If one has and a source did not answer, the next try settles it. If not and a program is at fault, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost."
+ "alt": "Flow chart of what to do if an e-mail comes. Is it a second e-mail? If not, wait: the jobs try again by themselves, until 23:40. If it is, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost."
 }

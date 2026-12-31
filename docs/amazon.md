@@ -59,7 +59,7 @@ The jobs need nobody: no computer of the author's and no Claude. The Amazon acco
 
 ## If an e-mail comes
 
-<img src="images/alarm.svg" width="820" alt="Flow chart of what to do if an e-mail comes. Is it a second e-mail: if not, wait, because the jobs try again by themselves, until 23:40. If it is, read the log. If no job has started since, start a job by hand. If one has and a source did not answer, the next try settles it. If not and a program is at fault, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost.">
+<img src="images/alarm.svg" width="820" alt="Flow chart of what to do if an e-mail comes. Is it a second e-mail? If not, wait: the jobs try again by themselves, until 23:40. If it is, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost.">
 
 Until 23:40 the jobs try again by themselves, so one e-mail in the morning often settles itself. If a second one comes, take the first of these ways that works. A day without a line on GitHub before midnight, New York time, is lost and stays lost.
 Two forecasts close earlier: from 10:00 no same-day forecast is made, and from 16:00 no noon forecast.
