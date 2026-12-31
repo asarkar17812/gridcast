@@ -13,7 +13,7 @@ export type Column<Row extends Named = Hour> = [name: string, value: (row: Row) 
 export function Table<Row extends Named = Hour>({ title, about, columns, rows, at }: { title: string; about?: string; columns: Column<Row>[]; rows: Row[]; at?: number }) {
   const colors = useColors(), scale = useTextScale();
   const [room, setRoom] = useState(0);
-  const cells = rows.map((row) => columns.map(([, value], i) => (i ? value(row) : value(row).replace(/ (?=\S+$)/, '\u00a0')))); // "12 AM" and "Jan 12" stay whole
+  const cells = rows.map((row) => columns.map(([, value], i) => (i ? value(row) : value(row).replace(/ (?=\S{1,3}$)/, '\u00a0')))); // "12 AM" and "Jan 12" stay whole
   const least = columns.map(([name], i) => (Math.max(...[name, ...cells.map((row) => row[i])].flatMap((text) => text.split(' ').map((word) => word.length))) * 7.6 + 5) * scale + (i && columns[i][3] ? SPACE : 0)); // and so does every word
   const need = least.reduce((sum, width) => sum + width + GAP, -GAP), wider = room > 0 && need > room; // then it scrolls sideways
   const cell = (i: number) => [{ flex: columns[i][2], minWidth: least[i] }, i > 0 && (columns[i][3] ? styles.words : styles.number)];

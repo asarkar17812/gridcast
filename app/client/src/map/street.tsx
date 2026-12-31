@@ -31,7 +31,7 @@ export const Street = memo(({ width, height, top, narrow, line, place, skies, li
   if (!at) return null;
   return (
     <>
-      <Scene at={at} place={place} hours={hours} skies={skies} lights={lights} soft={soft} time={time} moment={moment} shown={SHOWN} until={NEVER} still={still} here={here} bare={bare} alone={line.alone} paint={YELLOW} numbers={numbers}/>
+      <Scene at={at} place={place} hours={hours} skies={skies} lights={lights} soft={soft} time={time} moment={moment} shown={SHOWN} until={NEVER} still={still} here={here} bare={bare} alone={line.alone} paint={line.alone ? PAPER : YELLOW} numbers={numbers}/>
       {!bare && <Labels at={at} place={place} still={still || !here} hours={line.hours} moment={moment} lights={lights} shown={SHOWN} onNumbers={tell} only="scale"/>}
       {children}
     </>

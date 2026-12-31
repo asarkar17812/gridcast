@@ -1,12 +1,12 @@
-// Below the map: how likely a power outage is, beside the usual chance, and the outages of past years. A house stands for the days, and a dark
-// window with a candle for a day without power.
-import { memo, type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+// Below the map: how likely it is that people report an outage, beside the usual chance, and the large outages of past years. A house stands for
+// the days, and a dark window with a candle for a day with such reports or outages.
+import { memo, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text } from 'react-native-svg';
 
-import type { Chance, Level, Outages, Past } from '../api';
+import type { Chances as Day, Outages, Past } from '../api';
 import { face } from '../fonts';
-import { Inside, Out, Sub, T } from '../parts/basics';
+import { hold, Inside, Out, Sub, T } from '../parts/basics';
 import { Words } from '../parts/change';
 import { Switch } from '../parts/days';
 import { COAL, DRAWN, PAPER, useColors, useWalls, useWide } from '../theme';
@@ -39,9 +39,9 @@ function House({ width, height, children }: { width: number; height: number; chi
     </View>
   );
 }
-/** A hundred days like this one. Those without power come first, so that they can be counted. */
+/** A hundred days like this one. Those with reports come first, so that they can be counted. */
 const Hundred = memo(({ out, wide }: { out: number; wide: boolean }) => {
-  const cols = 20, [w, h, gx, gy] = wide ? [17, 24, 9, 10] : [11, 17, 5, 7], width = cols * (w + gx) + gx + 6, height = 5 * (h + gy) + 34;
+  const cols = wide ? 20 : 10, [w, h, gx, gy] = [15, 21, 7, 8], width = cols * (w + gx) + gx + 6, height = (100 / cols) * (h + gy) + 34;
   const panes = Array.from({ length: 100 }, (_, i): Pane => [3 + gx + (i % cols) * (w + gx), 24 + Math.floor(i / cols) * (h + gy), w, h]);
   return <House width={width} height={height}><Windows on={panes.slice(out)} out={panes.slice(0, out)}/></House>;
 });
@@ -61,58 +61,67 @@ const Year = memo(({ days, most, wide }: { days: number[]; most: number; wide: b
   );
 });
 
-const nameOf = (id: string) => areaOf(id)?.name ?? (id === '2' ? 'The Bronx' : BOROUGHS[+id - 1]), whole = Math.round;
-const many = (percent: number, top = false) => (top ? `${whole(percent)} or more` : percent < 0.5 ? 'less than 1' : `${whole(percent)}`);
-/** What the page is about to that level: the chosen district, or its borough. */
-const ownOf = (level: Level, area?: Area) => (area ? (level === 'districts' ? area.id : area.id[0]) : undefined);
+const nameOf = (id: string) => areaOf(id)?.name ?? (id === '2' ? 'The Bronx' : BOROUGHS[+id - 1]), whole = Math.round, SPACE = '\u00a0';
+/** "20 or more", "about 7", "less than 1", and always "in 100" behind it. */
+const many = (percent: number, top: boolean, about = '') => `${top ? `${whole(percent)} or more` : percent < 0.5 ? 'less than 1' : `${about}${whole(percent)}`} in 100`.replaceAll(' ', SPACE);
 const joined = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]);
-const EVENT = {
-  districts: 'people in at least two buildings of the district report to 311, the city\'s help line, that they have no electricity',
-  boroughs: 'at least 1,000 customers in the borough have no electricity at the same time',
-};
 
-const Name = ({ id, on, onPress }: { id: string; on: boolean; onPress: (id: string) => void }) => <Pressable role="button" aria-pressed={on} onPress={() => onPress(id)} style={styles.name}><T kind={on ? 'smallStrong' : 'small'} style={styles.link}>{nameOf(id)}</T></Pressable>;
+const Name = ({ id, on, onPress, ...rest }: { id: string; on: boolean; onPress: (id: string) => void; ref?: (view: ViewInstance | null) => void }) => <Pressable role="button" aria-pressed={on} onPress={() => onPress(id)} {...rest} style={styles.name}><T kind={on ? 'smallStrong' : 'small'} style={styles.link}>{nameOf(id)}</T></Pressable>;
 
-function Chances({ chance: { level, days }, area, date, onChoose }: { chance: Chance; area?: Area; date?: string; onChoose: (id: string) => void }) {
-  const wide = useWide(), colors = useColors(), { areas, today } = days.find((each) => each.date === date) ?? days[0], day = today ? 'today' : 'tomorrow';
-  const over = (id: string) => whole(areas[id].chance) - whole(areas[id].usual), up = Object.keys(areas).filter((id) => over(id) > 0).sort((a, b) => over(b) - over(a) || areas[b].chance - areas[a].chance);
-  const [picked, setPicked] = useState<string>(), id = ownOf(level, area) ?? (picked && areas[picked] ? picked : up[0] ?? Object.keys(areas)[0]), own = areas[id];
-  const rows = [...new Set([...up.slice(0, 5), ...(up.length ? [id] : [])])].filter((each) => areas[each]), end = Math.max(4, ...rows.map((each) => Math.ceil(Math.max(areas[each].chance, areas[each].usual) / 2) * 2));
-  const pick = (next: string) => { setPicked(next); if (level === 'districts') onChoose(next); };
-  const numbers = (each: string) => <T kind="small" style={[styles.figures, wide && styles.last]}>{`${many(areas[each].chance, areas[each].top)} in 100, usually ${many(areas[each].usual)}`}</T>;
-  const { chance = 0, usual = 0, top = false } = own ?? {}, apart = whole(chance) - whole(usual);
+function Chances({ day: { areas, today, why }, area, split, onChoose }: { day: Day; area?: Area; split: number; onChoose: (id: string) => void }) {
+  const wide = useWide(), colors = useColors(), day = today ? 'today' : 'tomorrow', id = area?.id, own = id ? areas[id] : undefined;
+  const over = (each: string) => whole(areas[each].chance) - whole(areas[each].usual), up = Object.keys(areas).filter((each) => over(each) > 0).sort((a, b) => over(b) - over(a) || areas[b].chance - areas[a].chance);
+  const shown = up.slice(0, 5), rows = shown.length && id && !shown.includes(id) ? [...shown, id] : shown, end = Math.max(4, ...rows.map((each) => Math.ceil(Math.max(areas[each].chance, areas[each].usual) / 2) * 2));
+  const all = Object.values(areas).sort((a, b) => a.chance - b.chance), range = [all[0], all.at(-1)!].map(({ chance, top }) => many(chance, top));
+  const names = useRef(new Map<string, ViewInstance>()), grown = useRef<() => void>(undefined);
+  useLayoutEffect(() => { grown.current?.(); grown.current = undefined; }, [id]);
+  const pick = (next: string) => { if (next !== id) grown.current = hold(names.current.get(next) ?? null); onChoose(next); }; // the name stays where it was pressed
+  const numbers = (each: string) => <T kind="small" style={[styles.figures, wide ? styles.last : styles.under]}>{`${many(areas[each].chance, areas[each].top)}, usually ${many(areas[each].usual, areas[each].often).replace(/.in.100$/, '')}`}</T>;
   return (
-    <View style={styles.part}>
-      <Words mark={`${id}${day}`}>
-        <Sub>{own ? `${nameOf(id)}: ${top || chance < 0.5 ? '' : 'about '}${many(chance, top)} in 100 ${day}` : `${nameOf(id)}: no number`}</Sub>
-        <T style={styles.text}>{`This is the chance that ${EVENT[level]}. ${!own ? '' : apart ? `It is ${apart > 0 ? 'more' : 'less'} than usual at this time of the year, which is ${many(usual)} in 100.` : 'It is as usual at this time of the year.'}`}</T>
-      </Words>
-      {own && <View style={[styles.pair, wide && styles.beside]}>
-        {([[`${day[0].toUpperCase()}${day.slice(1)}`, chance, top], ['A usual day', usual, false]] as const).map(([title, percent, more]) => (
-          <View key={title === 'A usual day' ? 'usual' : 'day'} style={[styles.house, wide && styles.half]}>
-            <T><T kind="strong">{title}</T>{`  ${many(percent, more)} of 100 days`}</T>
-            <Hundred out={whole(percent)} wide={wide}/>
-          </View>
-        ))}
-      </View>}
-      <T kind="small" soft>{`Each window is a day like this one. A dark window with a candle is a day with ${level === 'districts' ? 'such reports' : 'such an outage'}.`}</T>
-      {up.length ? (
-        <View style={styles.list}>
-          <Sub>{`Furthest above the usual chance ${day}`}</Sub>
-          <T kind="small" soft>{`The ring is the usual chance, the window the one for ${day}.`}</T>
-          <View role="list" aria-label={`Chance ${day}`}>
-            {rows.map((each) => (
-              <View key={each} role="listitem" style={[styles.row, wide && styles.wideRow, { borderColor: colors.rule }]}>
-                <View style={wide ? styles.first : styles.top}><Name id={each} on={each === id} onPress={pick}/>{!wide && numbers(each)}</View>
-                <View style={[styles.line, wide && styles.grow]}><Way from={areas[each].usual} to={areas[each].chance} end={end}/></View>
-                {wide && numbers(each)}
+    <>
+      {id && own && (
+        <View style={styles.part}>
+          <Words mark={`${id}${day}`}>
+            <Sub>{`Chance of reports in ${nameOf(id)}: ${many(own.chance, own.top, 'about ')} ${day}`}</Sub>
+            <T style={styles.text}>{own.top === own.often && !over(id) ? 'That is about the usual chance at this time of year.' : `The usual chance at this time of year is ${many(own.usual, own.often)}.`}</T>
+          </Words>
+          <View style={[styles.pair, wide && styles.beside]}>
+            {([[`${day[0].toUpperCase()}${day.slice(1)}`, own.chance, own.top], ['Usual', own.usual, own.often]] as const).map(([title, percent, more]) => (
+              <View key={title === 'Usual' ? title : 'day'} style={[styles.house, wide && styles.large]}>
+                <T kind="small"><T kind="smallStrong">{title}</T>{` ${many(percent, more)}`}</T>
+                <Hundred out={whole(percent)} wide={wide}/>
               </View>
             ))}
           </View>
+          <T kind="small" soft style={styles.note}>Each house stands for 100 days. A dark window with a candle is a day with such reports.</T>
         </View>
-      ) : <T>{`No ${level === 'districts' ? 'district' : 'borough'} stands out ${day}: each chance is as usual or lower.`}</T>}
-      {level === 'districts' && <T kind="small" soft style={styles.text}>These are reports, not outages. A fault inside a building counts, and a call to Con Edison alone does not. In some districts people call 311 more often than in others. In a test on 1,822 days from 2022 to 2026, the forecast was only a little better than the usual chance: its score was 3.2% better, and less than half of that came from the weather.</T>}
-    </View>
+      )}
+      <View style={styles.part}>
+        {up.length ? (
+          <>
+            <Sub>{`Furthest above usual ${day}`}</Sub>
+            <T kind="small" soft style={styles.note}>{`The ring is the usual chance, the window is ${day}'s.${rows.length > shown.length ? ` ${nameOf(id!)} is listed to compare.` : ''}`}</T>
+            <View role="list" aria-label={`Furthest above usual ${day}`}>
+              {rows.map((each) => (
+                <View key={each} role="listitem" style={[styles.row, wide && styles.wideRow, { borderColor: colors.rule }]}>
+                  <View style={wide ? { width: Math.min(split, 380) } : styles.top}><Name id={each} on={each === id} onPress={pick} ref={(view) => { if (view) names.current.set(each, view); }}/>{!wide && numbers(each)}</View>
+                  <View style={[styles.line, wide && styles.grow]}><Way from={areas[each].usual} to={areas[each].chance} end={end}/></View>
+                  {wide && numbers(each)}
+                </View>
+              ))}
+            </View>
+            {why.length > 0 && <T kind="small">{`What raises the chance across the city: ${joined(why)}.`}</T>}
+          </>
+        ) : (
+          <View>
+            <Sub>{`No district has a higher chance than usual ${day}`}</Sub>
+            <T style={styles.text}>{`The chances range from ${range[0]} to ${range[1]}. `}{!id && 'Choose a district on the map to see its own.'}</T>
+          </View>
+        )}
+        <T kind="small" soft style={styles.note}>A low chance does not mean that the power will stay on. In a test on 1,822 days from 2022 to 2026, these chances scored only 3.2% better than the season's usual chance. Less than half of that came from the weather.</T>
+        <T kind="small" soft style={styles.note}>These are reports, not outages. A fault inside one building counts, and a call to Con Edison alone does not. In some districts people call 311 more often than in others.</T>
+      </View>
+    </>
   );
 }
 /** From the usual chance to the one of this day. */
@@ -130,53 +139,70 @@ function Way({ from, to, end }: { from: number; to: number; end: number }) {
 }
 
 const year = (day: string) => `${MONTHS[+day.slice(5, 7) - 1]} ${day.slice(0, 4)}`, named = (day: string) => `${MONTHS[+day.slice(5, 7) - 1]} ${+day.slice(8)}, ${day.slice(0, 4)}`;
-const GAP = "The record has a gap from November 15, 2017 to September 25, 2019", GAPS: Record<string, string> = { 1: `${GAP}, so the blackout of July 13, 2019 is not in it.`, 5: `${GAP}.` };
+const GAP = 'The record has a gap from November 15, 2017 to September 25, 2019', GAPS: Record<string, string> = { 1: `${GAP}, so the blackout of July 13, 2019 is not in it. `, 5: `${GAP}. ` };
+const WHAT = {
+  districts: 'people in at least two different buildings of the district told 311 that they had no electricity',
+  boroughs: 'at least 1,000 customers in the borough had no electricity at the same time',
+};
 function Before({ past: { level, from, to, areas }, area }: { past: Past; area?: Area }) {
-  const wide = useWide(), ids = Object.keys(areas).sort((a, b) => areas[b].days - areas[a].days), own = ownOf(level, area), [picked, setPicked] = useState<{ id: string; at?: string }>(); // a choice here holds until the map's district changes
+  const wide = useWide(), ids = Object.keys(areas).sort((a, b) => areas[b].days - areas[a].days), own = area && (level === 'districts' ? area.id : area.id[0]), [picked, setPicked] = useState<{ id: string; at?: string }>(); // a choice here holds until the map's district changes
   const id = picked && picked.at === own ? picked.id : own ?? ids[0];
   if (!areas[id]) return null;
   const pick = (next: string) => setPicked({ id: next, at: own });
   const { months, days, covered, worst } = areas[id], most = Math.max(...months), when = MONTHS.filter((_, month) => months[month] === most), roof = Math.max(...(level === 'boroughs' ? ids : [id]).flatMap((each) => areas[each].months));
   return (
     <View style={styles.part}>
-      <Words mark={id}>
-        <Sub>{`${level === 'boroughs' ? 'Large outages in' : 'Reports in'} ${nameOf(id).replace('The', 'the')}: ${days.toLocaleString('en-US')} of ${covered.toLocaleString('en-US')} days`}</Sub>
-        <T style={styles.text}>{`On so many days from ${year(from)} to ${year(to)}, ${EVENT[level].replace('have no', 'had no').replace('report to', 'reported to').replace('they have', 'they had')}. The most were in ${joined(when)}, with ${most}${when.length > 1 ? ' each' : ''}.${worst ? ` The largest was on ${named(worst.day)}, with about ${(Math.round(worst.customers / 1000) * 1000).toLocaleString('en-US')} customers.` : ''} This is no forecast.`}</T>
-      </Words>
       {level === 'boroughs' && (wide ? <Switch onPage label="Borough" options={Object.keys(areas).map((each) => [each, BOROUGHS[+each - 1]] as const)} chosen={id} onChoose={pick}/>
         : <View style={styles.names}>{Object.keys(areas).map((each) => <Name key={each} id={each} on={each === id} onPress={pick}/>)}</View>)}
+      <Words mark={id}>
+        <Sub>{`Past ${level === 'boroughs' ? 'large outages' : 'reports'} in ${nameOf(id).replace('The', 'the')}: ${days.toLocaleString('en-US')} of ${covered.toLocaleString('en-US')} days`}</Sub>
+        <T style={styles.text}>{`These are the days from ${year(from)} to ${year(to)} when ${WHAT[level]}. ${joined(when)} had the most, with ${most}${when.length > 1 ? ' each' : ''}.${worst ? ` The largest outage was on ${named(worst.day)}, with about ${(Math.round(worst.customers / 1000) * 1000).toLocaleString('en-US')} customers without power.` : ''} This is not a forecast.`}</T>
+      </Words>
       <Year days={months} most={roof} wide={wide}/>
-      <T kind="small" soft>{`Each dark window with a candle is one such day${wide ? '' : ', from January at the left to December'}. Lit windows only fill the wall.`}</T>
-      {level === 'boroughs' && <T kind="small" soft style={styles.text}>{`${GAPS[id] ? `${GAPS[id]} ` : ''}A customer is an account with a meter of its own: a home, or a whole building. A forecast by borough was tested too. It was not clearly better than a simple rule from weather warnings, so it is not shown.`}</T>}
+      <T kind="small" soft style={styles.note}>{`Each dark window with a candle is one such day${wide ? '' : ', from January on the left to December on the right'}. Lit windows only fill the wall.`}</T>
+      {level === 'boroughs' && <T kind="small" soft style={styles.note}>{`${GAPS[id] ?? ''}A customer is an account with a meter of its own: a home, or a whole building. A forecast by borough was tested too. It was not clearly better than a simple rule based on weather warnings, so it is not shown.`}</T>}
     </View>
   );
 }
 
-/** `date` is the day that the map shows. */
-export const Outage = ({ data: { chance, past, draft }, area, date, onChoose }: { data: Outages; area?: Area; date?: string; onChoose: (id: string) => void }) => (
-  <Inside style={styles.whole}>
-    {draft && <T kind="smallStrong">{`Draft: the numbers of this part are ${draft}.`}</T>}
-    <T style={styles.text}>This is not an official warning. If your power is out, call Con Edison at <Out inline href="tel:+18007526633">1-800-752-6633</Out>, or in the Rockaways PSEG Long Island at <Out inline href="tel:+18004900075">1-800-490-0075</Out>.</T>
-    {chance.map((one) => <Chances key={one.level} chance={one} area={area} date={date} onChoose={onChoose}/>)}
-    {past.map((one) => <Before key={one.level} past={one} area={area}/>)}
-  </Inside>
-);
+const CON = <Out inline whole href="tel:+18007526633">1-800-752-6633</Out>, PSEG = <Out inline whole href="tel:+18004900075">1-800-490-0075</Out>;
+/** `date` is the day that the map shows, and `split` the width of the page's left half. */
+export function Outage({ data: { days, past }, area, date, split, onChoose }: { data: Outages; area?: Area; date?: string; split: number; onChoose: (id: string) => void }) {
+  const wide = useWide(), day = days.find((each) => each.date === date) ?? days[0];
+  return (
+    <Inside style={styles.whole}>
+      <View style={styles.part}>
+        {day && <T style={styles.text}>Here is the chance that people in at least two different buildings of a district tell 311, the city's help line, that they have no electricity. It is only a little better than knowing the usual chance of the season.</T>}
+        {wide ? <T style={styles.text}>This is not an official warning. If your power is out, call Con Edison at {CON}. In the Rockaways, call PSEG Long Island at {PSEG}.</T> : (
+          <View>
+            <T style={styles.text}>This is not an official warning. If your power is out, call:</T>
+            {([['Con Edison', CON], ['PSEG Long Island, in the Rockaways', PSEG]] as const).map(([name, number]) => <View key={name} style={styles.call}><T kind="small" style={styles.who}>{name}</T>{number}</View>)}
+          </View>
+        )}
+      </View>
+      {day && <Chances day={day} area={area} split={split} onChoose={onChoose}/>}
+      {past.map((one) => <Before key={one.level} past={one} area={area}/>)}
+    </Inside>
+  );
+}
 
 const styles = StyleSheet.create({
   whole: { gap: 40 },
   part: { gap: 14 },
-  text: { maxWidth: 640, paddingTop: 4 },
-  pair: { gap: 20 },
-  beside: { flexDirection: 'row', gap: 40 },
-  half: { flex: 1 },
-  house: { gap: 8 },
-  list: { gap: 4, paddingTop: 14 },
+  text: { maxWidth: 600, paddingTop: 8 },
+  note: { maxWidth: 520 },
+  call: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  who: { flexShrink: 1 },
+  pair: { flexDirection: 'row', gap: 16 },
+  beside: { flexDirection: 'row', gap: 32 },
+  large: { maxWidth: 420 },
+  house: { flex: 1, gap: 6 },
   row: { borderTopWidth: 1, paddingVertical: 4 },
   wideRow: { flexDirection: 'row', alignItems: 'center', gap: 24, minHeight: 46, paddingVertical: 0 },
-  first: { width: 300 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
   grow: { flex: 1 },
-  last: { width: 200, textAlign: 'right' },
+  last: { width: 270, textAlign: 'right' },
+  under: { flexShrink: 0 },
   names: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
   name: { minHeight: 44, justifyContent: 'center', flexShrink: 1 },
   link: { textDecorationLine: 'underline' },

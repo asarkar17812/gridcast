@@ -1,17 +1,17 @@
-// The map of the city: a model that lies in water of the sky's colour. Each district has the colour of its use at the chosen hour.
+// The map of the city: a model that lies in the water. Each district has the colour of its use at the chosen hour.
 import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
-import Svg, { Defs, G, Path, Pattern, Rect, Text } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, Pattern, Rect, Stop, Text } from 'react-native-svg';
 
 import { T } from '../parts/basics';
 import { face } from '../fonts';
-import { ease, Moment, near, useMoment } from '../street/moment';
+import { between, Moment, useMoment } from '../street/moment';
 import type { Light } from '../street/light';
-import { COAL, PAPER, useTextScale } from '../theme';
+import { COAL, DRAWN, PAPER, size, useTextScale } from '../theme';
 import { type Area, AREAS, AROUND, areaOf, HEIGHT, inside, OTHERS, otherOf, ringsOf, short, toward, under, WIDTH } from './areas';
-import { type Ground, groundOf, keyAt } from './ground';
+import { dayAt, type Ground, groundOf } from './ground';
 import { type Hover, useHover } from './hover';
-import { against, say, SHADES, shadeOf } from './numbers';
+import { NONE, say, SHADES, shadeOf } from './numbers';
 
 export type Camera = { s: number; x: number; y: number }; // points for each unit of the map, and where its corner is
 export type Use = Record<string, number[]>; // megawatts in each hour, by district
@@ -33,6 +33,7 @@ export function useCamera(goal: Camera, still: boolean, long: (closer: boolean) 
   const [way] = useState(() => new Moment(1)), ends = useRef({ from: goal, to: goal });
   const at = (part: number): Camera => {
     const { from, to } = ends.current;
+    if (still) return goal; // at once, and not only once it has been drawn
     if (part >= 1) return to;
     const s = from.s * (to.s / from.s) ** part, share = Math.abs(to.s / from.s - 1) < 0.05 ? part : (s - from.s) / (to.s - from.s);
     return { s, x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
@@ -65,20 +66,21 @@ const TREES = OTHERS.filter(({ name }) => !/Airport|beaches|Field/.test(name)).m
   return dots.join('');
 }).join('');
 
-const useGround = (moment: Moment, lights: Light[]): Ground => groundOf(useMoment(moment, (at) => keyAt(lights, at)));
+export const useGround = (moment: Moment, lights: Light[]): Ground => groundOf(useMoment(moment, (at) => dayAt(lights, at)));
 
+const Water = ({ moment, lights }: { moment: Moment; lights: Light[] }) => <View style={[StyleSheet.absoluteFill, DRAWN, { backgroundColor: useGround(moment, lights).water }]}/>;
 /** What lies under the districts, and between them. */
 const Land = memo(({ moment, lights, large }: { moment: Moment; lights: Light[]; large: boolean }) => {
-  const { shoal, land, ink, park, tar } = useGround(moment, lights);
+  const { shoal, land, park, tar } = useGround(moment, lights);
   return (
     <>
       <Path d={AROUND} fill="none" stroke={shoal} strokeWidth={large ? 9 : 6} {...FIXED}/>
       <Path d={CITY} fill="none" stroke={shoal} strokeWidth={large ? 17 : 10} {...FIXED}/>
-      <Path d={AROUND} fill={land} stroke={ink} strokeWidth={1} strokeOpacity={0.28} {...FIXED}/>
+      <Path d={AROUND} fill={land} stroke={COAL} strokeWidth={1} strokeOpacity={0.5} {...FIXED}/>
       <G transform={`translate(0 ${large ? 9.5 : 10.5})`}><Path d={CITY} fill={COAL} stroke={COAL} strokeWidth={1.6} {...FIXED}/></G>
-      <Path d={CITY} fill="none" stroke={ink} strokeWidth={3.2} {...FIXED}/>
+      <Path d={CITY} fill="none" stroke={COAL} strokeWidth={3.2} {...FIXED}/>
       {OTHERS.map(({ id, name, path }) => <Path key={id} d={path} fill={/Airport/.test(name) ? tar : park} stroke={COAL} strokeWidth={1} {...FIXED}/>)}
-      <Path d={RUNWAYS} fill="none" stroke={ink} strokeWidth={large ? 3 : 1.6} strokeOpacity={0.6} {...FIXED}/>
+      <Path d={RUNWAYS} fill="none" stroke={PAPER} strokeWidth={large ? 3 : 1.6} strokeOpacity={0.5} {...FIXED}/>
     </>
   );
 });
@@ -95,16 +97,16 @@ export const HATCH = 'url(#nonumber)';
 const Hatch = ({ scale }: { scale: number }) => (
   <Defs>
     <Pattern id="nonumber" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform={`scale(${n(1 / scale)}) rotate(45)`}>
-      <Rect width={7} height={7} fill="#8f9992"/><Path d="M0 0V7" stroke={COAL} strokeWidth={3}/>
+      <Rect width={7} height={7} fill={NONE}/><Path d="M0 0V7" stroke={COAL} strokeWidth={3}/>
     </Pattern>
   </Defs>
 );
 
 type Numbers = { use?: Use; moment: Moment };
-/** The colour of a district at the chosen hour. */
+/** The colour of a district at this moment. */
 function usePaint({ id, sqmi }: Area, { use, moment }: Numbers) {
-  const mw = use?.[id], shade = useMoment(moment, (at) => (mw ? shadeOf(mw[near(at, mw)] / sqmi) : -1));
-  return mw ? SHADES[shade] : use ? HATCH : '#8f9992';
+  const mw = use?.[id];
+  return useMoment(moment, (at) => (mw ? shadeOf(between(mw, at) / sqmi) : use ? HATCH : NONE));
 }
 const District = memo(({ area, ...numbers }: { area: Area } & Numbers) => <Path d={area.path} fill={usePaint(area, numbers)} stroke={COAL} strokeWidth={1.1} {...FIXED}/>);
 
@@ -127,13 +129,12 @@ function Pointed({ hover, chosen, scale, ...numbers }: { hover: Hover; chosen?: 
   return area && area.id !== chosen ? <Edge area={area} lift={0} thick={4} scale={scale} {...numbers}/> : null;
 }
 
-/** Close by, there is room for the megawatts of each district. */
-function Close({ camera: { s, x, y }, width, high, use, moment, chosen }: { camera: Camera; width: number; high: number; chosen: string } & Numbers) {
-  const hour = useMoment(moment, (at) => near(at, Array.from({ length: 24 })));
+/** Close by, there is room for the names of the districts around the chosen one. */
+function Close({ camera: { s, x, y }, width, high, chosen }: { camera: Camera; width: number; high: number; chosen: string }) {
   return AREAS.map((area) => {
-    const mw = use?.[area.id], left = area.at[0] * s + x, top = area.at[1] * s + y;
-    if (!mw || area.at[2] * s < 12 || left < 16 || left > width - 16 || top < 14 || top > high - 10) return null;
-    const words = `${say(mw[Math.min(hour, mw.length - 1)])}${area.id === chosen ? ' MW' : ''}`, look = { x: left, y: top + 5, fontSize: 13.5, textAnchor: 'middle', ...face('bold') } as const;
+    const left = area.at[0] * s + x, top = area.at[1] * s + y, words = short(area), half = words.length * 3.4;
+    if (area.id === chosen || half > area.at[2] * s * 1.4 || left - half < 4 || left + half > width - 4 || top < 14 || top > high - 10) return null;
+    const look = { x: left, y: top + 4, fontSize: 12.5, textAnchor: 'middle', ...face('bold') } as const;
     return <G key={area.id}><Text {...look} fill={COAL} stroke={COAL} strokeWidth={3.4} strokeLinejoin="round">{words}</Text><Text {...look} fill="#ffffff">{words}</Text></G>;
   });
 }
@@ -144,10 +145,10 @@ function Moved({ way, at, children }: { way: Moment; at: (part: number) => Camer
   return <G transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s.toFixed(4)})`}>{children}</G>;
 }
 
-const SHOWN = [['Manhattan', 408, 452, 'end'], ['The Bronx', 852, 58, 'start'], ['Queens', 1012, 672, 'end'], ['Brooklyn', 470, 852, 'middle'], ['Staten Island', 258, 900, 'start']] as const;
+const SHOWN = [['Manhattan', 408, 452, 'end'], ['The Bronx', 852, 58, 'start'], ['Queens', 1012, 672, 'end'], ['Brooklyn', 440, 856, 'middle'], ['Staten Island', 258, 900, 'start']] as const;
 function Boroughs({ camera: { s, x, y }, moment, lights }: { camera: Camera; moment: Moment; lights: Light[] }) {
-  const { ink, water } = useGround(moment, lights);
-  return SHOWN.map(([name, left, top, textAnchor]) => <G key={name}>{[true, false].map((ring) => <Text key={+ring} x={n(left * s + x)} y={n(top * s + y)} fontSize={14} {...face('bold')} textAnchor={textAnchor} fill={ring ? water : ink} {...(ring && { stroke: water, strokeWidth: 3, strokeLinejoin: 'round' })}>{name}</Text>)}</G>);
+  const { water } = useGround(moment, lights);
+  return SHOWN.map(([name, left, top, textAnchor]) => <G key={name}>{[true, false].map((ring) => <Text key={+ring} x={n(left * s + x)} y={n(top * s + y)} fontSize={14} {...face('bold')} textAnchor={textAnchor} fill={ring ? water : PAPER} {...(ring && { stroke: water, strokeWidth: 3, strokeLinejoin: 'round' })}>{name}</Text>)}</G>);
 }
 
 type MapProps = Numbers & {
@@ -167,7 +168,7 @@ export const CityMap = memo(({ width, height, beside, still, lights, hover, chos
       return under([(clientX - left - x) / s, (clientY - top - y) / s], (touch ? 22 : 12) / s, !touch);
     };
     node.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'mouse') hover.set(on(event, false), 'mouse');
+      if (event.pointerType === 'mouse') { const id = on(event, false); hover.set(id, 'mouse'); node.style.cursor = areaOf(id) ? 'pointer' : 'default'; }
       else if (press) hover.set(on(event, true), 'finger');
     }, options);
     node.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType === 'mouse') hover.set(); }, options);
@@ -193,6 +194,7 @@ export const CityMap = memo(({ width, height, beside, still, lights, hover, chos
   };
   return (
     <View ref={box} style={[StyleSheet.absoluteFill, WEB]} {...tap}>
+      <Water moment={moment} lights={lights}/>
       <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Svg width="100%" height="100%">
           <Hatch scale={rest.s}/>
@@ -205,7 +207,7 @@ export const CityMap = memo(({ width, height, beside, still, lights, hover, chos
             <Pointed hover={hover} chosen={chosen?.id} scale={goal.s} {...numbers}/>
           </Moved>
           {large && <Boroughs camera={rest} moment={moment} lights={lights}/>}
-          {there && chosen && !beside && <Close camera={goal} width={width} high={own} chosen={chosen.id} {...numbers}/>}
+          {there && chosen && !beside && <Close camera={goal} width={width} high={own} chosen={chosen.id}/>}
         </Svg>
       </View>
     </View>
@@ -214,14 +216,12 @@ export const CityMap = memo(({ width, height, beside, still, lights, hover, chos
 const WEB = Platform.OS === 'web' ? { touchAction: 'pan-y', userSelect: 'none', cursor: 'default', WebkitTapHighlightColor: 'transparent' } as object : undefined;
 
 /** The sign that tells about the district under the mouse, on a post that stands in it. */
-export function Sign({ hover, chosen, camera, width, height, corner, use, moment, hourName }: { hover: Hover; chosen?: Area; camera: Camera; width: number; height: number; corner: { right: number; bottom: number }; hourName: (hour: number) => string } & Numbers) {
+export function Sign({ hover, camera, width, height, corner, use, moment }: { hover: Hover; camera: Camera; width: number; height: number; corner: { right: number; bottom: number } } & Numbers) {
   const id = useHover(hover, ({ id: on, by }) => (by === 'finger' ? undefined : on)), hour = useMoment(moment, (at) => Math.round(at));
   const [size, setSize] = useState<{ of?: string; w: number; h: number }>({ w: 0, h: 0 });
   const area = areaOf(id), shape = area ?? otherOf(id), mw = area && use?.[area.id];
   if (!shape || (area && !use)) return null;
-  const now = mw ? mw[Math.min(hour, mw.length - 1)] : 0, other = chosen && chosen !== area ? use?.[chosen.id] : undefined;
-  const lines = !area ? ['No number for parks, airports and beaches'] : !mw ? ['No number: another utility serves it'] : [`About ${say(now)} MW`, `${say(now / area.sqmi)} MW per square mile`, `Busiest around ${hourName(mw.indexOf(Math.max(...mw)))}`,
-    ...(other ? [against(now, other[Math.min(hour, other.length - 1)], short(chosen!))] : [])];
+  const now = mw ? mw[Math.min(hour, mw.length - 1)] : 0, lines = !area ? ['No number for parks, airports and beaches'] : !mw ? ['No number: served by PSEG Long Island'] : [`About ${say(now)} MW`, `${say(now / area.sqmi)} MW per square mile`];
   const px = shape.at[0] * camera.s + camera.x, py = shape.at[1] * camera.s + camera.y, up = 24, { w, h } = size;
   const above = py - up - h >= 4, top = above ? py - up - h : Math.min(py + up, height - h - 4), low = top < corner.bottom ? corner.right : 6;
   const left = Math.max(Math.min(low, width - w - 6), Math.min(px - w / 2, width - w - 6)), [from, to] = above ? [top + h, py] : [py, top];
@@ -245,7 +245,7 @@ export function Stops({ hover, chosen, camera, said, onChoose }: { hover: Hover;
   if (Platform.OS !== 'web') return null;
   const go = (id: string) => { setStop(id); each.current.get(id)?.focus({ preventScroll: true }); };
   return (
-    <View pointerEvents="none" {...LISTBOX} aria-label="Districts of the city. The arrow keys move, Enter opens one." style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" {...LISTBOX} aria-label="City districts. Use the arrow keys to move and Enter to open one." style={StyleSheet.absoluteFill}>
       {AREAS.map((area) => (
         <View key={area.id} ref={(view: ViewInstance | null) => { if (view) each.current.set(area.id, view as unknown as HTMLElement); }} role="option" aria-selected={area === chosen} aria-label={said(area)}
           style={[styles.stop, { left: area.at[0] * camera.s + camera.x - 6, top: area.at[1] * camera.s + camera.y - 6 }]}
@@ -262,15 +262,25 @@ export function Stops({ hover, chosen, camera, said, onChoose }: { hover: Hover;
   );
 }
 
-const LINES = ['10', '20', '40', '80', '160'];
+const LINES = [10, 20, 40, 80, 160], [LEAST, OCTAVES] = [5, 6];
 /** What the colours mean. */
-export function Key({ small, color }: { small: boolean; color: string }) {
-  const scale = useTextScale(), kind = small ? 'tiny' : 'smallStrong';
+export function Key({ small, tight, color }: { small: boolean; tight?: boolean; color: string }) {
+  const scale = useTextScale(), kind = small ? 'tiny' : 'smallStrong', wide = (tight ? 130 : small ? 168 : 264) * (tight ? 1 : Math.min(scale, 1.4));
   return (
-    <View style={{ width: (small ? 168 : 264) * Math.min(scale, 1.4) }}>
+    <View style={{ width: wide }}>
       <T kind={kind} color={color}>{small ? 'MW per square mile' : 'Megawatts (MW) per square mile'}</T>
-      <View style={styles.shades}>{SHADES.map((shade) => <View key={shade} style={[styles.shade, { backgroundColor: shade }]}/>)}</View>
-      <View style={styles.limits}>{LINES.map((limit, i) => <T key={limit} kind={kind} color={color} style={[styles.limit, { left: `${((i + 1) * 100) / 6}%` }]}>{limit}</T>)}</View>
+      <View style={[styles.shades, DRAWN, { borderColor: color }]}>
+        <Svg width="100%" height="100%">
+          <Defs><LinearGradient id="shades" x1="0" x2="1" y1="0" y2="0">{SHADES.map(([shade, dense]) => <Stop key={shade} offset={Math.log2(dense / LEAST) / OCTAVES} stopColor={shade}/>)}</LinearGradient></Defs>
+          <Rect width="100%" height="100%" fill="url(#shades)"/>
+          <Path d={LINES.map((_, i) => `M${n(((i + 1) / OCTAVES) * (wide - 3))} 7V14`).join('')} stroke={COAL} strokeWidth={1.4}/>
+        </Svg>
+      </View>
+      <View style={styles.limits}>{LINES.map((limit, i) => <T key={limit} kind={kind} color={color} style={[styles.limit, { left: `${((i + 1) * 100) / OCTAVES}%` }]}>{limit}</T>)}</View>
+      <View style={styles.none}>
+        <View style={[styles.swatch, DRAWN, { borderColor: color }]}><Svg width="100%" height="100%"><Rect width="100%" height="100%" fill={NONE}/><Path d="M-4 15L12 -1M4 19L20 3M12 23L28 7" stroke={COAL} strokeWidth={3}/></Svg></View>
+        <T kind={kind} color={color}>No number</T>
+      </View>
     </View>
   );
 }
@@ -280,8 +290,9 @@ const styles = StyleSheet.create({
   post: { position: 'absolute', width: 5, backgroundColor: PAPER, borderWidth: 1.2, borderColor: COAL },
   figures: { fontVariant: ['tabular-nums'] },
   stop: { position: 'absolute', width: 12, height: 12, outlineStyle: 'none', boxShadow: 'none' } as object,
-  shades: { flexDirection: 'row', height: 14, borderWidth: 1.5, borderColor: COAL, marginTop: 2 },
-  shade: { flex: 1 },
-  limits: { height: 19 },
+  shades: { height: 17, borderWidth: 1.5, marginTop: 2 },
+  limits: { height: size(19) },
+  none: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  swatch: { width: 24, height: 14, borderWidth: 1.5, overflow: 'hidden' },
   limit: { position: 'absolute', top: 1, width: 40, marginLeft: -20, textAlign: 'center' },
 });

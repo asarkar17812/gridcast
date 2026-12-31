@@ -68,7 +68,8 @@ export type Found = { area: Area; name?: string }; // the neighborhood that was 
 export function find(text: string): Found[] {
   const wish = plain(text), seen = new Set<string>();
   if (wish.length < 2) return [];
-  return NAMES.map(({ name, area, own }) => { const each = plain(name); return { area, name: own === 9 ? name : undefined, rank: (each.startsWith(wish) ? 0 : ` ${each}`.includes(` ${wish}`) ? 10 : 90) + own }; })
+  const asked = wish.split(' '), from = (words: string[], at: number) => asked.every((word, i) => words[at + i]?.startsWith(word)); // "bed stuy" is Bedford-Stuyvesant
+  return NAMES.map(({ name, area, own }) => { const words = plain(name).split(' ').filter(Boolean), at = words.findIndex((_, i) => from(words, i)); return { area, name: own === 9 ? name : undefined, rank: (at < 0 ? 90 : at ? 10 : 0) + own }; })
     .filter(({ rank }) => rank < 60).sort((a, b) => a.rank - b.rank).filter(({ area }) => !seen.has(area.id) && seen.add(area.id)).slice(0, 5);
 }
 

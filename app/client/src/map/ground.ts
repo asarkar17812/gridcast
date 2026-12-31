@@ -1,24 +1,23 @@
-// The light on the map: water has the colour of the sky, and what isn't a district follows the hour. The districts' own colours never change with it.
-import { PAPER } from '../theme';
-import { inkOn, type Light, lit, mix, topOf, turned } from '../street/light';
+// The light on the map. By day the water is a deep blue and the land around the districts a dull green, by night both are darker. They are
+// always darker than the districts with much use, and white words can be read on them. The districts' own colours never change with the hour.
+import { brightness, type Light, mix, turned } from '../street/light';
 
-export type Ground = { water: string; shoal: string; land: string; park: string; tree: string; tar: string; deck: string; ink: string };
-const LAND = '#d9dac9', PARK = '#b3cb9a', TREE = '#6f9a58', TAR = '#c6c9c0';
+export type Ground = { water: string; shoal: string; land: string; park: string; tree: string; tar: string; deck: string };
+const NIGHT: Ground = { water: '#12333c', shoal: '#1c434b', land: '#203c39', park: '#28513f', tree: '#1b3b2d', tar: '#33474a', deck: '#9fb0aa' };
+const DAY: Ground = { water: '#2c6a83', shoal: '#3c7d95', land: '#41695e', park: '#558c5c', tree: '#38683f', tar: '#66787a', deck: '#f7f4e6' };
+const DARK = 0.19; // how bright the night's light is
 
-const made = new Map<string, Ground>();
-/** The ground in a light, which keyAt gives. The same one is the same object. */
-export function groundOf(key: string): Ground {
-  const old = made.get(key);
+const made = new Map<number, Ground>();
+/** The ground in a light, which dayAt gives. The same one is the same object. */
+export function groundOf(day: number): Ground {
+  const old = made.get(day);
   if (old) return old;
-  const [water, on] = key.split(' '), ink = inkOn(water), dark = ink === PAPER, shade = (color: string, of: string) => lit(color, { on: of } as Light);
-  const by = (color: string, far: number) => (dark ? mix(shade(color, on), water, far) : shade(color, mix(on, '#ffffff', 0.4)));
-  const next = { water, ink, shoal: mix(water, '#ffffff', dark ? 0.09 : 0.26), land: by(LAND, 0.78), park: by(PARK, 0.62), tree: by(TREE, 0.4), tar: by(TAR, 0.72), deck: by(PAPER, 0.1) };
-  if (made.size > 400) made.clear();
-  made.set(key, next);
+  const next = Object.fromEntries((Object.keys(DAY) as (keyof Ground)[]).map((name) => [name, mix(NIGHT[name], DAY[name], day)])) as Ground;
+  made.set(day, next);
   return next;
 }
-/** The light at this moment, between that of two hours: the colour of the sky, and what it throws on the ground. */
-export function keyAt(lights: Light[], at: number) {
-  const low = Math.max(0, Math.min(Math.floor(at), lights.length - 1)), a = lights[low], b = lights[Math.min(low + 1, lights.length - 1)], way = turned(at - low);
-  return `${mix(topOf(a), topOf(b), way)} ${mix(a.on, b.on, way)}`;
+/** How much of the day's light there is at this moment, from 0 to 1 in fiftieths. */
+export function dayAt(lights: Light[], at: number) {
+  const low = Math.max(0, Math.min(Math.floor(at), lights.length - 1)), [a, b] = [low, Math.min(low + 1, lights.length - 1)].map((i) => brightness(lights[i].on));
+  return Math.round(50 * Math.max(0, Math.min(1, (a + (b - a) * turned(at - low) - DARK) / (0.9 - DARK)))) / 50;
 }

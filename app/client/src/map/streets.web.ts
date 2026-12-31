@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 
-import type { Place } from '../places/all';
+import { load, type Place } from '../places/all';
 import { streetOf } from '../places/areas';
-import { useTown } from '../street/town';
 
-/** The street of a district, or without one the street of this visit. The old one stays until the new one is here. */
-export function useStreet(id: string | undefined, here: boolean): Place | null | undefined {
-  const town = useTown(here), [street, setStreet] = useState<{ of: string; place: Place }>();
+/** The street of a district. The whole city always has the one at Central Park, which is no district. The old street stays until the new one is
+    here. Without a connection it stays too, and the city gets the street that every version has. */
+export function useStreet(id?: string): Place | null | undefined {
+  const [street, setStreet] = useState<{ of: string; place: Place | null }>();
   useEffect(() => {
-    if (!id) return undefined;
     let wanted = true;
-    streetOf(id).then((place) => { if (wanted) setStreet({ of: id, place }); }, () => {}); // without a connection, the old one
+    const show = (place: Place | null) => { if (wanted) setStreet({ of: id ?? '', place }); };
+    (id ? streetOf(id) : load('central')).then(show, () => { if (!id) show(null); });
     return () => { wanted = false; };
   }, [id]);
-  return id && street ? street.place : town;
+  return street?.place;
 }

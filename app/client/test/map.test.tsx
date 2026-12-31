@@ -5,7 +5,7 @@ import { AccessibilityInfo, Dimensions } from 'react-native';
 import type { Local, Outages } from '../src/api';
 import LocalMap from '../src/app/map';
 import { AREAS, areaOf, find, inside, OTHERS, ringsOf, toward, under } from '../src/map/areas';
-import { against, busy, marksOf, ranked, say, SHADES, shadeOf, topOver } from '../src/map/numbers';
+import { marksOf, peaks, ranked, say, SHADES, shadeOf, topOver } from '../src/map/numbers';
 import type { Place } from '../src/places/all';
 import { put } from '../src/places/areas';
 import mix from '../src/places/mix.json';
@@ -33,6 +33,7 @@ describe('the districts', () => {
     expect(seen.size).toBe(59);
   });
   test('a neighborhood leads to its district', () => {
+    for (const [asked, id] of [['jackson', '403'], ['bed stuy', '303'], ['Bedford-Stuyvesant', '303'], ['soho', '102'], ['heights', '112'], ['st george', '501']]) expect(`${asked}: ${find(asked).some(({ area }) => area.id === id)}`).toBe(`${asked}: true`);
     expect(find('jackson')[0].area.id).toBe('403');
     expect(find('zzz')).toEqual([]);
   });
@@ -49,17 +50,24 @@ describe('the districts', () => {
 });
 
 test('numbers are as round as an estimate has to be', () => {
-  expect([3.14, 47.6, 128, 353.3, 1041].map(say)).toEqual(['3.1', '48', '130', '350', '1,000']);
-  expect([9.9, 10, 159, 160].map(shadeOf)).toEqual([0, 1, 4, 5]);
-  expect(SHADES).toHaveLength(6);
-  expect([against(130, 98, 'Astoria'), against(98.2, 98, 'Astoria')]).toEqual(['32 MW more than Astoria', 'About as much as Astoria']);
-  expect(busy([60, 97, 100], 1) && !busy([60, 97, 100], 0)).toBe(true);
+  expect([0.2, 3.14, 47.6, 128, 353.3, 1041].map(say)).toEqual(['1', '3', '48', '130', '350', '1,000']);
+  expect(SHADES.map(([, dense]) => shadeOf(dense))).toEqual(SHADES.map(([shade]) => shade));
+  expect([shadeOf(1), shadeOf(5000)]).toEqual([SHADES[0][0], SHADES.at(-1)![0]]);
+  expect(shadeOf(40)).not.toBe(shadeOf(50)); // the map also shows how a district's use changes in a day
   for (const most of [4.2, 9.7, 38, 61, 99, 100, 158, 581, 6240, 10900]) {
     const top = topOver(most), marks = marksOf(top);
     expect(top).toBeGreaterThan(most);
     expect(marks.length).toBeGreaterThan(1);
     expect(marks.every((mark) => mark < top && String(mark).length < 6)).toBe(true);
+    const far = marksOf(top, 0.2);
+    expect(far.length > 0 && far.every((mark, i) => !i || far[i - 1] - mark >= 0.2 * top)).toBe(true);
   }
+});
+
+test('the busiest hours are the two that most districts have, and the span of the others', () => {
+  const at = (hour: number) => Array.from({ length: 24 }, (_, i) => (i === hour ? 2 : 1));
+  expect(peaks([18, 18, 17, 17, 18, 9, 11].map(at))).toEqual({ most: [17, 18], count: 5, rest: [9, 11] });
+  expect(peaks([18, 18].map(at))).toEqual({ most: [18], count: 2, rest: [] });
 });
 
 const FIRST = Math.floor(Date.now() / 3600000) * 3600; // the first hour is this one
@@ -67,21 +75,22 @@ const LIVE = { official: true, next: null, rough: null, until: null, days: ['202
   date, title: `Day ${n}`, weekday: 'Tuesday', month: 1, hot: false, sunrise: 7, sunset: 17, peak: 18, made: 'Monday at 9:30 AM', busy: null, backup: null,
   hours: Array.from({ length: 24 }, (_, clock) => ({ name: `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`, clock, start: FIRST + (24 * n + clock) * 3600, q05: 4800, q50: 5000, q95: 5200, degrees: 40, sky: 'clouds', words: 'Cloudy' })),
 })) };
-const LOCAL: Local = { days: LIVE.days.map(({ date }, n) => ({ date, areas: Object.fromEntries(AREAS.filter(({ id }) => id !== '414').map(({ id }, i) => [id, Array.from({ length: 24 }, (_, hour) => 40 + 2 * i + hour + 10 * n)])) })) };
+const LOCAL: Local = { days: LIVE.days.map(({ date }, n) => ({ date, areas: Object.fromEntries(AREAS.filter(({ id }) => id !== '414').map(({ id }, i) => [id, Array.from({ length: 24 }, (_, hour) => 40 + 2 * i + hour + 10 * n)])) })), homes: { 105: 5, 403: 57 } };
+const usual = { chance: 3.1, usual: 3.2, top: false, often: false };
 const OUT: Outages = {
-  chance: [{ level: 'districts', days: LIVE.days.map(({ date }, n) => ({ date, today: !n, areas: Object.fromEntries(AREAS.map(({ id }) => [id, id === '403' ? { chance: 20, usual: 5, top: true } : { chance: 3.1, usual: 3.2, top: false }])) })) }],
+  days: LIVE.days.map(({ date }, n) => ({ date, today: !n, why: ['heat', 'recent reports'], areas: Object.fromEntries(AREAS.map(({ id }) => [id, id === '403' ? { chance: 20, usual: 5, top: true, often: false } : usual])) })),
   past: [{ level: 'boroughs', from: '2014-11-02', to: '2025-12-31', areas: Object.fromEntries([1, 2, 3, 4, 5].map((id) => [id, { months: [0, 1, 3, 1, 0, 0, 4, 1, 0, 0, 0, 0], days: 10 * id, covered: 3398, worst: { day: '2020-08-07', customers: 69973 } }])) }],
 };
 let answers: Record<string, unknown>;
 beforeEach(() => {
-  answers = { '/api/live': LIVE, '/api/local': LOCAL, '/api/outages': { chance: [], past: [] } };
+  answers = { '/api/live': LIVE, '/api/local': LOCAL, '/api/outages': { days: [], past: [] } };
   global.fetch = jest.fn(async (url: string) => ({ ok: true, json: async () => answers[new URL(url).pathname] })) as unknown as typeof fetch;
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   Dimensions.set({ window: { width: 1280, height: 800, scale: 1, fontScale: 1 } });
 });
 async function show() {
   await render(<LocalMap/>);
-  await screen.findByText(/districts? (are|is) close to|No district is close to/);
+  await screen.findByText(/^58 of 58 districts are busiest around 11 PM\.$/);
   for (const [name, layout] of [['picture', { width: 1280, height: 600 }], ['head', { width: 600, height: 150 }]] as const) for (const each of screen.getAllByTestId(name)) await fireEvent(each, 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...layout } } });
 }
 const slider = () => screen.getByRole('slider');
@@ -93,9 +102,9 @@ test('the page shows the whole city, and a district once it is chosen', async ()
   const first = ranked(AREAS, LOCAL.days[0].areas, 0)[0], mw = LOCAL.days[0].areas[first.id];
   await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${first.name}`) }));
   expect(slider()).toHaveAccessibilityValue({ text: `12 AM: about ${say(mw[0])} megawatts in ${first.name}` });
-  expect(screen.getByText(/^Next to it at midnight$/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Neighboring districts at midnight$/)).toBeOnTheScreen();
   await fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-  expect(screen.getByText(/^Next to it at 1 AM$/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Neighboring districts at 1 AM$/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Whole city' }));
   expect(slider()).toHaveAccessibleName('The whole city: hour of the day');
 });
@@ -116,19 +125,30 @@ test('nothing is said about outages until there are numbers, and then beside the
   answers['/api/outages'] = OUT;
   await show();
   expect(await screen.findByText(/This is not an official warning/)).toBeOnTheScreen();
-  expect(screen.getByText(`${areaOf('403')!.name}: 20 or more in 100 today`)).toBeOnTheScreen(); // the one that is furthest above its usual chance
-  expect(screen.getByText('20 or more in 100, usually 5')).toBeOnTheScreen();
+  expect(screen.getByText('20\u00a0or\u00a0more\u00a0in\u00a0100, usually 5')).toBeOnTheScreen(); // the only one above its usual chance
+  expect(screen.getByText('What raises the chance across the city: heat and recent reports.')).toBeOnTheScreen();
+  expect(screen.queryByText(/^Chance of reports in/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: areaOf('403')!.name }));
+  expect(await screen.findByText(/^Chance of reports in Jackson Heights, East Elmhurst: 20\sor\smore\sin\s100 today$/)).toBeOnTheScreen();
+  expect(slider()).toHaveAccessibleName('Jackson Heights, East Elmhurst: hour of the day'); // the map follows
+  expect(screen.getByText(/Homes use about 57% of its electricity over a year\.$/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Tomorrow' }));
-  expect(await screen.findByText(`${areaOf('403')!.name}: 20 or more in 100 tomorrow`)).toBeOnTheScreen();
-  expect(screen.getByText('Large outages in Staten Island: 50 of 3,398 days')).toBeOnTheScreen();
+  expect(await screen.findByText(/^Chance of reports in Jackson Heights, East Elmhurst: 20\sor\smore\sin\s100 tomorrow$/)).toBeOnTheScreen();
+  expect(screen.getByText('Past large outages in Queens: 40 of 3,398 days')).toBeOnTheScreen(); // its borough
   await fireEvent.press(screen.getByRole('radio', { name: 'Manhattan' }));
   expect(await screen.findByText(/^The record has a gap from .* the blackout of July 13, 2019 is not in it/)).toBeOnTheScreen();
 });
 
-test('a draft says so on the page', async () => {
-  answers['/api/local'] = { ...LOCAL, draft: 'made up' };
+test('on a day without a higher chance the page says so, and without a forecast the record stands alone', async () => {
+  answers['/api/outages'] = { ...OUT, days: OUT.days.map((day) => ({ ...day, why: [], areas: { ...day.areas, 403: usual, 101: { chance: 0.1, usual: 0.1, top: false, often: false } } })) };
   await show();
-  expect(screen.getByText("Draft: the districts' numbers are made up")).toBeOnTheScreen();
+  expect(await screen.findByText('No district has a higher chance than usual today')).toBeOnTheScreen();
+  expect(screen.getByText(/^The chances range from less\sthan\s1\sin\s100 to 3\sin\s100\./)).toBeOnTheScreen();
+  await screen.unmount();
+  answers['/api/outages'] = { ...OUT, days: [] };
+  await show();
+  expect(await screen.findByText('Past large outages in Staten Island: 50 of 3,398 days')).toBeOnTheScreen();
+  expect(screen.queryByText(/higher chance|Furthest above/)).toBeNull();
 });
 
 test('without numbers for the districts the page offers to try again', async () => {

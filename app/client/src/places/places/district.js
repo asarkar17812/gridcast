@@ -16,35 +16,35 @@ const KNOWN = {
   101: ['r', 'Bowling Green', '45', 'trade', 'Behind the street stands One World Trade Center.'], 102: ['r', 'Bleecker St', '6'], 103: ['r', 'Delancey St–Essex St', 'FMJZ', 'water williamsburg', 'The Williamsburg Bridge crosses the East River at the end of the street.'],
   104: ['r', '23 St', 'CE', 'garden yards', 'The High Line, a park on old railroad tracks, runs overhead.'], 105: ['r', '28 St', 'RW', 'empire', 'Behind the street stands the Empire State Building.'],
   106: ['r', '51 St', '6', 'chrysler', 'Behind the street stands the Chrysler Building.'], 107: ['r', '79 St', '1', 'park', 'The street ends at Central Park.'], 108: ['r', '86 St', '456', 'water queensboro', 'The Queensboro Bridge crosses the East River at the end of the street.'],
-  109: ['r', '125 St', '1', 'el', 'The 1 train runs overhead, as at 125th Street.'], 110: ['r', '125 St', 'ABCD'], 111: ['r', '116 St', '6', 'water triborough', 'Across the water stands the Robert F. Kennedy Bridge.'],
-  112: ['b', '181 St', '1', 'water< washington', 'The George Washington Bridge crosses the Hudson at the end of the street.'], 201: ['b', '3 Av–149 St', '25'], 202: ['b', 'Intervale Av', '25', 'el', 'The 2 and 5 trains run overhead, as at Intervale Avenue.'],
-  203: ['b', '', '', 'park', 'The street ends at Crotona Park.'], 204: ['b', '167 St', '4', 'el', 'The 4 train runs overhead, as at 167th Street.'], 205: ['b', 'Burnside Av', '4', 'el', 'The 4 train runs overhead, as at Burnside Avenue.'],
-  206: ['b', '', '', 'park', 'The street ends at Bronx Park.'], 207: ['b', 'Kingsbridge Rd', '4', 'el', 'The 4 train runs overhead, as at Kingsbridge Road.'], 208: ['d', '', '', 'park', 'The street ends at Van Cortlandt Park.'],
-  209: ['b', 'Parkchester', '6', 'el', 'The 6 train runs overhead, as at Parkchester.'], 210: ['d', '', '', 'water throgs', 'The Throgs Neck Bridge crosses the East River at the end of the street.'],
-  211: ['bd', '', '', 'mall', 'Trees and a bike path line the street, as on Pelham Parkway.'], 212: ['d', '', ''], 301: ['b', 'Bedford Av', 'L', 'water< williamsburg midtown', 'The Williamsburg Bridge and Manhattan stand at the end of the street.'],
-  302: ['r', 'Clark St', '23', 'water< brooklyn', 'The Brooklyn Bridge crosses the East River at the end of the street.'], 303: ['r', 'Nostrand Av', 'AC'], 304: ['b', 'Knickerbocker Av', 'M', 'el', 'The M train runs overhead, as at Knickerbocker Avenue.'],
-  305: ['b', 'Norwood Av', 'JZ', 'el', 'The J and Z trains run overhead, as at Norwood Avenue.'], 306: ['r', 'Carroll St', 'FG'], 307: ['r', '45 St', 'R', 'park downtown', 'Sunset Park looks across to Lower Manhattan.'],
+  109: ['r', '125 St', '1', 'el', 'The 1 train runs overhead, as it does at 125th Street.'], 110: ['r', '125 St', 'ABCD'], 111: ['r', '116 St', '6', 'water triborough', 'Across the water stands the Robert F. Kennedy Bridge, still often called the Triborough.'],
+  112: ['b', '181 St', '1', 'water< washington', 'The George Washington Bridge crosses the Hudson at the end of the street.'], 201: ['b', '3 Av–149 St', '25'], 202: ['b', 'Intervale Av', '25', 'el', 'The 2 and 5 trains run overhead, as they do at Intervale Avenue.'],
+  203: ['b', '', '', 'park', 'The street ends at Crotona Park.'], 204: ['b', '167 St', '4', 'el', 'The 4 train runs overhead, as it does at 167th Street.'], 205: ['b', 'Burnside Av', '4', 'el', 'The 4 train runs overhead, as it does at Burnside Avenue.'],
+  206: ['b', '', '', 'park', 'The street ends at Bronx Park.'], 207: ['b', 'Kingsbridge Rd', '4', 'el', 'The 4 train runs overhead, as it does at Kingsbridge Road.'], 208: ['d', '', '', 'park', 'The street ends at Van Cortlandt Park.'],
+  209: ['b', 'Parkchester', '6', 'el', 'The 6 train runs overhead, as it does at Parkchester.'], 210: ['d', '', '', 'water throgs', 'The Throgs Neck Bridge crosses the East River at the end of the street.'],
+  211: ['bd', '', '', 'mall', 'Trees and a bike path line the street, as on Pelham Parkway.'], 212: ['d', '219 St', '25', 'el', 'The 2 and 5 trains run overhead, as they do at 219th Street.'], 301: ['b', 'Bedford Av', 'L', 'water< williamsburg midtown', 'The Williamsburg Bridge and Manhattan stand at the end of the street.'],
+  302: ['r', 'Clark St', '23', 'water< brooklyn', 'The Brooklyn Bridge crosses the East River at the end of the street.'], 303: ['r', 'Nostrand Av', 'AC'], 304: ['b', 'Knickerbocker Av', 'M', 'el', 'The M train runs overhead, as it does at Knickerbocker Avenue.'],
+  305: ['b', 'Norwood Av', 'JZ', 'el', 'The J and Z trains run overhead, as they do at Norwood Avenue.'], 306: ['r', 'Carroll St', 'FG'], 307: ['r', '45 St', 'R', 'park downtown', 'Sunset Park looks across to Lower Manhattan.'],
   308: ['r', 'Kingston Av', '3', 'mall', 'Trees and a bike path line the street, as on Eastern Parkway.'], 309: ['r', 'Winthrop St', '25', 'park<', 'The street ends at Prospect Park.'],
-  310: ['bd', 'Bay Ridge Av', 'R', 'water< verrazzano', 'The Verrazzano-Narrows Bridge crosses the water at the end of the street.'], 311: ['bd', '79 St', 'D', 'el', 'The D train runs overhead, as at 79th Street.'],
+  310: ['bd', 'Bay Ridge Av', 'R', 'water< verrazzano', 'The Verrazzano-Narrows Bridge crosses the water at the end of the street.'], 311: ['bd', '79 St', 'D', 'el', 'The D train runs overhead, as it does at 79th Street.'],
   312: ['bd', 'Church Av', 'FG', 'mall', 'Trees and a bike path line the street, as on Ocean Parkway.'], 313: ['b', '', '', 'beach rides', 'The street ends at the boardwalk, the Wonder Wheel and the Parachute Jump.'], 314: ['d', '', ''],
-  315: ['bd', '', '', 'water boats', 'The street ends at Sheepshead Bay.'], 316: ['b', 'Rockaway Av', '3', 'el', 'The 3 train runs overhead, as at Rockaway Avenue.'], 317: ['b', 'Church Av', '25'], 318: ['bd', '', '', 'water marsh', 'The street ends at the marshes of Jamaica Bay.'],
-  401: ['b', '30 Av', 'NW', 'el hellgate', 'The N and W trains run overhead. Behind the street stands the Hell Gate Bridge.'], 402: ['b', '46 St–Bliss St', '7', 'el midtown', 'The 7 train runs overhead. Behind the street stands Midtown.'],
-  403: ['b', '82 St–Jackson Hts', '7', 'el midtown', 'The 7 train runs overhead. Behind the street stands Midtown.'], 404: ['bd', '103 St–Corona Plaza', '7', 'el', 'The 7 train runs overhead, as at Corona Plaza.'], 405: ['b', '', ''], 406: ['t', 'Forest Hills–71 Av', 'EFMR'],
+  315: ['bd', '', '', 'water boats', 'The street ends at Sheepshead Bay.'], 316: ['b', 'Rockaway Av', '3', 'el', 'The 3 train runs overhead, as it does at Rockaway Avenue.'], 317: ['b', 'Church Av', '25'], 318: ['bd', '', '', 'water marsh', 'The street ends at the marshes of Jamaica Bay.'],
+  401: ['b', '30 Av', 'NW', 'el hellgate', 'The N and W trains run overhead. Behind the street stands the Hell Gate Bridge.'], 402: ['b', '46 St–Bliss St', '7', 'el midtown', 'The 7 train runs overhead. Behind the street stands Midtown Manhattan.'],
+  403: ['b', '82 St–Jackson Hts', '7', 'el midtown', 'The 7 train runs overhead. Behind the street stands Midtown Manhattan.'], 404: ['bd', '103 St–Corona Plaza', '7', 'el', 'The 7 train runs overhead, as it does at Corona Plaza.'], 405: ['b', '', ''], 406: ['t', 'Forest Hills–71 Av', 'EFMR'],
   407: ['bd', 'Flushing–Main St', '7', 'water whitestone', 'The Bronx-Whitestone Bridge crosses the East River at the end of the street.'], 408: ['td', '169 St', 'F', 'park', 'The street ends at Cunningham Park.'], 409: ['d', '', '', 'park<', 'The street ends at Forest Park.'],
-  410: ['db', '', '', 'water boats', 'The street ends at a basin in Howard Beach.'], 411: ['dt', '', '', 'water sails', 'The street ends at Little Neck Bay.'], 412: ['d', 'Jamaica Center', 'EJZ'], 413: ['dt', '', ''],
+  410: ['db', '', '', 'water boats', 'The street ends at the water, as in Howard Beach.'], 411: ['dt', '', '', 'water sails', 'The street ends at Little Neck Bay.'], 412: ['d', 'Jamaica Center', 'EJZ'], 413: ['dt', '', ''],
   414: ['d', '', '', 'beach', 'The street ends at the boardwalk and the ocean.'], 501: ['d', '', '', 'water downtown', 'Across the harbor stands Lower Manhattan.'], 502: ['d', '', '', 'beach verrazzano', 'The street ends at the boardwalk, with the Verrazzano-Narrows Bridge behind it.'],
   503: ['d', '', '', 'water sails', 'The street ends at Great Kills Harbor.'],
 };
-const KINDS = { house: 'houses for one or two families', walkup: 'walk-ups', elevator: 'elevator buildings', loft: 'lofts', office: 'offices', shops: 'stores', works: 'factories and warehouses', public: 'public buildings' };
+const KINDS = { house: 'houses for one or two families', walkup: 'walk-up apartment buildings', elevator: 'apartment buildings with elevators', loft: 'lofts', office: 'offices and hotels', shops: 'stores', works: 'factories and warehouses', public: 'schools, hospitals, churches and the like' };
 
 /** Invented shops: what is in the window, and the name. */
 const SHOPS = [['bread', 'Second Rise'], ['cups', 'Drip Dry'], ['pizza', 'Fold Here'], ['fruit', 'Ripe Now'], ['books', 'Dog Ears'], ['chairs', 'Part Time'], ['flowers', 'Stem Class'], ['cloth', 'Hem &amp; Haw'], ['fish', 'Scale Model'], ['shoes', 'Left &amp; Right'], ['bottles', 'Cork Board'], ['phones', 'Full Bars'], ['records', 'Needle Work'],
-  ['lamps', 'Watt Else'], ['boxes', 'Corner Case'], ['bags', 'Bag Check'], ['pies', 'Crust Fund'], ['trains', 'Choo Choice'], ['jewels', 'Nice Ring'], ['bowls', 'Second Helping'], ['teapots', 'Steep Street'], ['bread', 'Rye Smile'], ['fruit', 'Peel Deal'], ['chairs', 'Fringe Case'], ['cloth', 'Sock Drawer'], ['boxes', 'Spare Key'], ['cups', 'Cup &amp; Down'], ['pizza', 'Eighth Slice'], ['flowers', 'Petals to Go'], ['bottles', 'Bottle Neck']];
+  ['lamps', 'Watt Else'], ['boxes', 'Corner Case'], ['bags', 'Bag Check'], ['pies', 'Crust Fund'], ['trains', 'Small Gauge'], ['jewels', 'Nice Ring'], ['bowls', 'Room for More'], ['teapots', 'Steep Street'], ['bread', 'Rye Smile'], ['fruit', 'Peel Deal'], ['chairs', 'Fringe Case'], ['cloth', 'Sock Drawer'], ['boxes', 'Spare Key'], ['cups', 'Cup &amp; Down'], ['pizza', 'Eighth Slice'], ['flowers', 'Petals to Go'], ['bottles', 'Bottle Neck']];
 
 /* ---------- the buildings: each stands at x, is w wide and has f floors ---------- */
 
 /** One floor's height. Many floors are lower ones, so that every roof leaves room for a curve above it. */
-const storey = (f) => (f > 1 ? (205 * (1 - Math.exp((1 - f) / 5))) / (f - 1) : 0);
+const storey = (f) => (f > 1 ? (178 * (1 - Math.exp((1 - f) / 5))) / (f - 1) : 0);
 
 /** A door under a canopy, and windows on both sides. */
 function lobby(s, x, w, h, trim, base = 'stone') {
@@ -292,8 +292,8 @@ export function district({ id, name, borough, mix }) {
   let row, crop, best = 9;
   for (let i = 0; i < 24; i++) { const order = plan(mix, style, from, to, d, i / 24); for (let x = 0; x < 818; x += 8) { const far = unlike(order, x); if (far < best - 0.001) { best = far; row = order; crop = x; } } }
   const kinds = [...new Set(row.map((each) => each.kind))].sort((a, b) => mix[b].floorarea - mix[a].floorarea), mid = crop + 264, nearest = (list, at2) => list.reduce((one, each) => (Math.abs(at2(each) - mid) < Math.abs(at2(one) - mid) ? each : one), list[0]);
-  // the way to the trains stands before a house that has no shop
-  const el = kind === 'el', wide = Math.min(112, Math.max(62, stop.length * 5.5 + 12)), quiet = row.filter((each) => !each.avenue && each.kind !== 'shops' && each.w > 60);
+  // the way to the trains stands before a building that has no shop, and not in somebody's garden
+  const el = kind === 'el', wide = Math.min(112, Math.max(62, stop.length * 5.5 + 12)), calm = row.filter((each) => !each.avenue && each.kind !== 'shops' && each.w > 60), large = calm.filter(({ kind: of }) => of !== 'house'), quiet = large.length ? large : calm;
   d.door = !stop ? -999 : el ? nearest(POSTS.slice(0, 5), (x) => x + 98) + 58 : Math.min(to - wide - 60, Math.max(from + 60, nearest(quiet, (each) => each.x + each.w / 2).x + 6)) + wide / 2;
   const share = (each) => `${Math.round(mix[each].floorarea * 100)}%`;
 
@@ -339,7 +339,7 @@ export function district({ id, name, borough, mix }) {
   }
   return {
     id, name, where: borough, crop, draw, row,
-    text: `Of the floor space here, ${share(kinds[0])} is in ${KINDS[kinds[0]]} and ${share(kinds[1])} in ${KINDS[kinds[1]]}. ${words}`.trim(),
+    text: `In the district, ${share(kinds[0])} of the floor space is in ${KINDS[kinds[0]]} and ${share(kinds[1])} in ${KINDS[kinds[1]]}. ${words}`.trim(),
     ...(kind === 'water' || kind === 'beach' ? { flock: { x: edge + way * 120 - 90, up: 140, w: 186, h: 104 } } : {}),
   };
 }

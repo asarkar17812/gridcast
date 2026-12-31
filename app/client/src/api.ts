@@ -43,15 +43,16 @@ export type Real = { year: number; official: boolean; limit: string | null; mont
 export type Home = { rows: { key: string; name: string; use: string; share: number; kwh: string; day: string; month: string }[]; cents: number; coolers: string; city: string };
 export type Year = { months: Month[]; busiest: string; night: string; since: number; until: string; home: Home };
 
-/** Gridcast's forecast for the city, split by community district: megawatts in each hour of the same days as on the live page. */
-/** The chance of a power outage and the usual one, in percent, for the levels whose forecast passed its test. `top`: at least so high. The other
-    levels have the days with an outage in past years, by month, of so many days on record. */
-export type Level = 'districts' | 'boroughs';
-export type Odds = { chance: number; usual: number; top: boolean };
-export type Chance = { level: Level; days: { date: string; today: boolean; areas: Record<string, Odds> }[] };
-export type Past = { level: Level; from: string; to: string; areas: Record<string, { months: number[]; days: number; covered: number; worst: { day: string; customers: number } | null }> };
-export type Outages = { draft?: string; chance: Chance[]; past: Past[] };
-export type Local = { draft?: string; days: { date: string; areas: Record<string, number[]> }[] };
+/** Gridcast's forecast for the city, split by community district: megawatts in each hour of the same days as on the live page. And the part of
+    each district's use over a year that belongs to its homes, in percent. */
+export type Local = { days: { date: string; areas: Record<string, number[]> }[]; homes: Record<string, number> };
+/** The chance of reports about outages in each district and the usual one, in percent. `top` and `often`: the chance and the usual one are at least so high.
+    `why` says what raises it across the city. */
+export type Odds = { chance: number; usual: number; top: boolean; often: boolean };
+export type Chances = { date: string; today: boolean; why: string[]; areas: Record<string, Odds> };
+/** Days with an outage in past years, by month, of so many days on record. */
+export type Past = { level: 'districts' | 'boroughs'; from: string; to: string; areas: Record<string, { months: number[]; days: number; covered: number; worst: { day: string; customers: number } | null }> };
+export type Outages = { days: Chances[]; past: Past[] };
 
 type Change = { verdict: string; interval: string };
 /** How far off the three were in one month, in megawatts. */

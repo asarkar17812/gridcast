@@ -36,8 +36,8 @@ BACKUP = "frozen"  # the backup model's name in DAILY. It is the model of 24 Dec
 PRACTICED = "practice.json"  # how far off each forecast was on the practice days of December 2026. They count for nothing
 OTHERS = "others.json"  # the grid operator's and the simple rule's forecast of each hour, for the record page only. Without the file, the page has no such lines
 DAILY = "score.jsonl"  # the 2027 test's score for each day, made by scripts/daily_score.py. Empty until the first
-OUTAGES, OUT_BEFORE = "outages.json", "past_outages.json"  # the chance of a power outage by district or borough, and the outages of past years
-LOCAL = "local.json"  # each community district's share of the city's use, hour by hour, for the days of the live page
+OUTAGES, OUT_BEFORE = "outages.json", "past_outages.json"  # the chance of reports about power outages by district, and what happened in past years
+LOCAL, USUAL = "local.json", "local_usual.json"  # each community district's part of the city's use, hour by hour, for the days of the live page, and on average days
 OPERATOR, SIMPLE = "ISO as published", "ISO, stronger simple rule"
 GRIDCAST, COMBINED = "FINAL MODEL (average of three)", "combined"  # the backup model and the official one in the scores
 GROUPS = [  # name in the scores, name in the app
@@ -268,14 +268,11 @@ def live(read, now):
 DISTRICTS = {f"{borough}{number:02}" for borough, count in enumerate((12, 12, 18, 14, 3), start=1) for number in range(1, count + 1)} - {"414"}  # another utility serves the Rockaways
 
 
-def by_district(read, now, drafts=False):
+def by_district(read, now):
     """Gridcast's forecast for the city, split by community district, for the days of the live page. What belongs to no district, such as the
-    airports, is in LOCAL too, so the shares add up to 1. Each hour is brought to the forecast that the live page shows, which may be a newer
-    one. Numbers with a "draft" note, such as made-up ones, only come out where `drafts` are wanted, and never online."""
-    saved = json.loads(read(LOCAL) or b'{"days": []}')
-    if (draft := saved.get("draft")) and not drafts:
-        return {"days": []}
-    split, days = {each["day"]: each for each in saved["days"]}, []
+    airports, is in LOCAL too, so that all of it adds up to the forecast. Each hour is brought to the one that the live page shows, which may be
+    a newer one. "homes" is the part of a district's use over a year that belongs to its homes, in percent."""
+    split, days = {each["day"]: each for each in json.loads(read(LOCAL) or b'{"days": []}')["days"]}, []
     for day in live(read, now)["days"] if split else []:
         if not (each := split.get(day["date"])) or not day["made"]:  # a rough estimate is not split
             continue
@@ -287,34 +284,28 @@ def by_district(read, now, drafts=False):
         if not all(0.8 < one < 1.25 for one in scale):
             raise ValueError(f"The districts of {day['date']} don't add up to the city's forecast")
         days.append({"date": day["date"], "areas": {name: [round(mw * one, 1) for mw, one in zip(parts[name], scale)] for name in sorted(parts)}})
-    return {"days": days, **({"draft": draft} if draft else {})}
+    return {"days": days, "homes": {name: round(100 * part) for name, part in json.loads(read(USUAL))["homes"].items()}}
 
 
-OUTAGE_AREAS = {"districts": DISTRICTS | {"414"}, "boroughs": set("12345")}
-
-
-def outages(read, now, drafts=False):
-    """The chance of a power outage today and tomorrow, in percent and beside the usual one, for the levels whose forecast passed its test:
-    districts, boroughs or both. The others have the record of past years. "top" marks a chance that is at least so high, because higher ones were
-    not true enough in the test. A chance for a day that is over never comes out, nor does a draft online."""
+def outages(read, now):
+    """The chance of reports about outages in each district, today and tomorrow, in percent and beside the usual one. "top" and "often" mark a chance
+    and a usual chance that are at least so high, because higher ones were not true enough in the test. The test knew forecasts for the same day and
+    the next one, so older ones don't come out. The boroughs' forecast failed its test, so they have the record of past years. It also stands in for
+    the districts' chances when those are missing."""
     ahead, before = (json.loads(read(name) or b"{}") for name in (OUTAGES, OUT_BEFORE))
-    draft = ahead.get("draft") or before.get("draft")
-    if draft and not drafts:
-        return {"chance": [], "past": []}
-    dates, chance, past = [str(new_york(now).date() + timedelta(days=n)) for n in (0, 1)], [], []
-    for level, ids in OUTAGE_AREAS.items():
-        days = [{"date": day["day"], "today": day["day"] == dates[0],
-                 "areas": {name: {"chance": round(100 * area["chance"], 1), "usual": round(100 * area["usual"], 1), "top": area.get("top", False)} for name, area in sorted(day["areas"].items())}}
-                for day in ahead.get(level, {}).get("days", []) if day["day"] in dates]
-        if any(not set(day["areas"]) <= ids or not all(0 <= area[name] <= 100 for area in day["areas"].values() for name in ("chance", "usual")) for day in days):
-            raise ValueError(f"The chances of an outage by {level} don't fit")
-        if days:
-            chance.append({"level": level, "days": days})
-        elif record := before.get(level):
-            past.append({"level": level, "from": before["from"][level], "to": before["to"][level],
-                         "areas": {name: {"months": area["months"], "days": area["days"], "covered": sum(area["covered"]), "worst": max(record.get("worst", {}).get(name, []), key=lambda day: day["customers"], default=None)}
-                                   for name, area in record["areas"].items()}})
-    return {"chance": chance, "past": past, **({"draft": draft} if draft else {})}
+    yesterday, *dates = [str(new_york(now).date() + timedelta(days=n)) for n in (-1, 0, 1)]
+    given = ahead.get("districts", {}).get("days", [])
+    days = [{"date": day["day"], "today": day["day"] == dates[0], "why": day.get("why", []),
+             "areas": {name: {"chance": round(100 * area["chance"], 1), "usual": round(100 * area["usual"], 1), "top": area.get("top", False), "often": area.get("usual_top", False)}
+                       for name, area in sorted(day["areas"].items())}}
+            for day in given if day["day"] in dates and given[0]["day"] >= yesterday]
+    if any(set(day["areas"]) != DISTRICTS | {"414"} or not all(0 <= area[name] <= 100 for area in day["areas"].values() for name in ("chance", "usual")) for day in days):
+        raise ValueError("The districts' chances of reports about outages don't fit")
+    past = [{"level": level, "from": before["from"][level], "to": before["to"][level],
+             "areas": {name: {"months": area["months"], "days": area["days"], "covered": sum(area["covered"]), "worst": max(before[level].get("worst", {}).get(name, []), key=lambda day: day["customers"], default=None)}
+                       for name, area in before[level]["areas"].items()}}
+            for level in ("districts", "boroughs") if level in before and not (days and level == "districts")]
+    return {"days": days, "past": past}
 
 
 # A typical day of each month, from public data -------------------------------------------------------------------------------
