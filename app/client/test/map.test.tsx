@@ -1,5 +1,5 @@
 // The map of the districts and its page: npm test
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo, Dimensions } from 'react-native';
 
 import type { Local, Outages } from '../src/api';
@@ -70,7 +70,8 @@ test('the busiest hours are the two that most districts have, and the span of th
   expect(peaks([18, 18].map(at))).toEqual({ most: [18], count: 2, rest: [] });
 });
 
-const FIRST = Math.floor(Date.now() / 3600000) * 3600; // the first hour is this one
+const FIRST = Date.UTC(2027, 0, 5, 5) / 1000, clock = Date.now; // midnight in New York, when these tests begin
+let passed = 0; // hours since then
 const LIVE = { official: true, next: null, rough: null, until: null, days: ['2027-01-05', '2027-01-06'].map((date, n) => ({
   date, title: `Day ${n}`, weekday: 'Tuesday', month: 1, hot: false, sunrise: 7, sunset: 17, peak: 18, made: 'Monday at 9:30 AM', busy: null, backup: null,
   hours: Array.from({ length: 24 }, (_, clock) => ({ name: `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`, clock, start: FIRST + (24 * n + clock) * 3600, q05: 4800, q50: 5000, q95: 5200, degrees: 40, sky: 'clouds', words: 'Cloudy' })),
@@ -85,6 +86,9 @@ let answers: Record<string, unknown>;
 beforeEach(() => {
   answers = { '/api/live': LIVE, '/api/local': LOCAL, '/api/outages': { days: [], past: [] } };
   global.fetch = jest.fn(async (url: string) => ({ ok: true, json: async () => answers[new URL(url).pathname] })) as unknown as typeof fetch;
+  const began = clock();
+  passed = 0;
+  jest.spyOn(Date, 'now').mockImplementation(() => clock() - began + (FIRST + 60 + passed * 3600) * 1000);
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   Dimensions.set({ window: { width: 1280, height: 800, scale: 1, fontScale: 1 } });
 });
@@ -151,8 +155,32 @@ test('on a day without a higher chance the page says so, and without a forecast 
   expect(screen.queryByText(/higher chance|Furthest above/)).toBeNull();
 });
 
-test('without numbers for the districts the page offers to try again', async () => {
+test('a page that stays open goes on with the clock, until the reader picks another hour', async () => {
+  const every = jest.spyOn(global, 'setInterval'), at = (hour: string) => expect(slider()).toHaveAccessibilityValue({ text: `${hour}: about 5,000 megawatts in the whole city` });
+  const wait = async (hours: number) => { passed += hours; await act(async () => every.mock.calls.filter(([, ms]) => ms === 30000).forEach(([look]) => (look as () => void)())); };
+  answers['/api/outages'] = OUT;
+  await show();
+  at('12 AM');
+  await wait(9);
+  at('9 AM');
+  await fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  await wait(2);
+  at('10 AM');
+  await wait(14); // 1 AM of the next day, which was called Tomorrow
+  at('1 AM');
+  expect(screen.queryByRole('radio', { name: 'Tomorrow' })).toBeNull();
+  expect(screen.getByText('Today')).toBeOnTheScreen();
+  expect(screen.getByText(/^Furthest above .* today/)).toBeOnTheScreen();
+  await wait(24);
+  expect(screen.getByText(/^There are no numbers for the map right now\./)).toBeOnTheScreen();
+});
+
+test('the page says when there are no numbers, and offers to try again when they did not load', async () => {
   answers['/api/local'] = { days: [] };
+  await render(<LocalMap/>);
+  expect(await screen.findByText(/^There are no numbers for the map right now\./)).toBeOnTheScreen();
+  await screen.unmount();
+  global.fetch = jest.fn(async () => ({ ok: false, status: 500 })) as unknown as typeof fetch;
   await render(<LocalMap/>);
   expect(await screen.findByRole('button', { name: /again/i })).toBeOnTheScreen();
 });

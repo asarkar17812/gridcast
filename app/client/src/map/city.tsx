@@ -1,5 +1,5 @@
 // The map of the city: a model that lies in the water. Each district has the colour of its use at the chosen hour.
-import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Pattern, Rect, Stop, Text } from 'react-native-svg';
 
@@ -173,6 +173,7 @@ export const CityMap = memo(({ width, height, beside, still, lights, hover, chos
     }, options);
     node.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType === 'mouse') hover.set(); }, options);
     node.addEventListener('pointerdown', (event) => {
+      if (event.button) return; // the browser's own menu
       press = { x: event.clientX, y: event.clientY, touch: event.pointerType !== 'mouse' };
       if (!press.touch) return;
       try { node.setPointerCapture(event.pointerId); } catch { /* the finger is gone already */ }
@@ -240,10 +241,11 @@ export function Sign({ hover, camera, width, height, corner, use, moment }: { ho
 const LISTBOX = { role: 'listbox' } as object; // React Native has no name for it
 const ARROWS: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 /** The districts for the keyboard and for a screen reader: one stop, from which the arrows lead to all of them. */
-export function Stops({ hover, chosen, camera, said, onChoose }: { hover: Hover; chosen?: Area; camera: Camera; said: (area: Area) => string; onChoose: (id: string) => void }) {
+export function Stops({ hover, chosen, camera, said, onChoose, to }: { hover: Hover; chosen?: Area; camera: Camera; said: (area: Area) => string; onChoose: (id: string) => void; to: Ref<(id: string) => void> }) {
   const [stop, setStop] = useState('105'), each = useRef(new Map<string, HTMLElement>()), now = chosen?.id ?? stop;
+  const go = useCallback((id: string) => { setStop(id); each.current.get(id)?.focus({ preventScroll: true }); }, []);
+  useImperativeHandle(to, () => go, [go]);
   if (Platform.OS !== 'web') return null;
-  const go = (id: string) => { setStop(id); each.current.get(id)?.focus({ preventScroll: true }); };
   return (
     <View pointerEvents="none" {...LISTBOX} aria-label="City districts. Use the arrow keys to move and Enter to open one." style={StyleSheet.absoluteFill}>
       {AREAS.map((area) => (

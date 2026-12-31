@@ -21,7 +21,7 @@ import { Mark } from '../parts/mark';
 import { type Column, Table } from '../parts/table';
 import type { Place } from '../places/all';
 import { type Light, lightAt, type Skies } from '../street/light';
-import { between, last, Moment, near, newYork, useMoment, useStill } from '../street/moment';
+import { between, dateOf, last, Moment, near, newYork, useMoment, useStill } from '../street/moment';
 import { about, Above, blend, called, Labels, mw, ringed, Slider, useDry, useInk, useSoft } from '../street/picture';
 import { useFront } from '../street/town';
 import { COAL, PAPER, size, useGutter, usePage, useRoom, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
@@ -62,16 +62,22 @@ const Back = ({ onPress }: { onPress: () => void }) => (
 );
 
 type Day = LiveDay | (Pick<LiveDay, 'hours' | 'month' | 'sunrise' | 'sunset' | 'hot'> & { date: '' });
-type Shown = { day: Day; days: LiveDay[]; use?: Use; homes?: Local['homes']; bare: boolean; wait?: ReactNode; outages?: Outages; onDay: (date: string) => void; start: number };
+type Shown = { day: Day; days: LiveDay[]; use?: Use; homes?: Local['homes']; bare: boolean; wait?: ReactNode; outages?: Outages; onDay: (date: string) => void; start: number; today: string };
 
-function City({ day, days, use, homes, bare, wait, onDay, start, outages }: Shown) {
+function City({ day, days, use, homes, bare, wait, onDay, start, today, outages }: Shown) {
   const wide = useWide(), beside = useRoom(980), still = useStill(), scale = useTextScale(), gutter = useGutter(), width = usePage(), here = usePathname() === PATH;
-  const [area, open] = useChoice(), [hover] = useState(() => new Hover()), [moment] = useState(() => new Moment(start));
+  const [area, open] = useChoice(), [hover] = useState(() => new Hover()), chosen = useRef<string>(undefined), [moment] = useState(() => new Moment(start));
   const [box, setBox] = useState<{ width: number; height: number }>(), [head, setHead] = useState<number>(), [table, setTable] = useState(false);
   const slider = useRef<ViewInstance>(null), narrow = !beside;
   useEffect(() => { moment.still = still; }, [moment, still]);
   useEffect(() => () => moment.stop(), [moment]);
-  useLayoutEffect(() => { if (!bare) moment.set(start); }, [bare]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when there are numbers
+  const clock = useRef({ start: -1, date: '' }), { date } = day;
+  useLayoutEffect(() => { // the page opens at this hour and goes on with the clock, until the reader picks another
+    const was = clock.current;
+    if (bare || (date !== today && was.date)) return;
+    clock.current = { start, date };
+    if (was.date !== date || moment.bound === was.start) moment.set(start);
+  }, [bare, date, today, start, moment]);
   useFront(PATH, moment, here);
   const { hours } = day, own = area && use?.[area.id];
   useLayoutEffect(() => (here ? () => { last.clock = hours[near(moment.bound, hours)].clock; } : undefined), [here, hours, moment]);
@@ -95,7 +101,17 @@ function City({ day, days, use, homes, bare, wait, onDay, start, outages }: Show
   }, [area, own, hours, apart]);
 
   const when = useCallback((hour: Hour) => `${called(hour)}${'degrees' in hour ? `, ${hour.degrees}°F` : ''}`, []);
-  const choose = useCallback((id?: string) => { hover.set(); open(id); }, [hover, open]);
+  const stops = useRef<(id: string) => void>(null), keys = useRef<string>(undefined); // the district whose place on the map gets the keyboard, if the button that was pressed goes away
+  const choose = useCallback((id?: string) => {
+    if (Platform.OS === 'web' && document.activeElement?.matches(':focus-visible')) keys.current = id ?? chosen.current;
+    hover.set();
+    open(id);
+  }, [hover, open]);
+  useEffect(() => {
+    chosen.current = area?.id;
+    if (keys.current && document.activeElement === document.body) stops.current?.(keys.current);
+    keys.current = undefined;
+  }, [area]);
   useEffect(() => {
     if (Platform.OS !== 'web' || !here) return undefined;
     const press = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented && !(event.target instanceof HTMLInputElement)) choose(undefined); };
@@ -142,14 +158,14 @@ function City({ day, days, use, homes, bare, wait, onDay, start, outages }: Show
           </View>
         )}
         {sizes && !beside && !area && !large && <View style={[styles.free, { left: gutter, top: top + 8, width: 178 * scale }]}><Find onChoose={choose} onOpen={(view) => { if (window.innerHeight < 720) upTo(view, still); }}/></View>}
-        {sizes && <Stops hover={hover} chosen={area} camera={{ ...camera, y: camera.y + top }} said={said} onChoose={choose}/>}
+        {sizes && <Stops hover={hover} chosen={area} camera={{ ...camera, y: camera.y + top }} said={said} onChoose={choose} to={stops}/>}
         {sizes && base && !bare && <View pointerEvents="box-none" style={[styles.free, { left: beside ? column : 0, top: 0, width: beside ? W - column : W, height: H }]}>
           <Labels at={base} still={still} hours={hours} moment={moment} lights={lights} shown={SHOWN} onNumbers={nothing} only="hours"/>
           <Slider ref={slider} at={base} hours={hours} moment={moment} lights={lights} label={`${area?.name ?? 'The whole city'}: hour of the day`} spoken={spoken} onMove={nothing}/>
         </View>}
       </View>
       <Curb>
-        {wait ?? <Below area={area} use={use} homes={homes} split={split} day={day as LiveDay} days={days} moment={moment} place={place} choose={(id) => { choose(id); if (!beside) upTo(slider.current, still); }} onDay={onDay} table={table} setTable={setTable}/>}
+        {wait ?? <Below area={area} use={use} homes={homes} split={split} day={day as LiveDay} days={days} today={today} moment={moment} place={place} choose={(id) => { choose(id); if (!beside) upTo(slider.current, still); }} onDay={onDay} table={table} setTable={setTable}/>}
       </Curb>
       <Change mark={table ? 'table' : ''}>{table && use && <Inside style={styles.below}><All use={use} day={day as LiveDay} moment={moment} narrow={room < 350}/></Inside>}</Change>
       {!!outages && outages.days.length + outages.past.length > 0 && <Part path={PATH} name="outages" title="Power outages"><Outage data={outages} area={area} date={day.date} split={split} onChoose={choose}/></Part>}
@@ -158,10 +174,10 @@ function City({ day, days, use, homes, bare, wait, onDay, start, outages }: Show
   );
 }
 
-/** On a phone the street comes up from below, in front of the map. */
+/** On a phone the street comes up from below, in front of the map. Until then nothing in it moves unseen. */
 function Rising({ rise, height, children }: { rise: Moment; height: number; children: ReactNode }) {
   const part = useMoment(rise, (at) => at), foot = footOf(true, useTextScale());
-  return <View pointerEvents="none" style={[styles.rising, { height, transform: [{ translateY: (1 - part) * (height - foot) }], opacity: part ? 1 : 0 }]}>{children}</View>;
+  return <View pointerEvents="none" style={[styles.rising, { height, transform: [{ translateY: (1 - part) * (height - foot) }], display: part ? 'flex' : 'none' }]}>{children}</View>;
 }
 
 /** The words above a phone's map: the page's title, the chosen district, or the one under the finger. */
@@ -183,7 +199,7 @@ const columns = (hour: number, use: Use, hours: Hour[]): Column<{ name: string; 
 ];
 function All({ use, day, moment, narrow }: { use: Use; day: LiveDay; moment: Moment; narrow: boolean }) {
   const hour = useMoment(moment, (at) => near(at, day.hours)), rows = useMemo(() => AREAS.map((area) => ({ name: area.name, area })), []);
-  return <Table title={`${day.title}, ${noon(day.hours[hour])}: an estimate for each district, in megawatts (MW)`} columns={columns(hour, use, day.hours).slice(0, narrow ? 3 : 4)} rows={rows}/>;
+  return <Table title={`${day.title}, ${noon(day.hours[hour])}: an estimate for each district, in megawatts (MW)`} columns={columns(hour, use, day.hours).slice(0, narrow ? 3 : 4)} rows={rows} loose/>;
 }
 
 /** One line of a list, which opens its district. */
@@ -193,7 +209,7 @@ function Row({ area, value, tight, onPress }: { area: Area; value: string; tight
 
 const percent = (part: number) => `${part < 0.95 ? part.toFixed(1) : Math.round(part)}%`;
 /** What there is to say about the whole city or the chosen district, and others to compare it with. */
-function Below({ area, use = {}, homes = {}, split, day, days, moment, place, choose, onDay, table, setTable }: { area?: Area; use?: Use; homes?: Local['homes']; split: number; day: LiveDay; days: LiveDay[]; moment: Moment; place?: Place | null; choose: (id: string) => void; onDay: (date: string) => void; table: boolean; setTable: (open: boolean) => void }) {
+function Below({ area, use = {}, homes = {}, split, day, days, today, moment, place, choose, onDay, table, setTable }: { area?: Area; use?: Use; homes?: Local['homes']; split: number; day: LiveDay; days: LiveDay[]; today: string; moment: Moment; place?: Place | null; choose: (id: string) => void; onDay: (date: string) => void; table: boolean; setTable: (open: boolean) => void }) {
   const wide = useWide(), roomy = useRoom(300), { hours } = day, hour = useMoment(moment, (at) => near(at, hours)), time = noon(hours[hour]), own = area && use[area.id];
   const beside = area?.next.map((id) => areaOf(id)!) ?? [], list = beside.length ? beside : ranked(AREAS, use, hour).slice(0, 5); // the Rockaways have only water around them
   const all = useMemo(() => {
@@ -208,7 +224,7 @@ function Below({ area, use = {}, homes = {}, split, day, days, moment, place, ch
   return (
     <>
       <View style={[styles.tools, wide && styles.toolsWide]}>
-        {days.length > 1 ? <Switch label="Day" options={days.map(({ date }, i) => [date, i ? 'Tomorrow' : 'Today'] as const)} chosen={day.date} onChoose={onDay}/> : <T kind="strong" color={PAPER}>Today</T>}
+        {days.length > 1 ? <Switch label="Day" options={days.map(({ date }) => [date, date === today ? 'Today' : 'Tomorrow'] as const)} chosen={day.date} onChoose={onDay}/> : <T kind="strong" color={PAPER}>{day.date && day.date !== today ? 'Tomorrow' : 'Today'}</T>}
         <Quiet label={table ? 'Hide the table' : 'All districts as a table'} kind="small" color={PAPER} aria-expanded={table} onPress={() => setTable(!table)}/>
       </View>
       <View style={wide ? styles.columns : styles.stack}>
@@ -236,20 +252,34 @@ const Made = ({ outages }: { outages: boolean }) => (
   </Inside>
 );
 
+/** The time in seconds, new with every hour. A reader's clock can be hours or days off, so the service's counts then. */
+function useClock(service?: number) {
+  const [seconds, setSeconds] = useState(() => Date.now() / 1000);
+  useEffect(() => {
+    const look = () => setSeconds((was) => (Math.floor(was / 3600) === Math.floor(Date.now() / 3600000) ? was : Date.now() / 1000));
+    const clock = setInterval(look, 30000); // a computer that slept is late for anything longer
+    return () => clearInterval(clock);
+  }, []);
+  const off = useMemo(() => { const by = service ? service - Date.now() / 1000 : 0; return Math.abs(by) > 900 ? by : 0; }, [service]);
+  return seconds + off;
+}
+
 export default function LocalMap() {
-  const live = useApi<Live>('live'), local = useApi<Local>('local'), year = useApi<Year>('year'), outages = useApi<Outages>('outages').data, known = useScreenKnown();
-  const [chosen, setChosen] = useState<string>();
-  const days = useMemo(() => live.data?.days.filter(({ date }) => local.data?.days.some((each) => each.date === date)) ?? [], [live.data, local.data]);
-  const now = Date.now() / 1000, day = days.find(({ date }) => date === chosen) ?? days[0], use = local.data?.days.find(({ date }) => date === day?.date)?.areas;
+  const live = useApi<Live>('live'), local = useApi<Local>('local'), year = useApi<Year>('year'), reports = useApi<Outages>('outages').data, known = useScreenKnown();
+  const [chosen, setChosen] = useState<string>(), now = useClock(live.data?.now), today = dateOf(now);
+  // At midnight, in a page that was left open, a day ends and the next one is today
+  const days = useMemo(() => live.data?.days.filter(({ date }) => date >= today && local.data?.days.some((each) => each.date === date)) ?? [], [live.data, local.data, today]);
+  const outages = useMemo(() => reports && { ...reports, days: reports.days.filter(({ date }) => date >= today).map((each) => ({ ...each, today: each.date === today })) }, [reports, today]);
+  const day = days.find(({ date }) => date === chosen) ?? days[0], use = local.data?.days.find(({ date }) => date === day?.date)?.areas;
   const none = useMemo((): Day => { // the map at this hour, while its numbers are on their way or don't come
     const { month } = known ? newYork() : { month: 6 }, { sunrise, sunset, kinds } = year.data!.months[month - 1];
     return { date: '', month, sunrise, sunset, hot: false, hours: kinds[0].q50.map((q50, clock) => ({ name: `${clock % 12 || 12} ${clock < 12 ? 'AM' : 'PM'}`, clock, q05: q50, q50, q95: q50 })) };
   }, [known, year.data]);
-  const start = day ? Math.max(0, day.hours.findIndex(({ start: from }) => now < from! + 3600)) : known ? newYork().clock : 12, failed = local.failed || live.failed || (!!local.data && !!live.data && !days.length);
+  const start = day?.date === today ? Math.max(0, day.hours.findIndex(({ start: from }) => now < from! + 3600)) : known ? newYork().clock : 12, failed = local.failed || live.failed, here = !!local.data && !!live.data;
   return (
     <Screen path={PATH} tab={TAB}>
-      <City day={day ?? none} days={days} use={use} homes={local.data?.homes} outages={outages} bare={!day} start={start} onDay={setChosen}
-        wait={day ? undefined : <View style={styles.wait}>{failed ? <Waiting failed onRoad retry={() => { live.retry(); local.retry(); }}/> : <T color={PAPER}>Getting the latest numbers.</T>}</View>}/>
+      <City day={day ?? none} days={days} use={use} homes={local.data?.homes} outages={outages} bare={!day} start={start} today={today} onDay={setChosen}
+        wait={day ? undefined : <View style={styles.wait}>{failed ? <Waiting failed onRoad retry={() => { live.retry(); local.retry(); }}/> : <T color={PAPER}>{here ? 'There are no numbers for the map right now. This page looks for new ones every hour.' : 'Getting the latest numbers.'}</T>}</View>}/>
     </Screen>
   );
 }

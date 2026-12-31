@@ -141,6 +141,12 @@ export function newYork() {
   return { month: month || 6, clock: clock || 0 };
 }
 
+/** The date there, such as 2026-12-31. */
+export const dateOf = (seconds: number) => {
+  const [month, day, year] = new Date(seconds * 1000).toLocaleString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).split(/\D+/);
+  return `${year}-${month}-${day}`;
+};
+
 /** Which hour is this moment closest to? */
 export const near = (at: number, hours: unknown[]) => Math.max(0, Math.min(Math.round(at), hours.length - 1));
 

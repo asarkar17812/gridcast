@@ -16,12 +16,13 @@ function write(id: string | undefined, step: boolean) {
 }
 
 export function useChoice() {
-  const [id, setId] = useState<string>(), here = usePathname() === PATH, now = useRef({ id, here });
+  const [id, setId] = useState<string>(), here = usePathname() === PATH, now = useRef({ id, here }), leaving = useRef(false); // on the way back to the whole city
   useLayoutEffect(() => { now.current = { id, here }; });
   useLayoutEffect(() => { if (WEB && window.location.pathname === PATH) setId(asked()); }, []); // the page is written in advance, without a choice
   useEffect(() => { // Back and Forward within the page are ours, and between pages the navigation's
     if (!WEB) return undefined;
     const pop = (event: PopStateEvent) => {
+      leaving.current = false;
       if (window.location.pathname !== PATH) return;
       if (now.current.here) event.stopImmediatePropagation();
       setId(asked());
@@ -40,10 +41,10 @@ export function useChoice() {
   }, [here]);
   const open = useCallback((next?: string) => {
     const before = now.current.id;
-    if (next === before) return;
-    if (WEB && !next && own()) { window.history.back(); return; } // the choice follows from there
+    if (next === before || leaving.current) return;
+    if (WEB && !next && own()) { leaving.current = true; window.history.back(); return; } // the choice follows from there
     setId(next);
-    if (WEB) write(next, !before || !next);
+    if (WEB) write(next, !before);
   }, []);
   return [areaOf(id), open] as const;
 }

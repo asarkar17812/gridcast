@@ -291,8 +291,21 @@ def outages(read, now):
     """The chance of reports about outages in each district, today and tomorrow, in percent and beside the usual one. "top" and "often" mark a chance
     and a usual chance that are at least so high, because higher ones were not true enough in the test. The test knew forecasts for the same day and
     the next one, so older ones don't come out. The boroughs' forecast failed its test, so they have the record of past years. It also stands in for
-    the districts' chances when those are missing."""
-    ahead, before = (json.loads(read(name) or b"{}") for name in (OUTAGES, OUT_BEFORE))
+    the districts' chances when those are missing or don't fit, so that the page keeps the numbers to call."""
+    before = json.loads(read(OUT_BEFORE) or b"{}")
+    try:
+        days = _chances(json.loads(read(OUTAGES) or b"{}"), now)
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f"{OUTAGES}: {type(error).__name__}: {error}")  # for Amazon's log
+        days = []
+    past = [{"level": level, "from": before["from"][level], "to": before["to"][level],
+             "areas": {name: {"months": area["months"], "days": area["days"], "covered": sum(area["covered"]), "worst": max(before[level].get("worst", {}).get(name, []), key=lambda day: day["customers"], default=None)}
+                       for name, area in before[level]["areas"].items()}}
+            for level in ("districts", "boroughs") if level in before and not (days and level == "districts")]
+    return {"days": days, "past": past}
+
+
+def _chances(ahead, now):
     yesterday, *dates = [str(new_york(now).date() + timedelta(days=n)) for n in (-1, 0, 1)]
     given = ahead.get("districts", {}).get("days", [])
     days = [{"date": day["day"], "today": day["day"] == dates[0], "why": day.get("why", []),
@@ -301,11 +314,7 @@ def outages(read, now):
             for day in given if day["day"] in dates and given[0]["day"] >= yesterday]
     if any(set(day["areas"]) != DISTRICTS | {"414"} or not all(0 <= area[name] <= 100 for area in day["areas"].values() for name in ("chance", "usual")) for day in days):
         raise ValueError("The districts' chances of reports about outages don't fit")
-    past = [{"level": level, "from": before["from"][level], "to": before["to"][level],
-             "areas": {name: {"months": area["months"], "days": area["days"], "covered": sum(area["covered"]), "worst": max(before[level].get("worst", {}).get(name, []), key=lambda day: day["customers"], default=None)}
-                       for name, area in before[level]["areas"].items()}}
-            for level in ("districts", "boroughs") if level in before and not (days and level == "districts")]
-    return {"days": days, "past": past}
+    return days
 
 
 # A typical day of each month, from public data -------------------------------------------------------------------------------

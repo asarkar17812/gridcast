@@ -408,10 +408,10 @@ def test_a_chance_from_the_day_before_stands_until_the_new_one_and_an_older_one_
         assert out(old)["days"] == [] and [past["level"] for past in out(old)["past"]] == ["districts", "boroughs"]
 
 
-def test_chances_that_cannot_be_are_refused():
-    for fault in ({"101": {"chance": 1.2, "usual": 0.1}}, {"999": {"chance": 0.1, "usual": 0.1}}):
-        with pytest.raises(ValueError, match="don't fit"):
-            out(odds("2026-12-26", **fault))
+def test_chances_that_cannot_be_leave_the_past_outages(capsys):
+    broken = [odds("2026-12-26", **fault) for fault in ({"101": {"chance": 1.2, "usual": 0.1}}, {"101": {"chance": None, "usual": 0.1}}, {"999": {"chance": 0.1, "usual": 0.1}})]
+    for ahead in (*broken, {"districts": {"days": [{}]}}, ["half of a file"]):
+        assert out(ahead) == out() and "outages.json: " in capsys.readouterr().out
 
 
 def test_the_record_of_past_outages_holds_together():
