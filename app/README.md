@@ -175,7 +175,7 @@ A day's kinds are final three days after it ended, or up to 30 if a figure is mi
 ### The street
 
 The street is only a drawing. Its people and animals measure nothing, nor do its lit windows, except on
-[Record](#the-record). The numbers are always for the whole city.
+[Record](#the-record). The numbers are for the whole city, except on [Map](#the-map).
 
 The website picks one of eleven places at random for each visit. `?place=canal` opens that one. The drawings are in
 [`client/src/places`](client/src/places). The towers behind stand only roughly where they should, and the shops are invented.

@@ -149,7 +149,7 @@ test('the main page follows the clock, and shows the forecast made the day befor
   expect(Math.abs(now - (Date.now() / 1000 - LIVE.days[0].hours[0].start) / 3600 + 0.5)).toBeLessThanOrEqual(0.6);
   expect(slider()).toHaveAccessibleName("Gridcast's forecast for today: hour of the day");
   expect(screen.getByText("Gridcast's forecast, made yesterday. It isn't a measurement.")).toBeOnTheScreen();
-  expect(screen.queryByText(/estimate/i)).toBeNull();
+  expect(screen.queryByText(/rough estimate|'s estimate/i)).toBeNull();
   expect(screen.queryByRole('button', { name: 'Back to now' })).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Tomorrow' }));
   expect(screen.getByText("New York City's electricity use tomorrow")).toBeOnTheScreen();

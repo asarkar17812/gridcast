@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PAINTS, rect } from '../street/plan';
 import { COAL, PALE, PAPER, TEAL, useColors, useGutter, usePage, useScreenKnown, useWide, YELLOW } from '../theme';
-import { Inside, Out, Sub, T } from './basics';
+import { Go, Inside, Out, Sub, T } from './basics';
 import { Corner } from './shop';
 
 const EDGE = { stroke: COAL, strokeWidth: 2, strokeLinejoin: 'round' } as const;
@@ -111,7 +111,8 @@ export function What({ official }: { official?: boolean }) {
         </View>
         <View style={[styles.words, wide && styles.half]}>
           {wide && BAND}
-          <T><T kind="strong">Not an official forecast.</T> The grid operator has no part in Gridcast and doesn't use it. The forecast covers the city as a whole, so it can't tell you about your neighborhood or building. It doesn't predict outages either.</T>
+          <T><T kind="strong">Not an official forecast.</T> The grid operator has no part in Gridcast and doesn't use it. The forecast is for the city as a whole. The map splits it by district, but only as an estimate, and nothing here can tell you about your own building.</T>
+          <Go href="/map">See the map</Go>
         </View>
       </View>
     </Inside>
