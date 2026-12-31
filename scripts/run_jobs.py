@@ -27,8 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STEPS = {  # program: its options, the folder of its second copy, the minutes it may take, the program whose failure makes it useless
     "forecast_tomorrow": (["--official", "--upload-ledger"], "forecasts", 120, None),  # with servers that never answer, a late run takes over an hour
     "mix_forecast": (["--upload-ledger"], "mix", 30, "forecast_tomorrow"),
-    "evening_forecast": (["--upload-ledger"], "evening", 20, None),
-    "today_forecast": (["--upload-ledger"], "today", 20, None),
+    "evening_forecast": (["--upload-ledger"], "evening", 30, None),  # with NYISO's two sites and NOAA silent, over 20 minutes. The last try, at 23:10, must be over by midnight
+    "today_forecast": (["--upload-ledger"], "today", 30, None),
     "noon_forecast": (["--upload-ledger"], "noon", 20, None),
     "combined_forecast": (["--upload-ledger"], "combined", 10, None),
     "public_forecast": (["--upload"], "public", 10, None),
