@@ -341,6 +341,84 @@ def test_a_forecast_shows_without_the_weather_too():
     assert live(now, data | {"expected": {}, "measured": {}}, own("2026-12-26"))["days"][0]["hot"] is False and live(now, data)["now"] == now.timestamp()
 
 
+# The map ----------------------------------------------------------------------------------------------------------------
+
+def split_day(day, hours=24, total=5200, **more):
+    """A made-up day of the city by district: every district uses the same, and a tenth of the city's use belongs to none."""
+    each = 0.9 * total / len(service.DISTRICTS)
+    return {"day": day, "hours": hours, "areas": {name: {"mw": [each] * hours} for name in service.DISTRICTS}, "other": {"mw": [0.1 * total] * hours}} | more
+
+
+HOMES = json.loads(local.read(service.USUAL))["homes"]
+
+
+def mapped(now, *days, forecasts=None):
+    """What the map gets on a day for which Gridcast forecast 5,200 megawatts at every hour."""
+    files = {service.CITY: json.dumps(known_city(now)), service.FORECAST: own(*(day["day"] for day in days)) if forecasts is None else forecasts, service.LOCAL: json.dumps({"version": 1, "days": days}).encode()}
+    return service.by_district(lambda name: files[name] if name in files else local.read(name), now)["days"]
+
+
+def test_the_districts_add_up_to_the_forecast_that_the_live_page_shows():
+    assert len(service.DISTRICTS) == 58
+    got = mapped(NOON, split_day("2026-12-26", total=5000), split_day("2026-12-27"))  # today's was split from an older forecast
+    assert [day["date"] for day in got] == ["2026-12-26", "2026-12-27"]
+    for day in got:
+        assert [sum(area[hour] for area in day["areas"].values()) for hour in range(24)] == pytest.approx([0.9 * 5200] * 24, abs=3)
+
+
+def test_the_map_has_no_day_without_a_forecast_or_without_its_districts():
+    assert mapped(NOON) == []  # no file yet
+    assert mapped(NOON, split_day("2026-12-26"), forecasts=b"") == []  # a rough estimate is not split
+    assert mapped(NOON, split_day("2026-12-25")) == []  # over
+    summer = service.midnight("2027-03-14") + timedelta(hours=12)
+    assert [len(next(iter(day["areas"].values()))) for day in mapped(summer, split_day("2027-03-14", 23))] == [23]
+
+
+def test_the_map_says_which_part_the_homes_have():
+    homes = service.by_district({service.USUAL: json.dumps({"homes": {"101": 0.12}}).encode()}.get, NOON)["homes"]
+    assert homes == {"101": 12} and set(HOMES) == service.DISTRICTS and all(0 < part < 1 for part in HOMES.values())
+
+
+@pytest.mark.parametrize("fault", [{"other": {"mw": [900] * 24}, "areas": {}}, {"other": {"mw": [4000] * 24}}])
+def test_districts_that_do_not_fit_the_city_are_refused(fault):
+    with pytest.raises(ValueError, match="The districts of 2026-12-26"):
+        mapped(NOON, split_day("2026-12-26", **fault))
+
+
+def odds(*days, **more):
+    each = {name: {"chance": 0.034, "usual": 0.02} for name in service.DISTRICTS} | {"414": {"chance": 0.2, "usual": 0.08, "top": True}}
+    return {"version": 1, "districts": {"days": [{"day": day, "why": ["heat"], "areas": each | more} for day in days]}}
+
+
+def out(ahead=None):
+    return service.outages(lambda name: local.read(name) if name == service.OUT_BEFORE else json.dumps(ahead).encode() if ahead else b"", NOON)
+
+
+def test_the_chance_of_reports_is_shown_for_today_and_tomorrow_beside_the_usual_one():
+    got = out(odds("2026-12-26", "2026-12-27", "2026-12-28"))
+    assert [(day["date"], day["today"], day["why"]) for day in got["days"]] == [("2026-12-26", True, ["heat"]), ("2026-12-27", False, ["heat"])]
+    first = got["days"][0]["areas"]
+    assert first["101"] == {"chance": 3.4, "usual": 2.0, "top": False, "often": False} and first["414"] == {"chance": 20.0, "usual": 8.0, "top": True, "often": False}
+    assert [past["level"] for past in got["past"]] == ["boroughs"]
+
+
+def test_a_chance_from_the_day_before_stands_until_the_new_one_and_an_older_one_does_not():
+    assert [day["date"] for day in out(odds("2026-12-25", "2026-12-26", "2026-12-27"))["days"]] == ["2026-12-26", "2026-12-27"]
+    for old in (None, odds("2026-12-24", "2026-12-25", "2026-12-26")):
+        assert out(old)["days"] == [] and [past["level"] for past in out(old)["past"]] == ["districts", "boroughs"]
+
+
+def test_chances_that_cannot_be_leave_the_past_outages(capsys):
+    broken = [odds("2026-12-26", **fault) for fault in ({"101": {"chance": 1.2, "usual": 0.1}}, {"101": {"chance": None, "usual": 0.1}}, {"999": {"chance": 0.1, "usual": 0.1}})]
+    for ahead in (*broken, {"districts": {"days": [{}]}}, ["half of a file"]):
+        assert out(ahead) == out() and "outages.json: " in capsys.readouterr().out
+
+
+def test_the_record_of_past_outages_holds_together():
+    boroughs = {past["level"]: past for past in out()["past"]}["boroughs"]
+    assert all(sum(area["months"]) == area["days"] < area["covered"] and area["worst"]["customers"] >= 1000 for area in boroughs["areas"].values())
+
+
 USE = b"""BA,Date,Hour,Sub-Region,Demand,Local,UTC
 NYIS,12/25/2026,1,ZONA,1700,12/25/2026 1:00:00 AM,12/25/2026 6:00:00 AM
 NYIS,12/25/2026,1,ZONJ,"4,512",12/25/2026 1:00:00 AM,12/25/2026 6:00:00 AM
@@ -906,7 +984,7 @@ def test_the_local_service_gives_out_nothing_else(address, path):
 
 # On Amazon -------------------------------------------------------------------------------------------------------------
 
-DATA = [areas.AREAS, areas.USUAL, service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
+DATA = [areas.AREAS, areas.USUAL, service.OUT_BEFORE, service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
 
 
 class Bucket(dict):
@@ -1185,7 +1263,7 @@ def test_both_functions_get_all_the_code_they_need():
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "accuracy.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "_expo/static/js/+not-found-3c.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "accuracy.html", "live.html", "map.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "_expo/static/js/+not-found-3c.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")
@@ -1236,4 +1314,4 @@ def test_publishing_notices_an_old_version(built, monkeypatch):
     assert publish.outdated(built, address) == ["/record"]
     server.shutdown()
     server.server_close()
-    assert len(publish.outdated(built, address)) == 8
+    assert len(publish.outdated(built, address)) == 9

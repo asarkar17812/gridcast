@@ -14,7 +14,7 @@ from datetime import date, timedelta
 import kinds
 import service
 
-AREAS, USUAL, LOCAL = "areas.json", "local_usual.json", "local.json"
+AREAS, USUAL, LOCAL = "areas.json", service.USUAL, service.LOCAL
 COOL, HEAT = 62, 55  # degrees Fahrenheit, a day's average, above or below which cooling and heating add to use
 ENOUGH = 18  # known hours, from which a day's average temperature is taken
 

@@ -6,7 +6,8 @@
 
 Once the app is built (see ../README.md), the first address shows it too. What is new every day comes from the internet, at most once
 an hour, and is kept in .city.json, .forecast.json, .public.json, .others.json and .days.json. The daily scores of 2027 show if a copy of them lies
-in .score.jsonl.
+in .score.jsonl, and drafts of the map page's numbers, if there are any, from
+.local.json, .outages.json and .past_outages.json.
 """
 import json
 import sys
@@ -107,18 +108,23 @@ def read(name):
         return file.read_bytes() if file.exists() else b""
     if name == service.OTHERS:
         return read_others()
+    if name == service.OUTAGES:  # made on Amazon once a day. Whoever works on the map puts a copy here
+        file = Path(__file__).with_name(".outages.json")
+        return file.read_bytes() if file.exists() else b""
     if name == service.PRACTICED:
         file = ROOT / "data/audit/practice_days_2026.json"
         return file.read_bytes() if file.exists() else b""
     if name == areas.LOCAL:
         return json.dumps(areas.make(read, datetime.now(timezone.utc))).encode()
-    if name in (areas.AREAS, areas.USUAL, service.YEAR, service.PAST):
+    if name in (areas.AREAS, areas.USUAL, service.OUT_BEFORE, service.YEAR, service.PAST):
         return Path(__file__).with_name(name).read_bytes()
     return (ROOT / ("forecasts" if name == service.LEDGER else "data/audit") / name).read_bytes()
 
 
 ROUTES = {
     "/api/live": lambda: service.live(read, datetime.now(timezone.utc)),
+    "/api/local": lambda: service.by_district(read, datetime.now(timezone.utc)),
+    "/api/outages": lambda: service.outages(read, datetime.now(timezone.utc)),
     "/api/year": lambda: service.year(read),
     "/api/real": lambda: real.real(read),
     "/api/scores": lambda: service.scores(read),

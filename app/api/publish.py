@@ -32,7 +32,7 @@ def lay_out(folder):
     (folder / "website/+not-found.html").rename(folder / "website/not-found.html")
     for file in list((folder / "website").rglob("*+*")):  # its script. Amazon's storage reads the plus in an address as a space
         shutil.copy(file, file.with_name(file.name.replace("+", " ")))
-    for name in [areas.AREAS, areas.USUAL, service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]:
+    for name in [areas.AREAS, areas.USUAL, service.OUT_BEFORE, service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]:
         file = folder / "data" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(local.read(name))
@@ -80,7 +80,7 @@ def outdated(folder, address):
     """The parts of the public address that do not answer with this version."""
     expected = {
         "/": (folder / "website/index.html").read_bytes(),
-        **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("how-it-works", "record", "about")},
+        **{f"/{name}": (folder / f"website/{name}.html").read_bytes() for name in ("map", "how-it-works", "record", "about")},
         **{path: json.dumps(local.ROUTES[path]()).encode() for path in ("/api/year", "/api/scores", "/api/method", "/api/letters/2026-07")},
     }
     return [path for path, answer in expected.items() if get(address + path) != answer]

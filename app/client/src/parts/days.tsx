@@ -79,7 +79,7 @@ export function Switch<Name extends string>({ label, options, chosen, onChoose, 
 
 /** The dark strip under the street, with what the reader can do there. `full` reaches from edge to edge. */
 export function Curb({ full, children }: { full?: ReactNode; children: ReactNode }) {
-  return <View style={styles.road}>{full}<View style={[styles.inside, { paddingHorizontal: useGutter() }]}>{children}</View></View>;
+  return <View style={styles.road}>{full}<View {...{ dataSet: { curb: '' } }} style={[styles.inside, { paddingHorizontal: useGutter() }]}>{children}</View></View>;
 }
 
 const styles = StyleSheet.create({

@@ -41,6 +41,7 @@ copy. A test reminds you.
 | Page | What it shows |
 |---|---|
 | Live | [Gridcast's forecast](#the-live-page) for this hour, today and tomorrow. How far off it was in the [2026 test](#how-far-off-the-forecasts-were) and, from January 2027, on [each day](#the-daily-scores). What better forecasts could do, though none of that has happened. What [appliances](#appliances) use and cost |
+| Map | [Which parts of the city](#the-map) use the most electricity, each hour of today and tomorrow, as an estimate. A street for each district. The chance of outage reports, and past outages |
 | How it works | A [real day of 2026](#the-real-days) for each month and kind of weather, or the [average of past days](#the-averages-of-past-days). Then how a forecast is made, its limits and technical details |
 | Record | Each [daily forecast](#the-record), when it was saved and made public, and how far off it was. Also by month, year and [kind of day](#the-kinds-of-day) |
 | About | Who made it, and why |
@@ -89,6 +90,20 @@ weeks, adjusted for the temperature now and in the last two days.
 megawatts on average, and Gridcast by 106. Its band, meant to hold 90% of the hours, held 88%, and 82% in summer. Expect
 worse on the page: that test used measured temperatures, the page also forecast ones. And 217 is against the EIA's figures,
 106 against NYISO's.
+
+### The map
+
+- **Electricity.** Gridcast's forecast for the city, [split over 58 community districts](../docs/local_demand.md). It is an
+  estimate: no hourly use is published for any part of the city. [`api/areas.py`](api/areas.py) splits it, and the shares come
+  from the fixed `api/areas.json`. A day without a forecast by Gridcast has no map. The Rockaways have no number, because
+  another company serves them.
+- **Outage reports.** The [chance](../docs/power_outages.md) that people in at least two buildings of a district tell 311, the city's help
+  line, that they have no electricity. A separate task on Amazon writes it to `outages.json` in the data bucket. Unless its first
+  day is today or yesterday, the page shows only past outages, from the fixed `api/past_outages.json`.
+- **Streets.** [`places/district.js`](client/src/places/places/district.js) builds one for each district from its own mix of
+  houses, stations and shops. The mix comes from the city's records, the shop names are invented. The phone apps don't have them.
+
+To see chances on your own computer, copy an `outages.json` to `api/.outages.json`. Git ignores it.
 
 ### How far off the forecasts were
 
@@ -160,7 +175,7 @@ A day's kinds are final three days after it ended, or up to 30 if a figure is mi
 ### The street
 
 The street is only a drawing. Its people and animals measure nothing, nor do its lit windows, except on
-[Record](#the-record). The numbers are always for the whole city.
+[Record](#the-record). The numbers are for the whole city, except on [Map](#the-map).
 
 The website picks one of eleven places at random for each visit. `?place=canal` opens that one. The drawings are in
 [`client/src/places`](client/src/places). The towers behind stand only roughly where they should, and the shops are invented.
