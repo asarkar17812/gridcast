@@ -36,7 +36,6 @@ from gridcast.ingestion import bronze  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 AUDIT = bronze.ROOT / "data" / "audit" / "noon.json"
-FITS_RECENT = bronze.ROOT / "data" / "research" / "forecasts_recent.parquet"
 MADE_AT, LAST_KNOWN = 12, 10  # New York time; load for an hour counts as known two hours after it starts
 HOURS = range(13, 24)  # an hour counts only if it begins after the forecast is saved, some minutes after noon
 LEARNT, CHOSEN_ON = ("2011-01", "2019-12"), "2012-01-01"
@@ -386,7 +385,7 @@ def recent() -> None:
     x, (evening, morning) = w["x"], evening_hourly.with_fixed_numbers(w, now)
     k = x["local_day"] >= "2025-01-01"
     x, morning = x[k], morning[k]
-    simple = pd.read_parquet(FITS_RECENT).filter(like="simple rule|").set_axis(ls.LEVELS, axis=1).reindex(x.index)
+    simple = heavy_weather.recent_parts().filter(like="simple rule|").set_axis(ls.LEVELS, axis=1).reindex(x.index)
     noon, out = at_noon(x, morning, numbers["noon"]), {}
     warned = x["local_day"].isin(heavy_weather.day_sets(x)["heavy weather"])
     for old, f in ({"06:00": morning} | rivals(x, simple, numbers)).items():
