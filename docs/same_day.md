@@ -1,11 +1,17 @@
 # A forecast made on the day itself
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times. The forecast of 10:00, the [evening forecast](evening_forecast.md), their records and tests are not touched.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 had been looked at many times. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** on the hours it covers, a forecast made at 06:00 was 10.6% better than the evening forecast, and one made at 10:00 was 11.9% better. Both were ahead in all ten cases, June to August included, though on the few days of highest load the gain is not established. Almost all of that comes from one thing: how today's load has run so far.
-A simple rule that uses the same thing gets more than half of the gain.
+**The answer:** it is better than the one of the evening before. For the rest of the day, a forecast made at 06:00 had a range loss 10.6% lower. A simple rule that also knows how the day has run so far gets more than half of that gain, and in June to August no lead over the rule is established.
 
-All forecasts here are of New York City's electricity load, hour by hour. The evening forecast is made at 21:00 for the next day. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+<img src="images/same_day.svg" width="820" alt="Chart. A forecast made on the day is better. How much lower its range loss was, on the hours it covers. 2025 and January to November 2026, seen many times. In brackets: 95% intervals. Against last evening's forecast: Made at 10:00: 11.9% (9.3 to 14.3). Made at 06:00: 10.6% (8.1 to 12.8). 06:00, days of 8,000 to 9,000 MW: 8.7% (−1.6 to 16.4). 06:00, days of 9,000 MW or more: 8.5% (−3.3 to 20.3). Against a rule of the same hour: Made at 06:00: 4.8% (2.6 to 7.2). 06:00, June to August: 0.6% (−3.3 to 4.8).">
+
+[Range loss, the ten cases and the other terms](words.md) are explained on another page.
+
+- **Almost all of the gain comes from one thing:** how today's load has run so far.
+- **On the few days of highest load** the gain is not established.
+
+*Added on 27 December 2026:* the forecast of 06:00 is now made every morning as Gridcast's [same-day forecast](today_forecast.md), with fixed weights and its own record.
 
 ## Results
 
@@ -16,12 +22,14 @@ Cut in range loss on the hours covered, 2025 and January to November 2026, with 
 | 06:00 | 06:00 to 23:00 | 10.6% (8.1 to 12.8) | 12.9% (8.4 to 16.6) | 8.5% | 15.0% (12.2 to 17.8) | 4.8% (2.6 to 7.2) | Yes |
 | 10:00 | 10:00 to 23:00 | 11.9% (9.3 to 14.3) | 13.3% (8.2 to 17.4) | 8.9% | 16.1% (13.3 to 18.7) | 4.5% (2.2 to 6.8) | Yes |
 
+The gain is largest soon after the forecast is made:
+
 | Made at | The next 4 hours | 4 to 8 hours ahead | Later hours |
 |---|---|---|---|
 | 06:00 | 21.1% (17.2 to 24.8) | 11.1% (8.4 to 13.6) | 7.4% (4.7 to 9.7) |
 | 10:00 | 16.0% (13.2 to 18.6) | 11.2% (8.0 to 14.0) | 9.7% (7.0 to 12.0) |
 
-Against the evening forecast, case by case:
+<details><summary>Against the evening forecast, case by case: years, seasons and levels of load</summary>
 
 | Case | Hours, 06:00 | Cut, 06:00 | Hours, 10:00 | Cut, 10:00 |
 |---|---|---|---|---|
@@ -38,11 +46,12 @@ Against the evening forecast, case by case:
 | 9,000 MW or more | 576 | 8.5% (-3.3 to 20.3) | 448 | 8.9% (-4.3 to 22.4) |
 | 5% of hours forecast highest | 632 | 6.4% (-4.5 to 16.8) | 490 | 8.6% (-4.0 to 21.4) |
 
-Looked at after the result:
+</details>
+
+### Looked at after the result
 
 - **Today's load does nearly all of it.** With the load terms alone the cut is 10.5% at 06:00 and 11.1% at 10:00. The newer bulletin alone gives 0.3% and 1.7%.
-- **The simple rule is a serious rival.** It is itself 6.0% (2.2 to 9.5) better than the evening forecast at 06:00 and 7.8% (4.0 to 11.3) at 10:00. The forecast beats it by 4.8% (2.6 to 7.2) and 4.5% (2.2 to 6.8) over all hours. In June to August its lead is not
-  established: 0.6% (-3.3 to 4.8) at 06:00 and 1.9% (-1.9 to 6.1) at 10:00.
+- **The simple rule is a serious rival.** It is itself 6.0% (2.2 to 9.5) better than the evening forecast at 06:00 and 7.8% (4.0 to 11.3) at 10:00. In June to August Gridcast's lead over it is not established: 0.6% (-3.3 to 4.8) at 06:00 and 1.9% (-1.9 to 6.1) at 10:00.
 - **Summer holds in both years.** At 06:00 the cut against the evening forecast was 11.8% (5.0 to 17.3) in June to August 2025 and 13.8% (7.7 to 18.4) in 2026.
 - **The highest loads are less clear.** On days of 8,000 MW or more, and in the 5% of hours forecast highest, the cuts are smaller, 6.4 to 8.9%, and their intervals include zero: there are few such days.
 - **Mean error** on the hours from 06:00: 120.9 MW for the forecast of 10:00 the day before, 114.4 for the evening forecast, 99.4 for the forecast of 06:00.
@@ -51,19 +60,24 @@ Looked at after the result:
 *Added on 27 December 2026, after an independent check:* by load level the forecast of 06:00 was not ahead of the simple rule everywhere. On days of 7,000 to 8,000 MW it was behind, -1.3% (-7.6 to 4.2), and from 8,000 MW its lead is not established. On the hours from 07:00 its cut against the
 evening forecast is 9.9% (7.4 to 12.1).
 
-*Added on 27 December 2026:* the forecast of 06:00 is now made every morning as Gridcast's [same-day forecast](today_forecast.md), with fixed weights and its own record.
-
 *Added on 27 December 2026:* [narrower ranges](narrow_ranges.md) were then tried once, on the same years, and did not pass: 1.4% (0.7 to 2.2) over all hours, but worse on days of 9,000 MW or more.
 
 *Added on 27 December 2026:* a [fresher weather bulletin](fresher_bulletin.md) was tried after that, once more on the same years. It passed, and the [same-day forecast](today_forecast.md#changed-on-27-december-2026) now uses it.
-
-The figures are in `data/audit/same_day.json`, except these, which were not saved there: the cuts with load or bulletin alone, summer by year, the mean errors, the evening forecast's 91.1% and the cut from 07:00.
 
 ## What this does not show
 
 - **How it does live.** The load here is NYISO's final version, and each hour is taken as known two hours after it starts. A live run sees the first published values.
 - **That the model is better than a rule in summer.** See above.
 - **Anything about the hours before it is made.** They are over.
+
+## Reproduce
+
+```powershell
+.venv\Scripts\python scripts/same_day.py      # needs what scripts/all_cases.py needs
+.venv\Scripts\python -m pytest tests/test_same_day.py -q
+```
+
+The figures are in `data/audit/same_day.json`, except these, which were not saved there: the cuts with load or bulletin alone, summer by year, the mean errors, the evening forecast's 91.1% and the cut from 07:00.
 
 ## The plan
 
@@ -105,10 +119,3 @@ Range loss on the hours forecast. A forecast is *better in all cases* if its cut
 zero over all hours and in June to August. The cut is also given for the next 4 hours, for 4 to 8 hours ahead and for later hours, and against the simple rule.
 
 A pass would only say that such a forecast is worth building. It would be a third forecast a day, which is the author's decision. No other hours or terms are tried.
-
-## Reproduce
-
-```powershell
-.venv\Scripts\python scripts/same_day.py      # needs what scripts/all_cases.py needs
-.venv\Scripts\python -m pytest tests/test_same_day.py -q
-```

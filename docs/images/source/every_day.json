@@ -1,0 +1,88 @@
+{
+  "kind": "flow",
+  "page": "README.md",
+  "title": "What happens every day",
+  "columns": 3,
+  "key": {
+    "source": "from outside",
+    "step": "runs by itself",
+    "ours": "what comes out"
+  },
+  "boxes": {
+    "data": {
+      "at": [
+        0,
+        0
+      ],
+      "title": "Public data",
+      "text": "NYISO's forecast, the weather, electricity used so far",
+      "look": "source"
+    },
+    "run": {
+      "at": [
+        1,
+        0
+      ],
+      "title": "9:30, on AWS",
+      "text": "three methods, averaged and corrected"
+    },
+    "out": {
+      "at": [
+        2,
+        0
+      ],
+      "title": "Forecast for tomorrow",
+      "text": "24 hours, each with a likely range",
+      "look": "ours"
+    },
+    "git": {
+      "at": [
+        2,
+        1
+      ],
+      "title": "Public record",
+      "text": "on GitHub before the day begins, never changed afterward"
+    },
+    "site": {
+      "at": [
+        1,
+        1
+      ],
+      "title": "gridcastnyc.org",
+      "text": "shows it within about an hour",
+      "look": "ours"
+    },
+    "score": {
+      "at": [
+        0,
+        1
+      ],
+      "title": "When the day is over",
+      "text": "set beside what the city really used",
+      "look": "ours"
+    }
+  },
+  "arrows": [
+    [
+      "data",
+      "run"
+    ],
+    [
+      "run",
+      "out"
+    ],
+    [
+      "out",
+      "git"
+    ],
+    [
+      "git",
+      "site"
+    ],
+    [
+      "site",
+      "score"
+    ]
+  ],
+  "alt": "Flow chart of a day of Gridcast. Public data comes in from outside: NYISO's forecast, the weather, electricity used so far. At 9:30, on AWS, three methods are averaged and corrected. Out comes the forecast for tomorrow: 24 hours, each with a likely range. It goes into the public record, on GitHub before the day begins and never changed afterward. gridcastnyc.org shows it within about an hour. When the day is over, it is set beside what the city really used."
+}

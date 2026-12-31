@@ -1,10 +1,12 @@
 # Narrower ranges for the same-day forecast
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times. The three forecasts, their records and tests are not touched.*
+*Study of 27 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 had been looked at many times. No running forecast, record or test was touched. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** narrower ranges did not pass. Over all hours they lowered the range loss by 1.4% (0.7 to 2.2), but not in every case. On days of 9,000 MW or more the cut was -0.5% (-1.8 to 1.4), and there the ranges were too narrow before. Nothing is built, and the same-day forecast stays as it is.
+**Narrower ranges did not pass, so the same-day forecast stays as it is.** They lowered the range loss by 1.4% on average. But on the days of highest demand the ranges were already too narrow, and narrowing them did not help.
 
-The [same-day forecast](today_forecast.md) is made at 06:00 for New York City's hourly electricity load from 06:00 on. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+<img src="images/narrow_ranges.svg" width="820" alt="Chart. Better on average, not when demand is highest. How much lower the range loss was with narrower ranges, 2025 to November 2026. These years had been seen before. In brackets: 95% intervals. All hours: 1.4% (0.7 to 2.2). The next four hours: 7.8% (5.7 to 9.9). September to November, the best season: 4.1% (3.2 to 5.1). June to August, fails: reaches zero: 1.3% (−0.0 to 2.7). March to May: 0.1% (−1.0 to 1.5). Days of 9,000 MW or more, fails: worse: −0.5% (−1.8 to 1.4).">
+
+The [same-day forecast](today_forecast.md) is made at 06:00 for New York City's hourly electricity load from 06:00 on. *Range loss*, the *ten cases* and other words are explained [here](words.md).
 
 ## Results
 
@@ -25,17 +27,22 @@ Cut in range loss against the forecast of 06:00 on the hours from 06:00 to 23:00
 | 9,000 MW or more | 576 | -0.5% (-1.8 to 1.4) | 51.4 / 78.3 / 87.2 | 41.5 / 71.0 / 82.3 |
 | 5% of hours forecast highest | 632 | -0.9% (-2.0 to 0.5) | 53.2 / 79.4 / 88.1 | 45.6 / 74.2 / 83.4 |
 
-- **It fails the rule fixed below** in two ways: the cut is below zero on days of 9,000 MW or more, and in June to August its interval reaches zero.
-- **The factors** were steady: 0.60 to 0.70 at 06:00 and 0.85 to 0.95 from 14:00 on. From all months they are 0.60 and 0.90.
+- **It fails the rule** in two ways: the cut is below zero on days of 9,000 MW or more, and in June to August its interval reaches zero.
+- **One factor for all days does not fit all days.** Before narrowing, the ranges were too wide in September to November and already too narrow on days of 9,000 MW or more. There narrowing took the 90% range from 87.2 to 82.3% of hours.
 - **Nearly all of the gain is in the first hours:** 7.8% (5.7 to 9.9) for the next 4 hours, 1.0% (-0.1 to 2.2) for 4 to 8 hours ahead, 0.1% (-0.5 to 0.7) later. On the hours from 07:00 it is 1.1% (0.3 to 1.9).
-- **One factor for all days does not fit all days.** Over all hours the narrowed ranges hold what they claim. But before narrowing they were too wide in September to November and already too narrow on days of 9,000 MW or more, where the 90% range held 87.2% of hours.
-  Narrowing took that to 82.3%. From December to May the narrowed 90% range holds 86.8%.
-- **The simple rule gains about as much:** 1.2% (0.8 to 1.7) from its own two numbers. With both narrowed, the forecast is ahead of the rule by 5.0% (2.5 to 7.6) over all hours, against 4.8% (2.6 to 7.2) with neither narrowed.
-  In June to August that lead is 1.0% (-3.3 to 5.6), and on days of 7,000 to 8,000 MW -0.3% (-7.2 to 5.6): still not established.
+- **The factors** were steady: 0.60 to 0.70 at 06:00 and 0.85 to 0.95 from 14:00 on. From all months they are 0.60 and 0.90.
+- **The simple rule gains about as much:** 1.2% (0.8 to 1.7) from its own two numbers. With both narrowed, the forecast is ahead of the rule by 5.0% (2.5 to 7.6) over all hours, against 4.8% (2.6 to 7.2) with neither narrowed. In June to August that lead is 1.0% (-3.3 to 5.6), and on days of 7,000 to 8,000 MW -0.3% (-7.2 to 5.6): still not established.
 
-No other version was tried. A factor that depends on the load level is a different question, and these years have now been used often enough that a new look at them would show little.
+No other version was tried. A factor that depends on the load level is a different question, and these years have been used too often to answer it.
 
 *Added on 27 December 2026:* the same years were used again later that day, for a [fresher weather bulletin](fresher_bulletin.md).
+
+## Reproduce
+
+```powershell
+.venv\Scripts\python scripts/narrow_ranges.py      # needs what scripts/same_day.py needs
+.venv\Scripts\python -m pytest tests/test_narrow_ranges.py -q
+```
 
 ## The plan
 
@@ -76,10 +83,3 @@ Also given:
 - the cut on the hours from 07:00, which are the ones the same-day forecast is judged on.
 
 A pass would only say that narrower ranges are worth building. The same-day forecast's model is fixed, so they would be a new forecast with its own name and record, which is the author's decision.
-
-## Reproduce
-
-```powershell
-.venv\Scripts\python scripts/narrow_ranges.py      # needs what scripts/same_day.py needs
-.venv\Scripts\python -m pytest tests/test_narrow_ranges.py -q
-```

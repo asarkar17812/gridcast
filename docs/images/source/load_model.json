@@ -1,0 +1,20 @@
+{
+  "kind": "flow",
+  "page": "docs/load_model.md",
+  "title": "How the backup model makes its forecast",
+  "note": "At 10:00 the day before. Every model reads all the inputs.",
+  "columns": 3,
+  "key": {"source": "from outside", "step": "a calculation", "ours": "the result"},
+  "boxes": {
+    "iso": {"at": [0, 0], "title": "NYISO's forecast", "text": "and how far it missed lately", "look": "source"},
+    "weather": {"at": [1, 0], "title": "Weather forecasts", "text": "NYISO's and the National Weather Service's", "look": "source"},
+    "load": {"at": [2, 0], "title": "Calendar and latest use", "text": "up to this morning", "look": "source"},
+    "linear": {"at": [0, 1], "title": "Linear", "text": "a steady correction of NYISO's forecast"},
+    "trees": {"at": [1, 1], "title": "Boosted trees", "text": "the same job, with many small decision trees"},
+    "driven": {"at": [2, 1], "title": "Weather-driven", "text": "use from the weather, then blended with NYISO's forecast"},
+    "mean": {"at": [0, 2], "wide": 3, "title": "Plain average of the three"},
+    "out": {"at": [0, 3], "wide": 3, "title": "Tomorrow, hour by hour", "text": "a forecast and its range", "look": "ours"}
+  },
+  "arrows": [["iso", "linear"], ["iso", "trees"], ["iso", "driven"], ["weather", "linear"], ["weather", "trees"], ["weather", "driven"], ["load", "linear"], ["load", "trees"], ["load", "driven"], ["linear", "mean"], ["trees", "mean"], ["driven", "mean"], ["mean", "out"]],
+  "alt": "Flow chart. Three kinds of input known at 10:00 the day before: NYISO's forecast with how far it missed lately, the weather forecasts of NYISO and the National Weather Service, and the calendar with the latest electricity use up to this morning. All of them go to each of three models. The linear model makes a steady correction of NYISO's forecast. Boosted trees do the same job with many small decision trees. The weather-driven model works out the use from the weather and then blends it with NYISO's forecast. The plain average of the three is the forecast for each hour of tomorrow, with its range."
+}

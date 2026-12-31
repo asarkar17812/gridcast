@@ -1,0 +1,16 @@
+{
+  "kind": "flow",
+  "page": "docs/README.md",
+  "title": "How an idea gets into the forecast",
+  "columns": 4,
+  "boxes": {
+    "idea": {"at": [0, 0], "title": "An idea", "text": "a question about one part"},
+    "plan": {"at": [1, 0], "title": "A plan", "text": "which days, and how large the gain must be"},
+    "pass": {"at": [2, 0], "title": "Did it pass?", "text": "on past days, by the plan", "look": "question"},
+    "out": {"at": [3, 0], "title": "Left out", "text": "its page says why", "look": "end"},
+    "join": {"at": [2, 1], "title": "May join", "text": "with other parts that passed"},
+    "test": {"at": [3, 1], "title": "Test on new days", "text": "all of 2027", "look": "ours"}
+  },
+  "arrows": [["idea", "plan"], ["plan", "pass"], ["pass", "out", "no"], ["pass", "join", "yes"], ["join", "test"]],
+  "alt": "Flow chart. An idea is a question about one part of the forecast. A plan says which days are used and how large the gain must be. Did the idea pass, on past days and by the plan? If no, it is left out, and its page says why. If yes, it may join the forecast with other parts that passed, and all of 2027 tests the result on new days."
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "bars",
+  "page": "docs/load_experiments.md",
+  "title": "The gain of 2026 came from a few winter weeks",
+  "note": "Correction from the two-day change in temperature: how much lower the range loss was. Both years had been seen before.",
+  "rows": [
+    {"group": "2025"},
+    {"label": "All hours", "value": "1.200", "look": "ours"},
+    {"label": "Without the best month", "value": "0.718"},
+    {"label": "Without the three best weeks", "value": "0.761"},
+    {"group": "January to November 2026"},
+    {"label": "All hours", "value": "0.809", "look": "ours"},
+    {"label": "Without the best month", "value": "-0.031"},
+    {"label": "Without the three best weeks", "value": "-0.114"}
+  ]
+}

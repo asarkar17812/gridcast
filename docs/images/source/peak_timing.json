@@ -1,0 +1,13 @@
+{
+  "kind": "intervals",
+  "page": "docs/peak_timing.md",
+  "title": "No clear gain from Gridcast's choice of hours",
+  "note": "How much lower the city's daily peak was in a simulation when Gridcast, not NYISO's forecast, chose the two hours. Both years had been seen before.",
+  "unit": " MW",
+  "label_width": 170,
+  "rows": [
+    {"label": "2025", "note": "363 days", "value": "-0.148", "low": "-0.358", "high": "+0.054"},
+    {"label": "January to November 2026", "note": "334 days", "value": "-0.040", "low": "-0.221", "high": "+0.144"},
+    {"label": "Both together", "note": "697 days", "value": "-0.096", "low": "-0.238", "high": "+0.040"}
+  ]
+}

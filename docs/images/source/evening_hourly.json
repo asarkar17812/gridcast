@@ -1,0 +1,51 @@
+{
+  "kind": "intervals",
+  "page": "docs/evening_hourly.md",
+  "label_width": 250,
+  "title": "Better at 21:00, not established at 06:00",
+  "note": "How much lower the range loss was than with one weight for the whole day. 2025 and January to November 2026, seen many times.",
+  "rows": [
+    {
+      "group": "Evening forecast, 21:00"
+    },
+    {
+      "label": "All hours",
+      "value": "5.2",
+      "low": "3.3",
+      "high": "7.0"
+    },
+    {
+      "label": "June to August",
+      "value": "7.9",
+      "low": "5.3",
+      "high": "10.4"
+    },
+    {
+      "label": "March to May",
+      "value": "2.0",
+      "low": "-1.7",
+      "high": "5.7"
+    },
+    {
+      "label": "September to November",
+      "value": "0.5",
+      "low": "-2.6",
+      "high": "3.8"
+    },
+    {
+      "group": "Same-day forecast, 06:00"
+    },
+    {
+      "label": "All hours",
+      "value": "1.1",
+      "low": "-0.04",
+      "high": "2.1"
+    },
+    {
+      "label": "September to November",
+      "value": "-1.9",
+      "low": "-4.2",
+      "high": "0.1"
+    }
+  ]
+}

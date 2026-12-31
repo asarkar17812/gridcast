@@ -1,0 +1,51 @@
+{
+  "kind": "intervals",
+  "page": "docs/same_day.md",
+  "label_width": 250,
+  "title": "A forecast made on the day is better",
+  "note": "How much lower its range loss was, on the hours it covers. 2025 and January to November 2026, seen many times.",
+  "rows": [
+    {
+      "group": "Against last evening's forecast"
+    },
+    {
+      "label": "Made at 10:00",
+      "value": "11.9",
+      "low": "9.3",
+      "high": "14.3"
+    },
+    {
+      "label": "Made at 06:00",
+      "value": "10.6",
+      "low": "8.1",
+      "high": "12.8"
+    },
+    {
+      "label": "06:00, days of 8,000 to 9,000 MW",
+      "value": "8.7",
+      "low": "-1.6",
+      "high": "16.4"
+    },
+    {
+      "label": "06:00, days of 9,000 MW or more",
+      "value": "8.5",
+      "low": "-3.3",
+      "high": "20.3"
+    },
+    {
+      "group": "Against a rule of the same hour"
+    },
+    {
+      "label": "Made at 06:00",
+      "value": "4.8",
+      "low": "2.6",
+      "high": "7.2"
+    },
+    {
+      "label": "06:00, June to August",
+      "value": "0.6",
+      "low": "-3.3",
+      "high": "4.8"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "intervals",
+  "page": "docs/school_days.md",
+  "alt": "Chart. Religious days off: seen until 2019, not since. Electricity use against the grid operator's forecast, compared with the same weekday in the weeks around. In brackets: 98.3% intervals. 2005 to 2019, which decide: Religious days off, 50 days: passed: −2.5% (−4.6 to −1.0). Passover and Easter, 46 days: failed: −0.5% (−1.1 to 0.1). Presidents' week, 42 days: failed: −0.3% (−0.9 to 0.2). 2023 to November 2026, seen before: Religious days off, 11 days: −0.3% (−1.4 to 0.8). Passover and Easter, 15 days: −0.6% (−1.0 to 0.3). Presidents' week, 12 days: 0.1% (−0.5 to 0.8).",
+  "foot": "Lines are 98.3% intervals, wider than usual because three groups are tried. A full dot: the interval leaves out zero. A hollow one: it could be chance.",
+  "unit": "%",
+  "title": "Religious days off: seen until 2019, not since",
+  "note": "Electricity use against the grid operator's forecast, compared with the same weekday in the weeks around.",
+  "sides": [
+    "less used",
+    "more used"
+  ],
+  "rows": [
+    {"group": "2005 to 2019, which decide"},
+    {"label": "Religious days off", "note": "50 days: passed", "value": "-2.5", "low": "-4.6", "high": "-1.0"},
+    {"label": "Passover and Easter", "note": "46 days: failed", "value": "-0.5", "low": "-1.1", "high": "0.1"},
+    {"label": "Presidents' week", "note": "42 days: failed", "value": "-0.3", "low": "-0.9", "high": "0.2"},
+    {"group": "2023 to November 2026, seen before"},
+    {"label": "Religious days off", "note": "11 days", "value": "-0.3", "low": "-1.4", "high": "0.8"},
+    {"label": "Passover and Easter", "note": "15 days", "value": "-0.6", "low": "-1.0", "high": "0.3"},
+    {"label": "Presidents' week", "note": "12 days", "value": "0.1", "low": "-0.5", "high": "0.8"}
+  ]
+}

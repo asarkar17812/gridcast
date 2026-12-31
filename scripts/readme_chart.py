@@ -20,7 +20,7 @@ AMAZON = ROOT / "docs" / "images" / "amazon.svg"
 LETTERS = ROOT / "docs" / "images" / "letters.json"
 FONTS = ROOT / "app" / "client" / "public"
 FACES = {"title": ("sansita.woff2", None), "text": ("overpass.woff2", 500), "strong": ("overpass.woff2", 750)}
-CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;'()/%+-\u2212"
+CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;'()/%+-\u2212?_"
 
 MODEL, RULE, ISO = "combined", "ISO, stronger simple rule", "ISO as published"
 OPPONENTS = {RULE: "simple rule", ISO: "grid operator"}  # the names in the scores are "against ..."

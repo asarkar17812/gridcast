@@ -1,0 +1,17 @@
+{
+  "kind": "intervals",
+  "page": "docs/four_ideas.md",
+  "title": "One small gain, and none that is clear in summer",
+  "note": "How much lower the range loss was with each idea, 2025 to November 2026. These years had been seen many times.",
+  "rows": [
+    {"group": "All hours"},
+    {"label": "Second weather model", "note": "failed", "value": "0.9", "low": "-0.2", "high": "2.0"},
+    {"label": "Rain, snow and sun", "note": "passed, by a hair", "value": "0.5", "low": "0.2", "high": "0.9"},
+    {"label": "Weights after recent results", "note": "failed", "value": "0.0", "low": "-0.4", "high": "0.4"},
+    {"label": "Smoother learner", "note": "failed", "value": "0.6", "low": "-0.3", "high": "1.5"},
+    {"group": "June to August"},
+    {"label": "Second weather model", "value": "0.9", "low": "-1.0", "high": "2.7"},
+    {"label": "Rain, snow and sun", "value": "0.2", "low": "-0.4", "high": "0.9"},
+    {"label": "Smoother learner", "value": "-1.1", "low": "-1.8", "high": "-0.3"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "intervals",
+  "page": "docs/feasibility_report.md",
+  "title": "Our price forecast did not clearly beat a simple rule",
+  "note": "How much more a simulated battery earned, before fees, and without wear unless stated. Day-ahead bids know only the prices set the day before. The simple rule raises them all.",
+  "label_width": 215,
+  "rows": [
+    {"group": "2025, against day-ahead bids"},
+    {"label": "Our forecast", "value": "4.5", "low": "+1.7", "high": "+8.2"},
+    {"label": "Simple rule, 15% higher", "value": "1.7", "low": "-2.3", "high": "+6.3"},
+    {"group": "2025, against the simple rule"},
+    {"label": "Our forecast", "value": "2.8", "low": "-0.4", "high": "+5.8"},
+    {"label": "Our forecast, wear counted", "value": "0.9", "low": "-3.3", "high": "+5.1"},
+    {"group": "2024, against day-ahead bids"},
+    {"label": "Our forecast", "note": "it was developed on this year", "value": "4.4", "low": "-4.4", "high": "+13.4"},
+    {"label": "Simple rule, 10% higher", "value": "4.9", "low": "+0.4", "high": "+11.1"}
+  ]
+}

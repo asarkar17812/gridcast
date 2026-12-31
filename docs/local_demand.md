@@ -6,6 +6,8 @@
 
 ## How a number is made
 
+<img src="images/local_demand.svg" width="820" alt="Flow chart. Measured use by ZIP code and month, and what is known of the buildings, give how much each district uses, which was tested on measured use. Models of typical buildings, hour by hour, give when it uses it, fitted to the city's hours only. Both split Gridcast's daily forecast for the city into each district's hours, an estimate for 58 districts.">
+
 1. **How much.** Con Edison reports to the state what homes and what businesses use in each ZIP code and month. For each of 175 ZIP code areas, a fit splits this into use on a mild day and use for each degree of heat or cold.
 2. **Which district.** Where an area lies in several districts, its use is divided by what its buildings hold: flats, floor area by use, and the electricity that large buildings report to the city.
 3. **What the registry leaves out.** Public housing's use is published by development. Schools, hospitals and other public buildings count with their own reports, or else their floor area.
@@ -17,6 +19,8 @@ What is left, about 10% of the city, belongs to no district here: trains, airpor
 ## Results
 
 **1. A year it hadn't seen** (172 areas, July 2025 to June 2026, mean of 12 months)
+
+<img src="images/local_demand_year.svg" width="820" alt="Chart. Measured use is what matters. How far off the typical ZIP code area's part of the city's use was, July 2025 to June 2026, a year it hadn't seen. This method: 4.3%. Its part in the year before: 5.5%. Split by floor area: 24.5%. Split by residents: 62.4%.">
 
 | Each area's part of the city's use, by | All differences added | Typical (median) area |
 |---|---|---|

@@ -1,0 +1,61 @@
+{
+  "kind": "intervals",
+  "page": "docs/together.md",
+  "label_width": 250,
+  "title": "All three new forecasts did better on past years",
+  "note": "How much lower the range loss of the new forecasts was than the frozen model's at the same hour. All these years had been looked at many times, so this is a check and no proof.",
+  "rows": [
+    {
+      "group": "January 2025 to November 2026"
+    },
+    {
+      "label": "Made at 10:00",
+      "note": "for the next day",
+      "value": "8.9",
+      "low": "6.7",
+      "high": "11.1"
+    },
+    {
+      "label": "Made at 21:00",
+      "note": "for the next day",
+      "value": "7.1",
+      "low": "5.2",
+      "high": "9.0"
+    },
+    {
+      "label": "Made at 06:00",
+      "note": "for the same day",
+      "value": "5.4",
+      "low": "3.2",
+      "high": "7.5"
+    },
+    {
+      "label": "Made at 06:00, 2025 alone",
+      "note": "no gain established",
+      "value": "1.2",
+      "low": "-1.3",
+      "high": "3.6"
+    },
+    {
+      "group": "2016 to 2019"
+    },
+    {
+      "label": "Made at 10:00",
+      "value": "11.3",
+      "low": "9.3",
+      "high": "13.4"
+    },
+    {
+      "label": "Made at 21:00",
+      "value": "9.3",
+      "low": "7.7",
+      "high": "11.0"
+    },
+    {
+      "label": "Made at 06:00",
+      "value": "8.2",
+      "low": "6.5",
+      "high": "9.8"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "kind": "year",
+  "page": "docs/test_2027.md",
+  "title": "The 2027 test, from start to result",
+  "months": 16,
+  "counts": [
+    1,
+    13
+  ],
+  "counts_label": "2027: the days that are judged",
+  "signs": [
+    {
+      "at": 0.97,
+      "title": "Before January 1",
+      "text": "the model and the rules are fixed and public",
+      "width": 165,
+      "lean": 0.2
+    },
+    {
+      "at": 1.03,
+      "title": "From January 2",
+      "text": "a score for each day, which decides nothing",
+      "width": 190,
+      "above": false,
+      "lean": 0.1
+    },
+    {
+      "at": 5,
+      "title": "From May 1",
+      "text": "one interim look at January to April may be quoted",
+      "width": 190,
+      "lean": 0.1
+    },
+    {
+      "at": 15,
+      "title": "March 1, 2028, or later",
+      "text": "the final score, once",
+      "width": 180,
+      "look": "ours",
+      "lean": 0.8
+    }
+  ],
+  "alt": "Timeline of the 2027 test. Before January 1: the model and the rules are fixed and public. January 1 to December 31, 2027: the days that are judged. From January 2: a score for each day, which decides nothing. From May 1: one interim look at January to April may be quoted. March 1, 2028, or later: the final score, once."
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "intervals",
+  "page": "docs/fresher_bulletin_ten.md",
+  "title": "At 10:00 a fresher bulletin adds little",
+  "note": "How much lower the range loss of the forecast of 10:00 was, 2025 to November 2026. These years had been seen many times.",
+  "rows": [
+    {"group": "Against the frozen forecast"},
+    {"label": "Bulletin of 08:00, all hours", "value": "2.7", "low": "1.4", "high": "4.1"},
+    {"label": "Bulletin of 08:00, June to August", "note": "here it fails", "value": "0.6", "low": "-0.5", "high": "2.0"},
+    {"label": "No newer bulletin, all hours", "note": "other corrections alone", "value": "2.2", "low": "1.2", "high": "3.5"},
+    {"group": "What freshness adds"},
+    {"label": "Bulletin of 08:00, all hours", "note": "against one six hours old", "value": "0.2", "low": "-0.1", "high": "0.5"}
+  ]
+}

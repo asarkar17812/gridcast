@@ -1,0 +1,14 @@
+{
+  "kind": "intervals",
+  "page": "docs/extreme_days.md",
+  "title": "An average of three methods did better on busy days",
+  "note": "How much lower the range loss was on 216 busy days of 2003 to 2008, never scored before, and on 77 of 2025 and 2026, which had been seen.",
+  "rows": [
+    {"group": "2003 to 2008, judged once"},
+    {"label": "Average of three methods", "note": "against Gridcast: passed", "value": "10.7", "low": "7.1", "high": "14.0"},
+    {"label": "Shift of the forecast", "note": "against Gridcast: failed", "value": "0.7", "low": "-2.5", "high": "3.7"},
+    {"label": "Wider ranges on difficult days", "note": "against the average: failed", "value": "-0.6", "low": "-1.5", "high": "0.3"},
+    {"group": "2025 to November 2026"},
+    {"label": "Average of three methods", "note": "against Gridcast", "value": "7.7", "low": "4.3", "high": "10.6"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "intervals",
+  "page": "docs/hot_days_weather.md",
+  "title": "No idea made the summer forecast clearly better",
+  "note": "June to August: how much lower the error of the forecast was. The first three count the miss of the whole day, the wider ranges the range loss.",
+  "rows": [
+    {"group": "Eleven old summers, 2009 to 2019: 1,012 days"},
+    {"label": "More weather models", "note": "failed", "value": "-0.2", "low": "-1.1", "high": "0.9"},
+    {"label": "Heat of the past week", "note": "failed", "value": "-0.1", "low": "-0.3", "high": "0.0"},
+    {"label": "More stations, sea breeze", "note": "failed: 1% was asked", "value": "0.8", "low": "-0.4", "high": "1.8"},
+    {"label": "Wider ranges when weather forecasts disagree", "note": "passed: no gain was asked", "value": "0.3", "low": "-0.2", "high": "0.7"},
+    {"group": "Summers of 2025 and 2026, seen before"},
+    {"label": "Wider ranges when weather forecasts disagree", "note": "failed", "value": "0.3", "low": "-0.4", "high": "1.0"}
+  ]
+}

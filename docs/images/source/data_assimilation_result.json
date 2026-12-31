@@ -1,0 +1,15 @@
+{
+  "kind": "intervals",
+  "page": "docs/data_assimilation.md",
+  "title": "The filter helps, but less than the frozen model",
+  "note": "Both years were used to develop the filter. Only in 2025 is the gap between the two established.",
+  "axis": "Cut in range loss against NYISO's forecast with its recent bias removed",
+  "rows": [
+    {"group": "2024"},
+    {"label": "Frozen model", "value": "8.7", "low": "6", "high": "12"},
+    {"label": "Filter", "note": "from a fit that did not converge", "value": "5.8", "low": "1", "high": "11"},
+    {"group": "2025"},
+    {"label": "Frozen model", "value": "9.6", "low": "6", "high": "13"},
+    {"label": "Filter", "value": "6.3", "low": "2", "high": "10"}
+  ]
+}

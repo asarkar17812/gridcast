@@ -1,0 +1,11 @@
+{
+  "kind": "bars",
+  "page": "docs/next_load_model.md",
+  "title": "A weekend holiday is almost a usual weekend",
+  "note": "How much less electricity the city used than on the same kind of day without a holiday, 2005 to 2019.",
+  "foot": "Lines are 95% intervals. That of weekend holidays holds zero: the fall could be chance.",
+  "rows": [
+    {"label": "Holidays on a weekday", "note": "148 marked days", "value": "9.5", "low": "8.7", "high": "10.4", "look": "ours"},
+    {"label": "Holidays on a weekend", "note": "16 days", "value": "1.0", "low": "-0.4", "high": "2.5"}
+  ]
+}

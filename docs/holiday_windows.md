@@ -1,18 +1,22 @@
 # Do the days around a holiday change electricity use, above all in storms and heat?
 
-*Plan and results of 28 December 2026. The plan, from "The plan" on, was committed before electricity use on these days was looked at and is unchanged; what was added to it is dated. Separate from the frozen model, its [2027 test](../forecasts/README.md) and the comparisons fixed for 2027, which stay as they are. A pass changes no forecast by itself.*
+*Study of 28 December 2026. The plan, from "The plan" on, was committed before electricity use on these days was looked at and is unchanged; what was added to it is dated. No running forecast and no [2027 test](../forecasts/README.md) was touched. Shortened and given two figures on 31 December 2026; no result was changed.*
 
-**In short:**
+**Around a holiday New York City uses the same or a little less electricity, not more.** The clearest fall is 3.1%, on the weekend of Memorial Day. Telling the forecast about these days did not make it better, so it stays as it is.
 
-- **Around a holiday the city uses the same or a little less electricity, not more.** The clearest falls are 3.1% on the weekend of Memorial Day and 1.6% on the workdays from 20 to 23 December. Whatever guests add, people who are away and firms that wind down take off at least as much.
-- **Heavy rain does raise use,** by about 1% on a workday and 2% on a weekend or big holiday. That fits people staying in. It is no more than that inside a holiday window. For snow and heat no extra effect in a window is seen, but the days are few: nine with an inch of snow.
-- **Telling the model does not help.** On the window days of 2003 to 2008 and 2010 the range loss was 0.2% higher with either way of marking them. The rule asked for 2% lower. The model stays as it is.
+<img src="images/holiday_windows.svg" width="820" alt="Chart. Around holidays the city uses the same or less. Change in electricity use against an ordinary day of the same month, weekday and weather. The holidays themselves are left out. In brackets: 95% intervals. Days around holidays: Memorial Day, weekend: −3.1% (−4.0 to −2.1). Labor Day, weekend: −1.8% (−3.0 to −0.7). Thanksgiving, weekend: −1.7% (−2.6 to −0.7). 20 to 23 December, workdays: −1.6% (−2.2 to −1.0). Independence Day, workdays: −0.2% (−1.2 to 0.8). Weather, on any day: An inch of rain: 1.0% (0.7 to 1.3). An inch of snow: 0.2% (−0.2 to 0.6).">
 
-A *window* is the travel period around one of five holidays, as the plan defines it. *Range loss* is the score of the whole forecast range, and lower is better. Brackets hold 95% intervals.
+A *window* is the travel period around one of five holidays, [as the plan defines it](#the-windows). Words such as *range loss* are explained [here](words.md). Brackets hold 95% intervals.
+
+## What follows
+
+- **No marks for the days around holidays,** neither alone nor with weather. A *mark* tells the model that a day is special.
+- **Expected rain and snow are a small but likely gain for the next version of the forecast of 10:00.** The [earlier study](four_ideas.md) passed them narrowly on recent years, and these older years agree.
+- **Great storms during holidays stay an open question.** With one of them in 21 years no method can learn from them.
 
 ## Electricity use on window days
 
-Change in load against an ordinary day of the same month, weekday and weather, in February 2005 to 2019 and 2023 to November 2026. These are the days that the frozen calendar does not mark already, so the holidays themselves are left out.
+Change in load against an ordinary day of the same month, weekday and weather, in February 2005 to 2019 and 2023 to November 2026. The holidays themselves and other days that the frozen calendar marks already are left out.
 
 | Window | Days | Whole day | 00:00 to 05:00 | 12:00 to 17:00 | 18:00 to 23:00 |
 |---|---|---|---|---|---|
@@ -27,9 +31,9 @@ Change in load against an ordinary day of the same month, weekday and weather, i
 | 20 to 23 December, Monday to Friday | 49 | **-1.6% (-2.2 to -1.0)** | 0.1% | -2.8% | -1.9% |
 | 20 to 23 December, weekend | 23 | -0.5% (-1.2 to 0.3) | 0.0% | -1.0% | -0.7% |
 
-**In no window is use clearly higher,** in any part of the day. Before Christmas it is lower in the afternoon and unchanged at night, which looks like offices and not like homes. This does not show that hosting adds nothing. Load is one sum for the whole city, and it cannot tell a full home from an empty one.
-
-**NYISO, the grid operator, misses a part of this.** Load came out below its forecast by 1.1% (0.2 to 2.1) before and 1.4% (0.4 to 2.4) on the weekend of Memorial Day, and by 0.7% (0.2 to 1.3) on the workdays before Christmas. In the other windows the difference is under 0.6% or unsure.
+- **In no window is use clearly higher,** in any part of the day. Before Christmas it is lower in the afternoon and unchanged at night, which looks like offices and not like homes.
+- **This does not show that hosting adds nothing.** Load is one sum for the whole city. It cannot tell a full home from an empty one.
+- **NYISO, the grid operator, misses a part of this.** Load came out below its forecast by 1.1% (0.2 to 2.1) before and 1.4% (0.4 to 2.4) on the weekend of Memorial Day, and by 0.7% (0.2 to 1.3) on the workdays before Christmas. In the other windows the difference is under 0.6% or unsure.
 
 ## Rain, snow and heat
 
@@ -43,15 +47,15 @@ Change in load against an ordinary day of the same month, weekday and weather, i
 | More inside a window | 9 | -0.5% (-2.3 to 1.3) |
 | Each degree (°C) above 18 inside a summer window, beyond its usual effect | 325 | -0.1% (-0.2 to 0.0) |
 
-**Rain** raises use most in the afternoon: 1.8% on a workday, and another 1.9% (0.8 to 2.9) on a day off. Staying in would explain that, but so would lamps on a dark day.
-
-**Snow** moves use from the morning to the afternoon and hardly changes the day.
-
-**Heat** raises use in a summer window as much as at any other time. Hot days in the windows are frequent enough (51 of 90 °F or more) to rule out a large extra effect: at ten degrees above 18 °C it would lie between -2.0% and +0.4%.
+- **Rain** raises use most in the afternoon: 1.8% on a workday, and another 1.9% (0.8 to 2.9) on a day off. Staying in would explain that, but so would lamps on a dark day.
+- **Snow** moves use from the morning to the afternoon and hardly changes the day. Only nine window days had an inch of it.
+- **Heat** raises use in a summer window as much as at any other time. The 51 hot days (90 °F or more) rule out a large extra effect: at ten degrees above 18 °C it would lie between -2.0% and +0.4%.
 
 ### The extreme days, one by one
 
 Load against an ordinary day of that kind, month and weather. Single days scatter around that by 1.8% (one standard deviation), and days of 95 °F or more by 2.6%.
+
+<details><summary>Two snow days, two wet days and ten hot days</summary>
 
 | Day | | Change in load |
 |---|---|---|
@@ -64,9 +68,13 @@ Load against an ordinary day of that kind, month and weather. Single days scatte
 | 1 and 2 July 2018 | 95 °F or more | +2.5 and -0.3% |
 | 2 and 3 July 2026 | 95 °F or more | +0.8 and +7.7% |
 
-In the one great snowstorm use fell, most of all on the Monday, probably because many could not get to work. On Thanksgiving of 2026, in heavy rain, it was well above the usual. The hot days go both ways. One storm and one wet Thanksgiving are examples and prove nothing.
+</details>
+
+In the one great snowstorm use fell, most of all on the Monday, probably because many could not get to work. The hot days go both ways. One storm and one wet Thanksgiving are examples and prove nothing.
 
 ## Telling the model
+
+<img src="images/holiday_windows_forecast.svg" width="820" alt="Chart. Knowing the holiday periods did not help. Days around holidays: how much lower the range loss of the forecast was when the model knew them. The rule asked for 2%. 273 days are judged, 66 had been seen before. In brackets: 95% intervals. 2003 to 2008 and 2010, judged: Each holiday period, failed: −0.2% (−0.9 to 0.6). Holiday periods and storms, failed: −0.2% (−1.2 to 0.8). 2025 to 2026, seen before: Each holiday period: 1.3% (0.0 to 3.3). Holiday periods and storms, rests on four wet days: 2.5% (0.5 to 5.5).">
 
 Range loss against the frozen model, average of three parts. A positive number is better.
 
@@ -87,27 +95,21 @@ Range loss against the frozen model, average of three parts. A positive number i
 | Statistic there | 2.24 or more | -0.3, **missed** | -0.3, **missed** |
 | Range loss on all other days | No more than 0.2% higher | No change, met | 0.3% lower, met |
 
-**Both fail, and not narrowly.** The gain on the window days of 2025 and 2026 does not rescue them. These years have been seen many times, 66 days are few, and the 23% rest on four wet days.
-
-**Why marks do not help although use is lower.** The effects are about 1%, they differ from year to year, and there are only four to seven days a year to learn each of them from. What a mark learns is as often wrong as right.
-
-**Expected rain and snow by themselves do help a little,** on all days of the year: 0.3% (0.2 to 0.5) in the judged years and 0.2% (0.1 to 0.3) in 2011 to 2019. On days with an inch of rain or snow outside the windows it is 3.1% (1.9 to 4.3) and 1.6% (0.3 to 2.8). They were shown for comparison and had no rule to pass. The size
-agrees with the [earlier study of rain, snow and sun](four_ideas.md), whose terms the [evening forecast](evening_forecast.md) already uses.
-
-## What follows
-
-- **No marks for the days around holidays,** neither alone nor with weather.
-- **Expected rain and snow are a small but likely gain for the next version of the forecast of 10:00.** The earlier study passed them narrowly on recent years, and these older years agree.
-- **Great storms during holidays stay an open question.** With one of them in 21 years no method can learn from them.
+- **Both fail, and not narrowly.** The gain on the window days of 2025 and 2026 does not rescue them. These years have been seen many times, 66 days are few, and the 23% rest on four wet days.
+- **Why marks do not help although use is lower.** The effects are about 1%, differ from year to year, and have only four to seven days a year to be learnt from. What a mark learns is as often wrong as right.
+- **Expected rain and snow by themselves help a little,** on all days of the year: 0.3% (0.2 to 0.5) in the judged years and 0.2% (0.1 to 0.3) in 2011 to 2019. On days with an inch of rain or snow outside the windows it is 3.1% (1.9 to 4.3) and 1.6% (0.3 to 2.8). They were shown for comparison and had no rule to pass. The [evening forecast](evening_forecast.md) already uses such terms.
 
 ## Limits
 
-- The windows follow a calendar of travel. A window made from the days on which people really have guests could look different. No data on guests was used here.
+- The windows follow a calendar of travel. No data on guests was used, and a window made from the days on which people really have them could look different.
 - Seven years of the judged period are old, and before 31 January 2005 load is a scaled sum of the city and Long Island.
 - Many effects are shown here, and with this many some look sure by chance. Only the rule for the forecast was fixed as a test.
-- A second calculation, written apart from the study's scoring code, gave the same windows, losses and statistics. The frozen model made again for 2003 to 2008 matched the forecasts saved by an [earlier study](extreme_days.md). Spoiling every later bulletin changed no forecast.
+
+**How it was checked.** A second calculation, written apart from the study's scoring code, gave the same windows, losses and statistics. The frozen model made again for 2003 to 2008 matched the forecasts saved by an [earlier study](extreme_days.md). Spoiling every later bulletin changed no forecast.
 
 ## Reproduce
+
+<details><summary>The commands, in order</summary>
 
 ```
 python scripts/holiday_check.py download      # load, NYISO's forecasts and temperatures, 2005 to 2019
@@ -127,6 +129,8 @@ python scripts/holiday_windows.py judge       # refuses a second time
 python scripts/holiday_windows.py fit 2025-01 2026-11
 python scripts/holiday_windows.py recent
 ```
+
+</details>
 
 From 2023 on it also needs the table made by `scripts/build_load_inputs.py`. All figures are in `data/audit/holiday_windows.json`.
 

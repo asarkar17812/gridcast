@@ -2,6 +2,8 @@
 
 *Plan and results of 31 December 2026. [The plan](#the-plan) was committed before any forecast for 2022 to 2026 was made with this method, and is unchanged. This is not an official warning. In an outage, call the utility: Con Edison, or PSEG Long Island in the Rockaways.*
 
+<img src="images/power_outages.svg" width="820" alt="Chart. Passed by district, not by borough. How much better the chances given for tomorrow were, by the score surprise. In brackets: 97.5% intervals. Homes without power, 5 boroughs: Against the usual chance: 6.1% (2.5 to 9.9). Against a rule from warnings, the plan asked for this too: 2.6% (−0.3 to 5.6). Reports to 311, 59 districts: Against the usual chance: 3.2% (2.2 to 4.4). Against a rule from warnings: 2.4% (1.7 to 3.1). The weather alone, weekday and recent reports given to both: 1.5% (0.5 to 2.8).">
+
 **In short:**
 
 - **By borough: not shown.** The chance that 1,000 customers lose power at once was forecast better than by the usual chance of the season, by 6.1% (2.5 to 9.9). But no lead over a simple rule from weather warnings is established (2.6%, -0.3 to 5.6), and the plan asked for that.

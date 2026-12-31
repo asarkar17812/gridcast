@@ -1,0 +1,19 @@
+{
+  "kind": "flow",
+  "page": "data/README.md",
+  "title": "From the sources to a forecast and its score",
+  "columns": 3,
+  "key": {"source": "from outside", "step": "kept private", "ours": "partly public"},
+  "boxes": {
+    "nyiso": {"at": [0, 0], "title": "NYISO", "text": "electricity used, and its own forecast", "look": "source"},
+    "nws": {"at": [1, 0], "title": "National Weather Service", "text": "weather forecasts", "look": "source"},
+    "bronze": {"at": [0, 1], "wide": 2, "title": "data/bronze/", "text": "files as downloaded, named by checksum"},
+    "silver": {"at": [0, 2], "title": "data/silver/", "text": "parsed tables, with the history up to November 2026"},
+    "live": {"at": [1, 3], "title": "data/live/", "text": "the exact inputs of each forecast"},
+    "forecasts": {"at": [1, 4], "title": "forecasts/", "text": "daily files are private. Their checksums are public", "look": "ours"},
+    "score": {"at": [0, 5], "title": "data/score/", "text": "the daily score, from 2027, once a day is over", "look": "ours"},
+    "public": {"at": [2, 5], "title": "data/public/", "text": "Gridcast's own levels, as published", "look": "ours"}
+  },
+  "arrows": [["nyiso", "bronze"], ["nws", "bronze"], ["bronze", "silver"], ["bronze", "live"], ["silver", "live"], ["live", "forecasts"], ["forecasts", "score"], ["forecasts", "public"]],
+  "alt": "Flow chart of the data. Files from NYISO and the National Weather Service are kept as downloaded in data/bronze, named by checksum. Parsed tables, with the history up to November 2026, are in data/silver. Both go into data/live, the exact inputs of each forecast. From these come the daily files in forecasts, which are private while their checksums are public. From a forecast come the daily score in data/score, from 2027, once a day is over, and Gridcast's own levels as published, in data/public."
+}

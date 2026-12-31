@@ -1,0 +1,43 @@
+{
+  "kind": "day",
+  "page": "docs/how_it_works.md",
+  "title": "One day is forecast four times",
+  "note": "Each forecast starts from the one before and corrects it with what is new.",
+  "days": [
+    "The day before",
+    "The day itself"
+  ],
+  "rows": [
+    {
+      "at": 10,
+      "first": 24,
+      "title": "10:00, the main forecast",
+      "text": "NYISO's forecast, the weather and recent use",
+      "covers": "all 24 hours"
+    },
+    {
+      "at": 21,
+      "first": 24,
+      "title": "21:00",
+      "text": "adds the day's use and newer weather",
+      "covers": "all 24 hours"
+    },
+    {
+      "at": 30,
+      "first": 30,
+      "title": "06:00",
+      "text": "adds the night's use and newer weather",
+      "covers": "the hours left of the day"
+    },
+    {
+      "at": 36,
+      "first": 37,
+      "title": "12:00",
+      "text": "adds the morning's use",
+      "covers": "13:00 to 24:00"
+    }
+  ],
+  "dot": "nothing newer than this is used",
+  "bar": "the hours it is for",
+  "alt": "Drawing of two days, the day before and the day itself, with four forecasts of the second. At 10:00 the day before: the main forecast, from NYISO's forecast, the weather and recent use, for all 24 hours. At 21:00 the day before: adds the day's use and newer weather, for all 24 hours. At 06:00 on the day: adds the night's use and newer weather, for the hours left of the day. At 12:00 on the day: adds the morning's use, for 13:00 to 24:00. Each starts from the one before and uses nothing newer than its hour."
+}

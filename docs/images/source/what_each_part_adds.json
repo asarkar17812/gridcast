@@ -1,0 +1,15 @@
+{
+  "kind": "bars",
+  "page": "docs/what_each_part_adds.md",
+  "title": "Three steps take 14.8 MW off NYISO's miss",
+  "note": "The frozen model's forecast of 10:00, on seen days of 2025 and 2026. Shorter is better.",
+  "axis": "Mean miss in MW after each step",
+  "unit": " MW",
+  "label_width": 262,
+  "rows": [
+    {"label": "NYISO's forecast as published", "value": "125.4", "look": "iso"},
+    {"label": "1. Take off its past misses", "note": "saves 7.5 MW", "value": "117.9", "look": "rule"},
+    {"label": "2. Add a quarter of this morning's unusual miss", "note": "saves 2.0 MW", "value": "115.9", "look": "rule"},
+    {"label": "3. Use three models instead of steps 1 and 2", "note": "saves 5.3 MW", "value": "110.6", "look": "ours"}
+  ]
+}

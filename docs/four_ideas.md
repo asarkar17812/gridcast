@@ -1,11 +1,12 @@
 # Four further ideas for the load forecast
 
-*Plan and results of 26 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 have been looked at many times, so a pass here only earns a
-[forward test](mild_day_2027.md) under a new name. The frozen model, its [2027 test](../forecasts/README.md) and the two comparisons fixed for 2027 are not touched.*
+*Study of 26 December 2026. [The plan](#the-plan) was committed before anything was computed and is unchanged. Exploratory: 2025 and January to November 2026 had been looked at many times, so a pass here only earns a [forward test](mild_day_2027.md) under a new name. No running forecast and no [2027 test](../forecasts/README.md) was touched. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** none of the four makes the forecast clearly better. Rain, snow and sun passed the mark, by a hair, with a cut of 0.5%. A second weather model did more on average but not reliably. Nothing here changes the forecast.
+**None of the four makes the forecast clearly better.** Rain, snow and sun passed the mark, by a hair, with a cut of 0.5% in range loss. The other three failed. Nothing here changed the forecast.
 
-The forecast is Gridcast's [main one](load_model.md): New York City's electricity load for each hour of the next day, the plain average of three models. [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page.
+<img src="images/four_ideas.svg" width="820" alt="Chart. One small gain, and none that is clear in summer. How much lower the range loss was with each idea, 2025 to November 2026. These years had been seen many times. In brackets: 95% intervals. All hours: Second weather model, failed: 0.9% (−0.2 to 2.0). Rain, snow and sun, passed, by a hair: 0.5% (0.2 to 0.9). Weights after recent results, failed: 0.0% (−0.4 to 0.4). Smoother learner, failed: 0.6% (−0.3 to 1.5). June to August: Second weather model: 0.9% (−1.0 to 2.7). Rain, snow and sun: 0.2% (−0.4 to 0.9). Smoother learner: −1.1% (−1.8 to −0.3).">
+
+The forecast is Gridcast's [main one](load_model.md): New York City's electricity load for each hour of the next day, the plain average of three models. *Range loss* and other words are explained [here](words.md).
 
 ## Results
 
@@ -16,16 +17,15 @@ The forecast is Gridcast's [main one](load_model.md): New York City's electricit
 | 3. Weights that follow recent results | -0.2% | 0.2% | 0.0% (-0.4 to 0.4) | 0.0% (-0.8 to 0.8) | No |
 | 4. Smoother learner | 0.3% | 0.9% | 0.6% (-0.3 to 1.5) | **-1.1% (-1.8 to -0.3)** | No |
 
-16,765 hours, of which 4,416 are in June to August. None passes the stricter reading, which needs 2.8 standard errors over all hours: the ideas reach 1.2, 2.1, 0.0 and 0.9.
+16,765 hours, of which 4,416 are in June to August. **None passes the stricter reading,** which needs 2.8 standard errors over all hours: the ideas reach 1.2, 2.1, 0.0 and 0.9.
 
-- **Rain, snow and sun** passes and is too small to matter by itself: 0.17 MW of a loss of 32.3. Rain and snow raise load on cold days, and sun lowers it. On warm days sun raises it. The gain comes on top of the mild-day correction
-  (0.5% against it alone, 0.1 to 0.9). A second calculation from the raw files, without shared code, gave the same three cuts.
-- **A second weather model** gained in both summers (1.1% in 2025 and 0.8% in 2026) and as much in the other months (0.9% over both years, as in summer), but none of this is established. Without its three best weeks 0.3% is left of 0.9%. More models would be the natural next step, but the
-  [archive used here](https://open-meteo.com/en/docs/single-runs-api) holds single runs of other models only since 2 April 2026, which is one summer.
+- **Rain, snow and sun** is too small to matter by itself: 0.17 MW of a loss of 32.3. Rain and snow raise load on cold days, and sun lowers it. On warm days sun raises it. The gain comes on top of the mild-day correction (0.5% against it alone, 0.1 to 0.9).
+- **A second weather model** gained in both summers (1.1% in 2025 and 0.8% in 2026) and as much in the other months (0.9%), but none of this is established. Without its three best weeks 0.3% is left of 0.9%. The [archive used here](https://open-meteo.com/en/docs/single-runs-api) holds single runs of other models only since 2 April 2026, too short to try more.
 - **Weights that follow recent results** gave the weather-driven model 0.4, the simple rule 0.1 and gained nothing. The plain average stands.
-- **The smoother learner** helped outside summer (1.9%, 0.5 to 3.3) and hurt in summer. With the mild-day correction it adds nothing (-0.6%, -1.4 to 0.2), so it found much of the same effect. It always chose the weakest penalty
-  allowed, so the range offered was too narrow. By the plan it gets no second version.
+- **The smoother learner** helped outside summer (1.9%, 0.5 to 3.3) and hurt in summer. With the mild-day correction it adds nothing (-0.6%, -1.4 to 0.2). It always chose the weakest penalty allowed, so the range offered was too narrow. By the plan it gets no second version.
 - **School and religious holidays,** left out here, were [tested afterwards](school_days.md) on 2005 to 2019. No mark is added.
+
+**How it was checked.** For rain, snow and sun a second calculation from the raw files, without shared code, gave the same three cuts.
 
 *Correction to the plan:* it says that ECMWF's forecast was never compared with the load. An earlier check, not published here, had set it against the model's daily misses of 2024 and 2025. It had not been used in a forecast.
 
@@ -33,8 +33,10 @@ The forecast is Gridcast's [main one](load_model.md): New York City's electricit
 
 ## What follows
 
-**Rain, snow and sun earned a forward test and does not get one of its own now.** This was decided after seeing the result. If all of the gain is real (0.4% with weights fitted once a year), such a test would show it in 36 of 100 cases after one year and in 62 after two. If half of
-it is real, in 5 and 11. The terms are kept, as they are, for the next version of the model, which needs a forward record as a whole anyway. That record can start in June or July 2027.
+**Rain, snow and sun earned a forward test and does not get one of its own now.** This was decided after seeing the result.
+
+- **One year of testing would probably miss the gain.** If all of it is real (0.4% with weights fitted once a year), a test would show it in 36 of 100 cases after one year and in 62 after two. If half of it is real, in 5 and 11.
+- **The terms are kept,** as they are, for the next version of the model, which needs a forward record as a whole anyway. That record can start in June or July 2027.
 
 *Added on 27 December 2026:* in seven bulletins NOAA's code for a missing value, -99, had been read as a value. Read as missing, no figure for rain, snow and sun changes by more than 0.002 points. The 2025 figure is corrected from 0.4 to 0.5% (0.455%, wrongly rounded).
 
@@ -42,6 +44,16 @@ it is real, in 5 and 11. The terms are kept, as they are, for the next version o
 The gain without the three best weeks and the chances of a forward test are not in the saved results.
 
 *Added on 27 December 2026:* the terms are now part of Gridcast's [evening forecast](evening_forecast.md), which keeps its own record from 2027.
+
+## Reproduce
+
+[`four_ideas.py`](../scripts/four_ideas.py) holds the four ideas and the scores. The results are in `data/audit/four_ideas.json`.
+
+```powershell
+.venv\Scripts\python scripts/four_ideas.py parts   # needs load_check.py for 2024 to 2026 and backfill_weather.py
+.venv\Scripts\python scripts/four_ideas.py
+.venv\Scripts\python -m pytest tests/test_four_ideas.py -q
+```
 
 ## The plan
 
@@ -74,13 +86,3 @@ It also earns one if all this holds for June to August alone with a cut of at le
 
 Everything is reported: the cut on top of the mild-day correction, mean error, coverage, and a stricter reading that allows for four ideas with two ways to pass each (2.5% ÷ 8, weeks taken as dependent with the factor 1.3). With
 eight chances, about one in six such screenings would pass something by luck alone. No idea gets a second version.
-
-## Reproduce
-
-[`four_ideas.py`](../scripts/four_ideas.py) holds the four ideas and the scores. The results are in `data/audit/four_ideas.json`.
-
-```powershell
-.venv\Scripts\python scripts/four_ideas.py parts   # needs load_check.py for 2024 to 2026 and backfill_weather.py
-.venv\Scripts\python scripts/four_ideas.py
-.venv\Scripts\python -m pytest tests/test_four_ideas.py -q
-```

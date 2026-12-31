@@ -1,0 +1,54 @@
+{
+  "kind": "intervals",
+  "page": "docs/noon_forecast.md",
+  "label_width": 250,
+  "title": "At noon the rest of the day can be forecast better",
+  "note": "How much lower the range loss of a forecast made at noon was, over the hours from 13:00 to 23:00.",
+  "rows": [
+    {
+      "group": "2005 to 2008, held back for this test"
+    },
+    {
+      "label": "Against the forecast of 06:00",
+      "note": "first question: passed",
+      "value": "23.1",
+      "low": "20.3",
+      "high": "25.9"
+    },
+    {
+      "label": "Against NYISO's, updated at noon",
+      "note": "second question: passed",
+      "value": "16.5",
+      "low": "14.5",
+      "high": "18.6"
+    },
+    {
+      "label": "Against the strongest simple rule",
+      "note": "built afterwards by a checker",
+      "value": "9.1",
+      "low": "7.4",
+      "high": "11.0"
+    },
+    {
+      "label": "The same, June to August",
+      "value": "3.8",
+      "low": "0.8",
+      "high": "6.8"
+    },
+    {
+      "group": "2025 and 2026, seen many times"
+    },
+    {
+      "label": "Against the forecast of 06:00",
+      "value": "13.4",
+      "low": "9.8",
+      "high": "16.8"
+    },
+    {
+      "label": "The same, 5% of days forecast highest",
+      "value": "11.0",
+      "low": "-0.9",
+      "high": "20.6"
+    }
+  ]
+}

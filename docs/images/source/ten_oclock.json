@@ -1,0 +1,21 @@
+{
+  "kind": "flow",
+  "page": "docs/how_it_works.md",
+  "also": ["README.md"],
+  "title": "Inside the forecast of 10:00",
+  "note": "On four big holidays, and when the weather bulletin is missing, the average leaves Chronos out.",
+  "columns": 4,
+  "key": {"source": "from outside", "step": "a calculation", "ours": "Gridcast's forecast"},
+  "boxes": {
+    "shared": {"at": [0, 0], "wide": 4, "title": "Weather forecast, calendar and electricity used so far", "text": "read by all three methods", "look": "source"},
+    "a": {"at": [0, 1], "title": "Weather-driven|model", "text": "weather, calendar and recent use, blended with NYISO's forecast"},
+    "iso": {"at": [1, 1], "title": "NYISO's forecast", "text": "and how far it missed lately", "look": "source"},
+    "b": {"at": [2, 1], "title": "Neural network", "text": "learns what NYISO's forecast still misses"},
+    "c": {"at": [3, 1], "title": "Chronos", "text": "continues the last 22 months. Never sees NYISO's forecast"},
+    "mix": {"at": [0, 2], "wide": 4, "title": "Average", "text": "a third each"},
+    "fix": {"at": [1, 3], "wide": 2, "title": "Weather corrections", "text": "for mild days, and for rain, snow and sun"},
+    "out": {"at": [1, 4], "wide": 2, "title": "Tomorrow, hour by hour", "text": "a forecast and its range", "look": "ours"}
+  },
+  "arrows": [["shared", "a"], ["shared", "b"], ["shared", "c"], ["iso", "a"], ["iso", "b"], ["a", "mix"], ["b", "mix"], ["c", "mix"], ["mix", "fix"], ["fix", "out"]],
+  "alt": "Flow chart. The weather forecast, the calendar and the electricity used so far go to three methods: the weather-driven model, the neural network and Chronos. NYISO's forecast and how far it missed lately go to the first two only. Chronos never sees them. The three results are averaged, a third each. Weather corrections for mild days and for rain, snow and sun follow. The result is Gridcast's forecast for each hour of tomorrow, with its range. On four big holidays, and when the weather bulletin is missing, the average leaves Chronos out."
+}

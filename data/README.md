@@ -1,17 +1,17 @@
 # Data
 
-Gridcast's main source is the New York Independent System Operator (NYISO), which runs the state's grid. This project is not
-affiliated with it.
+*What is kept where, and whose it is. Given a figure on 31 December 2026.*
 
-Only [audit/](audit) is in git, and only the files that [.gitignore](../.gitignore) names. The other folders hold source data
-or what the daily programs keep, with their logs and ledgers, and stay in my private storage
-on Amazon. So do the daily files in
-[forecasts/](../forecasts/README.md), because they contain NYISO's load forecast for New York City (Zone J). Only the ledger
-with their checksums is in git.
+Gridcast's main source is the New York Independent System Operator (NYISO), which runs the state's grid. This project is not affiliated with it.
+The source files stay private; in git are Gridcast's own results and checksums. [Words used here](../docs/words.md).
 
-The [commands to reproduce the results](../docs/reproduce.md#the-commands-in-order) make `bronze/` and `silver/` again, except
-`bronze/nyiso_first/`. Do not rebuild them in the folder that keeps the daily record: rebuilt tables may differ slightly.
-After a loss it uses one of its [copies](../docs/amazon.md#what-is-kept-twice).
+<img src="../docs/images/data.svg" width="820" alt="Flow chart of the data. Files from NYISO and the National Weather Service are kept as downloaded in data/bronze, named by checksum. Parsed tables, with the history up to November 2026, are in data/silver. Both go into data/live, the exact inputs of each forecast. From these come the daily files in forecasts, which are private while their checksums are public. From a forecast come the daily score in data/score, from 2027, once a day is over, and Gridcast's own levels as published, in data/public.">
+
+- **In git:** of this folder only this page and the files in [audit/](audit) that [.gitignore](../.gitignore) names. Of [forecasts/](../forecasts/README.md), the daily files stay
+  out, because they contain NYISO's load forecast for New York City (Zone J). The ledger with their checksums is in.
+- **Kept privately, on Amazon:** the other folders, with source data and what the daily programs keep, their logs and ledgers.
+- **To make `bronze/` and `silver/` again:** the [commands to reproduce the results](../docs/reproduce.md#the-commands-in-order) do, except for `bronze/nyiso_first/`.
+  Do not rebuild them in the folder that keeps the daily record: rebuilt tables may differ slightly. After a loss it uses one of its [copies](../docs/amazon.md#what-is-kept-twice).
 
 | Folder | Content |
 |---|---|
@@ -32,7 +32,8 @@ After a loss it uses one of its [copies](../docs/amazon.md#what-is-kept-twice).
 
 ## Sources and terms
 
-The linked terms were read on December 28, 2026.
+The linked terms were read on December 28, 2026. When a source's values count as known to a forecast is fixed in the
+[test rules](../forecasts/README.md#what-each-forecast-could-know).
 
 | Source | Used for | Terms |
 |---|---|---|

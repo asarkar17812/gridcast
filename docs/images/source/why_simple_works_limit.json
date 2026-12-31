@@ -1,0 +1,19 @@
+{
+  "kind": "bars",
+  "page": "docs/why_simple_works.md",
+  "title": "Half of NYISO's miss is a new shift each day",
+  "note": "On seen days of 2025 and 2026. NYISO's forecast missed by 125.4 MW on average.",
+  "axis": "Mean miss saved, in MW",
+  "unit": " MW",
+  "label_width": 262,
+  "rows": [
+    {"label": "The fixed correction, as it was", "value": "7.7", "look": "rule"},
+    {"group": "If the error were known beforehand"},
+    {"label": "The best 24 numbers", "note": "one for each hour of the day", "value": "8.1"},
+    {"label": "24 numbers for each season", "value": "10.0"},
+    {"label": "24 for each month of each year", "value": "11.8"},
+    {"label": "The shift of each day", "value": "61.2"},
+    {"group": "For comparison"},
+    {"label": "Gridcast at 10:00", "note": "the frozen model", "value": "14.8", "look": "ours"}
+  ]
+}

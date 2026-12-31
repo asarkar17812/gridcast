@@ -1,0 +1,14 @@
+{
+  "kind": "intervals",
+  "page": "docs/holiday_windows.md",
+  "title": "Knowing the holiday periods did not help",
+  "note": "Days around holidays: how much lower the range loss of the forecast was when the model knew them. The rule asked for 2%. 273 days are judged, 66 had been seen before.",
+  "rows": [
+    {"group": "2003 to 2008 and 2010, judged"},
+    {"label": "Each holiday period", "note": "failed", "value": "-0.2", "low": "-0.9", "high": "0.6"},
+    {"label": "Holiday periods and storms", "note": "failed", "value": "-0.2", "low": "-1.2", "high": "0.8"},
+    {"group": "2025 to 2026, seen before"},
+    {"label": "Each holiday period", "value": "1.3", "low": "0.0", "high": "3.3"},
+    {"label": "Holiday periods and storms", "note": "rests on four wet days", "value": "2.5", "low": "0.5", "high": "5.5"}
+  ]
+}

@@ -1,17 +1,18 @@
 # Is a forecast updated at noon better?
 
-*Plan and results of 28 December 2026. [The plan](#the-plan) was committed before any forecast of 2005 to 2008 was made at noon, at 06:00 or in the evening. It is unchanged but for one rounded number, marked there. Exploratory where it uses 2025 and 2026, which have been looked at many times. The frozen model, its [2027 test](../forecasts/README.md), the record and the forecasts that run every day are not touched.*
+*Plan and results of 28 December 2026. [The plan](#the-plan) was committed before any forecast of 2005 to 2008 was made at noon, at 06:00 or in the evening, and is unchanged but for one rounded number, marked there. Exploratory where it uses 2025 and 2026, which had been looked at many times. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-*Added on 28 December 2026, after the results: a noon forecast was built from this to run every day from the end of December 2026, with numbers learnt again, a stricter check on readings, and [a rule and a record of its own](noon_2027.md). The text below is as it was.*
+*Added on 28 December 2026, after the results: a noon forecast was built from this to run every day from the end of December 2026, with numbers learnt again, a stricter check on readings, and [a rule and a record of its own](noon_2027.md). The text below is as it was.* *31 December 2026: shortened since, as the first line says.*
 
-**In short:**
+**The answer:** yes, for the hours from 13:00 to 23:00. On 2005 to 2008, years held back for this test, a forecast made at noon had a range loss 23.1% (20.3 to 25.9) lower than the one made at 06:00.
 
-- **Yes, for the hours from 13:00 to 23:00.** On 2005 to 2008, held back for this test, a forecast made at noon cut the range loss of the one of 06:00 by 23.1% (20.3 to 25.9). The mean error fell from 141 to 110 MW.
-- **A simple rule made at noon does not do as well.** NYISO's forecast, updated with the same four numbers of this morning, stays 16.5% (14.5 to 18.6) behind. Against the strongest rule that an independent check could build, 9.1% (7.4 to 11.0) is left.
-- **On top of the forecasts as they run now the gain is smaller:** 13.4% (9.8 to 16.8) in 2025 and 2026. On days with a weather warning it is 14.5% (6.0 to 22.4).
-- **It leans on one meter reading,** that of 10:00. A single bad value would do more harm than the update does good, so a daily run needs a check on it. One is tested below.
+<img src="images/noon_forecast.svg" width="820" alt="Chart. At noon the rest of the day can be forecast better. How much lower the range loss of a forecast made at noon was, over the hours from 13:00 to 23:00. In brackets: 95% intervals. 2005 to 2008, held back for this test: Against the forecast of 06:00, first question: passed: 23.1% (20.3 to 25.9). Against NYISO's, updated at noon, second question: passed: 16.5% (14.5 to 18.6). Against the strongest simple rule, built afterwards by a checker: 9.1% (7.4 to 11.0). The same, June to August: 3.8% (0.8 to 6.8). 2025 and 2026, seen many times: Against the forecast of 06:00: 13.4% (9.8 to 16.8). The same, 5% of days forecast highest: 11.0% (−0.9 to 20.6).">
 
-*Range loss* is the score of the whole forecast range, and lower is better. Brackets hold 95% intervals from resampled weeks.
+[Range loss and the other words](words.md) are explained on another page.
+
+- **It knows more:** the electricity used this morning. A simple rule that knows the same does worse. Against the strongest one that an independent check could build, 9.1% (7.4 to 11.0) of the lead is left, and in summer little.
+- **On the forecasts of 2025 and 2026 the gain is smaller,** 13.4% (9.8 to 16.8).
+- **It leans on one meter reading,** that of 10:00. A single bad value would do more harm than the update does good, so a daily run needs [a check on it](#bad-meter-readings).
 
 ## Results
 
@@ -35,13 +36,13 @@
 | **Passes** | **Yes** | **Yes** |
 
 - **Each year gains,** by 21.5 to 26.0% against 06:00 and by 16.0 to 17.1% against NYISO's updated forecast.
-- **The simple rule** that the same-day forecast is compared with, NYISO's forecast plus its mean miss of today, stays 33.1% (30.8 to 35.4) behind.
-- **The narrower ranges fit:** 90.0% of hours lie inside the 90% range. They bring 7.4% of range loss by themselves.
 - **It is no gain every day.** On 19% of days the noon forecast did worse than that of 06:00.
+- **The narrower ranges fit:** 90.0% of hours lie inside the 90% range. They bring 7.4% of range loss by themselves.
+- **The simple rule of the same-day forecast,** NYISO's forecast plus its mean miss of today, stays 33.1% (30.8 to 35.4) behind.
 
 ### 2025 and January to November 2026
 
-The same numbers, on top of the forecast of 06:00 as it runs now, with its weather news. 699 days. These years have been looked at many times, so this confirms nothing.
+The same numbers, on top of the forecast of 06:00 as it runs now, with its weather news. 699 days that had been looked at many times, so this confirms nothing.
 
 | | Against 06:00 | Against NYISO's forecast updated at noon |
 |---|---|---|
@@ -51,14 +52,16 @@ The same numbers, on top of the forecast of 06:00 as it runs now, with its weath
 | 5% of days forecast highest | 11.0% (-0.9 to 20.6) | 7.8% (1.6 to 13.3) |
 | Mean error, MW | 107 → 93 | 102 → 93 |
 
-- **Heavy weather days** gain about as much as others in percent, and more in MW: their mean error falls from 184 to 154.
+- **On days with a warning** the mean error falls from 184 to 154 MW.
 - **Its ranges are too narrow here:** 86.6% of hours lie inside the 90% range. A daily run should learn its numbers from recent years as well.
 
 ### What an independent check found
 
-A second program, written from the plan, with the settings that the plan leaves out taken from the scripts, gave the same cuts and statistics, and no forecast changed when load from 11:00 on was replaced by random numbers. Three points came out of it, all after the judging:
+A second program, written from the plan and, where the plan is silent, with the settings of the scripts, gave the same cuts and statistics. No forecast changed when load from 11:00 on was replaced by random numbers. Three points came out of it, all after the judging.
 
-**Stronger rivals.** NYISO's forecast in question B gets the same noon step, but not the better centre of the stronger simple rule, nor the evening and morning steps that Gridcast's forecast has behind it. Gridcast's lead in range loss, 2005 to 2008:
+#### Stronger rivals
+
+NYISO's forecast in question B gets the same noon step, but not all the steps that Gridcast's forecast has behind it. Gridcast's lead in range loss over rules that get more of them, 2005 to 2008:
 
 | Updated at noon | All days | June to August |
 |---|---|---|
@@ -69,7 +72,9 @@ A second program, written from the plan, with the settings that the plan leaves 
 
 Question B would pass against each of them. The last is the fairest measure of what Gridcast adds at noon, and in summer it is thin.
 
-**Bad meter readings.** The share of 10:00 is large, so its errors are too. Each fault below is put into every day of 2005 to 2008. Range loss in MW, with 42.3 for the forecast of 06:00:
+#### Bad meter readings
+
+The share of 10:00 is large, so its errors are too. Each fault below is put into every day of 2005 to 2008. Range loss in MW, with 42.3 for the forecast of 06:00:
 
 | Fault | As judged | With a check |
 |---|---|---|
@@ -83,26 +88,39 @@ Question B would pass against each of them. The last is the fairest measure of w
 | 09:00 reads zero | 94.5 | 35.4 |
 | 10:00 reads zero | 189.4 | 39.0 |
 
-The check: if the miss jumps by more than 1.2 quarters of the range between 09:00 and 10:00, the one of the two that is further from the median of 06:00 to 08:00 counts as missing. If 09:00 is missing already, 10:00 may differ from 08:00 by 1.9. On 2012 to 2019, 999 days in 1,000 had smaller jumps. It costs nothing on good days and acts on 0.4% of them.
-It takes most of the harm away, not all: a reading of 10:00 that is 5% too high, or repeats 09:00, still leaves the noon forecast behind that of 06:00 on average. Its form was worked out on these same years, so its table shows how it behaves and proves nothing.
+- **The check takes most of the harm away, not all.** With a reading of 10:00 that is 5% too high, or repeats 09:00, the noon forecast is still worse than that of 06:00 on average.
+- **It costs nothing on good days,** and acts on 0.4% of them.
+- **Its form was worked out on these same years,** so the table shows how it behaves and proves nothing.
 
-**Weeks are alike.** For question A a factor of 1.2 to 1.5 fits better than 1.3. Even with 1.5 its statistic is 8.
+<details><summary>How the check works</summary>
+
+If the miss jumps by more than 1.2 quarters of the range between 09:00 and 10:00, the one of the two that is further from the median of 06:00 to 08:00 counts as missing. If 09:00 is missing already, 10:00 may differ from 08:00 by 1.9. On 2012 to 2019, 999 days in 1,000 had smaller jumps.
+
+</details>
+
+#### Weeks are alike
+
+For question A a factor of 1.2 to 1.5 fits better than the plan's 1.3. Even with 1.5 its statistic is 8.
 
 ### If it were to run every day
 
 *Added on 28 December 2026:* all four points are part of [the forecast that was built](noon_2027.md).
 
-- It needs no new data, no new source and seconds of computing: the forecast of 06:00 and this morning's load.
+- It needs no new data and seconds of computing: the forecast of 06:00 and this morning's load.
 - It needs the check above. A 10:00 value equal to that of 09:00 should count as missing too, and with no load after 05:00 it should save nothing.
 - Its numbers should be learnt again with 2024 to 2026 included.
 - It would be a fourth forecast with a record and a rule of its own. The other three and their tests would stay as they are.
 
 ### Limits
 
-- Load for an hour is taken as known two hours after the hour starts, as in the other forecasts here. NYISO's first values can differ from the archived ones used here. That was not measured.
+- Load for an hour is taken as known two hours after the hour starts. NYISO's first values can differ from the archived ones used here. That was not measured.
 - Stuck readings were removed with hindsight. In the years judged this touched no value of 09:00 or 10:00.
 - For 2005 to 2008 both forecasts know load alone. Newer weather would help the forecast of 06:00 a little, as in 2025 and 2026.
 - The stronger rivals and the check on readings were tried on years already judged.
+
+## How to make this again
+
+After `scripts/old_years.py download` and `build`, `scripts/structure.py fit 2011-01 2019-12`, and `scripts/first_years.py download`, `inputs` and `forecasts`: `python scripts/noon.py develop`, then `judge`, `checked` and `recent`. Results are in [data/audit/noon.json](../data/audit/noon.json). The last row of the [stronger rivals](#stronger-rivals) is not in it: it comes from the reviewer's own program.
 
 ## The plan
 
@@ -183,7 +201,3 @@ A question passes if
 A noon forecast is recommended only if both pass. Whether it runs every day is its author's decision.
 
 Shown beside them and deciding nothing: years, hours ahead, the 5% of days forecast highest, the simple rule, the evening forecast, and the share of hours inside the 90% range. Afterwards the same numbers are tried on 2025 and January to November 2026, on top of the forecast of 06:00 as it runs now with its weather news.
-
-## How to make this again
-
-After `scripts/old_years.py download` and `build`, `scripts/structure.py fit 2011-01 2019-12`, and `scripts/first_years.py download`, `inputs` and `forecasts`: `python scripts/noon.py develop`, then `judge`, `checked` and `recent`. Results are in [data/audit/noon.json](../data/audit/noon.json).

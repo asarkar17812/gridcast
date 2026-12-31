@@ -1,0 +1,18 @@
+{
+  "kind": "intervals",
+  "page": "docs/range_width.md",
+  "alt": "Chart. Only one rule gained, and not in spring. How much lower the range loss was on days of 2013 to 2019 with each rule for the width of the range. None passed. In brackets: 98.75% intervals. Forecast of 10:00 for tomorrow: Wider on busy days, a very small loss: −0.02% (−0.03 to −0.00). Wider when weather forecasts disagree: 0.05% (−0.03 to 0.13). Width after recent misses: 0.02% (−0.04 to 0.08). Forecast of 06:00, narrower: All hours: 1.70% (1.26 to 2.16). June to August: 2.57% (1.91 to 3.32). March to May, here it fails: −0.14% (−0.98 to 0.81).",
+  "foot": "Lines are 98.75% intervals, wider than usual because four rules are tried. A full dot: the interval leaves out zero. A hollow one: it could be chance.",
+  "title": "Only one rule gained, and not in spring",
+  "note": "How much lower the range loss was on days of 2013 to 2019 with each rule for the width of the range. None passed.",
+  "rows": [
+    {"group": "Forecast of 10:00 for tomorrow"},
+    {"label": "Wider on busy days", "note": "a very small loss", "value": "-0.02", "low": "-0.03", "high": "-0.00"},
+    {"label": "Wider when weather forecasts disagree", "value": "0.05", "low": "-0.03", "high": "0.13"},
+    {"label": "Width after recent misses", "value": "0.02", "low": "-0.04", "high": "0.08"},
+    {"group": "Forecast of 06:00, narrower"},
+    {"label": "All hours", "value": "1.70", "low": "1.26", "high": "2.16"},
+    {"label": "June to August", "value": "2.57", "low": "1.91", "high": "3.32"},
+    {"label": "March to May", "note": "here it fails", "value": "-0.14", "low": "-0.98", "high": "0.81"}
+  ]
+}

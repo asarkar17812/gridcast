@@ -1,9 +1,16 @@
 # Other forecasting methods, alone and mixed into Gridcast
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) reached GitHub at 09:35 New York time and the first scores at 12:06, as [its commits show](#when-the-plan-was-uploaded). The frozen model and its [2027 test](../forecasts/README.md) are not touched. A pass here changes no forecast by itself.*
+*Plan and results of 27 December 2026. The [plan was on GitHub](#when-the-plan-was-uploaded) before the first scores. 2025 and 2026 had been looked at many times. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** none of seven other methods is better than Gridcast by itself. Mixed into it, they make the forecast of 10:00 better: by 11.4% (9.4 to 13.5) on 2015 to 2019, and by 5.8% (3.5 to 7.9) from 16 January 2025 to November 2026. The two that matter are a neural network, and a model trained beforehand on public time series that never sees
-NYISO's forecast. They help because they miss on other days than Gridcast does. The mixture still fails one mark of the plan: on recent days it is not shown that the pretrained model itself adds anything to the rest.
+**The answer:** none of seven other methods is better than Gridcast by itself. Mixed into it, they make the forecast of 10:00 better, by 5.8% (3.5 to 7.9) from January 2025 to November 2026. One mark of the plan was missed: on these recent days it is not shown that one of the two most useful methods, the pretrained one, adds anything to the rest.
+
+<img src="images/other_methods.svg" width="820" alt="Chart. None is better alone. Mixed in, they help. How much lower the range loss was than that of Gridcast, the frozen model of three parts. 2025 and 2026 had been seen many times. The other four methods did worse alone. In brackets: 95% intervals. Alone, 2015 to 2019: best three: Neural network: −2.3% (−5.8 to 1.2). Pretrained on time series: −3.4% (−7.9 to 1.1). Quantile regression: −4.1% (−5.8 to −2.4). All seven mixed into Gridcast: 2015 to 2019, the pretrained model may have seen these years: 11.4% (9.4 to 13.5). January 2025 to November 2026: 5.8% (3.5 to 7.9). The mark that was missed: All seven against six, without the pretrained time series, since January 2025: 2.6% (−0.5 to 6.4).">
+
+"Gridcast" is here the [frozen model](words.md#the-forecasts). The [other words](words.md) are explained there too.
+
+**Why it helps:** the two methods that matter miss on other days than Gridcast does. One is a neural network. The other was trained beforehand on public time series and never sees NYISO's forecast.
+
+**What followed:** [an equal mix of three methods](#how-to-mix-them-into-gridcast), now part of the forecast of record for 2027. It was put together after these results, so they do not test it. The [busiest days of 2003 to 2008](extreme_days.md) did, and 2027 will.
 
 ## Results
 
@@ -23,17 +30,9 @@ Cut in range loss against Gridcast. A minus means worse.
 | *Gridcast's weather-driven part* | 2.4% (1.2 to 3.6) | -0.3% (-1.7 to 1.1) | 0.97, 0.99 |
 | *The stronger simple rule* | -13.8% (-15.4 to -12.2) | -6.8% (-8.7 to -5.0) | 0.97, 0.99 |
 
-*Misses alike* is the correlation between the misses of a method's middle forecast and Gridcast's: at 1 they always miss together. 43,823 hours of 2015 to 2019 and 16,765 of 2025 to November 2026. Gridcast's own range loss there is 36.2 and 32.3 MW.
+*Misses alike* is the correlation between a method's misses and Gridcast's: at 1 they always miss together. 43,823 hours of 2015 to 2019 and 16,765 of 2025 to November 2026. Gridcast's own range loss is 36.2 and 32.3 MW.
 
 ### The mixtures
-
-| Weights, fixed on 2011 to 2014 | Weather-driven part | Linear part | Neural network | Network without NYISO | Pretrained, tables | Pretrained, time series |
-|---|---|---|---|---|---|---|
-| With six methods | 0.51 | 0 | 0.31 | 0.11 | 0.07 | not offered |
-| With all seven | 0.30 | 0 | 0.28 | 0 | 0.01 | 0.41 |
-| *Three parts, new weights* | 0.76 | 0.24 | | | | |
-
-Boosted trees, similar days, the random forest and quantile regression got no weight.
 
 | Cut in range loss | 2015 to 2019 | Statistic | From 16 January 2025 | Statistic |
 |---|---|---|---|---|
@@ -44,18 +43,32 @@ Boosted trees, similar days, the random forest and quantile regression got no we
 | against the three parts with new weights | 4.4% (3.2 to 5.7) | 5.1 | 2.7% (-0.4 to 5.2) | 1.4 |
 | *Half Gridcast, half pretrained* | 8.1% (6.1 to 10.2) | 5.3 | 2.6% (0.1 to 5.0), all of 2025 and 2026 | 1.5 |
 
-**By the plan's rule:**
+"Six" leaves out the pretrained time series. **By [the plan's rule](#the-rule):**
 
 - **2015 to 2019:** both mixtures pass every mark.
-- **With all seven, recent days:** better than Gridcast and than new weights alone, in both years and in summer. It misses one mark, the 2.5 against the mixture with six. So the mixture is better than Gridcast, but the credit cannot be given to the pretrained series.
+- **With all seven, recent days:** better than Gridcast and than new weights alone, in both years and in summer. It misses one mark: against the mixture with six its statistic had to be 2.5. So the credit cannot be given to the pretrained series.
 - **With six, recent days:** does not carry over. It was 0.3% worse than Gridcast in 2025 and 7.1% better in 2026.
 - **No method by itself** is better than Gridcast.
 
-In MW, the mixture with all seven lowered the mean error from 122.9 to 108.5 on 2015 to 2019 and from 110.6 to 104.3 on 2025 and 2026.
+The mixture with all seven lowered the mean error from 122.9 to 108.5 MW on 2015 to 2019, and from 110.6 to 104.3 on 2025 and 2026.
+
+<details><summary>How much each method counts in the mixtures</summary>
+
+| Weights, fixed on 2011 to 2014 | Weather-driven part | Linear part | Neural network | Network without NYISO | Pretrained, tables | Pretrained, time series |
+|---|---|---|---|---|---|---|
+| With six methods | 0.51 | 0 | 0.31 | 0.11 | 0.07 | not offered |
+| With all seven | 0.30 | 0 | 0.28 | 0 | 0.01 | 0.41 |
+| *Three parts, new weights* | 0.76 | 0.24 | | | | |
+
+Boosted trees, similar days, the random forest and quantile regression got no weight.
+
+</details>
 
 ### Case by case
 
-The mixture with all seven against Gridcast is above zero in all [ten cases](all_cases.md#words-used-here) of the recent years. Nothing tried before at 10:00 had done that. Two of the ten intervals still hold zero, 2025 and September to November, and two more come close to it.
+In recent years the mixture with all seven beat Gridcast in all [ten cases](words.md), which nothing tried before at 10:00 had done. But two of the ten intervals still hold zero, 2025 and September to November, and two more come close to it.
+
+<details><summary>Years, seasons and levels of peak load</summary>
 
 | Case | 2015 to 2019 | 2025 and January to November 2026 |
 |---|---|---|
@@ -70,29 +83,30 @@ The mixture with all seven against Gridcast is above zero in all [ten cases](all
 | 9,000 MW or more | 9.8% (4.7 to 14.6) | 10.0% (3.1 to 15.0) |
 | *5% of hours forecast highest* | 8.1% (2.8 to 12.6) | 10.1% (5.6 to 13.9) |
 
-With the [correction for mild days](mild_day_2027.md) on both sides the cut is 11.0% (9.0 to 13.1) and 5.0% (2.5 to 7.3).
-93.0 and 92.3% of hours lie inside its 90% range, so the ranges are a little too wide. Gridcast's hold 91.4 and 89.4%.
+</details>
+
+- With the [correction for mild days](mild_day_2027.md) on both sides the cut is 11.0% (9.0 to 13.1) and 5.0% (2.5 to 7.3).
+- Its 90% range holds 93.0 and 92.3% of hours, a little too many. Gridcast's holds 91.4 and 89.4%.
 
 ## Why
 
 *Looked at after the results.*
 
-- **Two forecasts help each other when they miss on different days.** Two equally good forecasts whose misses have a correlation of 0.97 lose less than 1% of their typical miss (root mean square) when averaged. At 0.64 they lose 9%.
-- **Most other methods miss together with Gridcast.** All three of its parts start from NYISO's forecast and correct it. So do similar days, the forest and quantile regression, with the same inputs. Whatever NYISO could not foresee, they all miss. A new formula on the same inputs adds little.
-- **The neural network bends differently.** It has the same inputs but learns the whole day at once. By itself it is about as good as Gridcast, and its misses are less alike.
-- **The pretrained time series never sees NYISO's forecast.** It carries load on from the last 22 months and the weather forecast. That makes it the most independent of the good ones.
-- **Independence is not enough.** The network without NYISO is as independent, but 41 to 66% worse, so it is of little use.
+- **Two forecasts help each other when they miss on different days.** If the misses of two equally good ones have a correlation of 0.97, averaging takes less than 1% off the typical miss (root mean square). At 0.64 it takes off 9%.
+- **Most other methods miss together with Gridcast.** Like Gridcast they start from NYISO's forecast, so what NYISO could not foresee, they all miss.
+- **The two that help are different.** The network has the same inputs but learns the whole day at once. The pretrained series never sees NYISO's forecast: it carries on the load of the last 22 months, given the weather.
+- **Being different is not enough.** The network without NYISO is as independent, but 41 to 66% worse, so it is of little use.
 - **The gain comes on days when NYISO is far off:** 15.2% and 10.7%, old and recent years, on the third of days with NYISO's largest misses. On the third with the smallest it is 0.9% and -4.5%. Those days are only known afterwards.
-- **It is largest in the first hours of the day,** 15.5 and 8.8% from midnight to 06:00, and 9 to 13% and about 5% after that.
-- **It is the middle that improves.** Gridcast's own range around the mixture's middle forecast already gives most of the gain: 9.9% of 11.4 and 4.9% of 5.8.
+- **It is largest from midnight to 06:00,** 15.5 and 8.8%. After that it is 9 to 13% and about 5%.
+- **It is the middle that improves.** With Gridcast's own range around it, the mixture's middle already gives 9.9% of the 11.4 and 4.9% of the 5.8.
 
-**What weakens them**
+**What weakens them:**
 
-- **The network wants a long record.** Fitted on 24 months instead of 36, its range loss was 4.5% higher in 15 test months of 2015 to 2019. The weather-driven part lost 0.2%. Today's record starts in February 2023, and the network was worse than Gridcast in 2025 (-5.5%) and better in 2026 (6.5%).
-- **Heat beyond its experience.** In the week of 23 to 29 June 2025 the network without NYISO was up to 1,650 MW too low. That one week made 69% of the lead of all seven over six in recent years. Without it the pretrained series adds 0.9% (-1.0 to 2.6) to the six. The mixture's lead over Gridcast hardly depends on it: 5.4% without that week, 5.8% with it.
-- **The pretrained series lost ground.** It was 3.4% worse than Gridcast on 2015 to 2019 and 11.4% worse on 2025 and 2026, most of all from September to November (-31%).
+- **The network wants a long record.** Fitted on 24 months instead of 36, its range loss was 4.5% higher in 15 test months of 2015 to 2019, that of the weather-driven part 0.2%. Today's record starts in February 2023, and the network was worse than Gridcast in 2025 (-5.5%) and better in 2026 (6.5%).
+- **Heat beyond its experience.** In the week of 23 to 29 June 2025 the network without NYISO was up to 1,650 MW too low. That one week made 69% of the lead of all seven over six in recent years. Without it the pretrained series adds 0.9% (-1.0 to 2.6) to the six. The mixture's lead over Gridcast hardly depends on it: 5.4% without that week.
+- **The pretrained series lost ground.** Against Gridcast it was 3.4% worse on 2015 to 2019 and 11.4% worse on 2025 and 2026, most of all from September to November (-31%).
 
-**Had the pretrained model seen the old years?** It cannot be told. Its lead over the network without NYISO, which cannot have seen anything, did not clearly change in July 2015, when those public data begin. But a head start of a tenth would go unnoticed. That is why the recent days decide.
+**Had the pretrained model seen the old years?** It cannot be told. Its lead over the network without NYISO did not clearly change in July 2015, when the public data it learnt from begin. But a head start of a tenth would go unnoticed. That is why the recent days decide.
 
 ## How to mix them into Gridcast
 
@@ -104,25 +118,31 @@ Five of the seven can be left out. These smaller mixtures were made *after the r
 | The same two and the pretrained series: 0.30, 0.29, 0.41 | 11.4% (9.3 to 13.5) | 5.8% (3.5 to 8.0) | 3.3 and 8.1% | 6.4% (3.5 to 9.0) |
 | **The same three, a third each** | 11.5% (9.7 to 13.4) | 6.5% (4.5 to 8.4) | 3.9 and 8.9% | 6.3% (3.7 to 8.4) |
 
-- **Average the seven levels one by one,** with fixed weights. Weights hardly matter as long as all three count: a third each does as well as fitted ones. [Weights that follow recent results](four_ideas.md) gained nothing before.
-- **The cost is small.** The pretrained series takes about 5 seconds a day on one processor core and needs no fitting. The network is refitted once a month, in about 25 seconds. Both need the PyTorch package, which the daily run does not have. The pretrained model is free to use (Apache 2.0) and is kept at one fixed version.
-- **What follows:** the average of the three, a third each, is proposed as a candidate for the next version. It has to prove itself on days that nobody has seen, with a rule and a program fixed before the first of them. The frozen model stays as it is through 2027. *Added on 27 December 2026:* [the rule and the program](mix_2027.md) for the days of 2027. *Added on 28 December 2026:* it is now part of the [forecast of record for 2027](combined_2027.md).
+- **Average the seven levels one by one,** with fixed weights. A third each does as well as fitted weights, and [weights that follow recent results](four_ideas.md) gained nothing before.
+- **The cost is small:** about 5 seconds a day for the pretrained series, on one processor core, and 25 seconds a month to refit the network. Both need the PyTorch package, which the daily run does not have. The pretrained model is free to use (Apache 2.0) and is kept at one fixed version.
+- **What follows:** the average of the three, a third each, is proposed as a candidate for the next version. It has to prove itself on days that nobody has seen. The frozen model stays as it is through 2027. *Added on 27 December 2026:* [the rule and the program](mix_2027.md) for the days of 2027. *Added on 28 December 2026:* it is now part of the [forecast of record for 2027](combined_2027.md).
 
 ## What this does not show
 
 - **How it does live.** The load here is NYISO's final version. The pretrained series reads load directly, so later corrections could favour it. Their size could not be measured.
 - **That 2025 is settled.** By itself that year gives 3.4% (-0.3 to 6.5), and September to November 2025 was worse than Gridcast.
 - **That the gain is 11%.** On 2015 to 2019 the pretrained model may have had help, Gridcast stands in with [older weather bulletins](range_width.md) and three years of training, and its three parts gain 3.3% there from new weights alone. The recent 5.8% is the better guess.
-- **That the evening forecast gains as well.** It starts from the forecast of 10:00 and corrects it by the load of the day. A mixture under it was not tried.
-- **That larger pretrained models would do better.** Only the 46-million version was tried in full. The larger ones are too slow for a study on four processor cores.
+- **That the evening forecast gains as well.** It starts from the forecast of 10:00 and corrects it by the load of the day. A mixture under it was not tried. *Added on 31 December 2026:* it was [tried the next day](next_ideas.md).
+- **That larger pretrained models would do better.** Only the version with 46 million parameters was tried in full. The larger ones are too slow here.
 - **That these years can be used again.** 2015 to 2019 is now used for this question too.
 
 ## How it was checked
 
-Two independent checks were made. The first read the plan and the code before any later year was forecast and led to the [amendment](#changed-before-any-score). The second recomputed every main figure with code of its own and got the same. It made 20 saved forecasts again from inputs in which everything after 10:00 had been replaced with nonsense, four of the days being clock changes,
-and none moved by more than 0.0002 MW. With blocks of four weeks instead of one, the interval for the recent days is 3.4 to 7.9%. The parts on the hot week, the shorter record and the range come from it. While looking for NYISO's values in tracked files, it printed one monthly average that pools 2022 to 2026, from a public file of the app. Nothing was chosen from it.
+Two independent checks were made.
 
-The published scores of Gridcast for 2025 and 2026 came out exactly. The figures are in `data/audit/other_methods.json`, except those from the second check. The forecasts take about three hours on four processor cores and need Python 3.12 with packages that Gridcast does not use:
+- **The first** read the plan and the code before any later year was forecast. It led to the [amendment](#changed-before-any-score).
+- **The second** recomputed every main figure with code of its own and got the same. It also made 20 saved forecasts again, four of them for clock changes, from inputs in which everything after 10:00 had been replaced with nonsense. None moved by more than 0.0002 MW. With blocks of four weeks instead of one, the interval for the recent days is 3.4 to 7.9%. The parts on the hot week, the shorter record and the range come from it. While looking for NYISO's values in tracked files, it printed one monthly average that pools 2022 to 2026, from a public file of the app. Nothing was chosen from it.
+
+The published scores of Gridcast for 2025 and 2026 came out exactly. The figures are in `data/audit/other_methods.json`, except those from the second check.
+
+<details><summary>How to make this again: about three hours on four processor cores</summary>
+
+It needs Python 3.12 with packages that Gridcast does not use:
 
 ```
 pip install torch==2.16.0 chronos-forecasting==3.0.0 tabicl==2.2.1 scikit-learn==1.10.0 lightgbm==4.7.0 pandas==2.3.3 scipy pyarrow requests
@@ -130,6 +150,8 @@ python scripts/older_years.py download      # then inputs and forecasts
 python scripts/other_methods.py fit old     # then fit recent, pretrained old and pretrained recent
 python scripts/other_methods.py develop     # then judge (once), recent and after
 ```
+
+</details>
 
 ## The plan
 
