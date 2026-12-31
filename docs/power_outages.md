@@ -132,9 +132,26 @@ The threshold of 1,000 customers and that of two buildings were set by how often
 
 On those years, forecast in the same way, the surprise of tomorrow's forecast was 6.8% (95% interval 4.1 to 9.6) below the usual chance for the boroughs and about 4.9% for the districts, whose chances above 10% were about a fifth too high.
 
+## The daily forecast
+
+`src/gridcast/outage_forecast.py` makes it for the districts, for today and the two days after. It needs nothing but Python and gives the same chances as the tested method (`tests/test_outages.py`). The weights are learnt from every day up to 28 December 2026 (`src/gridcast/outages.json`).
+
+- **What the site gets:** the chance beside the usual one, both cut off at 20%, and what raises the chance if it is well above the usual: heat, wind, rain, cold, or recent reports. A page must call them chances of *reports*, never of outages, and must not call a district safe.
+- **What is kept:** every forecast as it was made, before the days came, so that it can be scored.
+- **When a source fails,** no forecast is made. The site's file says for which days and when it was made, so a page can hide an old one.
+
+[`infra/outages.yaml`](../infra/outages.yaml) describes the run on Amazon, a stack of its own named `gridcast-outages`: one small function, started at 9:40, 10:40 and 12:40 in New York. A later start does nothing once the day's file is there. The [daily jobs](amazon.md) have no part in it. By hand:
+
+1. `python scripts/outages_on_amazon.py > outages_whole.yaml` puts the program and its weights into the template.
+2. Make a change set of the stack with it, as text, with the parameter `Bucket` (the app's data bucket), the capability `CAPABILITY_NAMED_IAM` and the role `gridcast-outages-setup`, which only CloudFormation can use and only for this stack. Read it, then run it.
+3. `Schedule` and `Alarm` are off until they are set to `ENABLED`. The alarm needs `AlarmTopic`.
+
+To end it, delete the stack, then that role. The bucket with the kept forecasts stays.
+
 ## Later
 
 - **The boroughs can be asked again.** EAGLE-I published 2025 in February 2026, so 2026 should follow early in 2027. *Fixed on 31 December 2026, before those numbers exist:* the forecast for the boroughs is shown only if, on 2022 to 2026 together, points 1 to 3 hold with 99% intervals and the cut against the rule from warnings on 2026 alone is above zero.
+- **The districts are scored on the forecasts of 2027** when the year is over, by points 1 and 2 of [the test](#the-test) and beside the usual chance with weekday and recent reports. *Also fixed on 31 December 2026.*
 - **Sources that were left out:** the fire department's electrical calls by district since 2005, because they are published only every few months; Con Edison's live outage map, because its [terms](https://www.coned.com/en/terms-and-conditions) forbid collecting it by program without written consent; and the city's list of emergencies, which stopped in 2022.
 
 ## Make it again
@@ -145,4 +162,5 @@ python scripts/power_outages.py explore
 python scripts/power_outages.py judge
 python scripts/power_outages.py review
 python scripts/power_outages.py record
+python scripts/power_outages.py fit
 ```

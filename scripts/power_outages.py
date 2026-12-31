@@ -42,8 +42,8 @@ BANDS = (0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 1)
 # --- what happened ------------------------------------------------------------------------
 
 
-def customers_out() -> pd.DataFrame:
-    """Per day and borough the most customers without power at one reading. No row in the source means that no outage was shown."""
+def customers_out(readings: int = 1) -> pd.DataFrame:
+    """Per day and borough the most customers without power at one reading, or the most at this many. No row in the source means that no outage was shown."""
     parts = []
     for year in data.EAGLE:
         t = pd.read_csv(data.HOME / f"eagle_{year}.csv", dtype={"fips_code": str})
@@ -51,7 +51,9 @@ def customers_out() -> pd.DataFrame:
         parts.append(t[["fips_code", "run_start_time", "out"]])
     t = pd.concat(parts, ignore_index=True).dropna()
     local = pd.to_datetime(t["run_start_time"], utc=True).dt.tz_convert(EASTERN).dt.tz_localize(None)
-    most = t.groupby([local.dt.normalize().rename("day"), t["fips_code"].map(COUNTY).rename("area")])["out"].max().unstack()
+    keys = [local.dt.normalize().rename("day"), t["fips_code"].map(COUNTY).rename("area")]
+    t = t.sort_values("out", ascending=False)
+    most = t[t.groupby(keys).cumcount() == readings - 1].groupby(keys)["out"].max().unstack()
     most = most.reindex(pd.date_range(FIRST["homes"], LAST["homes"], name="day")).fillna(0)
     for b, (a, z) in GAP.items():
         most.loc[a:z, b] = np.nan
@@ -295,12 +297,27 @@ def past(folder: Path) -> None:
         out[level] = {"event": EVENTS[event], "areas": {a: {"months": [int(v) for v in hit[a].groupby(month).sum()], "covered": [int(v) for v in size[a].notna().groupby(month).sum()], "days": int(hit[a].sum())} for a in size}}
         if event == "homes":
             out[level]["any"] = {"days": int(hit.any(axis=1).sum()), "covered": len(hit)}
-            out[level]["worst"] = {a: [{"day": f"{d:%Y-%m-%d}", "customers": int(v)} for d, v in size[a].nlargest(5).items()] for a in size}
+            sure = customers_out(readings=2)  # one reading by itself can be an error of the map
+            out[level]["worst"] = {a: [{"day": f"{d:%Y-%m-%d}", "customers": int(v)} for d, v in sure[a].nlargest(5).items()] for a in sure}
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "past_outages.json").write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     for level in ("boroughs", "districts"):
         t = pd.DataFrame({a: v["months"] for a, v in out[level]["areas"].items()}).T
         print(t.assign(days=t.sum(axis=1), covered=[sum(v["covered"]) for v in out[level]["areas"].values()]).to_string() if level == "boroughs" else t.sum(axis=1).describe())
+
+
+def fit() -> None:
+    """The weights for a daily forecast of the reports, learnt from every day that is known. The boroughs did not pass, so they get none."""
+    out = {}
+    for h in o.AHEAD:
+        d = table("reports", h, LAST["reports"])
+        out[str(h)] = {}
+        for k in ("usual", "weather"):
+            beta, size = learn("reports", d, k)
+            out[str(h)] |= {k: beta.tolist(), f"{k}_size": size}
+    about = f"Weights of the daily forecast of reports to 311, by days ahead, from scripts/power_outages.py fit. Learnt from {d['day'].min():%Y-%m-%d} to {d['day'].max():%Y-%m-%d}."
+    WEIGHTS.write_text(json.dumps({"about": about, "reports": out}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(about)
 
 
 def save(part: str, result: dict) -> None:
@@ -314,4 +331,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "past":
         past(Path(sys.argv[2]))
     else:
-        {"explore": explore, "judge": judge, "review": review, "record": record}[sys.argv[1]]()
+        {"explore": explore, "judge": judge, "review": review, "record": record, "fit": fit}[sys.argv[1]]()
