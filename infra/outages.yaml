@@ -1,0 +1,98 @@
+# The daily forecast of reports to 311 of homes without electricity, for the site's map page: docs/power_outages.md.
+# A stack of its own, gridcast-outages, apart from the daily jobs in infra/daily_run.yaml and from the app in app/infra.
+#
+#   schedule ─ small function ─┬─ NOAA's public bucket and NYC Open Data
+#                              ├─ outages.json in the app's data bucket, for the site
+#                              └─ a file a day in a bucket of its own, to be scored later. It stays when the stack is deleted
+#
+# It reads nothing of NYISO's, holds no sign-in, and can delete nothing.
+# `python scripts/outages_on_amazon.py` puts the program and its weights in where it says PROGRAM and prints the whole template.
+Description: Gridcast's daily forecast of reports of homes without electricity
+
+Parameters:
+  Bucket: {Type: String, Description: "The app's data bucket: app/infra/api.tf"}
+  Schedule: {Type: String, Default: DISABLED, AllowedValues: [ENABLED, DISABLED]}
+  Alarm: {Type: String, Default: DISABLED, AllowedValues: [ENABLED, DISABLED]}
+  AlarmTopic: {Type: String, Default: none, Description: "The topic that sends the e-mails: app/infra/alarm.tf"}
+
+Conditions:
+  Mail: !Equals [!Ref Alarm, ENABLED]
+
+Resources:
+  Log: {Type: "AWS::Logs::LogGroup", Properties: {LogGroupName: /gridcast-outages/run, RetentionInDays: 30}}
+
+  Record: # of every forecast as it was made, before the days came
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "gridcast-outages-${AWS::AccountId}"
+      VersioningConfiguration: {Status: Enabled}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+
+  RunRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: gridcast-outages-run
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: lambda.amazonaws.com}}]}
+      Policies:
+        - PolicyName: run
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:PutObject", Resource: [!Sub "arn:aws:s3:::${Bucket}/outages.json", !Sub "${Record.Arn}/*"]}
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Record.Arn}
+              - {Effect: Allow, Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: !GetAtt Log.Arn}
+
+  Run:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: gridcast-outages
+      Runtime: python3.14
+      Architectures: [arm64]
+      Handler: index.run
+      Role: !GetAtt RunRole.Arn
+      Timeout: 180
+      MemorySize: 512
+      LoggingConfig: {LogGroup: !Ref Log}
+      Environment: {Variables: {BUCKET: !Ref Bucket, RECORD: !Ref Record}}
+      Code:
+        ZipFile: |
+          PROGRAM
+
+  StartRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: gridcast-outages-start
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "sts:AssumeRole", Principal: {Service: scheduler.amazonaws.com}, Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]}
+      Policies:
+        - PolicyName: start
+          PolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "lambda:InvokeFunction", Resource: !GetAtt Run.Arn}]}
+
+  Mornings: # the weather run of the night is out by 4:00 in New York, the city's records of two days before by then too. A later start does nothing once the day's file is there
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: gridcast-outages
+      State: !Ref Schedule
+      ScheduleExpression: "cron(40 9,10,12 * * ? *)"
+      ScheduleExpressionTimezone: America/New_York
+      FlexibleTimeWindow: {Mode: "OFF"}
+      Target: {Arn: !GetAtt Run.Arn, RoleArn: !GetAtt StartRole.Arn, RetryPolicy: {MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 900}}
+
+  NoneMade: # one e-mail when a whole day has no start that worked, and one when it works again
+    Type: AWS::CloudWatch::Alarm
+    Condition: Mail
+    Properties:
+      AlarmName: gridcast-outages
+      AlarmDescription: "ALARM: the map page's forecast of outage reports was not made today, so the page hides it. Nothing else is touched. The log /gridcast-outages/run says why. OK: it works again."
+      Metrics:
+        - {Id: worked, Expression: "runs - errors", Label: "Starts that worked", ReturnData: true}
+        - {Id: runs, ReturnData: false, MetricStat: {Stat: Sum, Period: 86400, Metric: {Namespace: AWS/Lambda, MetricName: Invocations, Dimensions: [{Name: FunctionName, Value: !Ref Run}]}}}
+        - {Id: errors, ReturnData: false, MetricStat: {Stat: Sum, Period: 86400, Metric: {Namespace: AWS/Lambda, MetricName: Errors, Dimensions: [{Name: FunctionName, Value: !Ref Run}]}}}
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      EvaluationPeriods: 1
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
