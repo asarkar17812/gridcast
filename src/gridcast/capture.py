@@ -185,10 +185,11 @@ def run(clock: Callable[[], pd.Timestamp] | None = None) -> tuple[list[str], lis
         return saved, problems
 
 
-def at_risk(clock: Callable[[], pd.Timestamp] | None = None) -> list[str]:
-    """Files without any copy that go offline within days. Reads the list only, so it can tell even if no run gets through."""
+def at_risk(clock: Callable[[], pd.Timestamp] | None = None, wait: int = WAIT) -> list[str]:
+    """Files without any copy after ``wait`` days, as long as they may still be online. Reads the list only, so it can tell even
+    if no run gets through."""
     today, have = (clock or live.now)().tz_localize(None).normalize(), _versions()
-    days = pd.date_range(today - (ONLINE - 1) * DAY, today - WAIT * DAY)
+    days = pd.date_range(today - (ONLINE - 1) * DAY, today - wait * DAY)
     return [f"{report} {day:%Y-%m-%d}" for day in days for report in (*POSTED_BEFORE, *GROWING, *PORTAL_ONLY) if _key(report, day) not in have]
 
 

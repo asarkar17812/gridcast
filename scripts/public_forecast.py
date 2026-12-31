@@ -34,7 +34,7 @@ from gridcast import evening_run, live, noon_run, today_run  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
-from gridcast.upload import Git, clear_old_lock  # noqa: E402
+from gridcast.upload import Git, blob_id, clear_old_lock  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 # The hour a forecast is made at, as it is named in a file: what it is called, and the only columns that are ever copied.
@@ -196,11 +196,11 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
             if not path.exists():
                 continue
             data = path.read_bytes()
-            blob = git.line("hash-object", "-w", "--no-filters", "--stdin", data=data)
-            if there.get(name) == blob:
+            if there.get(name) == blob_id(data):
                 continue
             if name in there and name != "latest.json" and not (name in grows and data.startswith(git("cat-file", "blob", there[name]))):
                 raise RuntimeError(f"{name} here is not the uploaded one, so nothing was uploaded")
+            blob = git.line("hash-object", "-w", "--no-filters", "--stdin", data=data)
             git("update-index", "--add", "--cacheinfo", f"100644,{blob},{name}", index=index)
             new += name.startswith("days/")
             other += name in once

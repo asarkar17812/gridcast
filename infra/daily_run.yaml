@@ -48,7 +48,8 @@ Mappings:
     Again: {Job: again, When: "cron(20 2 * * ? *)"}
   # What must be on GitHub by then: a file there, how many days ahead, and the sets or hours its lines name
   Looks:
-    LookNoon: {When: "cron(5 11 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00"]], ["combined-record/ledger.jsonl", 0, ["06:00"]], ["today-record/ledger.jsonl", 0, [""]]]'}
+    LookToday: {When: "cron(45 7 * * ? *)", Due: '[["today-record/ledger.jsonl", 0, [""]], ["combined-record/ledger.jsonl", 0, ["06:00"]]]'} # none is made from 10:00 on
+    LookNoon: {When: "cron(5 11 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00"]]]'}
     LookLater: {When: "cron(20 15,18,21 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00"]]]'}
     LookLast: {When: "cron(25 22,23 * * ? *)", Due: '[["main/forecasts/ledger.jsonl", 1, ["main", "filter"]], ["mix-record/ledger.jsonl", 1, [""]], ["combined-record/ledger.jsonl", 1, ["10:00", "21:00"]], ["evening-record/ledger.jsonl", 1, [""]]]'}
 
@@ -308,7 +309,8 @@ Resources:
 
           PLACE = "https://raw.githubusercontent.com/asarkar17812/gridcast/"
           SUBJECT = "Gridcast: a forecast is not on GitHub"
-          HELP = """There is time until midnight, New York time. The jobs on Amazon try again by themselves, the last time at 23:40.
+          HELP = """A forecast for tomorrow can be made until midnight, New York time, and one for today until 10:00.
+          The jobs on Amazon try again by themselves, the last time at 23:40, for today's at 9:10.
           If a second e-mail comes, these are the steps, all in a browser:
           https://github.com/asarkar17812/gridcast/blob/main/docs/amazon.md#if-an-e-mail-comes"""
 
@@ -339,7 +341,7 @@ Resources:
 
   Fn::ForEach::Looks:
     - Name
-    - [LookNoon, LookLater, LookLast]
+    - [LookToday, LookNoon, LookLater, LookLast]
     - "Time${Name}":
         Type: AWS::Scheduler::Schedule
         Properties:
