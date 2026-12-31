@@ -1,17 +1,22 @@
 # Does Gridcast improve the timing of a two-hour discharge?
 
-*Tested on 26 December 2026. The rule, the script and the result entered the repository together, so that the rule came first
-rests on the author's word. No result file is saved: the figures are what the script printed.*
+*Tested on 26 December 2026, on days seen before. The rule, the script and the result entered the repository together, so that the rule came first
+rests on the author's word. No result file is saved: the figures are what the script printed. Shortened and given a figure on
+31 December 2026; no result was changed.*
 
-A battery can lower the city's highest hourly load of the day, its peak, by discharging in the right two hours. This test
-asks whether Gridcast's forecast picks those hours better than the forecast of the grid operator (NYISO). The peak meant here
-is the measured load plus what the battery takes and less what it gives.
+**The answer:** no clear gain. A battery can lower the city's highest hourly electricity use of the day, its peak, by discharging
+in the right two hours. In a simulation Gridcast's forecast did not pick those hours better than the forecast of the grid
+operator (NYISO). The peak came out 0.096 MW higher on average, which could be chance.
 
-**Stop.** Gridcast changed the start on 60 of 697 days (8.6%). Only 33 days
-(4.7%) had a different realized peak. The mean reduction was negative in both
-periods, and the pooled 95% interval included zero. The test found no clear
-benefit or harm. The rule fixed before scoring required positive means in
-both periods and a pooled interval above zero to advance.
+<img src="images/peak_timing.svg" width="820" alt="Chart. No clear gain from Gridcast's choice of hours. How much lower the city's daily peak was in a simulation when Gridcast, not NYISO's forecast, chose the two hours. Both years had been seen before. In brackets: 95% intervals. 2025, 363 days: −0.148 MW (−0.358 to +0.054). January to November 2026, 334 days: −0.040 MW (−0.221 to +0.144). Both together, 697 days: −0.096 MW (−0.238 to +0.040).">
+
+The peak meant here is the measured load, the electricity the city used, plus what the battery takes and less what it gives. The
+[page of words](words.md) explains intervals and names.
+
+## Result
+
+**Stop.** To go on, the rule fixed before scoring asked for a positive mean in both periods and a pooled interval above zero.
+The mean was negative in both periods, and the pooled interval includes zero. The test found no clear benefit or harm.
 
 | Period | Days used / excluded | Common hours | Mean peak reduction in MW (paired 95% interval) |
 |---|---:|---:|---:|
@@ -19,11 +24,16 @@ both periods and a pooled interval above zero to advance.
 | Jan–Nov 2026 | 334 / 0 | 8,016 | −0.040 (−0.221 to +0.144) |
 | Pooled | 697 / 2 | 16,728 | −0.096 (−0.238 to +0.040) |
 
+The two forecasts mostly chose the same hours. Gridcast changed the start on 60 of 697 days (8.6%), and only 33 days (4.7%) had
+a different realized peak:
+
 | Period | Start changed | Peak changed | Lower with Gridcast | Higher | Start changed, peak unchanged |
 |---|---:|---:|---:|---:|---:|
 | 2025 | 33 | 20 | 7 | 13 | 13 |
 | Jan–Nov 2026 | 27 | 13 | 6 | 7 | 14 |
 | Pooled | 60 | 33 | 13 | 20 | 27 |
+
+This is an idealized change in the city's peak. It says nothing about earnings or the real effect on the grid.
 
 ## Decision and score
 

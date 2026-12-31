@@ -1,12 +1,29 @@
 # Extreme demand: a better middle, and ranges that hold on hard days
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any score on 2003 to 2008 was computed. A check of the code led to [some changes](#changes-before-the-judgement), also before any score. The frozen forecast, its [2027 test](../forecasts/README.md), the two later forecasts and their records are not touched.*
+*Study of 27 December 2026. [The plan](#the-plan) was committed before any score on 2003 to 2008 was computed. A check of the code led to [some changes](#changes-before-the-judgement), also before any score. No running forecast, record or [2027 test](../forecasts/README.md) was touched. Shortened and given two figures on 31 December 2026; no result was changed, apart from one [rounded digit](#1-the-mixture).*
 
-**In short:** one of three ideas passes. On 216 busy days of 2003 to 2008, for which this project had never scored a forecast, a [mixture of three methods](other_methods.md) cut Gridcast's range loss by 10.7% (95% interval 7.1 to 14.0). The same mixture is [recorded daily in 2027](mix_2027.md) for a test of its own. Nothing else has changed.
-Shifting the forecast on busy days and widening the range on difficult days both failed. Ranges did not fail on busy days in general. They fail on days when the methods disagree, about one day in 16 and seldom a busy one: there the 90% range held 78% of hours. That can be seen in advance, but the rule tried here does not mend it well enough.
-The errors of 2026, when the forecast was too high on the busiest days, would not have been mended by anything tested.
+**On busy days of the past, an average of three different methods beat Gridcast's own forecast, made again for those years.** Its range loss was 10.7% lower on 216 busy days of 2003 to 2008, which this project had never scored before. Two other ideas failed: shifting the forecast on busy days, and widening the range on difficult ones.
 
-The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](words.md) are explained on another page. $B$ says how busy a day is expected to be against the year before it. In 2024 to 2026 a $B$ of 1.25 is about 8,000 MW and 1.40 about 9,000 MW.
+<img src="images/extreme_days.svg" width="820" alt="Chart. An average of three methods did better on busy days. How much lower the range loss was on 216 busy days of 2003 to 2008, never scored before, and on 77 of 2025 and 2026, which had been seen. In brackets: 95% intervals. 2003 to 2008, judged once: Average of three methods, against Gridcast: passed: 10.7% (7.1 to 14.0). Shift of the forecast, against Gridcast: failed: 0.7% (−2.5 to 3.7). Wider ranges on difficult days, against the average: failed: −0.6% (−1.5 to 0.3). 2025 to November 2026: Average of three methods, against Gridcast: 7.7% (4.3 to 10.6).">
+
+- **The average of three,** called the [mixture](other_methods.md), joins Gridcast's weather-driven part, a neural network and a pretrained time-series model.
+- **Busy** is measured by $B$, the demand expected against the year before. In 2024 to 2026 a $B$ of 1.25 is about 8,000 MW and 1.40 about 9,000 MW.
+- **The forecast** is Gridcast's [main one](load_model.md), made at 10:00 for the next day in New York City. *Range loss* and other words are explained [here](words.md).
+
+## What this means
+
+- **For the next version** the mixture is the best candidate for extreme demand. It is [recorded every morning of 2027](mix_2027.md) for a test of its own, for which this result is no substitute. *Added on 28 December 2026:* it is now part of the [forecast of record for 2027](combined_2027.md).
+- **For the ranges:** leave the widths of the frozen forecast alone. They fail on days when the methods disagree, not on busy days in general. This can be seen in advance, but the rule tried here does not mend it well enough. A new rule needs new days, such as those of 2027. *Added later on 27 December 2026:* ranges of the mixture that widen on those days were [tried on the same years](disagreement.md), and are not worth a test of their own in 2027.
+- **The errors of 2026,** when the forecast was too high on the busiest days, would not have been mended by anything tested.
+- **2027 can settle the mixture as a whole, but not extreme demand.** If the gains stay as they were since January 2025, an 80% chance of a statistic of 2.5 needs:
+
+| Question | Needs | Chance in 2027 alone |
+|---|---|---|
+| Is the mixture better over all days? | About one year | [84% by that test's own rule](mix_2027.md#what-this-can-and-cannot-show), 23% if the gain is half as large |
+| Is it better at $B$ of 1.25 or more? | About three years | Roughly one in four |
+| Is it better at $B$ of 1.40 or more? | Five to ten years | Less than one in ten |
+
+If the true gains are half as large, each takes about four times as long.
 
 ## Results
 
@@ -29,13 +46,15 @@ Cut in range loss on 2003 to 2008, with 95% intervals and the [statistic](#what-
 | Of these, the city alone (from 31 January 2005) | 162 | 12.6% (8.7 to 16.3) | 3.5 |
 | Of these, before 31 January 2005 | 54 | 3.2% (-2.4 to 8.0) | 0.9 |
 | 2011 to 2019, helped choose it | 249 | 9.6% (6.1 to 13.0) | 3.6 |
-| 2025 to November 2026, against the frozen forecast, helped choose it | 77 | 7.7% (4.3 to 10.7) | 2.7 |
+| 2025 to November 2026, against the frozen forecast, helped choose it | 77 | 7.7% (4.3 to 10.6) | 2.7 |
 
-- **The proof comes from 2005 to 2008.** In 2003 and 2004 the gain is small and unsure. The models then had little to learn from, and city and Long Island were one number.
-- **On the busiest days alone it is likely, not proven.** With $B$ of 1.40 or more the statistic is 2.8, but 1.95 without 2005. That year holds 22 of the 55 days.
-- **Part of the gain is a weak rival.** The plain average of Gridcast's three parts did poorly in these years. Against its best part alone, the weather-driven one, the mixture gains 8.1% (5.1 to 11.0) on busy days. The 15% over all days is flattered most: against the frozen forecast it is 6.5% (4.5 to 8.4) since January 2025.
-- **Most of it comes from the pretrained model.** On busy days the mixture of three is not shown to beat a simpler one, half Gridcast and half pretrained model, in any of the three periods. Over all days it is better, by 4.0% (2.4 to 5.6) since January 2025. The neural network alone is 7.0% worse than Gridcast on busy days.
-- **It is not one hot spell.** 50 of the 67 weeks with busy days show a saving. The five best hold 45% of it. Without the days of the power cut in Queens the cut is 10.1% (6.6 to 13.5).
+*Corrected on 31 December 2026:* the last interval had been rounded twice and ended at 10.7. The saved result is 10.647.
+
+- **The proof comes from 2005 to 2008.** In 2003 and 2004 the gain is small and unsure: the models had little to learn from, and city and Long Island were one number.
+- **On the busiest days alone it is likely, not proven.** With $B$ of 1.40 or more the statistic is 2.8, but 1.95 without 2005, which holds 22 of the 55 days.
+- **Part of the gain is a weak rival.** Gridcast's plain average did poorly in these years. Against its best part alone, the weather-driven one, the mixture gains 8.1% (5.1 to 11.0) on busy days. The 15% over all days is flattered most: since January 2025 it is 6.5% (4.5 to 8.4).
+- **Most of it comes from the pretrained model.** On busy days the mixture is not shown to beat half Gridcast and half pretrained model in any of the three periods. Over all days it is better, by 4.0% (2.4 to 5.6) since January 2025. The neural network alone is 7.0% worse than Gridcast on busy days.
+- **It is not one hot spell.** 50 of the 67 weeks with busy days show a saving, and the five best hold 45% of it. Without the days of the power cut in Queens the cut is 10.1% (6.6 to 13.5).
 
 ### 2. The correction for busy days
 
@@ -43,7 +62,9 @@ It gained 2.3% on the years that chose it and nothing that can be shown since. I
 
 ### 3. Ranges on hard days
 
-Share of hours inside the 90% range, which should be 90%. Brackets are 95% intervals.
+<img src="images/extreme_days_ranges.svg" width="820" alt="Chart. Ranges fail when the methods disagree. Share of hours inside Gridcast's 90% range, 2003 to 2008. It should be 90%. In brackets: 95% intervals. All days: 91.8%. Busy days: 92.2% (88.9 to 95.1). The busiest days: 93.8% (87.9 to 98.5). Busy days, from 18:00: 87.8% (82.3 to 92.7). Days when the methods disagree, one day in 16: 77.9% (73.4 to 82.5).">
+
+Share of hours inside the 90% range, which should be 90%, with 95% intervals:
 
 | Days | 2003 to 2008, Gridcast | Mixture | With the width rule | Since January 2025, Gridcast | Mixture |
 |---|---|---|---|---|---|
@@ -54,16 +75,21 @@ Share of hours inside the 90% range, which should be 90%. Brackets are 95% inter
 | Chance of a thunderstorm 17% or more | 92.5% (88.8 to 95.6) | 92.5% | 93.5% | 86.7% (82.9 to 90.3) | 88.4% |
 | **Methods twice as far apart as usual, or more** | **77.9% (73.4 to 82.5)** | 82.7% | 86.3% | **80.7% (73.6 to 87.3)** | 84.4% |
 
-- **Busy is not the same as hard.** On busy days of 2003 to 2008 the ranges were, if anything, a little too wide. Two weaknesses remain: the evening of busy days, and days when the methods disagree.
-- **Disagreement marks the hard days, in every period.** On the 6 to 8% of days when the mixture's members lie at least twice as far apart as usual, Gridcast's 90% range held 78% of hours in 2003 to 2008, 86% in 2011 to 2019 and 81% since January 2025. This is known at 10:00. They are spread over the year, and only 7 of the 138 in 2003 to 2008 were busy.
+- **Busy is not the same as hard.** On busy days of 2003 to 2008 the ranges were, if anything, a little too wide, except in the evening.
+- **Disagreement marks the hard days, in every period.** On 6 to 8% of days the mixture's members lie at least twice as far apart as usual, which is known at 10:00. There Gridcast's 90% range held 78% of hours in 2003 to 2008, 86% in 2011 to 2019 and 81% since January 2025. Only 7 of the 138 such days in 2003 to 2008 were busy.
 - **The width rule moves in the right direction and still fails.** It lifts those days to 86% and makes the ranges even across all days. But among busy days it widens the wrong ones: there it loses 0.9% (0.4 to 1.4) against one factor for all days. In 2025 and 2026 its gain over all days is not shown either, 0.3% (-0.2 to 0.9).
-- **The mixture alone** already brings the ranges on hard days nearer to 90%, though not up to it.
 
 ### 4. Can errors like those of 2026 be foreseen?
 
-Not from the misses of earlier busy days. In 2003 to 2008 a miss did not carry over to the next busy days: its correlation with misses 6 to 60 days later is 0.00. One day later it is 0.34, but at 10:00 that day has only begun. The plan calls this *too little to matter*, which rules out misses that repeat, not misses that turn around. For 2024 to 2026 alone the slope is 0.10 (-0.23 to 0.42), which leaves the question open for the forecast of today.
+**Not from the misses of earlier busy days.** In 2003 to 2008 the correlation of a miss with those 6 to 60 days later is 0.00. One day later it is 0.34, but at 10:00 that day has only begun. The plan calls this *too little to matter*, which rules out misses that repeat, not misses that turn around. For 2024 to 2026 alone the slope is 0.10 (-0.23 to 0.42): open for the forecast of today.
 
-The busiest days of each year, $B$ of 1.40 or more, Gridcast's 90% range:
+- **2026 is the worst of these 19 years.** The 90% range held 74.4% of hours on its busiest days, and load was 2.7% below the middle. 2014 (77.8%) and 2012 (82.6%) come next, each followed by an ordinary year.
+- **Nothing tested would have mended it.** On those 13 days the mixture's range held 77%.
+- **This is no proof that it could not be foreseen.** Holidays in a heat wave, the day's place in a hot spell, changes between bulletins and calls to save power were not tested.
+
+<details><summary>The busiest days of each year, 2003 to 2026, in one table</summary>
+
+Days with $B$ of 1.40 or more, Gridcast's 90% range:
 
 | Year | Days | Inside | Below it | Above it | Load against the middle |
 |---|---|---|---|---|---|
@@ -78,23 +104,7 @@ The busiest days of each year, $B$ of 1.40 or more, Gridcast's 90% range:
 | 2025 | 18 | 91.0% | 3.7% | 5.3% | +0.5% |
 | 2026 | 13 | 74.4% | 23.4% | 2.2% | -2.7% |
 
-- **2026 is the worst of these 19 years.** 2014 (77.8%) and 2012 (82.6%) come next. Each of those two was followed by an ordinary year.
-- **Nothing tested would have mended it.** On those 13 days the mixture's range held 77%.
-- **This is no proof that it could not be foreseen.** Only the misses of earlier busy days were tested. Holidays in a heat wave, the day's place in a hot spell, changes between bulletins and calls to save power were not.
-
-## What this means
-
-- **For the next version:** the mixture has now passed on busy days it was not chosen on, which makes it the best candidate for extreme demand. The same mixture is [recorded every morning of 2027](mix_2027.md) for a test of its own. This study changes nothing in that test, and its result is no substitute for it. *Added on 28 December 2026:* it is now part of the [forecast of record for 2027](combined_2027.md).
-- **For the ranges:** leave the widths of the frozen forecast alone. A later version should be judged on days when the methods disagree as well as on busy days. A new width rule needs new days, because these years have now been used. The record of 2027 keeps all three parts of the mixture, so it can serve for that. *Added later on 27 December 2026:* ranges of the mixture that widen on those days were [tried on the same years](disagreement.md), and are not worth a test of their own in 2027.
-- **How long a proof on busy days takes.** If the gains stay as they were since January 2025, a good chance (80%) of a statistic of 2.5 needs:
-
-| Question | Needs | Chance in 2027 alone |
-|---|---|---|
-| Is the mixture better over all days? | About one year | [84% by that test's own rule](mix_2027.md#what-this-can-and-cannot-show), 23% if the gain is half as large |
-| Is it better at $B$ of 1.25 or more? | About three years | Roughly one in four |
-| Is it better at $B$ of 1.40 or more? | Five to ten years | Less than one in ten |
-
-So 2027 can settle the mixture as a whole, but not extreme demand by itself. If the true gains are half as large, each takes about four times as long.
+</details>
 
 ## What was not shown
 
@@ -103,11 +113,11 @@ So 2027 can settle the mixture as a whole, but not extreme demand by itself. If 
 - **What the first published loads would have changed.** The files hold final values.
 - **That the numbers of the two failed ideas could not be better.** They were fixed in advance, and trying others on these years would prove nothing.
 
-Counted for the record: three ideas and one estimate judged on 2003 to 2008, after about 45 variants on 2010 to 2019. Added after the judgement, as description only: June to December 2002, stronger rivals and smaller mixtures, the tables of hard days and single years.
+Counted for the record: three ideas and one estimate judged, after about 45 variants on 2010 to 2019. Added after the judgement, as description only: June to December 2002, stronger rivals and smaller mixtures, the tables of hard days and single years.
 
 ## How it was checked
 
-One reviewer checked the code and inputs before the judgement, replaced everything published after 10:00 with nonsense for 16 days, and found every input unchanged. A second computed the results again with a program of their own, without being told a conclusion. All figures agreed. The limits on the mixture's gain above come from that check.
+One reviewer checked the code before the judgement. With everything published after 10:00 replaced by nonsense on 16 days, every input stayed the same. A second computed the results again with a program of their own, without being told a conclusion. All figures agreed. The limits on the mixture's gain above come from that check.
 
 To make it again (the pretrained model and the network need the packages of [the study of methods](other_methods.md)):
 

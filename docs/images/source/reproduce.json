@@ -1,0 +1,132 @@
+{
+ "kind": "flow",
+ "page": "docs/reproduce.md",
+ "title": "Which command needs which, for the front page's numbers",
+ "note": "Mean misses in MW, January to November 2026. The numbers lead to the list of commands below.",
+ "columns": 3,
+ "key": {
+  "step": "a program",
+  "ours": "a front page number",
+  "end": "not in the repository"
+ },
+ "boxes": {
+  "nyiso": {
+   "at": [
+    0,
+    0
+   ],
+   "title": "1. NYISO's files",
+   "text": "load, prices, its forecast"
+  },
+  "weather": {
+   "at": [
+    1,
+    0
+   ],
+   "title": "2. Weather forecasts"
+  },
+  "base": {
+   "at": [
+    0,
+    1
+   ],
+   "title": "3. Joined table",
+   "text": "and simple forecasts"
+  },
+  "inputs": {
+   "at": [
+    1,
+    2
+   ],
+   "title": "4. The model's inputs"
+  },
+  "check": {
+   "at": [
+    1,
+    3
+   ],
+   "title": "5. Score the earlier model",
+   "text": "for 2024, 2025 and 2026"
+  },
+  "old": {
+   "at": [
+    0,
+    4
+   ],
+   "title": "130, 125 and 119 MW",
+   "text": "grid operator, simple rule, earlier model",
+   "look": "ours"
+  },
+  "keep": {
+   "at": [
+    1,
+    4
+   ],
+   "title": "6. The newer model's past forecasts"
+  },
+  "missing": {
+   "at": [
+    2,
+    4
+   ],
+   "title": "Study tables",
+   "text": "no program here writes two of the files",
+   "look": "end"
+  },
+  "past": {
+   "at": [
+    1,
+    5
+   ],
+   "title": "7. Score them"
+  },
+  "new": {
+   "at": [
+    1,
+    6
+   ],
+   "title": "106 MW",
+   "text": "Gridcast, with the 93% and 77% of its range",
+   "look": "ours"
+  }
+ },
+ "arrows": [
+  [
+   "nyiso",
+   "base"
+  ],
+  [
+   "base",
+   "inputs"
+  ],
+  [
+   "weather",
+   "inputs"
+  ],
+  [
+   "inputs",
+   "check"
+  ],
+  [
+   "check",
+   "old"
+  ],
+  [
+   "check",
+   "keep"
+  ],
+  [
+   "missing",
+   "keep"
+  ],
+  [
+   "keep",
+   "past"
+  ],
+  [
+   "past",
+   "new"
+  ]
+ ],
+ "alt": "Flow chart of which step needs which. Step 1 gets NYISO's files and step 3 joins them into a table. Step 2 gets weather forecasts. Step 4, the model's inputs, needs both, and step 5, which scores the earlier model for 2024, 2025 and 2026, needs step 4. Step 5 gives 130 MW for the grid operator, 125 for the simple rule and 119 for the earlier model. Gridcast's 106 MW, with the 93% and 77% of its range, comes from step 7, which needs step 6, the newer model's past forecasts. Step 6 also needs study tables, and no program in the repository writes two of their files."
+}

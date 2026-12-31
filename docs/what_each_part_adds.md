@@ -1,11 +1,12 @@
 # What each part of the forecast adds
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any result, and [added to](#added-on-27-december-2026-after-the-result-for-2025-and-2026) after the first one. The forecasts are measured as they are: nothing here chooses, tunes or changes one. The frozen model and its [2027 test](../forecasts/README.md) are not touched.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any result, and [added to](#added-on-27-december-2026-after-the-result-for-2025-and-2026) after the first one. The forecasts are measured as they are: nothing here chooses, tunes or changes one. The frozen model and its [2027 test](../forecasts/README.md) are not touched. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** on 2025 and 2026 the forecast of 10:00 missed by 14.8 MW less than NYISO's (10.3 to 19.7), 110.6 instead of 125.4. About half of that, 7.5 MW, is a plain correction for each hour of the day: NYISO's forecast has a steady error. Weather forecasts add 3.4 MW, the calendar 1.6 and the newest load 1.4.
-NYISO's past misses and its other forecasts add little beyond that, and that they add anything is not established. On 2015 to 2019 the gain was 21.7 MW and the weather was the largest part of it. Of the three models the weather-driven one does most of the work, and the boosted trees add nothing that can be shown. In the summers of 2025 and 2026 the whole gain was 1.4 MW (-3.8 to 6.7). The evening and the same-day forecast get most of theirs from the newest load.
+**The answer:** on 2025 and 2026 the forecast of 10:00 missed by 14.8 MW less than NYISO's (10.3 to 19.7). About half of that is a plain correction of a steady error in NYISO's forecast. Weather forecasts add the next largest part, and on 2015 to 2019 they were the largest. In the summers of 2025 and 2026 the whole gain was only 1.4 MW (-3.8 to 6.7).
 
-[Range loss and the other terms](words.md) are explained on another page. All gains here are in the mean error, in MW an hour, unless a table says otherwise. Brackets are 95% intervals.
+<img src="images/what_each_part_adds.svg" width="820" alt="Chart. Three steps take 14.8 MW off NYISO's miss. The frozen model's forecast of 10:00, on seen days of 2025 and 2026. Shorter is better. Mean miss in MW after each step. NYISO's forecast as published: 125.4 MW. 1. Take off its past misses, saves 7.5 MW: 117.9 MW. 2. Add a quarter of this morning's unusual miss, saves 2.0 MW: 115.9 MW. 3. Use three models instead of steps 1 and 2, saves 5.3 MW: 110.6 MW.">
+
+"Gridcast" is here the model [frozen](load_model.md) on 24 December 2026, now the backup. [Range loss and the other terms](words.md) are explained on another page. All gains are in the mean error, in MW an hour, unless a table says otherwise. Brackets are 95% intervals.
 
 ## Results at 10:00
 
@@ -21,11 +22,13 @@ NYISO's past misses and its other forecasts add little beyond that, and that the
 
 16,765 and 43,823 hours. On 2026 alone, which unlike 2025 the model was not built on, the steps gave 2.6 (-2.3 to 7.6), 2.5 (-0.2 to 5.4) and 5.4 (3.3 to 7.6), together 10.5 (5.3 to 16.2).
 
-The first step should not be read as a gain from *recent* misses. The average miss of each hour of the day over the 23 months before 2025, never learnt again, would have taken off just as much on 2025 and 2026: 7.7 MW (3.5 to 11.8). What this step finds there is mostly a steady error of NYISO's forecast. On 2015 to 2019 such a correction, from the three years before, gave only 1.2 MW (-0.0 to 2.4), so there keeping it up to date did matter.
+**The first step is no gain from *recent* misses.** On 2025 and 2026 the average miss of each hour of the day over the 23 months before, never learnt again, would have taken off just as much: 7.7 MW (3.5 to 11.8). So this step mostly finds a steady error. On 2015 to 2019 such a correction, from the three years before, gave only 1.2 MW (-0.0 to 2.4), so there keeping it up to date did matter.
 
 ### By what the forecast knows
 
-The three models, fitted again with every combination of inputs hidden. The figure is the average over every order in which the inputs can be added, and the lines sum to the whole gain.
+<img src="images/what_each_part_adds_inputs.svg" width="820" alt="Chart. Half of the gain is a fixed correction. How the 14.8 MW saved in 2025 and 2026 split up by what the forecast knows. Mean miss saved, in MW, on average over every order of adding the inputs. In brackets: 95% intervals. Fixed correction for each hour: 7.5 MW (3.2 to 11.6). Weather forecasts: 3.4 MW (2.4 to 4.4). Calendar: 1.6 MW (1.1 to 2.1). Newest electricity use: 1.4 MW (0.2 to 2.6). Past misses: 0.7 MW (−0.8 to 2.3). NYISO's other forecasts: 0.2 MW (−0.1 to 0.4).">
+
+The three models were fitted again with every combination of inputs hidden. Each figure is the average over every order in which the inputs can be added, so the lines sum to the whole gain.
 
 | | 2025 and 2026, MW | Share of the gain | 2015 to 2019, MW | Share of the gain | Established |
 |---|---|---|---|---|---|
@@ -36,9 +39,13 @@ The three models, fitted again with every combination of inputs hidden. The figu
 | Past misses | 0.7 (-0.8 to 2.3) | 5% | 1.6 (0.7 to 2.6) | 7% | No, fails on 2025 and 2026 |
 | NYISO's other forecasts | 0.2 (-0.1 to 0.4) | 1% | 0.7 (0.5 to 0.9) | 3% | No, fails on 2025 and 2026 |
 
-Drawing four neighbouring weeks at a time changes no word for the five groups. The lower end for the newest load is then 0.04 MW on recent years. The fixed correction and the steps above have one figure each, whatever the order, and the word is used for that.
+- **Established** means that the interval lies above zero in both periods. For the five groups it is that of the average. The fixed correction and the steps above have one figure each, whatever the order.
+- **Drawing four neighbouring weeks at a time** changes no word for the five groups. The lower end for the newest load is then 0.04 MW on recent years.
+- **The weather** is worth about the same on recent years whatever else is known.
+- **The newest load and the past misses** are worth more by themselves than after all the rest, so other inputs stand in for them in part. That the forecast needs the newest load on recent years is not established. Without the past misses or NYISO's other forecasts it would hardly be worse there.
+- **The calendar** on the old years is the opposite, worth more once the rest is there.
 
-How far the figure depends on the order:
+<details><summary>How far each figure depends on the order: every group by itself and added last</summary>
 
 | MW | 2025 and 2026: by itself | Added last | 2015 to 2019: by itself | Added last |
 |---|---|---|---|---|
@@ -48,7 +55,7 @@ How far the figure depends on the order:
 | Past misses | 1.5 (-0.6 to 3.8) | 0.4 (-0.8 to 1.7) | 2.1 (0.8 to 3.4) | 1.2 (0.5 to 1.9) |
 | NYISO's other forecasts | 0.6 (0.1 to 1.1) | 0.0 (-0.1 to 0.1) | 1.2 (0.8 to 1.6) | 0.4 (0.2 to 0.5) |
 
-On recent years the weather is worth about the same whatever else is known. The newest load and the past misses are worth more by themselves than after all the rest, so other inputs stand in for them in part. The calendar on the old years is the opposite, worth more once the rest is there. On recent years the forecast would hardly be worse without the past misses or NYISO's other forecasts, and that it needs the newest load is not established.
+</details>
 
 ### The three models
 
@@ -77,7 +84,7 @@ On top of the simple rule. Averaged over every order, and summing to step 3:
 | *2015 to 2019: June to August* | 222 | 197 | 24.5 (19.3 to 29.8) | -1.5 | 11.3 | 3.5 | 7.2 | 2.8 |
 | *2015 to 2019: 5% highest* | 303 | 279 | 24.1 (14.0 to 35.4) | -1.0 | 11.4 | 2.8 | 3.9 | 5.1 |
 
-- **The correction that helps in the other months hurts in summer.** The steady error of NYISO's forecast does not hold from June to August. There the past misses give back 5.6 MW (0.8 to 10.9) of what the correction costs. In the other months they cost 1.1 MW (0.1 to 2.1), so little is left over the year.
+- **The correction that helps in the other months hurts in summer.** The steady error does not hold from June to August. There the past misses give back 5.6 MW (0.8 to 10.9) of what the correction costs. In the other months they cost 1.1 MW (0.1 to 2.1), so little is left over the year.
 - **In recent summers the parts add up to almost nothing.** The weather still gave 2.2 MW (0.3 to 4.0), the newest load nothing. In 2015 to 2019 the same model gained 24.5 MW in summer. The data cannot say why it stopped: NYISO's forecast, the city and the weather inputs all differ.
 - **At the highest loads of recent years no part but the calendar is above zero with confidence.** Those are 840 hours in few weeks.
 
@@ -111,8 +118,17 @@ The other three move by 0.1 MW at most, and no word changes. So of the calendar'
 
 About two thirds of what the models add over the simple rule comes from a better middle forecast and a third from a range that fits the day better.
 
-By inputs the weather comes first here too: weather 2.0 (1.6 to 2.5) and 3.4 (3.1 to 3.8), calendar 0.9 and 1.3, past misses 0.5 (0.1 to 1.1) and 0.9, newest load 0.4 (0.0 to 0.7) and 1.6, NYISO's other forecasts 0.2 (0.0 to 0.4) and 0.4. All five would pass the rule by this loss.
-But part of these gains only repairs ranges that hiding had spoilt, as [described above](#two-choices-that-move-credit). With the trees' range in every combination the five gains together fall from 4.0 to 2.3 MW on recent years and from 7.6 to 6.1 on the old ones, and only weather (1.2, 0.9 to 1.5) and calendar (0.5, 0.4 to 0.7) are still established. The mean error, which decides the word on this page, does not have this problem.
+**By inputs the weather comes first here too:**
+
+| Range loss saved, MW | 2025 and 2026 | 2015 to 2019 |
+|---|---|---|
+| Weather forecasts | 2.0 (1.6 to 2.5) | 3.4 (3.1 to 3.8) |
+| Calendar | 0.9 | 1.3 |
+| Past misses | 0.5 (0.1 to 1.1) | 0.9 |
+| Newest load | 0.4 (0.0 to 0.7) | 1.6 |
+| NYISO's other forecasts | 0.2 (0.0 to 0.4) | 0.4 |
+
+All five would pass the rule by this loss. But part of these gains only repairs ranges that hiding had spoilt. With the trees' range in every combination the five together fall from 4.0 to 2.3 MW on recent years and from 7.6 to 6.1 on the old ones. Then only weather (1.2, 0.9 to 1.5) and calendar (0.5, 0.4 to 0.7) are still established. The mean error, which decides the word on this page, does not have this problem.
 
 ## The two later forecasts
 
@@ -130,16 +146,21 @@ On 2025 and 2026 only, so the word *established* is weaker here. The two weather
 
 16,765 hours, and 12,577 from 06:00 on. The range loss says the same: 32.3 to 28.7, of which the load is 2.4 (1.6 to 3.2), and 31.8 to 29.2, of which the load is 2.2 (1.4 to 3.1).
 
-**What is new since the last forecast does most of the work:** seen load is 71% of the evening's gain and 88% of the same day's. It also helps where the forecast of 10:00 does not. From June to August the evening forecast gained 24.1 MW (14.2 to 34.0), 20.8 of it from the load, and the same-day forecast 20.9 (11.7 to 30.6).
-On the 5% of hours forecast highest the evening forecast gained 36.6 (6.6 to 66.1). The same-day forecast's gain there, 17.0 (-15.8 to 49.2), is not established.
+- **What is new since the last forecast does most of the work:** seen load is 71% of the evening's gain and 88% of the same day's.
+- **From June to August it helps too,** where the forecast of 10:00 does not. The evening forecast gained 24.1 MW (14.2 to 34.0), 20.8 of it from the load, and the same-day forecast 20.9 (11.7 to 30.6).
+- **On the 5% of hours forecast highest** the evening forecast gained 36.6 (6.6 to 66.1). The same-day forecast's gain there, 17.0 (-15.8 to 49.2), is not established.
 
 ## How it was checked
 
-- With every input known the program gives the published forecast again, for every hour of 2025 and 2026. The losses equal those on the [notes on the model](load_model.md), the [study of the structure](structure.md) and the pages of the later forecasts.
-- An independent check wrote its own program from the plan, before seeing the results, and went through all 120 orders of the inputs. Every figure it made for 2025 and 2026 agreed. It also replaced the hidden columns with noise, blanks or shuffled values: nothing changed in what the models see. No month learns from its own days or later ones.
-- It found one trace too small to matter: the boosted trees fill gaps by calendar month, so a hidden calendar shows on days without NYISO's weather. In May 2025 this moved 73 hours by 2.4 MW at most.
-- It also found the two choices above. They were measured afterwards and [written down first](#added-on-27-december-2026-after-the-result-for-2025-and-2026). For 2015 to 2019 it checked only what each group adds last, and that agrees. For the later forecasts it read the program and ran it with other gains, which gave the score published for those.
-- On made-up loads for July 2025 and January 2026, equal to NYISO's forecast plus an effect made from one group of inputs, that group got the most credit in all five tries (4 to 29 MW). Groups that hold some of the same information got a part of it: of a planted effect of the weather the calendar got 3.8 MW and the weather 4.2. This program is not saved here.
+- **Nothing hidden:** the program gives the published forecast again, for every hour of 2025 and 2026. The losses equal those on the [notes on the model](load_model.md), the [study of the structure](structure.md) and the pages of the later forecasts.
+- **An independent check** wrote its own program from the plan, before seeing the results, and went through all 120 orders of the inputs.
+  - Every figure it made for 2025 and 2026 agreed. For 2015 to 2019 it checked only what each group adds last, and that agrees.
+  - It replaced the hidden columns with noise, blanks or shuffled values: nothing changed in what the models see. No month learns from its own days or later ones.
+  - For the later forecasts it read the program and ran it with other gains, which gave the score published for those.
+  - It found the two choices above, and one trace too small to matter: the boosted trees fill gaps by calendar month, so a hidden calendar shows on days without NYISO's weather. In May 2025 this moved 73 hours by 2.4 MW at most.
+- **On made-up loads** for July 2025 and January 2026, equal to NYISO's forecast plus an effect made from one group of inputs, that group got the most credit in all five tries (4 to 29 MW). Groups that hold some of the same information got a part of it: of a planted effect of the weather the calendar got 3.8 MW and the weather 4.2. This program is not saved here.
+
+<details><summary>The commands</summary>
 
 ```
 python scripts/what_each_part_adds.py fit recent     # 20 minutes on four cores
@@ -150,6 +171,8 @@ python scripts/what_each_part_adds.py ten old
 python scripts/what_each_part_adds.py later          # needs what scripts/evening_hourly.py needs
 python scripts/what_each_part_adds.py side recent    # the two choices about hiding; then: side old
 ```
+
+</details>
 
 The figures are in [`what_each_part_adds.json`](../data/audit/what_each_part_adds.json), except those from the checks.
 

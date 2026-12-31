@@ -1,0 +1,20 @@
+{
+  "kind": "bars",
+  "page": "docs/load_model.md",
+  "title": "Better on ordinary days, not on the hottest",
+  "note": "January to November 2026, by the peak that NYISO forecast for the day. Shorter is better.",
+  "unit": " MW",
+  "rows": [
+    {"group": "Below 8,000 MW: 291 days"},
+    {"label": "Backup model", "value": "101", "look": "ours"},
+    {"label": "Benchmark", "value": "113", "look": "rule"},
+    {"group": "8,000 to 9,000 MW: 29 days"},
+    {"label": "Backup model", "value": "182", "look": "ours"},
+    {"label": "Benchmark", "value": "186", "look": "rule"},
+    {"group": "9,000 MW or more: only 14 days"},
+    {"label": "Backup model", "value": "366", "look": "ours"},
+    {"label": "Benchmark", "value": "347", "look": "rule"}
+  ],
+  "axis": "Mean miss in MW",
+  "foot": "The benchmark is NYISO's forecast less its mean miss of the last 28 days, by hour."
+}

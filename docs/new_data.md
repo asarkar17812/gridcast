@@ -1,30 +1,43 @@
 # Can data other than weather make the load forecast better?
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any score was computed and is unchanged. The frozen model, its [2027 test](../forecasts/README.md) and the live forecasts are not touched.*
+*Study of 27 December 2026. [The plan](#the-plan) was committed before any score was computed and is unchanged. No running forecast and no [2027 test](../forecasts/README.md) was touched. Shortened and given a figure on 31 December 2026; no result was changed, apart from one rounded digit, noted under the table.*
 
-**In short:** no idea passes, so nothing is added to the model. What electricity buyers have ordered for the next day is the best new information found: in 2016 to 2019 it cuts the range loss by 3.3%. It fails because on top of the weather corrections no gain is left in 2026. Misses in other zones, subway riders and the United Nations
-week add nothing that can be shown.
+**No idea passes, so nothing is added to the model.** The best new information is what electricity buyers have ordered for the next day. It cut the range loss by 3.3% in 2016 to 2019, but in 2026 no gain was left on top of the weather corrections.
+
+<img src="images/new_data.svg" width="820" alt="Chart. Buyers' orders helped, but no longer in 2026. How much lower the range loss of the forecast was with each kind of information. None passed. In brackets: 98.75% (2016 to 2019) and 95% (2025 and 2026) intervals. 2016 to 2019: Buyers' orders for tomorrow: 3.3% (0.7 to 5.7). Misses in the other zones: 0.5% (−0.2 to 1.2). Subway riders, 2018 and 2019: −0.1% (−0.4 to 0.0). 2025 and 2026, seen before: Buyers' orders, 2025: 3.9% (2.2 to 5.4). Buyers' orders, 2026: 0.8% (−1.6 to 3.3). Buyers' orders, 2026, on top of the weather corrections: here it fails: −0.15% (−2.5 to 2.3).">
+
+Subway riders, misses in other zones and the week of world leaders at the United Nations add nothing that can be shown. *Range loss* and other words are explained [here](words.md).
+
+## What follows
+
+- **Buyers' orders may be tested once more, on new days only:** the same four terms, unchanged, on 2027. NYISO's archive so far keeps each day's file with its time, so this can be computed later. The gain for the forecasts of 21:00 and 06:00 has not been measured. By 21:00 all but two files of the years used here were out.
+- **Closed:** other zones, subway riders, and a mark for the United Nations week. Riders did not help even when the day's own number was given, so no version known in time was run.
+- **Sun and cloud** belong to the work on weather forecasts. The [rain, snow and sun](four_ideas.md) terms already use part of this.
+
+**Count of ideas:** four with a chance, none passed. One limit, and one variant of it tried afterwards.
 
 ## Results
 
 | Cut in range loss | 2016 to 2019 (98.75% interval) | Old years better | June to August, old years | 2025 | Jan to Nov 2026 | On top of the weather corrections, 2025 and 2026 | Passes |
 |---|---|---|---|---|---|---|---|
-| 1. Buyers' orders | **3.3% (0.7 to 5.7)** | 4 of 4 | 3.0% (-0.5 to 6.1) | 3.9% (2.2 to 5.4) | 0.8% (-1.6 to 3.3) | 3.6% and **-0.2%** | **No** |
+| 1. Buyers' orders | **3.3% (0.7 to 5.7)** | 4 of 4 | 3.0% (-0.5 to 6.1) | 3.9% (2.2 to 5.4) | 0.8% (-1.6 to 3.3) | 3.6% and **-0.1%** | **No** |
 | 2. Misses in the other zones | 0.5% (-0.2 to 1.2) | 3 of 4 | 0.4% (-0.9 to 1.7) | -0.3% (-1.1 to 0.4) | 0.1% (-1.0 to 1.2) | -0.5% and -0.3% | No |
 | 3. Subway riders of the day itself | -0.1% (-0.4 to 0.0), 2018 and 2019 | 0 of 2 | -0.2% (-0.3 to 0.0) | -0.1% (-0.3 to 0.1) | 0.2% (-0.2 to 0.5) | -0.1% and 0.2% | No |
 
 35,063 hours in 2016 to 2019 (17,520 for riders) and 16,765 in 2025 and 2026. Intervals for 2025 and 2026 are 95%, from whole weeks.
 
+*Corrected on 31 December 2026:* the loss of buyers' orders in 2026 on top of the weather corrections had been rounded twice and stood in the table as -0.2%. The saved result is -0.145%.
+
 **4. United Nations week:** load is 0.3% below what is usual against NYISO's forecast (-1.1 to 0.5, 70 days in 15 years). No mark. The test could not have seen an effect of half a percent, so it does not show that there is none.
 
 ### Buyers' orders
 
-- **Strictly, it fails one of four points:** on top of the two weather corrections it loses 0.15% in 2026 (-2.5 to 2.3).
-- **The gain in the old years holds up, but not by much.** With the orders of the week before it vanishes (0.3%, -0.3 to 0.8), as it should. The mean error falls by 3.7%. With blocks of eight weeks the interval is 0.1 to 6.0.
+- **Strictly, it fails one of four points:** on top of the two weather corrections the cut in 2026 is -0.15% (-2.5 to 2.3), a loss.
+- **The gain in the old years holds up, but not by much.** With blocks of eight weeks the interval is 0.1 to 6.0. The mean error falls by 3.7%. With the orders of the week before the gain vanishes (0.3%, -0.3 to 0.8), as it should.
 - **It does not help where help is needed most.** On days of 9,000 MW or more it loses 4.2% in 2025 and 2026 (-10.2 to 2.9, 768 hours). In the old years it gained 2.5% there (-3.1 to 7.2).
-- **Late files do not explain 2026.** Of the 153 files for July to November 2026, 44 came after 10:00, half of them by about 16 minutes or less. But from 20 July on, there is no gain on days with a file in time either (-2.5%, -5.5 to 0.7).
+- **Late files do not explain 2026.** Of the 153 files for July to November 2026, 44 came after 10:00. But from 20 July on, there is no gain on days with a file in time either (-2.5%, -5.5 to 0.7).
 
-Looked at afterwards, the four terms do not tell one story:
+Looked at afterwards, the four terms do not tell one story. In the old years most of the gain came from the orders. In 2025 nearly all of it came from the traders, and in 2026 that was gone.
 
 | Terms used alone | 2016 to 2019 (98.75%) | 2025 | Jan to Nov 2026 |
 |---|---|---|---|
@@ -32,30 +45,21 @@ Looked at afterwards, the four terms do not tell one story:
 | Traders' net position | 1.0% (0.2 to 1.7) | 3.1% (1.4 to 4.8) | -0.3% (-2.4 to 1.8) |
 | Rest of the state | 0.0% (-0.3 to 0.2) | 0.1% (-0.1 to 0.4) | 0.0% (-0.2 to 0.1) |
 
-In the old years most of the gain came from the orders. In 2025 nearly all of it came from the traders, and in 2026 that was gone.
-
 ### Rooftop solar
 
-**The matter is not closed, and the test was not the limit the plan took it for.** A perfect solar forecast, used one for one, cuts the range loss by 0.7% (-0.5 to 1.9). That is more than the 0.5% set for closing it. It gains in winter (3.9%, 1.4 to 6.2) and loses in summer (-2.7%, -3.9 to -1.5).
-The likely reason is that more sun also means more air conditioning. In 2024 each MW of solar beyond the forecast went with 1.6 MW less load in winter, but with 1.2 MW *more* in summer.
+**The matter is not closed, and the test was not the limit the plan took it for.**
 
-Weighted by season with these numbers from 2024, the same perfect forecast would cut 2.2% (1.1 to 3.3) in 2025 and 2026. This was tried after seeing the result, and nobody has a perfect forecast. It says that a better forecast of cloud and sun is worth having, which is a question of weather and not of solar panels.
+- **A perfect solar forecast,** used one for one, cuts the range loss by 0.7% (-0.5 to 1.9). That is more than the 0.5% set for closing it.
+- **It gains in winter** (3.9%, 1.4 to 6.2) **and loses in summer** (-2.7%, -3.9 to -1.5). The likely reason is that more sun also means more air conditioning. In 2024 each MW of solar beyond the forecast went with 1.6 MW less load in winter, but with 1.2 MW *more* in summer.
+- **Weighted by season** with these numbers from 2024, the same perfect forecast would cut 2.2% (1.1 to 3.3) in 2025 and 2026. This was tried after seeing the result, and nobody has a perfect forecast.
 
-## What follows
+## Limits
 
-- **Nothing enters the model.**
-- **Buyers' orders may be tested once more, on new days only:** the same four terms, unchanged, on 2027. So far NYISO's archive keeps each day's file with its time, so this can be computed later and needs no daily saving. By 21:00 all but two files of the years used here were out, both missing ones in summer 2026, but the gain for the forecasts of 21:00 and 06:00 has not been measured.
-- **Sun and cloud** belong to the work on weather forecasts. The [rain, snow and sun](four_ideas.md) terms already use part of this.
-- **Closed:** other zones, subway riders, and a mark for the United Nations week. Riders did not help even when the day's own number was given, so no version known in time was run.
-
-**Count of ideas:** four with a chance, none passed. One limit, and one variant of it tried afterwards.
-
-## How far to trust this
-
-- **The older years use a stand-in** for the frozen model: the same three models, fitted again, with an older weather bulletin and no solar. It behaves alike. Its 90% range held 91% to 92% of the hours in each year, and its mean error was 12% to 18% below NYISO's as published.
+- **The older years use a stand-in** for the frozen model: the same three models, fitted again, with an older weather bulletin and no solar. It behaves alike: its 90% range held 91% to 92% of hours in each year, and its mean error was 12% to 18% below NYISO's as published.
 - **Correction to the plan:** NYISO posted its weather files for May to December 2019 again in January 2020. By the rule on posting times they count as late, so on 244 days of 2019 the stand-in had no such forecast. Without 2019 the cut from buyers' orders is 3.8% (1.2 to 6.0).
-- **An independent check** wrote its own loss, regression and intervals, and got the same cuts. It found nothing in the terms that was not out by 10:00, and showed that the solar test is not a limit.
-- **One repair before the first score:** the script stopped on a table it could not match, and one line was changed. The section on what was looked at afterwards was added to the script later. It changed none of the planned numbers.
+- **Two changes to the script:** one line before the first score, because it stopped on a table it could not match, and later the section on what was looked at afterwards. That changed none of the planned numbers.
+
+**How it was checked.** An independent check wrote its own loss, regression and intervals, and got the same cuts. It found nothing in the terms that was not out by 10:00, and showed that the solar test is not a limit.
 
 ## The plan
 

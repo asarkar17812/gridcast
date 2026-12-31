@@ -1,0 +1,18 @@
+{
+  "kind": "flow",
+  "page": "docs/data_assimilation.md",
+  "title": "What the filter does every day",
+  "note": "It keeps a guess of how far NYISO's forecast is off, and of how sure that guess is.",
+  "columns": 2,
+  "key": {"source": "from outside", "step": "a step of the filter", "ours": "the result"},
+  "boxes": {
+    "predict": {"at": [0, 0], "title": "1. Predict", "text": "Carry the guess one day on. Part of it fades, and it becomes less sure"},
+    "compare": {"at": [0, 1], "title": "2. Compare", "text": "Set the guess against the misses just published"},
+    "misses": {"at": [1, 1], "title": "Misses of NYISO's forecast", "text": "all of yesterday, and the first nine hours of today", "look": "source"},
+    "update": {"at": [0, 2], "title": "3. Update", "text": "Move the guess toward them: far if it was unsure, little if the misses are noisy"},
+    "iso": {"at": [1, 3], "title": "NYISO's forecast for tomorrow", "look": "source"},
+    "out": {"at": [0, 3], "title": "4. Forecast tomorrow", "text": "NYISO's forecast plus the miss to expect, with a range", "look": "ours"}
+  },
+  "arrows": [["predict", "compare"], ["misses", "compare"], ["compare", "update"], ["update", "out"], ["iso", "out"], ["update", "predict", null, "left"]],
+  "alt": "Flow chart of a daily cycle. The filter keeps a guess of how far NYISO's forecast is off, and of how sure that guess is. Step 1, predict: carry the guess one day on. Part of it fades, and it becomes less sure. Step 2, compare: set the guess against the misses just published, those of all of yesterday and of the first nine hours of today. Step 3, update: move the guess toward them, far if it was unsure, little if the misses are noisy. From there an arrow leads back to step 1 for the next day. Step 4, forecast tomorrow: NYISO's forecast for tomorrow plus the miss to expect, with a range."
+}

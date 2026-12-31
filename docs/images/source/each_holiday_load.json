@@ -1,0 +1,17 @@
+{
+  "kind": "bars",
+  "page": "docs/each_holiday.md",
+  "title": "Only the big holidays are like a Sunday",
+  "note": "Change in electricity use on workdays that are holidays, 2005 to 2019, against an ordinary day. A Sunday has 12.9% less than a weekday.",
+  "label_width": 175,
+  "foot": "Lines are 95% intervals.",
+  "rows": [
+    {"label": "Christmas Day", "value": "-15.4", "low": "-17.0", "high": "-13.8"},
+    {"label": "Labor Day", "value": "-11.8", "low": "-13.3", "high": "-10.4"},
+    {"label": "Presidents' Day", "value": "-8.5", "low": "-9.3", "high": "-7.7"},
+    {"label": "Martin Luther King Day", "value": "-6.3", "low": "-7.2", "high": "-5.3"},
+    {"label": "Columbus Day", "value": "-3.5", "low": "-4.4", "high": "-2.6"},
+    {"label": "Veterans Day", "value": "-1.7", "low": "-2.3", "high": "-1.0"},
+    {"label": "School midwinter recess", "value": "-1.0", "low": "-1.6", "high": "-0.4"}
+  ]
+}

@@ -1,12 +1,16 @@
 {
   "kind": "intervals",
   "page": "docs/heavy_weather.md",
-  "title": "Only rain and snow helped clearly",
-  "note": "Heavy weather days of 2015 to 2019: how much lower the range loss was with each idea.",
+  "title": "Only the forecast of rain and snow passed",
+  "note": "Heavy weather days: how much lower the range loss, the score of the forecast, was with each idea.",
   "rows": [
-    {"label": "Rain and snow, for tomorrow", "note": "at 10:00 the day before: passed", "value": "3.2", "low": "1.5", "high": "5.0"},
+    {"group": "2015 to 2019, judged once: 221 days"},
+    {"label": "Rain and snow, for tomorrow", "note": "passed", "value": "3.2", "low": "1.5", "high": "5.0"},
     {"label": "Rain and thunder, during the day", "note": "narrowly failed its rule", "value": "2.5", "low": "0.9", "high": "4.1"},
-    {"label": "Eight stations for three", "value": "0.3", "low": "-0.4", "high": "1.0"},
-    {"label": "Weather fetched more often", "value": "0.1", "low": "-1.0", "high": "1.4"}
+    {"label": "Eight stations for three", "note": "judged on all days: failed", "value": "0.3", "low": "-0.4", "high": "1.0"},
+    {"label": "Weather fetched more often", "note": "judged on all days: narrowly failed", "value": "0.1", "low": "-1.0", "high": "1.4"},
+    {"group": "2025 to October 2026, seen before: 97 days"},
+    {"label": "Rain and snow, for tomorrow", "value": "2.3", "low": "0.1", "high": "4.6"},
+    {"label": "Rain and thunder, during the day", "value": "1.0", "low": "-1.1", "high": "3.0"}
   ]
 }

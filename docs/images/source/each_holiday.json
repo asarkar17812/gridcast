@@ -1,0 +1,16 @@
+{
+  "kind": "intervals",
+  "page": "docs/each_holiday.md",
+  "title": "A gain on special days, but it failed the test",
+  "note": "How much lower the range loss was when the model learnt each kind of day by itself.",
+  "rows": [
+    {"group": "2015 to 2019, judged once"},
+    {"label": "All special days", "note": "210 days: narrowly failed", "value": "2.6", "low": "0.7", "high": "4.6"},
+    {"label": "Six big holidays", "note": "30 days", "value": "0.3", "low": "-3.7", "high": "5.3"},
+    {"label": "Other federal holidays", "note": "20 days", "value": "4.0", "low": "-5.5", "high": "10.6"},
+    {"label": "Days off school", "note": "87 days", "value": "3.8", "low": "0.6", "high": "7.2"},
+    {"group": "2025 to November 2026, seen before"},
+    {"label": "All special days", "note": "78 days", "value": "2.1", "low": "0.1", "high": "4.4"},
+    {"label": "Six big holidays", "note": "11 days", "value": "-0.7", "low": "-8.7", "high": "2.8"}
+  ]
+}

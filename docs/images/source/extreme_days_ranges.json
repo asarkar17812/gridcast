@@ -1,0 +1,14 @@
+{
+  "kind": "bars",
+  "page": "docs/extreme_days.md",
+  "title": "Ranges fail when the methods disagree",
+  "note": "Share of hours inside Gridcast's 90% range, 2003 to 2008. It should be 90%.",
+  "foot": "Lines are 95% intervals. Disagree: the three methods lie at least twice as far apart as usual.",
+  "rows": [
+    {"label": "All days", "value": "91.8", "look": "ours"},
+    {"label": "Busy days", "value": "92.2", "low": "88.9", "high": "95.1", "look": "ours"},
+    {"label": "The busiest days", "value": "93.8", "low": "87.9", "high": "98.5", "look": "ours"},
+    {"label": "Busy days, from 18:00", "value": "87.8", "low": "82.3", "high": "92.7", "look": "ours"},
+    {"label": "Days when the methods disagree", "note": "one day in 16", "value": "77.9", "low": "73.4", "high": "82.5", "look": "ours"}
+  ]
+}

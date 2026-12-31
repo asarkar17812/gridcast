@@ -1,10 +1,16 @@
 # Do New York's school and religious days off need a mark?
 
-*Plan and results of 26 December 2026. The plan, from "The question" on, was committed before the data were downloaded and is unchanged. Separate from the frozen model, its [2027 test](../forecasts/README.md) and the comparisons fixed for 2027.*
+*Study of 26 December 2026. The plan, from "The question" on, was committed before the data were downloaded and is unchanged. No running forecast and no [2027 test](../forecasts/README.md) was touched. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** religious days off lowered load by about 2% against NYISO's forecast in 2005 to 2019, which passes the rule fixed below. Since 2023 no such effect is seen (-0.3%, -1.4 to 0.8, on 11 days), so a mark would not improve the model today. The other two groups do not pass.
+**Not today.** On religious days off in 2005 to 2019, electricity use came in about 2% lower against the grid operator's forecast than on ordinary days, which passes the rule fixed beforehand. Since 2023 no such effect is seen, on 11 days. The other two groups of days do not pass.
 
-A *mark* is an input that tells the [load model](load_model.md) that a day is special, as it has for federal holidays. The model starts from the load forecast of NYISO, the grid operator, for New York City. An effect of -2% means that load came in 2% lower against that forecast than on ordinary days.
+<img src="images/school_days.svg" width="820" alt="Chart. Religious days off: seen until 2019, not since. Electricity use against the grid operator's forecast, compared with the same weekday in the weeks around. In brackets: 98.3% intervals. 2005 to 2019, which decide: Religious days off, 50 days: passed: −2.5% (−4.6 to −1.0). Passover and Easter, 46 days: failed: −0.5% (−1.1 to 0.1). Presidents' week, 42 days: failed: −0.3% (−0.9 to 0.2). 2023 to November 2026, seen before: Religious days off, 11 days: −0.3% (−1.4 to 0.8). Passover and Easter, 15 days: −0.6% (−1.0 to 0.3). Presidents' week, 12 days: 0.1% (−0.5 to 0.8).">
+
+A *mark* is an input that tells the [load model](load_model.md) that a day is special, as it has for federal holidays. The model starts from the forecast of NYISO, the grid operator, so only what that forecast misses matters here. Other words are explained [here](words.md).
+
+## What follows
+
+**No mark is added now,** although the first group earned one by the rule. This was decided after seeing the recent years, which the plan had set aside as deciding nothing. The next version may hold a term for religious days off only if its size is learned from recent data. With about three such weekdays a year the gain would be too small to notice.
 
 ## Results
 
@@ -16,17 +22,19 @@ Load against NYISO's forecast, compared with the same weekday in the weeks aroun
 | Passover and Easter | 46 | -0.5 (-1.1 to 0.1) | -0.2 | -0.9 | No | -0.6 (-1.0 to 0.3), 15 days | -1.0 (-1.3 to -0.3), 11 days |
 | Presidents' week | 42 | -0.3 (-0.9 to 0.2) | 0.0 | -0.8 | No | 0.1 (-0.5 to 0.8), 12 days | -0.1 (-0.5 to 0.4), 9 days |
 
-- **Two days exaggerate the first result.** On 10 and 11 September 2018, Rosh Hashanah, a heat wave had just ended and load came in 16 and 23% below the forecast. This was looked at after the result. Without 2018 the effect is -1.8% (-3.1 to
-  -0.8) and still passes.
+- **Two days exaggerate the first result.** On 10 and 11 September 2018, Rosh Hashanah, a heat wave had just ended and load came in 16 and 23% below the forecast. This was looked at after the result. Without 2018 the effect is -1.8% (-3.1 to -0.8) and still passes.
 - **It does not carry over to today.** In the nine days that the frozen model has forecast, its misses are -2.8 to +2.2% with a mean near zero. A mark of 1.8% would have made them slightly larger on average (2.2 instead of 1.9%). NYISO may have learned these days by now. The data cannot say why.
 - **Passover and Easter** stands out in the frozen model, but on 11 days in three years, after a failed test on 46. It is noted and not used.
 
 The figures are in `data/audit/school_days.json`, except those without 2018, for single days and with a mark, which were not saved there.
 
-## What follows
+## Reproduce
 
-**No mark is added now,** although the first group earned one by the rule. This was decided after seeing the recent years, which the plan had set aside as deciding nothing. The next version may hold a term for religious days off only if its size is learned from
-recent data. With about three such weekdays a year the gain would be too small to notice.
+```powershell
+.venv\Scripts\python scripts/school_days.py download   # 35 MB into data/research
+.venv\Scripts\python scripts/school_days.py            # needs build_load_inputs.py and load_check.py for 2024 to 2026
+.venv\Scripts\python -m pytest tests/test_school_days.py -q
+```
 
 ## The plan
 
@@ -57,11 +65,3 @@ The dates of groups 1 and 2 follow from the calendar rules and are calculated. S
 - **2023 to November 2026** is shown for NYISO's forecast and for the frozen model. It decides nothing, since it has been seen and holds only 11 to 15 days of each group.
 
 No other group or measure is tried on these data.
-
-## Reproduce
-
-```powershell
-.venv\Scripts\python scripts/school_days.py download   # 35 MB into data/research
-.venv\Scripts\python scripts/school_days.py            # needs build_load_inputs.py and load_check.py for 2024 to 2026
-.venv\Scripts\python -m pytest tests/test_school_days.py -q
-```

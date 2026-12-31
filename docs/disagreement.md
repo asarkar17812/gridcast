@@ -1,17 +1,30 @@
 # Ranges that widen when the methods disagree
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was on GitHub at 18:02 New York time, with one candidate added at 18:05, and the first score was computed at 18:16. The frozen forecast, its [2027 test](../forecasts/README.md) and the [recorded mix](mix_2027.md) are not touched.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was on GitHub at 18:02 New York time, with one candidate added at 18:05, and the first score was computed at 18:16. All days had been looked at before. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** no rule is published for 2027. Ranges that widen when the three methods of the recorded mix disagree do repair the days of disagreement: there the range loss falls by 2 to 3%, in old and recent years. But those days hold only 9% of all range loss, and the narrowing that has to go with it costs as much elsewhere.
-Over all days of January 2025 to November 2026 the best candidate gained nothing (0.0%, 95% interval -0.7 to 0.7), and on busy days it lost 1.8% (0.0 to 3.1). Three of the five marks set beforehand are missed. A test in 2027 and 2028 would have found the average gain in about one case in four.
+**The answer:** not worth a test in 2027. On days when the three methods of the [mix](mix_2027.md) disagree, wider ranges do help: there the range loss falls by 2 to 3%. But over all days since January 2025 nothing was gained (0.0%, 95% interval -0.7 to 0.7).
 
-[Range loss and the other terms](words.md) are explained on another page.
+<img src="images/disagreement.svg" width="820" alt="Chart. Helps on some days, not over all recent ones. How much lower the range loss was with ranges that widen when the methods disagree, against the recorded mix. All days had been seen before. In brackets: 95% intervals. Days on which the methods disagree: 2003 to 2008: 3.2% (1.7 to 4.7). 2011 to 2019: 2.8% (0.5 to 5.0). 2025 and 2026, 53 days: 2.1% (−0.1 to 4.6). All days: 2003 to 2008: 1.01% (0.72 to 1.29). 2011 to 2019: 0.62% (0.32 to 0.94). 2025 and 2026: −0.02% (−0.68 to 0.70). Busy days: 2025 and 2026, 77 days: −1.8% (−3.1 to −0.1).">
+
+[Range loss and the other terms](words.md) are explained on another page. The figure shows the best of three candidates.
+
+- **Why so little is left:** the days of disagreement hold only 9% of all range loss, and the narrowing on other days that goes with it costs as much.
+- **On busy days since January 2025** the best candidate lost 1.8% (0.0 to 3.1).
+
+*Noted on 31 December 2026:* on this page three ends of intervals are 0.1 off the saved results. For the best candidate in 2025 and 2026 they give -1.8% (-3.1 to -0.1) on busy days, so that loss is established, if barely, and -0.9% (-1.9 to 0.3) in June to August. For busy days of 2011 to 2019 they give 0.4% (-0.1 to 0.9). The figure uses the saved ones. No verdict changes.
+
+## What this means
+
+- **For 2027:** the recorded mix is tested [as it is](mix_2027.md).
+- **For a later version:** the repair can go in together with other changes, tested as one.
+- **A rule for those days alone,** which leaves all others as they are, came to mind *after the results*, so nothing here speaks for it as proof. It would have gained 0.3, 0.3 and 0.2% over all days in the three groups of years. A test would show the average of these in 16% of cases by the second look.
+- **What is given up:** a rule published later can be proved only on days after it. From 1 March 2028 the record of 2027, which keeps the three parts of every day, can still describe the question.
 
 ## Results
 
 ### The five marks
 
-"In between" was the best of the three candidates and is the one that counts. All numbers come from the other two groups of years.
+"In between" was the best of the [three candidates](#the-method) and is the one that counts. Three of its five marks are missed. All numbers come from the other two groups of years.
 
 | Mark | By probability | **In between** | One factor a day |
 |---|---|---|---|
@@ -32,12 +45,12 @@ Cut in range loss against the recorded mix, with 95% intervals:
 | **In between** | 1.01% (0.72 to 1.29) | 0.62% (0.32 to 0.94) | **-0.02% (-0.68 to 0.70)** | 0.54% |
 | One factor a day | 0.72% (0.46 to 0.97) | 0.51% (0.25 to 0.76) | -0.11% (-0.77 to 0.58) | 0.37% |
 
-- **Mixing fully by probability is not the best way,** even with every part narrowed to 79 to 84% of its width. A plain factor a day did better on average, as the made-up days of the search in other fields suggested. The way in between beat both.
+- **Mixing fully by probability is not the best way,** even with every part narrowed to 79 to 84% of its width.
 - **The gain fades towards today.** With the numbers that fit 2025 and 2026 best, chosen on those very days, "in between" would have gained 0.25% (-0.07 to 0.61).
 
 ### Where it helps and where it harms
 
-"In between" against the recorded mix:
+"In between" against the recorded mix. *$B$ of 1.25 or more* marks [busy days](extreme_days.md#the-plan):
 
 | Days | Group | Days | Cut in range loss | Inside the 90% range |
 |---|---|---|---|---|
@@ -51,7 +64,7 @@ Cut in range loss against the recorded mix, with 95% intervals:
 | | 2011 to 2019 | 249 | 0.4% (-0.2 to 0.9) | 92.5 → 90.4% |
 | | 2025 and 2026 | 77 | -1.8% (-3.1 to 0.0) | 89.8 → 84.7% |
 
-- **The harm comes from the narrowing.** By themselves, the old years ask for ranges 8 to 10% narrower than the recorded mix, those of 2025 and 2026 for only 4%. With the numbers from the old years, the 90% range of 2025 and 2026 became 12% narrower on summer days and on busy days. The mix's ranges were not too wide there, so that costs.
+- **The harm comes from the narrowing.** By themselves, the old years ask for ranges 8 to 10% narrower than the recorded mix, those of 2025 and 2026 for only 4%. With the numbers from the old years, the 90% range of 2025 and 2026 became 12% narrower on summer days and on busy days, where the mix's ranges were not too wide.
 - **The middle hardly moves:** the mean error falls by 0.3 to 0.5 MW.
 
 ### Could a test in 2027 answer?
@@ -62,24 +75,21 @@ Cut in range loss against the recorded mix, with 95% intervals:
 | 0.54%, the average of the three groups | 14% | 26% |
 | 1.08%, twice that | 40% | 74% |
 
-So even a gain as large as the average would most likely end as "not shown". Besides, a rule without any gain would pass in 5% of cases, not in the 2.5% that the formula promises. The formula fits the mix's own test, but not savings that come from a few weeks.
-
-## What this means
-
-- **For 2027:** the recorded mix is tested [as it is](mix_2027.md). No further question is asked of it.
-- **For a later version:** the ranges on days of disagreement can be repaired, and by itself that is worth little. It can go into a next version together with other changes, tested as one.
-- **A rule for those days alone,** which leaves all others as they are, came to mind *after the results*, so nothing here speaks for it as proof. It would have gained 0.3, 0.3 and 0.2% over all days in the three groups. A test would show the average of these in 16% of cases by the second look.
-- **What is given up:** a rule published later can be proved only on days after it. The 2027 record keeps the three parts of every day, so the question can still be looked at from 1 March 2028 on, as description.
+So even the average gain would most likely end as "not shown". And a rule without any gain would pass in 5% of cases, not in the 2.5% that the formula promises, because its savings come from a few weeks.
 
 ## Limits
 
-- **All these days had been seen before.** The three groups were kept apart for the numbers, but the idea itself came from the days of disagreement in the same years.
-- **53 recent days of disagreement** are few. The gain there has an interval that still holds zero.
+- **All these days had been seen before,** and the idea itself came from days of disagreement in these years.
+- **53 recent days of disagreement** are few, and the interval of the gain there still holds zero.
 - **"Not worth a test" is not "of no use".** The interval for 2025 and 2026 allows a gain of 0.7% as well as a loss of 0.7%.
 
 ## How it was checked
 
-The rebuilt forecasts gave the published range loss of the recorded mix in all three groups. Mixing by probability was tested on normal distributions, where the answer is known. The main figures of "by probability" and "in between" were computed a second time with other code, from 12,000 draws an hour, and agreed within 0.01 points. No second person or agent checked this study. Tails half or twice as long change the cuts by at most 0.07 points.
+- The rebuilt forecasts gave the published range loss of the recorded mix in all three groups.
+- Mixing by probability was right on normal distributions, where the answer is known.
+- Other code, with 12,000 draws an hour, gave the main figures of "by probability" and "in between" again within 0.01 points.
+- Tails half or twice as long change the cuts by at most 0.07 points.
+- **No second person or agent checked this study.**
 
 Counted for the record: three candidates and one comparison, then one idea after the results.
 

@@ -1,0 +1,18 @@
+{
+  "kind": "intervals",
+  "page": "docs/new_data.md",
+  "alt": "Chart. Buyers' orders helped, but no longer in 2026. How much lower the range loss of the forecast was with each kind of information. None passed. In brackets: 98.75% (2016 to 2019) and 95% (2025 and 2026) intervals. 2016 to 2019: Buyers' orders for tomorrow: 3.3% (0.7 to 5.7). Misses in the other zones: 0.5% (−0.2 to 1.2). Subway riders, 2018 and 2019: −0.1% (−0.4 to 0.0). 2025 and 2026, seen before: Buyers' orders, 2025: 3.9% (2.2 to 5.4). Buyers' orders, 2026: 0.8% (−1.6 to 3.3). Buyers' orders, 2026, on top of the weather corrections: here it fails: −0.15% (−2.5 to 2.3).",
+  "foot": "Lines are 98.75% intervals in 2016 to 2019 and 95% intervals after. A full dot: the interval leaves out zero. A hollow one: it could be chance.",
+  "title": "Buyers' orders helped, but no longer in 2026",
+  "note": "How much lower the range loss of the forecast was with each kind of information. None passed.",
+  "rows": [
+    {"group": "2016 to 2019"},
+    {"label": "Buyers' orders for tomorrow", "value": "3.3", "low": "0.7", "high": "5.7"},
+    {"label": "Misses in the other zones", "value": "0.5", "low": "-0.2", "high": "1.2"},
+    {"label": "Subway riders", "note": "2018 and 2019", "value": "-0.1", "low": "-0.4", "high": "0.0"},
+    {"group": "2025 and 2026, seen before"},
+    {"label": "Buyers' orders, 2025", "value": "3.9", "low": "2.2", "high": "5.4"},
+    {"label": "Buyers' orders, 2026", "value": "0.8", "low": "-1.6", "high": "3.3"},
+    {"label": "Buyers' orders, 2026", "note": "on top of the weather corrections: here it fails", "value": "-0.15", "low": "-2.5", "high": "2.3"}
+  ]
+}

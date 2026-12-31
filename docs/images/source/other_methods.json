@@ -1,0 +1,56 @@
+{
+  "kind": "intervals",
+  "page": "docs/other_methods.md",
+  "label_width": 250,
+  "title": "None is better alone. Mixed in, they help",
+  "note": "How much lower the range loss was than that of Gridcast, the frozen model of three parts. 2025 and 2026 had been seen many times. The other four methods did worse alone.",
+  "rows": [
+    {
+      "group": "Alone, 2015 to 2019: best three"
+    },
+    {
+      "label": "Neural network",
+      "value": "-2.3",
+      "low": "-5.8",
+      "high": "1.2"
+    },
+    {
+      "label": "Pretrained on time series",
+      "value": "-3.4",
+      "low": "-7.9",
+      "high": "1.1"
+    },
+    {
+      "label": "Quantile regression",
+      "value": "-4.1",
+      "low": "-5.8",
+      "high": "-2.4"
+    },
+    {
+      "group": "All seven mixed into Gridcast"
+    },
+    {
+      "label": "2015 to 2019",
+      "note": "the pretrained model may have seen these years",
+      "value": "11.4",
+      "low": "9.4",
+      "high": "13.5"
+    },
+    {
+      "label": "January 2025 to November 2026",
+      "value": "5.8",
+      "low": "3.5",
+      "high": "7.9"
+    },
+    {
+      "group": "The mark that was missed"
+    },
+    {
+      "label": "All seven against six",
+      "note": "without the pretrained time series, since January 2025",
+      "value": "2.6",
+      "low": "-0.5",
+      "high": "6.4"
+    }
+  ]
+}

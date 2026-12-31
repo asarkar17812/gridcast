@@ -1,0 +1,101 @@
+{
+  "kind": "flow",
+  "page": "docs/test_2027.md",
+  "title": "Which forecast is judged on a day",
+  "note": "For the forecast made at 10:00 for the next day. The clock is GitHub's, not the author's.",
+  "columns": 2,
+  "key": {
+    "question": "a check",
+    "ours": "the forecast that is judged",
+    "end": "not judged"
+  },
+  "boxes": {
+    "count": {
+      "at": [
+        0,
+        0
+      ],
+      "title": "1. The frozen forecast is there",
+      "text": "Made by the fixed code, complete, and its record was on GitHub before the day began",
+      "look": "question"
+    },
+    "out": {
+      "at": [
+        1,
+        0
+      ],
+      "title": "The day is left out",
+      "text": "for every method alike. The number and kinds of such days are reported",
+      "look": "end"
+    },
+    "time": {
+      "at": [
+        0,
+        1
+      ],
+      "title": "2. The combined one is there in time",
+      "text": "Its record was on GitHub before the day began",
+      "look": "question"
+    },
+    "whole": {
+      "at": [
+        0,
+        2
+      ],
+      "title": "3. Its file is in order",
+      "text": "Complete, made by the fixed files, and the one its record names",
+      "look": "question"
+    },
+    "frozen": {
+      "at": [
+        1,
+        2
+      ],
+      "title": "The frozen forecast is judged",
+      "text": "as the stand-in. The day stays in the test, and the reason is kept",
+      "look": "ours"
+    },
+    "combined": {
+      "at": [
+        0,
+        3
+      ],
+      "title": "The combined forecast is judged",
+      "look": "ours"
+    }
+  },
+  "arrows": [
+    [
+      "count",
+      "out",
+      "no"
+    ],
+    [
+      "count",
+      "time",
+      "yes"
+    ],
+    [
+      "time",
+      "whole",
+      "yes"
+    ],
+    [
+      "time",
+      "frozen",
+      "no",
+      "right"
+    ],
+    [
+      "whole",
+      "frozen",
+      "no"
+    ],
+    [
+      "whole",
+      "combined",
+      "yes"
+    ]
+  ],
+  "alt": "Flow chart with three checks. Check 1, the frozen forecast is there: made by the fixed code, complete, and its record was on GitHub before the day began. If no, the day is left out for every method alike, and the number and kinds of such days are reported. If yes, check 2, the combined forecast is there in time: its record was on GitHub before the day began. If no, the frozen forecast is judged as the stand-in, the day stays in the test, and the reason is kept. If yes, check 3, its file is in order: complete, made by the fixed files, and the one its record names. If no, the frozen forecast is judged as the stand-in. If yes, the combined forecast is judged."
+}

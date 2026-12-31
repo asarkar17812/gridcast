@@ -1,0 +1,62 @@
+{
+  "kind": "intervals",
+  "page": "docs/disagreement.md",
+  "label_width": 250,
+  "title": "Helps on some days, not over all recent ones",
+  "note": "How much lower the range loss was with ranges that widen when the methods disagree, against the recorded mix. All days had been seen before.",
+  "rows": [
+    {
+      "group": "Days on which the methods disagree"
+    },
+    {
+      "label": "2003 to 2008",
+      "value": "3.2",
+      "low": "1.7",
+      "high": "4.7"
+    },
+    {
+      "label": "2011 to 2019",
+      "value": "2.8",
+      "low": "0.5",
+      "high": "5.0"
+    },
+    {
+      "label": "2025 and 2026",
+      "note": "53 days",
+      "value": "2.1",
+      "low": "-0.1",
+      "high": "4.6"
+    },
+    {
+      "group": "All days"
+    },
+    {
+      "label": "2003 to 2008",
+      "value": "1.01",
+      "low": "0.72",
+      "high": "1.29"
+    },
+    {
+      "label": "2011 to 2019",
+      "value": "0.62",
+      "low": "0.32",
+      "high": "0.94"
+    },
+    {
+      "label": "2025 and 2026",
+      "value": "-0.02",
+      "low": "-0.68",
+      "high": "0.70"
+    },
+    {
+      "group": "Busy days"
+    },
+    {
+      "label": "2025 and 2026",
+      "note": "77 days",
+      "value": "-1.8",
+      "low": "-3.1",
+      "high": "-0.1"
+    }
+  ]
+}

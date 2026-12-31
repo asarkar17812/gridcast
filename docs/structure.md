@@ -1,10 +1,12 @@
 # Another structure for the load forecast
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any forecast for 2015 to 2019 was made, and [amended](#changed-before-any-score) once before any was scored. The frozen model, its [2027 test](../forecasts/README.md), the
-[evening](evening_forecast.md) and the [same-day forecast](today_forecast.md) are not touched. A pass here changes no forecast by itself.*
+*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any forecast for 2015 to 2019 was made, and [amended](#changed-before-any-score) once before any was scored. The frozen model, its [2027 test](../forecasts/README.md), the [evening](evening_forecast.md) and the [same-day forecast](today_forecast.md) are not touched. A pass changes no forecast by itself. Shortened and given a figure on 31 December 2026; no result was changed.*
 
-**In short:** the evening forecast can be made better by using each hour of today's load by itself and not only their mean. By itself that cut its range loss by 3.5% (2.4 to 4.5) on 2015 to 2019, years the model had never seen, and by 5.4%
-(3.6 to 7.2) on 2025 and 2026. With new weights for the model's three parts as well, which is what was judged, it was 5.4 and 6.6%. The same idea passed for the same-day forecast, but its gain on 2025 and 2026 is not established against the weights in use. The new weights by themselves passed narrowly and rest on few weeks. Letting the model learn from all earlier years made it worse.
+**The answer:** the evening forecast gets better if it uses each hour of today's load by itself, and not only their mean. That cut its [range loss](words.md) by 3.5% (2.4 to 4.5) on 2015 to 2019, years the model had never seen, and by 5.4% (3.6 to 7.2) on 2025 and 2026.
+
+<img src="images/structure.svg" width="820" alt="Chart. Using each hour of today helps the evening forecast. Judged once, on 2015 to 2019, years that the model had never seen. Cut in range loss against the same forecast without the change. In brackets: 95% intervals. Evening: each hour by itself: 3.5% (2.4 to 4.5). Evening: the same, with new weights for the three models: 5.4% (4.4 to 6.5). Same day: each hour by itself, with new weights, not established on 2025 and 2026 against the weights in use: 4.1% (3.1 to 5.2). 10:00: new weights alone, a narrow pass that rests on few weeks: 1.6% (0.8 to 2.5). 10:00: learn from all earlier years, failed: −1.8% (−2.4 to −1.2).">
+
+What was judged is the second row, with new weights for the model's three parts as well. The first is on their plain average, as the frozen model gives it at 10:00, and needs no new weights.
 
 ## Results
 
@@ -17,40 +19,39 @@
 | *Hourly gains alone, evening* | 4.5% (3.4 to 5.7) | 5.5 | credited | 5.4% (3.6 to 7.2), on the average | |
 | *Hourly gains alone, same day* | 3.0% (2.2 to 3.9) | 5.3 | credited | 2.1% (0.7 to 3.4), on the average | |
 
-43,823 hours of 2015 to 2019 (32,867 from 06:00 on) and 16,765 of 2025 to November 2026 (12,577). In MW, the evening's range loss fell from 34.6 to 32.7 and from 30.5 to 28.5, its mean error from 117 to 110 and from 104 to 97.
+43,823 hours of 2015 to 2019 (32,867 from 06:00 on) and 16,765 of 2025 to November 2026 (12,577). In MW, the evening's range loss fell from 34.6 to 32.7 and from 30.5 to 28.5, its mean error from 117 to 110 and from 104 to 97. [How an idea passes, and what the statistic is](#the-rule), was fixed before.
 
 ### The evening forecast
 
 - **It holds everywhere it was looked at.** On 2015 to 2019 it was better in every year (2.9 to 7.0%), every season (3.5 to 6.8%) and on the 5% of days forecast highest (8.0%, 4.1 to 11.5). Without the 13 best of 262 weeks 4.2% is left.
 - **The structure does it, not more data.** On 2025 and 2026 the present load terms gained nothing by learning from 2011 to 2019 as well (-0.5%, -1.1 to 0.1). Hourly gains that learn from 2024 on alone gained 4.2% (2.5 to 5.9), and 5.4% with the old years. A looser cap does not explain it either.
-- **It does not need the new weights.** Hourly gains on the plain average, which is what the frozen model gives at 10:00, gained 3.5% (2.4 to 4.5) on 2015 to 2019.
 - **Against the published weights in use** it gained 6.2% (4.1 to 8.1) on 2025 and 2026. Those weights were fitted on these same years.
 - **Autumn is open.** On 2025 and 2026 the gain in September to November was 1.0% (-2.5 to 5.0).
-- **It helps most soon after it is made:** 9.3% (7.5 to 11.1) for the hours from midnight to 06:00, 6.8% for the morning, 2.8% (1.6 to 3.9) for the afternoon from 12:00 to 18:00, when load is highest, and 4.6% after that.
+- **It helps most soon after it is made:** 9.3% (7.5 to 11.1) until 06:00 and 6.8% for the morning. From 12:00 to 18:00, when load is highest, it is 2.8% (1.6 to 3.9), and 4.6% after that.
 
-What the gains look like, from 2011 to 2014: the last known hour carries most weight and the weight falls with the distance, the same hour of the day before adds some, and a miss that grows from hour to hour is carried on. The present forecast has about the right total weight and spreads it evenly over
-eleven hours.
+**What the gains look like,** from 2011 to 2014: the last known hour weighs most, earlier ones less and less. The same hour of the day before adds some, and a miss that grows from hour to hour is carried on. The present forecast has about the right total weight but spreads it evenly over eleven hours.
 
 ### The same-day forecast
 
-It passed on 2015 to 2019, mostly in its first hours: 8.8% (7.5 to 10.1) until noon, 1.6% (0.4 to 3.0) from 12:00 to 18:00 and 3.3% after that. On 2025 and 2026 it is less sure than the table says: against the published weights in use the cut is 1.6% (0.0 to 3.3), and with gains learnt from 2024 on 1.8% (0.2 to 3.4). The live forecast also has a [fresher bulletin](fresher_bulletin.md) that
-neither side had here.
+- **On 2015 to 2019** it passed, mostly in its first hours: 8.8% (7.5 to 10.1) until noon, 1.6% (0.4 to 3.0) from 12:00 to 18:00 and 3.3% after that.
+- **On 2025 and 2026** it is less sure than the table says. Against the published weights in use the cut is 1.6% (0.0 to 3.3), and with gains learnt from 2024 on 1.8% (0.2 to 3.4).
+- The live forecast also has a [fresher bulletin](fresher_bulletin.md) that neither side had here.
 
 ### The weights
 
-The pass is narrow. It rests on few weeks: without the 5 best of 262 the statistic is 2.3, below the mark, and without 13 it is 1.4. In 2019 the new weights were worse (-1.2%, -2.7 to 0.3).
-
-The failed idea explains part of it. Both sides of this question learnt from all years, which hurts the weather-driven part, and the new weights lean on that part. With a memory of four years on both sides the cut is 2.7% (1.8 to 3.5), above zero in every year. That was shown as a side line and not judged.
-The weather-driven part alone was no better than the average on 2015 to 2019 (-0.7%, -2.0 to 0.7).
+- **The pass is narrow.** Without the 5 best of 262 weeks the statistic is 2.3, below the mark, and without 13 it is 1.4. In 2019 the new weights were worse (-1.2%, -2.7 to 0.3).
+- **The failed idea explains part of it.** Both sides of this question learnt from all years, which hurts the weather-driven part, and the new weights lean on that part. With a memory of four years on both sides the cut is 2.7% (1.8 to 3.5), above zero in every year. That was a side line and not judged.
+- **The weather-driven part alone** was no better than the average on 2015 to 2019 (-0.7%, -2.0 to 0.7).
 
 ### The memory
 
-Learning from all years did more harm the longer the memory became: 0.8% better in 2015, then -0.1, -2.3, -2.8 and -5.0% in 2019, when it held up to eleven years. The development years could not show this, because they started in 2008. The large loss on 2025 and 2026 says less, since the old inputs differ from
-today's. **What follows for the model:** once it has more than about four years to learn from, it should be tested whether older ones should be left out. The hourly gains did not suffer from old years.
+Learning from all years did more harm the longer the memory became: 0.8% better in 2015, then -0.1, -2.3, -2.8 and -5.0% in 2019, when it held up to eleven years. The development years could not show this, because they started in 2008. The large loss on 2025 and 2026 says less, because the old inputs differ from today's.
+
+Once the model has more than about four years to learn from, it should be tested whether to leave older ones out. The hourly gains did not suffer from old years.
 
 ### A missing hour
 
-The hourly gains lean on the last known hour, and the plan counted a missing hour as no miss. The past has no such gap at the hours that matter, so this was never tried until an independent check did. It is a real weakness with a simple repair: **a missing hour takes the miss of the hour before.**
+The hourly gains lean on the last known hour, and the plan counted a missing hour as no miss. An independent check found that to be a real weakness, with a simple repair: **a missing hour takes the miss of the hour before.** The past has no such gap at the hours that matter, so the table makes them.
 
 | 2015 to 2019, against the present method with the same gap | Counted as no miss (plan) | Miss of the hour before | Gains learnt without the hour |
 |---|---|---|---|
@@ -59,35 +60,37 @@ The hourly gains lean on the last known hour, and the plan counted a missing hou
 | Same day, 04:00 missing | -22.7% (-25.9 to -19.6) | **3.1% (2.1 to 4.1)** | 2.9% (1.9 to 3.9) |
 | Same day, 03:00 and 04:00 missing | -7.6% (-9.6 to -5.6) | **2.8% (1.8 to 3.7)** | 2.7% (1.7 to 3.7) |
 
-A *wrong* last hour would hurt in the same way. With independent errors of 1% of the load in every known hour, the evening's cut fell from 5.4 to 4.0% and the same-day forecast became worse than the present one (-5%). So far there is no sign of such errors: in eight files saved on 24 to 26 December 2026
-every hour, the last one included, equalled the value NYISO showed later. Three days are few.
+**A *wrong* last hour would hurt too.** With independent errors of 1% of the load in every known hour, the evening's cut fell from 5.4 to 4.0% and the same-day forecast became worse than the present one (-5%). There is no sign of such errors so far: in eight files saved on 24 to 26 December 2026 every hour equalled the value NYISO showed later. Three days are few.
 
 ### The ranges
 
-Only the middle moves, so the ranges stay too wide in the later forecasts. Inside the 90% range on 2015 to 2019: 92.8% for the present evening forecast and 92.4% for the new one, 94.4 and 94.5% at 06:00. On 2025 and 2026: 91.2 and 92.9%, 93.7 and 94.2%.
+Only the middle moves, so the ranges stay too wide in the later forecasts. The share of hours inside the 90% range, present forecast first: 92.8 and 92.4% in the evening and 94.4 and 94.5% at 06:00 on 2015 to 2019, 91.2 and 92.9% and 93.7 and 94.2% on 2025 and 2026.
 
 ## What follows
 
-1. **Evening: proposed for the next version,** on the plain average, which needs no new model at 10:00, and with the repair for a missing hour. It needs a rerun with the bulletin of 19:00, which the live forecast now uses, and then its own forward record.
+1. **Evening: proposed for the next version,** on the plain average and with the repair for a missing hour. It needs a rerun with the bulletin of 19:00, which the live forecast now uses, and then its own forward record.
 2. **Same day: not yet.** First a rerun with the bulletins of 19:00 and 04:00, against the weights in use.
 3. **Weights: not on this evidence.** A new question, with a memory of four years, would have to be judged on new data, since 2015 to 2019 is now used.
 4. **Memory: do not add old years** to the model at 10:00.
+
+*Added on 27 December 2026, later:* the [evening forecast](evening_forecast.md#changed-again-on-27-december-2026) now uses the gains, after a [rerun](evening_hourly.md) with the bulletin of 19:00. The same-day forecast's weights in `today.py` changed with it, so `scripts/structure.py` now holds the weights of 27 December itself. The figures of this page are unchanged.
 
 ## What this does not show
 
 - **How it does live.** The load here is NYISO's final version.
 - **That 2015 to 2019 is like today.** Load, rooftop solar and NYISO's own forecast have changed since. The weather bulletins of old years are of another kind.
-- **That these years are untouched from now on.** On the same day three other studies used years between 2009 and 2019 for [ranges](range_width.md), [hot days](hot_days_weather.md) and [other data](new_data.md). They ran apart from this one, and nothing here was chosen from them.
-- **That the settings are the best ones.** They are the best of about 75 variants on 2011 to 2014, and nothing was tuned afterwards. The repair for a missing hour, the four-year memory and the comparisons with the weights in use were added after the results.
+- **That these years are untouched from now on.** On the same day three other studies used years between 2009 and 2019 for [ranges](range_width.md), [hot days](hot_days_weather.md) and [other data](new_data.md). Nothing here was chosen from them.
+- **That the settings are the best ones.** They are the best of about 75 variants on 2011 to 2014. The repair for a missing hour, the four-year memory and the comparisons with the weights in use were added after the results.
 - **A free choice of statistic.** Weekly savings hang together a little more than the factor of 1.3 allows for. A stricter calculation by the independent check gives statistics of 5.7, 6.0 and 2.8 for evening, same day and weights, so no answer changes.
-
-*Added on 27 December 2026, later:* the [evening forecast](evening_forecast.md#changed-again-on-27-december-2026) now uses the gains, after a [rerun](evening_hourly.md) with the bulletin of 19:00. The same-day forecast's weights in `today.py` changed with it, so `scripts/structure.py` now holds the weights of 27 December itself. The figures of this page are unchanged.
 
 ## How it was checked
 
-Two independent checks were made. The first read the plan and the code before any score, rebuilt the gains from the text and led to the [amendment](#changed-before-any-score). The second recomputed every figure of the table with code of its own and got the same, found no use of later data,
-and led to the parts on missing hours, best weeks and the weights in use. The figures are in `data/audit/structure.json`, except four that are not saved there: the ones with errors in the load, with a looser cap
-and with stricter statistics come from the second check, and the look of the gains from the study's first search.
+- **A first independent check** read plan and code before any score, rebuilt the gains from the text and led to the [amendment](#changed-before-any-score).
+- **A second** recomputed every figure of the table with code of its own and got the same. It found no use of later data, and led to the parts on missing hours, best weeks and the weights in use.
+
+The figures are in `data/audit/structure.json`, except four that are not saved there: the ones with errors in the load, with a looser cap and with stricter statistics come from the second check, and the look of the gains from the study's first search.
+
+<details><summary>The commands</summary>
 
 ```
 .venv\Scripts\python scripts/old_years.py download    # 200 MB into data/research
@@ -96,6 +99,8 @@ and with stricter statistics come from the second check, and the look of the gai
 .venv\Scripts\python scripts/structure.py develop     # then judge (once), recent and after; the last two need what scripts/same_day.py needs
 .venv\Scripts\python -m pytest tests/test_structure.py -q
 ```
+
+</details>
 
 ## The plan
 

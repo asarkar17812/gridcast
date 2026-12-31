@@ -1,0 +1,16 @@
+{
+  "kind": "flow",
+  "page": "docs/how_it_works.md",
+  "title": "How a later forecast corrects an earlier one",
+  "note": "An example in invented numbers: the forecast for 15:00, made again at 12:00.",
+  "columns": 3,
+  "key": {"source": "what is new", "step": "a calculation", "ours": "Gridcast's forecast"},
+  "boxes": {
+    "old": {"at": [0, 0], "title": "Forecast of 06:00", "text": "7,000 MW|range 6,800 to 7,200", "look": "ours"},
+    "seen": {"at": [1, 0], "wide": 2, "title": "Electricity used this morning", "text": "as forecast until 05:00, then more:|by 50 MW until 08:00, 80 at 09:00, 100 at 10:00", "look": "source"},
+    "move": {"at": [0, 1], "wide": 2, "title": "Carry the miss on", "text": "add 81 MW, and make the range 35% narrower"},
+    "new": {"at": [2, 1], "title": "Forecast of 12:00", "text": "7,081 MW|range 6,951 to 7,211", "look": "ours"}
+  },
+  "arrows": [["old", "move"], ["seen", "move"], ["move", "new"]],
+  "alt": "Flow chart with invented numbers for the hour 15:00. The forecast of 06:00 is 7,000 MW with a range of 6,800 to 7,200. The electricity used this morning was as forecast until 05:00 and then above it, by 50 MW until 08:00, by 80 at 09:00 and by 100 at 10:00. So the miss is carried on: 81 MW are added and the range is made 35% narrower. The forecast of 12:00 is 7,081 MW with a range of 6,951 to 7,211."
+}

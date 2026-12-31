@@ -1,0 +1,20 @@
+{
+  "kind": "flow",
+  "page": "docs/feasibility_report.md",
+  "title": "How the simulated battery decides, for each hour",
+  "note": "It works with price bids: two prices set in advance. Every day has to end half full.",
+  "columns": 3,
+  "key": {"source": "from outside", "ours": "our forecast", "question": "a decision", "step": "what follows"},
+  "boxes": {
+    "ahead": {"at": [0.5, 0], "title": "Day-ahead prices", "text": "one for each hour, known since the day before", "look": "source"},
+    "now": {"at": [1.5, 0], "title": "Newest public figures", "text": "real-time prices, electricity used, storm warnings", "look": "source"},
+    "forecast": {"at": [1, 1], "title": "Price forecast", "text": "for the hours that follow", "look": "ours"},
+    "bids": {"at": [0, 2], "wide": 3, "title": "75 minutes before the hour: set two prices", "text": "one to sell at and one to buy at, from what stored energy should be worth later that day", "look": "question"},
+    "compare": {"at": [0, 3], "wide": 3, "title": "In the hour, every five minutes: look at the real-time price", "text": "nobody knew it when the two prices were set"},
+    "sell": {"at": [0, 4], "title": "At the selling price or above", "text": "sell, and be paid the real-time price"},
+    "wait": {"at": [1, 4], "title": "In between", "text": "wait"},
+    "buy": {"at": [2, 4], "title": "At the buying price or below", "text": "charge, and pay the real-time price"}
+  },
+  "arrows": [["ahead", "forecast"], ["now", "forecast"], ["forecast", "bids"], ["bids", "compare"], ["compare", "sell"], ["compare", "wait"], ["compare", "buy"]],
+  "alt": "Flow chart of one hour of the simulated battery, which works with price bids and has to end every day half full. The day-ahead prices, known since the day before, and the newest public figures on real-time prices, electricity used and storm warnings go into a price forecast for the hours that follow. 75 minutes before the hour the battery sets two prices, one to sell at and one to buy at, from what stored energy should be worth later that day. In the hour it looks every five minutes at the real-time price, which nobody knew when the two prices were set. At the selling price or above it sells and is paid the real-time price. In between it waits. At the buying price or below it charges and pays the real-time price."
+}

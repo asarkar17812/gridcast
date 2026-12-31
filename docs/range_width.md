@@ -1,17 +1,35 @@
 # How wide should the range be on each day?
 
-*Plan and results of 27 December 2026. [The plan](#the-plan) was committed before any score was computed and is unchanged. The frozen forecast, its [2027 test](../forecasts/README.md), the two later forecasts and their records are not touched.*
+*Study of 27 December 2026. [The plan](#the-plan) was committed before any score was computed and is unchanged. No running forecast, record or [2027 test](../forecasts/README.md) was touched. Shortened and given two figures on 31 December 2026; no result was changed.*
 
-**In short:** none of the four rules passes, and nothing changes. The ranges of 10:00 did not need repair: on forecasts made again for 2010 to 2019, the 90% range held 91% of hours on the 124 busiest days. The low share in 2026 came from a middle that was too high, which no width repairs.
-At 06:00, narrower ranges for the next hours gain 1.7% (95% interval 1.4 to 2.1) in range loss, also on the busiest days, but nothing in spring. So they fail the rule fixed below.
+**No rule for a wider or narrower range passed, and nothing changes.** The ranges of the forecast made at 10:00 did not need repair. Narrower ranges for the next hours of the 06:00 forecast gain 1.7%, but not in spring, so they fail the rule fixed beforehand.
 
-The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](words.md) are explained on another page. $B$ says how busy a day is expected to be against the year before it: 1.40 or more corresponds to 9,000 MW or more in 2024 to 2026.
+<img src="images/range_width.svg" width="820" alt="Chart. Only one rule gained, and not in spring. How much lower the range loss was on days of 2013 to 2019 with each rule for the width of the range. None passed. In brackets: 98.75% intervals. Forecast of 10:00 for tomorrow: Wider on busy days, a very small loss: −0.02% (−0.03 to −0.00). Wider when weather forecasts disagree: 0.05% (−0.03 to 0.13). Width after recent misses: 0.02% (−0.04 to 0.08). Forecast of 06:00, narrower: All hours: 1.70% (1.26 to 2.16). June to August: 2.57% (1.91 to 3.32). March to May, here it fails: −0.14% (−0.98 to 0.81).">
+
+- **The forecast** is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. *Range loss* and other words are explained [here](words.md).
+- **Busy days** are measured by $B$, the demand expected against the year before. A $B$ of 1.40 or more corresponds to 9,000 MW or more in 2024 to 2026.
+
+## What follows
+
+- **Leave the widths of 10:00 alone.** Three rules and two variants found nothing to gain on seven years of forecasts.
+- **For very hot days the lead is the middle.** In 2026 the forecast took over NYISO's error of those days. One year with 13 such days cannot say whether that error can be seen coming.
+- **Narrower ranges at 06:00** failed twice, on two separate sets of years: 1.4 to 1.7% over all hours, nothing in spring. "Narrow except in spring" would be a rule chosen after seeing both results, so only new days could test it.
 
 ## Results
 
 ### Were the ranges too narrow on busy days?
 
-Not in general. Days with $B$ of 1.40 or more, forecast of 10:00:
+<img src="images/range_width_busy.svg" width="820" alt="Chart. In 2026 the forecast was too high, not too narrow. Share of hours outside the 90% range on the busiest days. About 5% should lie on each side. 2010 to 2019: 124 days: Less used than the range: 5.1%. More used than the range: 3.6%. 2025: 18 days: Less used than the range: 3.7%. More used than the range: 5.3%. 2026: 13 days: Less used than the range: 23.4%. More used than the range: 2.2%.">
+
+Not in general. On the 124 busiest days of 2010 to 2019 the 90% range of forecasts made again held 91.3% of hours.
+
+- **Over ten years** the share outside is 8.7% (95% interval 5.9 to 11.5), against the 10% it should be.
+- **2026 is a wrong middle, not a narrow range.** The range held 74.4% of hours, and load left it almost only downwards. NYISO's forecast, which Gridcast starts from, was 2.0% too high on those days, after two years in which it was too low. The simple rule that corrects NYISO's forecast held 76.0%.
+- **It is the worst of these 13 years,** but 2014 came close. A year has 6 to 18 such days in a few hot spells, so one bad spell moves its share a lot. In the other years when NYISO's forecast was too high on these days, load also left the range mostly downwards.
+
+<details><summary>The busiest days of each year, 2010 to 2026</summary>
+
+Days with $B$ of 1.40 or more, forecast of 10:00:
 
 | Year | Days | Inside the 90% range | Below it | Above it | NYISO's forecast against load |
 |---|---|---|---|---|---|
@@ -30,9 +48,7 @@ Not in general. Days with $B$ of 1.40 or more, forecast of 10:00:
 | 2025, frozen forecast | 18 | 91.0% | 3.7% | 5.3% | -1.5% |
 | 2026, frozen forecast | 13 | 74.4% | 23.4% | 2.2% | +2.0% |
 
-- **Over ten years** the share outside is 8.7% (95% interval 5.9 to 11.5), against the 10% it should be.
-- **2026 is a wrong middle, not a narrow range.** Load left the range almost only downwards. NYISO's forecast, which Gridcast starts from, was 2.0% too high on those days, after two years in which it was too low. The simple rule that corrects NYISO's forecast held 76.0% on the same days.
-- **It is the worst of these 13 years,** but 2014 came close, with six such days. A year has 6 to 18 such days in a few hot spells, so one bad spell moves its share a lot. In the other years when NYISO's forecast was too high on these days, load also left the range mostly downwards.
+</details>
 
 ### The four rules, 2013 to 2019
 
@@ -46,12 +62,20 @@ Cut in range loss, with 98.75% intervals:
 | 4. 06:00, by hours ahead | **1.70% (1.26 to 2.16)** | 2.57% (1.91 to 3.32) | 2.71% (0.51 to 5.31) | No: -0.14% in March to May |
 
 - **Rules 1 to 3** have next to nothing to work with. Before any change the ranges of 10:00 held 52, 82 and 92% of hours where 50, 80 and 90% were claimed.
-- **Rule 2 agrees with another study** of the same day. There, [wider ranges when weather forecasts disagree](hot_days_weather.md) gained 0.3% (-0.2 to 0.7) in the summers of 2009 to 2019, on a simpler base forecast and with another measure of disagreement.
+- **Rule 2 agrees with [another study](hot_days_weather.md)** of the same day, on a simpler base forecast and with another measure of disagreement: 0.3% (-0.2 to 0.7) in the summers of 2009 to 2019.
 - **No rule passed,** so none was tried on 2024 to 2026.
 
 ### Narrower ranges at 06:00
 
-Rule 4 in full. The last two columns give the percentage of hours inside the 50%, 80% and 90% ranges.
+- **Spring fails.** In March to May the cut is -0.14% (-0.98 to 0.81), and above zero in two of seven years.
+- **Over all hours the gain is there in each of the seven years,** from 1.0% to 2.0%.
+- **The factors** were 0.72 at 06:00 and 0.93 from 14:00 on at first, and 0.65 and 0.91 at the end. The [earlier study](narrow_ranges.md) found 0.60 and 0.90 on recent years.
+- **The term for busy days does nothing.** Without it the cut is 1.72% over all hours and 2.75% on the busiest days.
+- **On the busiest days the two studies differ.** The earlier one found -0.5% (-1.8 to 1.4) in 2025 and 2026. A likely reason is that 14 of its 32 days are from 2026, when the middle was too high: then a narrower range costs more.
+
+<details><summary>Rule 4 by season, period and demand</summary>
+
+The last two columns give the percentage of hours inside the 50%, 80% and 90% ranges.
 
 | Case | Days | Cut | Inside, before | Inside, with rule 4 |
 |---|---|---|---|---|
@@ -67,14 +91,11 @@ Rule 4 in full. The last two columns give the percentage of hours inside the 50%
 | 1.25 to 1.40 | 178 | 1.74% (0.49 to 3.16) | 57.2 / 85.9 / 94.5 | 49.4 / 80.6 / 90.8 |
 | 1.40 or more | 89 | 2.71% (0.51 to 5.31) | 60.9 / 88.1 / 95.9 | 51.6 / 80.4 / 91.6 |
 
-- **The factors** were 0.72 at 06:00 and 0.93 from 14:00 on at first, and 0.65 and 0.91 at the end. The [earlier study](narrow_ranges.md) found 0.60 and 0.90 on recent years.
-- **The gain is there in each of the seven years,** from 1.0% to 2.0%. In March to May it is above zero in two of seven.
-- **The term for busy days does nothing.** It came out slightly negative. Without it the cut is 1.72% over all hours and 2.75% on the busiest days. So this result is about hours ahead alone, and is a second look at the earlier study on other years: about the same gain, and again nothing in spring.
-- **On the busiest days the two studies differ.** In the earlier one the cut was -0.5% (-1.8 to 1.4) on days of 9,000 MW or more in 2025 and 2026. A likely reason is that 14 of those 32 days are from 2026, when the middle was too high: then a narrower range costs more.
+</details>
 
 ### The range of the day's peak
 
-What is judged is the day's highest hourly load, 2,555 days, with 95% intervals:
+The peak's range can be read off the hour with the highest middle. A separate one is not worth building. What is judged is the day's highest hourly load, 2,555 days, with 95% intervals:
 
 | Way | Range loss | Cut against the first | Inside 50 / 80 / 90% | Inside 90%, $B$ of 1.40 or more |
 |---|---|---|---|---|
@@ -82,33 +103,38 @@ What is judged is the day's highest hourly load, 2,555 days, with 95% intervals:
 | The highest value of each level, moved | 40.9 MW | 0.3% (-0.4 to 1.0) | 51.8 / 82.9 / 92.1 | 95.5% |
 | Past misses of the peak itself | 40.8 MW | 0.5% (-0.2 to 1.1) | 49.9 / 80.0 / 90.1 | 94.4% |
 
-So the peak's range can be read off the hour with the highest middle, and a separate one is not worth building.
-
 ### Also reported
 
 - Rule 1 with its own factor for each side: -0.12% (-0.22 to -0.02) over all hours and -1.16% (-2.53 to 0.04) on the busiest days.
 - One factor for all days at 10:00: 0.03% (-0.02 to 0.08).
 
-## What this says
+## Limits
 
-- **Leave the widths of 10:00 alone.** Three rules and two variants found nothing to gain on seven years of forecasts.
-- **For very hot days the lead is the middle.** In 2026 the forecast took over NYISO's error of those days. Whether that error can be seen coming is a different question. One year with 13 such days cannot answer it.
-- **Narrower ranges at 06:00** now have the same picture from two separate sets of years: a gain of 1.4 to 1.7% over all hours and none in spring. They failed the rule fixed beforehand both times. "Narrow except in spring" would be a rule chosen after seeing both results, so only new days could test it.
-
-## Checks and limits
-
-An independent check with its own code gave the same numbers. It rebuilt six days by hand from the raw files, refitted three months, and found no use of information from after the hour of the forecast. It confirmed that the fault of 2026 lies in the middle. A figure for how unlikely 2026 was has been removed on its advice, because five hot spells are too few for one.
-
-- **Few very hot days.** 89 in the test years, in 39 spells. For their share outside the 90% range, drawing whole years instead of weeks widens the interval from 4.4 to 11.9% to 4.3 to 13.6%.
-- **The intervals are a little too narrow,** because neighbouring weeks resemble each other. For rule 4 over all hours, drawing whole months gives 1.15 to 2.22% instead of 1.26 to 2.16%. No verdict changes.
-- **The forecasts made again are a stand-in.** Their ranges behave like the live ones (91.4% of all hours inside the 90% range, against 91.0% in 2024 to 2026). But they beat the simple rule by more: 12.1% against 5.9% over all hours, and 5.4% (2.9 to 7.9) against -1.1% (-4.3 to 1.9) on the busiest days. So they say little about how good the middle is today.
+- **Few very hot days:** 89 in the test years, in 39 spells.
+- **The intervals are a little too narrow,** because neighbouring weeks resemble each other. Drawing whole months, rule 4 over all hours gets 1.15 to 2.22% instead of 1.26 to 2.16%. Drawing whole years, the share outside the 90% range on very hot days gets 4.3 to 13.6% instead of 4.4 to 11.9%. No verdict changes.
+- **The forecasts made again are a stand-in.** Their ranges behave like the live ones: 91.4% of all hours inside the 90% range, against 91.0% in 2024 to 2026. But they beat the simple rule by more: 12.1% against 5.9% over all hours, and 5.4% (2.9 to 7.9) against -1.1% (-4.3 to 1.9) on the busiest days. So they say little about how good the middle is today.
 - **The forecast of 06:00** was made without its newer weather bulletins, with weights learned from 2024 to 2026.
 - **NYISO's files of May to December 2019** carry a later date, and are taken as published in time. A few load forecasts with a late stamp were replaced by those of the day before.
 - **The plan's first paragraph** speaks of ranges that are too narrow on busy days. That was the reading of two years, and it did not hold.
 - **The share in point 4 of rule 1** was met only because the rule narrowed ranges that were slightly too wide. It says nothing in the rule's favour.
-- 2013 to 2019 have now been used once for ranges: four rules, two variants and three ways to give the peak's range.
+- **These years are used up for ranges:** four rules, two variants and three ways to give the peak's range.
+
+## How it was checked
+
+An independent check with its own code gave the same numbers and confirmed that the fault of 2026 lies in the middle. It rebuilt six days by hand from the raw files, refitted three months, and found no use of information from after the hour of the forecast. A figure for how unlikely 2026 was has been removed on its advice: five hot spells are too few for one.
 
 The table by year for 2024 to 2026, the simple rule's shares, rule 4 without its term and the comparison with whole months were computed after the results (`after` below). They describe and decide nothing. The figures for whole years and for all hours in 2024 to 2026 come from the independent check and are not in the saved results.
+
+## Reproduce
+
+```powershell
+.venv\Scripts\python scripts/older_years.py download    # 190 MB into data/research
+.venv\Scripts\python scripts/older_years.py inputs
+.venv\Scripts\python scripts/older_years.py forecasts   # about six minutes
+.venv\Scripts\python scripts/range_width.py test       # about ten minutes, writes data/audit/range_width.json
+.venv\Scripts\python scripts/range_width.py after      # needs load_check.py for 2024 to 2026 as well
+.venv\Scripts\python -m pytest tests/test_range_width.py -q
+```
 
 ## The plan
 
@@ -171,14 +197,3 @@ Those are rough figures, simulated from the misses of 2024 to 2026.
 - **The range of the day's peak.** What is judged is the day's highest hourly load. Three ways to give its range: (a) the seven levels of the hour with the highest middle; (b) the highest value of each level over the day, moved by the median past miss of the highest middle, in widths of the 90% range; (c) the highest middle plus the seven quantiles of such past misses. All are scored by range loss, one value a day, and by the share of days inside.
 
 No other rule is tried on these years.
-
-## Reproduce
-
-```powershell
-.venv\Scripts\python scripts/older_years.py download    # 190 MB into data/research
-.venv\Scripts\python scripts/older_years.py inputs
-.venv\Scripts\python scripts/older_years.py forecasts   # about six minutes
-.venv\Scripts\python scripts/range_width.py test       # about ten minutes, writes data/audit/range_width.json
-.venv\Scripts\python scripts/range_width.py after      # needs load_check.py for 2024 to 2026 as well
-.venv\Scripts\python -m pytest tests/test_range_width.py -q
-```

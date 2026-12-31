@@ -1,0 +1,58 @@
+{
+  "kind": "intervals",
+  "page": "docs/next_ideas.md",
+  "label_width": 250,
+  "title": "Four of seven questions passed, one narrowly",
+  "note": "How much lower the range loss was from January 2025 to November 2026, days seen before. To pass, an idea also had to do well on 2005 to 2008.",
+  "rows": [
+    {
+      "group": "Passed"
+    },
+    {
+      "label": "The mix, moved to 21:00",
+      "note": "against Gridcast's average of three",
+      "value": "6.8",
+      "low": "4.7",
+      "high": "8.8"
+    },
+    {
+      "label": "The mix, moved to 06:00",
+      "note": "against Gridcast's average of three",
+      "value": "4.1",
+      "low": "1.9",
+      "high": "6.2"
+    },
+    {
+      "label": "Chronos run again at 06:00",
+      "note": "against the mix",
+      "value": "1.8",
+      "low": "0.6",
+      "high": "2.9"
+    },
+    {
+      "label": "Chronos reads 44 months",
+      "note": "against the mix: passed narrowly",
+      "value": "0.3",
+      "low": "-0.04",
+      "high": "0.75"
+    },
+    {
+      "group": "Dropped"
+    },
+    {
+      "label": "Chronos run again at 21:00",
+      "note": "against the mix",
+      "value": "-0.2",
+      "low": "-1.4",
+      "high": "0.9"
+    },
+    {
+      "label": "A network taught on all zones",
+      "note": "against the mix",
+      "value": "-0.4",
+      "low": "-1.2",
+      "high": "0.5"
+    }
+  ],
+  "foot": "A second pretrained model was dropped before these days were scored. Lines are 95% intervals. A hollow dot: it could be chance."
+}

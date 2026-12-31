@@ -1,0 +1,52 @@
+{
+  "kind": "intervals",
+  "page": "docs/all_cases.md",
+  "label_width": 250,
+  "title": "Only the forecast of 21:00 was better in every case",
+  "note": "How much lower the range loss was than that of the frozen forecast of 10:00. 2025 and January to November 2026, seen many times.",
+  "rows": [
+    {
+      "group": "June to August, where the others fail"
+    },
+    {
+      "label": "10:00, two weather corrections",
+      "value": "0.2",
+      "low": "-0.5",
+      "high": "0.9"
+    },
+    {
+      "label": "10:00, newer weather as well",
+      "value": "0.4",
+      "low": "-0.4",
+      "high": "1.4"
+    },
+    {
+      "label": "17:00",
+      "value": "0.5",
+      "low": "-1.2",
+      "high": "2.0"
+    },
+    {
+      "label": "21:00",
+      "value": "2.9",
+      "low": "0.2",
+      "high": "5.1"
+    },
+    {
+      "group": "The forecast of 21:00"
+    },
+    {
+      "label": "All hours",
+      "value": "5.5",
+      "low": "3.7",
+      "high": "7.4"
+    },
+    {
+      "label": "Days of 8,000 to 9,000 MW",
+      "note": "one of two cases that could be chance",
+      "value": "3.0",
+      "low": "-1.8",
+      "high": "7.2"
+    }
+  ]
+}

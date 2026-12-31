@@ -67,7 +67,7 @@ def wrap(sheet, words: str, width: float, size: float, face: str = "text", even:
             raise ValueError(f"does not fit: {part!r}")
         while even and len(lines) > 1:
             narrower = lines_of(part, max(sheet.length(line, size, face) for line in lines) - 0.5)
-            if len(narrower) > len(lines) or max(sheet.length(line, size, face) for line in narrower) > width:
+            if len(narrower) > len(lines) or narrower == lines or max(sheet.length(line, size, face) for line in narrower) > width:
                 break
             lines = narrower
         out += lines

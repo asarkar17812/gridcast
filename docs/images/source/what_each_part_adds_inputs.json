@@ -1,0 +1,16 @@
+{
+  "kind": "intervals",
+  "page": "docs/what_each_part_adds.md",
+  "title": "Half of the gain is a fixed correction",
+  "note": "How the 14.8 MW saved in 2025 and 2026 split up by what the forecast knows.",
+  "axis": "Mean miss saved, in MW, on average over every order of adding the inputs",
+  "unit": " MW",
+  "rows": [
+    {"label": "Fixed correction for each hour", "value": "7.5", "low": "3.2", "high": "11.6"},
+    {"label": "Weather forecasts", "value": "3.4", "low": "2.4", "high": "4.4"},
+    {"label": "Calendar", "value": "1.6", "low": "1.1", "high": "2.1"},
+    {"label": "Newest electricity use", "value": "1.4", "low": "0.2", "high": "2.6"},
+    {"label": "Past misses", "value": "0.7", "low": "-0.8", "high": "2.3"},
+    {"label": "NYISO's other forecasts", "value": "0.2", "low": "-0.1", "high": "0.4"}
+  ]
+}

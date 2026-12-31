@@ -1,0 +1,122 @@
+{
+ "kind": "flow",
+ "page": "docs/amazon.md",
+ "title": "If an e-mail comes",
+ "note": "Teal boxes are questions. A day without a line on GitHub before midnight, New York time, stays lost.",
+ "columns": 3,
+ "boxes": {
+  "second": {
+   "at": [
+    1,
+    0
+   ],
+   "title": "A second e-mail",
+   "look": "question"
+  },
+  "wait": {
+   "at": [
+    0,
+    0
+   ],
+   "title": "Wait",
+   "text": "the jobs try again by themselves, until 23:40"
+  },
+  "started": {
+   "at": [
+    1,
+    1
+   ],
+   "title": "Log: a job has started since",
+   "look": "question"
+  },
+  "start": {
+   "at": [
+    2,
+    1
+   ],
+   "title": "Start a job by hand"
+  },
+  "source": {
+   "at": [
+    1,
+    2
+   ],
+   "title": "A source did not answer",
+   "look": "question"
+  },
+  "next": {
+   "at": [
+    0,
+    2
+   ],
+   "title": "The next try settles it"
+  },
+  "fault": {
+   "at": [
+    1,
+    3
+   ],
+   "title": "A program is at fault",
+   "look": "question"
+  },
+  "repair": {
+   "at": [
+    2,
+    3
+   ],
+   "title": "Repair it on main",
+   "text": "bring the code in and run the job"
+  },
+  "windows": {
+   "at": [
+    1,
+    4
+   ],
+   "title": "Amazon itself in trouble for longer",
+   "text": "then go back to the Windows computer, in the order on this page"
+  }
+ },
+ "arrows": [
+  [
+   "second",
+   "wait",
+   "no"
+  ],
+  [
+   "second",
+   "started",
+   "yes"
+  ],
+  [
+   "started",
+   "start",
+   "no"
+  ],
+  [
+   "started",
+   "source",
+   "yes"
+  ],
+  [
+   "source",
+   "next",
+   "yes"
+  ],
+  [
+   "source",
+   "fault",
+   "no"
+  ],
+  [
+   "fault",
+   "repair",
+   "yes"
+  ],
+  [
+   "fault",
+   "windows",
+   "no"
+  ]
+ ],
+ "alt": "Flow chart of what to do if an e-mail comes. Is it a second e-mail: if not, wait, because the jobs try again by themselves, until 23:40. If it is, read the log. If no job has started since, start a job by hand. If one has and a source did not answer, the next try settles it. If not and a program is at fault, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost."
+}

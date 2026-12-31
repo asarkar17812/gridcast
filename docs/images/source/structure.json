@@ -1,0 +1,15 @@
+{
+  "kind": "intervals",
+  "page": "docs/structure.md",
+  "title": "Using each hour of today helps the evening forecast",
+  "note": "Judged once, on 2015 to 2019, years that the model had never seen.",
+  "axis": "Cut in range loss against the same forecast without the change",
+  "label_width": 246,
+  "rows": [
+    {"label": "Evening: each hour by itself", "value": "3.5", "low": "2.4", "high": "4.5"},
+    {"label": "Evening: the same, with new weights for the three models", "value": "5.4", "low": "4.4", "high": "6.5"},
+    {"label": "Same day: each hour by itself, with new weights", "note": "not established on 2025 and 2026 against the weights in use", "value": "4.1", "low": "3.1", "high": "5.2"},
+    {"label": "10:00: new weights alone", "note": "a narrow pass that rests on few weeks", "value": "1.6", "low": "0.8", "high": "2.5"},
+    {"label": "10:00: learn from all earlier years", "note": "failed", "value": "-1.8", "low": "-2.4", "high": "-1.2"}
+  ]
+}

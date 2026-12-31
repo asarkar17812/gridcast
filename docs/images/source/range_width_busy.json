@@ -1,0 +1,17 @@
+{
+  "kind": "bars",
+  "page": "docs/range_width.md",
+  "title": "In 2026 the forecast was too high, not too narrow",
+  "note": "Share of hours outside the 90% range on the busiest days. About 5% should lie on each side.",
+  "rows": [
+    {"group": "2010 to 2019: 124 days"},
+    {"label": "Less used than the range", "value": "5.1"},
+    {"label": "More used than the range", "value": "3.6"},
+    {"group": "2025: 18 days"},
+    {"label": "Less used than the range", "value": "3.7"},
+    {"label": "More used than the range", "value": "5.3"},
+    {"group": "2026: 13 days"},
+    {"label": "Less used than the range", "value": "23.4", "look": "ours"},
+    {"label": "More used than the range", "value": "2.2", "look": "ours"}
+  ]
+}
