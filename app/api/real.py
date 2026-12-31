@@ -27,7 +27,7 @@ def closest(score):
         return f"On this day, {' and '.join(closer)} {'were' if len(closer) > 1 else 'was'} closer than Gridcast."
     if len(even) == 2:
         return "On this day, all three were equally close."
-    return f"On this day, Gridcast and {even[0]} were equally close." if even else "On this day, Gridcast was the closest of the three."
+    return f"On this day, Gridcast and {even[0]} were equally close." if even else "On this day, Gridcast was closer than the simple rule and the grid operator."
 
 
 def _guess(seen):

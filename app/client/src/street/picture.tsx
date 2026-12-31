@@ -237,7 +237,7 @@ function Above({ moment, lights, here }: { moment: Moment; lights: Light[]; here
     Below it there is room for the switches of How it works, and above the street for the longest title. On the website a style may
     say how high the window is, which holds before any script has run. */
 function tall(wide: boolean, row: boolean, window: number) {
-  const below = wide ? 260 : 210, least = row ? 520 : wide ? 560 : 592;
+  const below = row ? 260 : wide ? 200 : 210, least = row ? 520 : wide ? 640 : 592; // on a tablet the number stands under the title, and needs its height too
   return Platform.OS === 'web'
     ? `clamp(${least}px, calc(100svh - ${below}px), ${wide ? 'max(830px, 44vw)' : '730px'})` as DimensionValue // a very wide street is taller too
     : Math.max(least, Math.min(window - below, wide ? 830 : 730));

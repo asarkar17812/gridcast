@@ -115,7 +115,8 @@ function address() {
 }
 
 /** Answers that don't change while somebody looks around, so that going back to a month shows it at once. */
-const kept = new Map<string, unknown>();
+const kept = new Map<string, unknown>(), aged = new Set<string>(); // an aged one shows until a newer one is there
+const fresh = (name: string) => kept.has(name) && !aged.has(name);
 const asked = new Set<string>(), shown = new Set<() => void>(), broken = new Set<() => void>(); // what was asked for ahead, and how to ask again for what is on the screens, and for what didn't load
 
 /** A page can stay open for days. Once an hour it asks again for all that it shows, as soon as somebody looks at it. */
@@ -126,27 +127,30 @@ export function useRenewed() {
     const renew = () => {
       if (document.visibilityState !== 'visible' || Date.now() - since < 3600000) return;
       since = Date.now();
-      kept.clear();
+      for (const name of kept.keys()) aged.add(name);
       asked.clear();
       shown.forEach((load) => load());
     };
+    const again = () => broken.forEach((load) => load());
     const clock = setInterval(renew, 60000);
     document.addEventListener('visibilitychange', renew);
-    return () => { clearInterval(clock); document.removeEventListener('visibilitychange', renew); };
+    window.addEventListener('online', again);
+    return () => { clearInterval(clock); document.removeEventListener('visibilitychange', renew); window.removeEventListener('online', again); };
   }, []);
 }
 
 /** Who gets no answer within so many seconds is told, and can try again. */
 export const within = (seconds: number) => (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(seconds * 1000) : undefined);
-const ask = (name: string) => fetch(`${address()}/api/${name}`, { signal: within(20) });
+const ask = (name: string, cache?: RequestCache) => fetch(`${address()}/api/${name}`, { signal: within(20), cache });
 
 /** Asks ahead, once, for what the reader is likely to want next. */
-export const ahead = (names: string[]) => names.filter((name) => !kept.has(name) && !asked.has(name)).forEach(async (name) => {
+export const ahead = (names: string[]) => names.filter((name) => !fresh(name) && !asked.has(name)).forEach(async (name) => {
   asked.add(name);
   try {
     const answer = await ask(name);
     if (!answer.ok) throw new Error(name);
     kept.set(name, await answer.json());
+    aged.delete(name);
   } catch { asked.delete(name); }
 });
 
@@ -155,14 +159,19 @@ export function useApi<T>(name?: 'real' | 'live' | 'year' | 'scores' | 'method' 
   const known = () => name && (kept.get(name) ?? (saved as Record<string, unknown>)[name]) as T | undefined;
   const [got, setGot] = useState<{ name?: string; data?: T; failed?: boolean }>({});
   const load = useCallback(async () => {
-    if (!name || kept.has(name)) return;
+    if (!name || fresh(name)) return;
     setGot((was) => (was.name === name && !was.failed ? was : { name, data: was.name === name ? was.data : undefined }));
     try {
-      const response = await ask(name);
-      if (!response.ok) throw new Error(`${name}: ${response.status}`);
-      const data = { ...(saved as Record<string, object>)[name], ...await response.json() }; // one that the browser kept from before an update may lack something
-      if (data.now) data.now += Number(response.headers?.get('age')) || 0; // how long this copy lay in a store on the way here
-      if (name.includes('/')) kept.set(name, data);
+      const read = async (cache?: RequestCache) => {
+        const response = await ask(name, cache);
+        if (!response.ok) throw new Error(`${name}: ${response.status}`);
+        const answer = { ...(saved as Record<string, object>)[name], ...await response.json() }; // one that the browser kept from before an update may lack something
+        if (answer.now) answer.now += Number(response.headers?.get('age')) || 0; // how long this copy lay in a store on the way here
+        return answer;
+      };
+      let data = await read();
+      if (data.now && Math.abs(data.now - Date.now() / 1000) > 900) data = await read('no-cache'); // the reader's clock is wrong, or the browser brought back a page and its answers from days ago
+      if (name.includes('/')) { kept.set(name, data); aged.delete(name); }
       setGot({ name, data });
       broken.delete(load);
       const others = [...broken];
@@ -178,6 +187,6 @@ export function useApi<T>(name?: 'real' | 'live' | 'year' | 'scores' | 'method' 
     shown.add(load);
     return () => { shown.delete(load); broken.delete(load); };
   }, [load]);
-  const mine = got.name === name ? got : {}, old = mine.failed && name === 'daily'; // what came with the app knows no scores, so it can't stand in for them
-  return { data: mine.data ?? (old ? undefined : known() || undefined), failed: !!mine.failed, retry: load };
+  const mine = got.name === name ? got : {};
+  return { data: mine.data ?? (known() || undefined), failed: !!mine.failed, retry: load };
 }

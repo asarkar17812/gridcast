@@ -42,7 +42,7 @@ export function Compared({ when, rows, most }: { when: string; rows: Row[]; most
   const figures = beside ? 108 * scale : undefined, words = beside ? { width: 300 + 3 * 108 * scale + margin, paddingLeft: 40 + margin } : { paddingHorizontal: wide ? 40 : 16 }; // the edge of the words above
   return (
     <View style={styles.compared}>
-      <Inside><T>Average miss in megawatts. <T kind="strong">Lower is better.</T></T></Inside>
+      <Inside><T>Average miss in megawatts. <T kind="strong">Lower&nbsp;is&nbsp;better.</T></T></Inside>
       <View role="table" aria-label={`Average miss ${when}, in megawatts. Lower is better`}>
         <View role="row" style={beside && styles.row}>
           <View role="columnheader" style={styles.hidden}><Unseen>Averaged over</Unseen></View>

@@ -201,6 +201,17 @@ test('a reader whose clock is a day off still sees the hour of New York', async 
   wrong.mockRestore();
 });
 
+test('an answer from days ago, which the browser brings back with its page, is not taken for today', async () => {
+  const days = LIVE.days.map((day) => ({ ...day, hours: day.hours.map((hour) => ({ ...hour, start: hour.start - 2 * 86400, q50: 1000 })) })), now = Date.now() / 1000;
+  const usual = global.fetch as jest.Mock;
+  global.fetch = jest.fn((url: string, options?: RequestInit) => (new URL(url).pathname === '/api/live'
+    ? Promise.resolve({ ok: true, json: async () => (options?.cache === 'no-cache' ? { ...LIVE, now } : { ...LIVE, days, now: now - 2 * 86400 }) }) : usual(url))) as unknown as typeof fetch;
+  await render(<Live/>);
+  await screen.findByRole('radio', { name: 'Tomorrow' });
+  await measure();
+  expect(slider().props.accessibilityValue?.text ?? slider().props['aria-valuetext']).toMatch(/about 5,\d+ megawatts/);
+});
+
 test('an hour without weather is shown without it', async () => {
   ANSWERS['/api/live'] = { ...LIVE, days: LIVE.days.map((day) => ({ ...day, hours: day.hours.map((hour) => ({ ...hour, degrees: null, sky: 'clear', words: '' })) })) };
   await render(<Live/>);
@@ -237,7 +248,7 @@ test('once another model makes the forecasts, the numbers of 2026 are its own, a
   await live.unmount();
   for (const [Page, said] of [[HowItWorks, /^A forecast of the city's electricity use on .*, made afterward\.$/], [HowItWorks, /The same days helped to choose how Gridcast works, so expect it to do less well on new days\.$/],
     [HowItWorks, /^Its forecasts for 2026 were made afterward, and the same days helped to choose how it works\./], [HowItWorks, /^When a thunderstorm breaks the heat, the city uses less than the forecast expects\./], [HowItWorks, /If it doesn't come in time, an earlier model steps in as the backup\.$/], [HowItWorks, /averages three forecasts made in different ways\./],
-    [About, /^It's too early to say\. .* made afterward\. They missed by 15% less than the operator's forecast with a simple correction, but not clearly less in the busiest hours\./]] as const) {
+    [About, /^It's too early to say\. .* made afterward\. On average they missed by 15% less than a simple rule: the operator's forecast, corrected for its recent misses\. In the busiest hours there was no clear difference\./]] as const) {
     if (Page === HowItWorks) inJuly();
     const { unmount } = await render(<Page/>);
     await waitFor(() => expect(screen.getAllByText(said).length).toBeGreaterThan(0));
@@ -560,6 +571,6 @@ test('from then on the record says that most of 2026 was forecast afterward', as
   Object.assign(ANSWERS, AFTER);
   await render(<Record/>);
   await fireEvent.press(await screen.findByRole('radio', { name: 'Year' }));
-  expect(await screen.findByText('Most of 2026 was forecast afterward')).toBeOnTheScreen();
+  expect(await screen.findByText('Most of 2026, forecast afterward')).toBeOnTheScreen();
   expect(screen.getAllByText(/The same days helped to choose how Gridcast works, so expect it to do less well on new days\./)[0]).toBeOnTheScreen();
 });

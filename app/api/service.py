@@ -249,11 +249,12 @@ def live(read, now):
         elif day == today:
             with suppress(LookupError):
                 days.append(_live_day(day, lambda at: _rough(estimate(use, degrees, at)), degrees, sky) | {"made": None, "busy": None, "busy_days": None, "backup": None})
-    whole = of_2026(read, SCORES)["against ISO as published"]["all hours"][COMBINED if official else GRIDCAST]["mae"]
+    saved = of_2026(read, SCORES)
+    whole, simple = saved["against ISO as published"]["all hours"][COMBINED if official else GRIDCAST]["mae"], saved["against ISO, stronger simple rule"]["all hours"][SIMPLE]["mae"]
     return {
         "now": int(now.timestamp()), "days": days, "official": official,
-        "next": None if tomorrow in own else f"Tomorrow's forecast comes {f'by about {OFFICIAL_BY}' if official else 'at about 10'} AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late.",
-        "rough": None if today in own else f"{'On past days of' if official else 'In a test on'} 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, and Gridcast's forecasts{', made afterward,' if official else ''} by "
+        "next": None if tomorrow in own else f"Tomorrow's forecast comes {f'by about {OFFICIAL_BY}' if official else 'at about 10'} AM." if new_york(now).hour < DUE else "Tomorrow's forecast is late." if today in own else "There's no forecast for tomorrow either.",
+        "rough": None if today in own else f"{'On past days of' if official else 'In a test on'} 2026, rough estimates like this one missed by {TESTED['miss']} megawatts on average, a simple rule by {round(simple)}, and Gridcast's forecasts{', made afterward,' if official else ''} by "
                                            f"{round(whole)}. Lower is better. The estimate's band held the real number {TESTED['inside']}% of the time, and "
                                            f"{TESTED['inside_summer']}% in summer. It aims for 90%.",
         "until": _named(new_york(max(use)).date()) if today not in own else None,  # the last day with published use, on which the estimate rests

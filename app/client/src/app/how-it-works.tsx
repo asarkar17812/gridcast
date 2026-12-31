@@ -71,7 +71,7 @@ export default function HowItWorks() {
             <View key={name} style={[styles.limit, wide && (falls.length > 3 ? styles.pair : styles.half)]}><T kind={wide ? 'sign' : 'phoneSign'}>{name}</T><T style={styles.lines}>{text}</T></View>
           ))}
         </View>
-        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses{real.data.official && ' in forecasts made afterward'}, compared with the grid operator's. The range in parentheses allows for chance{real.data.official && ', but not for the model having been chosen on these same days'}. <T kind="smallStrong">Closer to the red line is better.</T></T></View>
+        <View style={styles.kinds}><T kind="strong">Average miss by kind of hour, January to November 2026</T><T kind="small">Gridcast's misses{real.data.official && ' in forecasts made afterward'}, compared with the grid operator's. The range in parentheses allows for chance{real.data.official && ', but not for the model having been chosen on these same days'}. {scores.data && `From top to bottom, the simple rule, made at the same time as Gridcast, missed by ${scores.data.groups.map(({ simple_mw }) => simple_mw).join(', ').replace(/, (\d+)$/, ' and $1')}\u00a0megawatts. `}<T kind="smallStrong">Closer to the red&nbsp;line is&nbsp;better.</T></T></View>
       </Inside>
       {scores.data && <Road groups={scores.data.groups}/>}
       <Inside style={styles.last}>

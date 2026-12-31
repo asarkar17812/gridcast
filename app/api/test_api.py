@@ -98,14 +98,14 @@ def test_each_month_of_2026_has_real_days_with_what_happened():
             assert day["levels"][day["peak"]][1] == max(middle for _, middle, _ in day["levels"])
             assert day["score"] == {who: round(miss) for who, miss in scores[day["date"]].items()} and day["made"].startswith("This forecast was made in December 2026, after the day was over")
             others = [day["score"][who] for who in ("operator", "simple_rule")]
-            assert ("Gridcast was the closest" in day["words"]) == (day["score"]["gridcast"] < min(others))
+            assert ("Gridcast was closer than the simple rule and" in day["words"]) == (day["score"]["gridcast"] < min(others))
     july = got["months"][6]["days"][1]
     assert july["verdict"] == "The yellow band held 21 of 24 hours, and the other 3 are circled. It aims for about 22. The biggest miss was 750 MW, at 4 PM." and july["busy"] == 75
     assert {name: kind["days"] for name, kind in got["kinds"].items()} == {"normal": 294, "hot": 12, "stormy": 18, "snowy": 10}
 
 
 @pytest.mark.parametrize("gridcast, operator, simple_rule, words", [
-    (80, 90, 85, "Gridcast was the closest of the three."), (90, 80, 95, "the grid operator was closer than Gridcast."),
+    (80, 90, 85, "Gridcast was closer than the simple rule and the grid operator."), (90, 80, 95, "the grid operator was closer than Gridcast."),
     (90, 80, 85, "the simple rule and the grid operator were closer than Gridcast."), (90, 95, 90, "Gridcast and the simple rule were equally close."),
     (90, 90, 90, "all three were equally close.")])
 def test_a_day_says_who_was_closest(gridcast, operator, simple_rule, words):
@@ -269,16 +269,17 @@ def test_without_a_forecast_for_today_a_rough_estimate_says_so():
     now = service.midnight("2026-12-26") + timedelta(hours=12)
     got = live(now, forecasts=own("2026-12-27"))
     assert [(day["made"], day["hours"][0]["q50"]) for day in got["days"]] == [(None, 5000), ("Saturday at 9:30 AM", 5200)]
-    assert "rough estimate" in got["rough"] and "217 megawatts" in got["rough"] and "by 119" in got["rough"] and got["until"] == "Friday, December 25"
+    assert "rough estimate" in got["rough"] and "217 megawatts" in got["rough"] and "a simple rule by 125" in got["rough"] and "by 119" in got["rough"] and got["until"] == "Friday, December 25"
     assert live(now, forecasts=own("2026-12-26"))["rough"] is None
 
 
 def test_tomorrow_is_left_out_until_its_forecast_is_there():
-    for hour, words in ((6, "Tomorrow's forecast comes at about 10 AM."), (12, "Tomorrow's forecast is late.")):
+    comes = "Tomorrow's forecast comes at about 10 AM."
+    for hour, words, neither in ((6, comes, comes), (12, "Tomorrow's forecast is late.", "There's no forecast for tomorrow either.")):
         got = live(service.midnight("2026-12-26") + timedelta(hours=hour), forecasts=own("2026-12-25", "2026-12-26"))
         assert [day["date"] for day in got["days"]] == ["2026-12-26"] and got["next"] == words
         got = live(service.midnight("2026-12-26") + timedelta(hours=hour), forecasts=b"")  # before the first forecast ever
-        assert [day["made"] for day in got["days"]] == [None] and got["next"] == words
+        assert [day["made"] for day in got["days"]] == [None] and got["next"] == neither
 
 
 def test_the_forecast_of_ten_o_clock_comes_before_the_evenings():
@@ -539,8 +540,8 @@ def test_the_daily_scores_start_empty_and_then_show_all_three():
     ("2027-01-02", 1, "The 2027 test: 1 day scored so far", "So far one day is scored."),
     ("2027-01-12", 11, "The 2027 test: 11 days scored so far", "So far 11 days are scored."),
     ("2027-12-31", 28, "The 2027 test: 28 days scored so far", "So far 28 days are scored."),
-    ("2028-01-01", 28, "The test year is over, with 28 days scored", "The year is over, with 28 days scored so far."),
-    ("2028-01-03", 365, "The test year is over, with 365 days scored", "The year is over, with 365 days scored."),
+    ("2028-01-01", 28, "The 2027 test: 28 days scored", "The year is over, with 28 days scored so far."),
+    ("2028-01-03", 365, "The 2027 test: 365 days scored", "The year is over, with 365 days scored."),
 ])
 def test_the_words_about_the_test_are_right_on_any_day(day, scored, title, words):
     now, scores = service.midnight(day) + timedelta(hours=12), [(80, 90, 85)] * scored
@@ -709,10 +710,10 @@ def test_from_then_on_the_days_of_2026_are_a_replay_with_its_model():
     assert [group["gridcast_mw"] for group in said["groups"]] == [106, 77, 184, 302] and said["hottest"] == {"days": 14, "inside_90": 77}
     assert said["months"]["words"] == "All three missed by the most in July."  # and not how often Gridcast was the closest
     seen = real.real(read)
-    assert seen["limit"] == service.REPLAY and "On this day, Gridcast was the closest of the three." in [day["words"] for month in seen["months"] for day in month["days"]]
+    assert seen["limit"] == service.REPLAY and "On this day, Gridcast was closer than the simple rule and the grid operator." in [day["words"] for month in seen["months"] for day in month["days"]]
     whole = record.days(read, 2026, now)
     assert whole["how"] == "replayed" and whole["all"]["miss"] == {"gridcast": 106, "operator": 130, "simple_rule": 125}
-    assert record.record(read, now)["past"]["title"] == "Most of 2026 was forecast afterward"
+    assert record.record(read, now)["past"]["title"] == "Most of 2026, forecast afterward"
     together = service.method(read)["together"]
     assert together["of_2026"] == {"gridcast": 106, "backup": 119, "simple_rule": 125}
     assert [together["held"][n]["held"][2] for n in (0, -1)] == [93, 77] and together["kinds"][0]["miss"] == [14.8, 10.8, 19.4]
@@ -743,7 +744,7 @@ def test_which_days_count_follows_from_the_backups_forecast():
     read = files(both(official(*days), days[0], days[2]) | {service.DAILY: left_out})
     first, second = record.letters(read, "2027-01", now)["days"][:2]
     assert first["why"] == "Not counted: the backup model's forecast wasn't on public record before the day began." and first["public"]["official"]
-    assert second["why"] == "The backup model made no forecast, so the day doesn't count." and second["band"][0][1] == 5300  # and the other model's shows
+    assert second["why"] == "This day doesn't count. The test also needs a forecast by the backup model, and there was none." and second["band"][0][1] == 5300  # and the other model's shows
 
 
 @pytest.mark.parametrize("fault, words", [

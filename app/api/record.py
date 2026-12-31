@@ -168,7 +168,7 @@ def _saved(read, now, first):
         name = f"{day}"
         score, known = scores.get(name), seen.get(name)
         if name not in first:
-            lines[name] = _line(name, known, "none", "The backup model made no forecast, so the day doesn't count." if name in official else "No forecast, no score.")
+            lines[name] = _line(name, known, "none", "This day doesn't count. The test also needs a forecast by the backup model, and there was none." if name in official else "No forecast, no score.")
         elif name < JUDGED:
             lines[name] = _line(name, known, "practice", PRACTICE, trial=trials.get(name))
         elif score and score["counts"] and score["mean_miss_mw"]:
@@ -268,10 +268,9 @@ def days(read, year, now):
 
 def past(official):
     """The same for the days of 2026 before the record began."""
-    made = "The forecasts for January to November were made in December 2026, after the days were over."
     if official:
-        return {"title": "Most of 2026 was forecast afterward", "note": f"{made} The same days helped to choose how Gridcast works, so expect it to do less well on new days."}
-    return {"title": "Most of 2026 was tested afterward", "note": f"{made} The 2027 test counts only forecasts saved before their day began."}
+        return {"title": "Most of 2026, forecast afterward", "note": "January to November was forecast in December 2026. The same days helped to choose how Gridcast works, so expect it to do less well on new days."}
+    return {"title": "Most of 2026 was tested afterward", "note": "The forecasts for January to November were made in December 2026, after the days were over. The 2027 test counts only forecasts saved before their day began."}
 
 
 def standing(scored, now, waits=False):
@@ -279,7 +278,7 @@ def standing(scored, now, waits=False):
     today = f"{new_york(now).date()}"
     if today < JUDGED:
         return {"title": "The 2027 test starts on January\u00a01", "note": "The days in December are practice and count for nothing."}
-    title = f"The test year is over, with {counted(scored)} scored{' so far' if waits else ''}" if today > ENDS else f"The 2027 test: {counted(scored)} scored so far" if scored else "The 2027 test has begun"
+    title = f"The 2027 test: {counted(scored)} scored{' so far' if waits or today <= ENDS else ''}" if scored else "The 2027 test has begun"
     return {"title": title, "note": f"Daily scores decide nothing. {VERDICT}"}
 
 

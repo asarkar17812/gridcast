@@ -109,7 +109,7 @@ function Off({ letter: { score, trial, state, why, weather, over }, main, alone 
   return (
     <View style={styles.few}>
       {far && main && <T kind="unit" color={COAL}>{far.gridcast} MW off on average</T>}
-      {far && alone && <T kind="small" color={COAL}>Average miss in megawatts. <T kind="smallStrong" color={COAL}>Lower is better.</T></T>}
+      {far && alone && <T kind="small" color={COAL}>Average miss in megawatts. <T kind="smallStrong" color={COAL}>Lower&nbsp;is&nbsp;better.</T></T>}
       {far && <Score score={far}/>}
       {state === 'practice' ? <T kind="small" color={COAL}>{why} {trial ? "It doesn't count." : soon}</T> : !score && <T kind="small" color={COAL}>{why ?? soon}</T>}
       {over && weather && <T kind="small" color={COAL}>{whole(weather)}</T>}
@@ -166,15 +166,15 @@ export function Letter({ letter, checked, scale, room, official, beside = false,
 }
 
 export function Letters({ letters, checked, official }: { letters: Data[]; checked: Checked; official: boolean }) {
-  const wide = useRoom(1000), scale = scaleOf(letters);
+  const wide = useRoom(1000), scale = scaleOf(letters), has = (what: (letter: Data) => unknown) => letters.some(what); // only what is there is explained
   return (
     <View style={styles.pile}>
       <View style={[styles.top, wide && styles.beside]}>
         <View style={wide && styles.eve}>
-          <T kind="small">Average miss in megawatts. <T kind="smallStrong">Lower is better.</T></T>
-          <T kind="small">{STRIP}</T>
+          {has(({ score, trial }) => score ?? trial) && <T kind="small">Average miss in megawatts. <T kind="smallStrong">Lower&nbsp;is&nbsp;better.</T></T>}
+          {has(({ saved }) => saved) && <T kind="small">{STRIP}</T>}
         </View>
-        <View style={wide && styles.lines}><Keys letters={letters} afterward={official && letters.every(({ saved }) => !saved)}/></View>
+        <View style={wide && styles.lines}>{has(({ band }) => band) && <Keys letters={letters} afterward={official && letters.every(({ saved }) => !saved)}/>}</View>
       </View>
       <View role="list" aria-label="Saved forecasts, newest first" style={styles.pile}>
         {letters.map((letter) => <Backups key={letter.day} when={official && letter.day < '2027'}><Letter letter={letter} checked={checked[letter.day]} scale={scale} room="pile" official={official}/></Backups>)}

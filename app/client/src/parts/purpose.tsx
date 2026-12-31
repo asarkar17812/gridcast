@@ -107,7 +107,7 @@ export function What({ official }: { official?: boolean }) {
         <View style={[styles.words, wide && styles.half]}>
           {!wide && BAND}
           <T><T kind="strong">Why forecast electricity?</T> At every moment, power plants have to supply as much as people use. So the state's grid operator, NYISO, makes its own forecast each day and uses it to plan which plants will run the next day.</T>
-          <T><T kind="strong">How it works.</T> {official ? "Gridcast averages three forecasts. Two start from the operator's public forecast and correct it: they have learned from past days when it tends to be too high or too low. The third builds on the city's own past use." : "Gridcast starts from the operator's public forecast and tries to improve it. It has learned from past days when that forecast tends to be too high or too low."} Gridcast also uses weather forecasts, the calendar and the city's latest electricity use.</T>
+          <T><T kind="strong">How it works.</T> {official ? "Gridcast averages three forecasts. Two start from the operator's public forecast and correct it: they have learned from past days when it tends to be too high or too low. The third builds on the city's own past use, the weather and days off." : "Gridcast starts from the operator's public forecast and tries to improve it. It has learned from past days when that forecast tends to be too high or too low. It also uses weather forecasts, the calendar and the city's latest electricity use."}</T>
         </View>
         <View style={[styles.words, wide && styles.half]}>
           {wide && BAND}

@@ -89,7 +89,7 @@ function Averages({ of, color }: { of: NonNullable<Average['miss']>; color?: str
 }
 
 const OPEN = 'These scores are unfinished and decide nothing.';
-const UNIT = <>Average miss in megawatts. <T kind="strong">Lower is better.</T></>;
+const UNIT = <>Average miss in megawatts. <T kind="strong">Lower&nbsp;is&nbsp;better.</T></>;
 const LUCK = 'With so few days, the differences may be luck.', FEW = 30, SOON = `An average needs ${AVERAGED} scored days.`;
 
 // Views -------------------------------------------------------------------------------------------------------------------------
@@ -128,7 +128,7 @@ function Week({ data, letters, name, checked }: { data: Saved; letters: Data[]; 
       <Unseen role="heading" aria-level={2}>{`The forecasts of ${name}`}</Unseen>
       <Letters letters={letters} checked={checked} official={data.official}/>
       <View style={[styles.notes, wide && styles.columns]}>
-        <T kind="small" style={wide && styles.column}>{RED}</T>
+        {letters.some(({ used }) => used) && <T kind="small" style={wide && styles.column}>{RED}</T>}
         {letters.some(({ others }) => others) && <T kind="small" style={wide && styles.column}>{OTHERS}</T>}
         {begins && <T kind="small" style={wide && styles.column}>The record begins on December 25, 2026. Its first seven days are practice for the 2027 test and count for nothing.{late ? ' Forecasts became public on December 27, so those for December 25 to 27 were published late.' : ''}</T>}
       </View>
@@ -166,7 +166,7 @@ function MonthWords({ data, month, wish, color }: Omit<Told, 'lines'>) {
       {wish === 'worst' && !practice && <T color={color}>Gridcast's largest misses of the month. Days picked this way can't show which forecast is better.</T>}
       {kind && <Sub style={[styles.above, color !== undefined && { color }]}>{data.year === 2026 ? `In all of 2026: ${count(own.days, kind)}` : `In ${goes(data) ? `${data.year} so far` : `all of ${data.year}`}: ${own.days || 'no'} scored ${KINDS[kind][own.days === 1 ? 'day' : 'days']}`}</Sub>}
       {(kind || (wish === 'all' && !practice)) && (own.miss
-        ? <><T color={color}>Average miss in megawatts. <T kind="strong" color={color}>Lower is better.</T></T><Averages of={own.miss} color={color}/></>
+        ? <><T color={color}>Average miss in megawatts. <T kind="strong" color={color}>Lower&nbsp;is&nbsp;better.</T></T><Averages of={own.miss} color={color}/></>
         : own.days > 0 && <T color={color}>{SOON}</T>)}
       {kind && own.miss && own.days < FEW && <T kind="small" color={color}>{LUCK}</T>}
     </View>

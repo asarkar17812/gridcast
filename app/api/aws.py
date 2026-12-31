@@ -6,6 +6,7 @@ that the app shows each new forecast's entry, does the same with Gridcast's newe
 like. boto3 comes with Lambda, so nothing has to be installed.
 """
 import functools
+import http.client
 import json
 import os
 import socket
@@ -168,7 +169,7 @@ def refresh_days():
     try:
         for year in kinds.years(old, at):
             weather |= kinds.reported(fetch(city.DAILY.format(year)))
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
         problem = error
     days = kinds.follow(old, json.loads(read(service.CITY))["use"], weather, at)
     bucket.Object(service.DAYS).put(Body=json.dumps(days).encode())

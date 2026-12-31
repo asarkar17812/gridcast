@@ -8,6 +8,7 @@ What the thermometer in Central Park showed in the past weeks comes from Iowa St
 """
 import csv
 import gzip
+import http.client
 import io
 import json
 import re
@@ -136,7 +137,7 @@ def gather(old, now, get=get):
     for step in (*(lambda half=half: use(half) for half in halves(now)), thermometer, forecast):
         try:
             step()
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:  # an answer can also break off
             problems.append(f"{type(error).__name__}: {error}")
     oldest = key(now - timedelta(weeks=WEEKS))
     for name in ("use", "measured", "expected"):

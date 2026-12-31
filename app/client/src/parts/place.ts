@@ -20,7 +20,7 @@ function read(begin: Place, newest: string, first?: string | null): Place {
   const asked = new URLSearchParams(window.location.search), view = asked.get('view') as View, of = asked.get('of') ?? '', wish = asked.get('kind') as Wish;
   if (view === 'week') {
     if (!first || !/^\d{4}-\d\d-\d\d$/.test(of) || Number.isNaN(Date.parse(of))) return begin;
-    const earliest = shift(first, 6), last = shift(of, 0), week = last < earliest ? earliest : last; // February 31 becomes March 3
+    const last = shift(of, 0), week = last < first ? shift(first, 6) : last; // February 31 becomes March 3
     return week < newest ? { ...begin, week } : begin;
   }
   if (view !== 'month' && view !== 'year') return begin;

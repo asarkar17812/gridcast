@@ -18,7 +18,7 @@ export function Accuracy({ scores }: { scores: Scores }) {
       {begun && <Daily data={daily.data!}/>}
       <Inside style={styles.all}>
         {(begun || scores.official) && <Sub>{scores.official ? 'Forecasts for 2026, made afterward' : 'The 2026 test, on past days'}</Sub>}
-        <T kind={wide ? 'lead' : 'body'} style={styles.lead}>{scores.summary} <T kind={wide ? 'lead' : 'body'} style={face('bold')}>Lower is better.</T></T>
+        <T kind={wide ? 'lead' : 'body'} style={styles.lead}>{scores.summary} <T kind={wide ? 'lead' : 'body'} style={face('bold')}>Lower&nbsp;is&nbsp;better.</T></T>
         <Misses scores={scores} brief={begun}/>
         <View style={wide ? styles.leads : styles.lines}>
           <View style={[styles.lines, wide && styles.half]}>

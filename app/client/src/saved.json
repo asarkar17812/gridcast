@@ -200,7 +200,7 @@
        "operator": 300,
        "simple_rule": 274
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "snowy",
@@ -790,7 +790,7 @@
        "operator": 121,
        "simple_rule": 89
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -990,7 +990,7 @@
        "operator": 54,
        "simple_rule": 48
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -1185,7 +1185,7 @@
        "operator": 71,
        "simple_rule": 52
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -1385,7 +1385,7 @@
        "operator": 29,
        "simple_rule": 52
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "hot",
@@ -1580,7 +1580,7 @@
        "operator": 406,
        "simple_rule": 355
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -1775,7 +1775,7 @@
        "operator": 89,
        "simple_rule": 40
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -2170,7 +2170,7 @@
        "operator": 162,
        "simple_rule": 79
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -2565,7 +2565,7 @@
        "operator": 176,
        "simple_rule": 252
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "hot",
@@ -2955,7 +2955,7 @@
        "operator": 230,
        "simple_rule": 160
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -3350,7 +3350,7 @@
        "operator": 229,
        "simple_rule": 224
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -3545,7 +3545,7 @@
        "operator": 223,
        "simple_rule": 204
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -3940,7 +3940,7 @@
        "operator": 367,
        "simple_rule": 329
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -4335,7 +4335,7 @@
        "operator": 98,
        "simple_rule": 93
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -4530,7 +4530,7 @@
        "operator": 86,
        "simple_rule": 67
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -4730,7 +4730,7 @@
        "operator": 47,
        "simple_rule": 42
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -4925,7 +4925,7 @@
        "operator": 69,
        "simple_rule": 67
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -5125,7 +5125,7 @@
        "operator": 42,
        "simple_rule": 28
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      },
      {
       "kind": "stormy",
@@ -5320,7 +5320,7 @@
        "operator": 81,
        "simple_rule": 52
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, Gridcast was closer than the simple rule and the grid operator."
      }
     ]
    },
@@ -10253,11 +10253,5 @@
    ]
   },
   "backup": null
- },
- "daily": {
-  "words": "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning.",
-  "result": null,
-  "so_far": null,
-  "days": []
  }
 }
