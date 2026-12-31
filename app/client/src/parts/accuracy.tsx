@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { type Daily as DailyData, type Scores, useApi } from '../api';
 import { face } from '../fonts';
 import { useWide } from '../theme';
-import { Go, Inside, Sub, T } from './basics';
+import { Go, Inside, Sub, T, Waiting } from './basics';
 import { Daily } from './daily';
 import { Misses } from './misses';
 import { Monthly } from './monthly';
@@ -33,6 +33,7 @@ export function Accuracy({ scores }: { scores: Scores }) {
       </Inside>
       <Monthly months={scores.months}/>
       {!begun && daily.data && <Daily data={daily.data}/>}
+      {!daily.data && <Inside style={styles.lines}><Sub>The 2027 test, day by day</Sub><Waiting failed={daily.failed} retry={daily.retry}/></Inside>}
     </>
   );
 }

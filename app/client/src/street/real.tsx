@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Hour, Real, RealDay } from '../api';
 import { Button, Out, Quiet, T } from '../parts/basics';
 import { type Column, Table } from '../parts/table';
+import { PAPER } from '../theme';
 import type { Side } from './explore';
 import type { Skies } from './light';
 import { Moment, near, useMoment } from './moment';
@@ -94,7 +95,7 @@ export function useReal({ year, official }: Real, shown: Shown, moment: Moment, 
     button: <Button onRoad label={SAYS[+happened]} all={SAYS} onPress={reveal}/>,
     words: outcome === 'shown' ? day.verdict : day.note, caution: cautionOf(day),
     none: (month, kind) => `${month} has no ${kind} day here`,
-    asks: <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>,
+    asks: <Quiet label={table ? 'Hide the table' : 'All hours as a table'} kind="small" color={PAPER} aria-expanded={table} onPress={() => setTable(!table)}/>,
     opens: table ? 'table' : '', below: table && <Table title={`${day.title}, in megawatts`} columns={columns(happened)} rows={hours} at={hour}/>,
     notes: (
       <>

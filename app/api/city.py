@@ -50,13 +50,18 @@ def opened(request, timeout):
     return urllib.request.urlopen(request, timeout=timeout)
 
 
+def patience(address):
+    """Seconds to wait for a server. Iowa State's answers within two or not at all, and Amazon ends the whole hourly run after two minutes."""
+    return 10 if "mesonet.agron" in address else 25
+
+
 def get(address, since=None):
     """The file and when it was last changed, or None if it hasn't been since then."""
     headers = {"Accept-Encoding": "gzip", **({"If-Modified-Since": since} if since else {})}
     if address == FORECAST:
         headers["User-Agent"] = "electricity-weather-app/1.0"  # the weather service wants each app to name itself
     try:
-        with opened(urllib.request.Request(address, headers=headers), timeout=25) as response:
+        with opened(urllib.request.Request(address, headers=headers), timeout=patience(address)) as response:
             body = response.read()
             return gzip.decompress(body) if response.headers["Content-Encoding"] == "gzip" else body, response.headers["Last-Modified"]
     except urllib.error.HTTPError as error:
@@ -66,11 +71,12 @@ def get(address, since=None):
 
 
 def used(body):
-    """Megawatts for each hour, from the lines of one region. Each line ends with the end of its hour, in UTC."""
+    """Megawatts for each hour, from the lines of one region. Each line ends with the end of its hour, in UTC. The city has never used less
+    than 3,000 or more than 12,000, so a number far outside is a mistake in the file, and the hour counts as missing."""
     lines = [line.decode() for line in body.splitlines() if REGION in line]
     hours = {}
     for *_, megawatts, _, end in csv.reader(lines):
-        if megawatts:
+        if megawatts and 1000 < float(megawatts) < 20000:
             hours[key(datetime.strptime(end, "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=timezone.utc) - timedelta(hours=1))] = int(float(megawatts))
     return hours
 

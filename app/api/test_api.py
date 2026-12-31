@@ -9,7 +9,7 @@ import threading
 import types
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from fnmatch import fnmatch
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -59,7 +59,7 @@ def daily_scores(*lines):
     """The record that scripts/daily_score.py makes, from made-up misses: three numbers, or the reason why a day doesn't count."""
     out, before, scored = [], None, []
     for i, line in enumerate(lines):
-        entry = {"day": f"2027-01-{i + 1:02d}", "counts": not isinstance(line, str)}
+        entry = {"day": f"{date(2027, 1, 1) + timedelta(days=i)}", "counts": not isinstance(line, str)}
         if isinstance(line, str):
             entry["why"] = line
         else:
@@ -324,9 +324,19 @@ def test_the_live_page_survives_gaps_but_not_a_lost_month():
         data["use"].pop(city.key(now - timedelta(hours=hours)), None)
     assert len(live(now, data)["days"]) == 1
     lost = data | {"use": dict(list(data["use"].items())[:24])}
-    with pytest.raises(LookupError):
-        live(now, lost)
-    assert len(live(now, lost, own("2026-12-26"))["days"]) == 1  # a forecast needs only the weather
+    assert live(now, lost)["days"] == []  # nothing to estimate from, and the page says that nothing came
+    assert len(live(now, lost, own("2026-12-26"))["days"]) == 1
+
+
+def test_a_forecast_shows_without_the_weather_too():
+    now = service.midnight("2026-12-26") + timedelta(hours=12)
+    data = known_city(now)
+    for hour in [hour for hour in data["expected"] if hour > "2026-12-27T14"]:  # the weather service fell silent
+        del data["expected"][hour]
+    today, tomorrow = live(now, data, own("2026-12-26", "2026-12-27"))["days"]
+    assert None not in [hour["degrees"] for hour in today["hours"]] and tomorrow["hours"][0]["degrees"] is not None
+    assert [tomorrow["hours"][-1][name] for name in ("degrees", "words", "sky", "q50")] == [None, "", "clear", tomorrow["hours"][-1]["q50"]]
+    assert live(now, data | {"expected": {}, "measured": {}}, own("2026-12-26"))["days"][0]["hot"] is False and live(now, data)["now"] == now.timestamp()
 
 
 USE = b"""BA,Date,Hour,Sub-Region,Demand,Local,UTC
@@ -338,6 +348,7 @@ NYIS,12/25/2026,2,ZONJ,,12/25/2026 2:00:00 AM,12/25/2026 7:00:00 AM
 
 def test_the_files_are_read_as_they_are_published():
     assert city.used(USE.replace(b'"4,512"', b"4512")) == {"2026-12-25T05": 4512}  # each line names the end of its hour
+    assert not any(city.used(USE.replace(b'"4,512"', wild)) for wild in (b"0", b"-12", b"90000", b"nan"))  # a mistake in the file is a missing hour
     assert city.measured(b"station,valid,tmpf\nNYC,2026-12-25 05:51,37.00\nNYC,2026-12-25 06:51,\n") == {"2026-12-25T05": 37}
     hour = {"startTime": "2026-12-25T18:00:00-05:00", "temperature": 41, "shortForecast": "Chance Light Rain", "probabilityOfPrecipitation": {"value": 30}}
     assert city.expected(json.dumps({"properties": {"periods": [hour]}})) == {"2026-12-25T23": {"degrees": 41, "words": "Chance Of Light Rain", "sky": "clouds"}}
@@ -516,9 +527,9 @@ def test_the_daily_scores_start_empty_and_then_show_all_three():
     mixed = _daily(daily_scores(*[(80, 90, 85)] * 8, "not on GitHub before the day began", None, (100, 90, 95), (120, 90, 125)) + b'{"day": "2027-01-13"')  # one still being written
     assert mixed["so_far"] == {"gridcast": 86, "operator": 90, "simple_rule": 90, "days": 10}
     assert [(day["title"], day["counts"], day["why"], day["gridcast"]) for day in mixed["days"][7:11]] == [
-        ("Fri, Jan 8", True, None, 80), ("Sat, Jan 9", False, "not on GitHub before the day began", None), ("Sun, Jan 10", True, None, None), ("Mon, Jan 11", True, None, 100)]
-    june, july = (_daily(daily_scores(*[(80, 90, 85)] * 9).replace(b"2027-01-", f"2027-{month}-".encode()), f"2027-{month}-20")["words"] for month in ("06", "07"))
-    assert "nothing about summer" in june and "summer" not in july and "decides nothing" in july  # a few days in June are no summer
+        ("Fri, Jan 8", True, None, 80), ("Sat, Jan 9", False, "Gridcast's forecast wasn't on public record before the day began", None), ("Sun, Jan 10", True, None, None), ("Mon, Jan 11", True, None, 100)]
+    may, june, july = (_daily(daily_scores(*[(80, 90, 85)] * 9).replace(b"2027-01-", f"2027-{month}-".encode()), f"2027-{month}-20")["words"] for month in ("05", "06", "07"))
+    assert "a year and nothing about summer." in may and "little about a year or about summer." in june and "summer" not in july and "decides nothing" in july  # a few days in June are no summer
     assert before["result"] is None and first["result"] == "The result comes once, on or after March\u00a01, 2028."
 
 
@@ -528,7 +539,8 @@ def test_the_daily_scores_start_empty_and_then_show_all_three():
     ("2027-01-02", 1, "The 2027 test: 1 day scored so far", "So far one day is scored."),
     ("2027-01-12", 11, "The 2027 test: 11 days scored so far", "So far 11 days are scored."),
     ("2027-12-31", 28, "The 2027 test: 28 days scored so far", "So far 28 days are scored."),
-    ("2028-01-01", 28, "The test year is over, with 28 days scored", "The year is over, with 28 days scored."),
+    ("2028-01-01", 28, "The test year is over, with 28 days scored", "The year is over, with 28 days scored so far."),
+    ("2028-01-03", 365, "The test year is over, with 365 days scored", "The year is over, with 365 days scored."),
 ])
 def test_the_words_about_the_test_are_right_on_any_day(day, scored, title, words):
     now, scores = service.midnight(day) + timedelta(hours=12), [(80, 90, 85)] * scored
@@ -536,7 +548,17 @@ def test_the_words_about_the_test_are_right_on_any_day(day, scored, title, words
     top = record.record(in_2027(scores, max(scored, 1), now), now)["test"]
     assert (top["title"].replace("\u00a0", " "), said.replace("\u00a0", " ")[:len(words)]) == (title, words)
     assert ("practice" in top["note"]) == (day < "2027") and ("March\u00a01, 2028" in top["note"]) == (day > "2027")
-    assert day < "2028" or "so far" not in (top["title"] + said).lower()
+    if day > "2028" and scored == 365:  # while the last days still wait for their scores, both say "so far"
+        waits = in_2027(scores[:-2], 365, now)
+        assert "so far" not in top["title"] + said and record.record(waits, now)["test"]["title"].endswith("363\u00a0days scored so far")
+
+
+def test_a_missing_score_says_why_in_words_for_everybody():
+    assert service.plain(None) is None and service.plain("fewer than 12 usable hours") == "too many hours are missing"
+    assert service.plain("file is missing; made with changed code; not on GitHub before the day began", True) == (
+        "the backup model's saved forecast failed a check and the backup model's forecast wasn't on public record before the day began")
+    unknown = service.plain("not known whether it was on GitHub in time", True)
+    assert unknown == "it isn't certain that the backup model's forecast was on public record in time"
 
 
 def test_the_record_ends_with_the_test():
@@ -562,6 +584,8 @@ def test_the_record_counts_gaps_and_late_days_and_leaves_out_a_line_still_being_
     saved = ledger("2027-01-01", "2027-01-03", "2027-01-04", late=["2027-01-03"]) + b'{"day": "2027-01-05", "set": "ma'
     got = _record(saved)
     assert (got["days"], got["entries"], got["missed"]) == (2, 3, 2)  # the 2nd is missing and the 3rd came a minute late
+    stopped = record.record(lambda name: saved if name == service.LEDGER else local.read(name), service.midnight("2027-01-09") + timedelta(hours=12))
+    assert (stopped["missed"], stopped["last"], stopped["newest"][0]["why"]) == (7, "2027-01-09", "No forecast, no score.")  # also the days since the last forecast
     empty = _record(b"")
     assert (empty["days"], empty["newest"]) == (0, [])
 
@@ -681,7 +705,7 @@ def test_from_then_on_the_days_of_2026_are_a_replay_with_its_model():
     said = service.scores(read)
     assert said["summary"] == ("Gridcast's forecasts for January to November 2026 were made afterward. Their average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's. "
                                "There was no clear difference in the busiest hours.")
-    assert said["limits"][0] == service.REPLAY and "It missed by 119\u00a0megawatts on average, 4% less than the simple rule. It was finished before it was scored on 2026" in said["limits"][1]
+    assert said["limits"][0] == service.LIMIT and "It missed by 119\u00a0megawatts on average, 4% less than the simple rule. It was finished before it was scored on 2026" in said["limits"][1]
     assert [group["gridcast_mw"] for group in said["groups"]] == [106, 77, 184, 302] and said["hottest"] == {"days": 14, "inside_90": 77}
     assert said["months"]["words"] == "All three missed by the most in July."  # and not how often Gridcast was the closest
     seen = real.real(read)
@@ -718,7 +742,7 @@ def test_which_days_count_follows_from_the_backups_forecast():
     left_out = b"".join(json.dumps({"day": day, "counts": False, "why": "not on GitHub before the day began", "so_far": {}}).encode() + b"\n" for day in days[:1])
     read = files(both(official(*days), days[0], days[2]) | {service.DAILY: left_out})
     first, second = record.letters(read, "2027-01", now)["days"][:2]
-    assert first["why"] == "Not counted, going by the backup model's forecast: not on GitHub before the day began." and first["public"]["official"]
+    assert first["why"] == "Not counted: the backup model's forecast wasn't on public record before the day began." and first["public"]["official"]
     assert second["why"] == "The backup model made no forecast, so the day doesn't count." and second["band"][0][1] == 5300  # and the other model's shows
 
 
@@ -740,7 +764,7 @@ def test_the_daily_scores_say_on_how_many_days_the_backup_stood_in():
     assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day Gridcast's main model had no usable forecast in time, so its backup's forecast was scored.") and "On 2\u00a0days Gridcast's main" in _daily(scores(lines))["words"]
     assert set(_daily(scores(lines))["so_far"]) == {*service.WHO, "days"}  # a fourth number is for technical readers only
     backup = lambda some: service.method(files({service.DAILY: scores(some)}))["backup"]
-    assert backup(lines) == {"days": 10, "stood_in": 2, "backup": 81, "gridcast": 80, "simple_rule": 85} and backup(lines[:9]) is None
+    assert backup(lines) == {"days": 10, "stood_in": 2, "backup": 81, "gridcast": 80, "operator": 90, "simple_rule": 85} and backup(lines[:9]) is None
     assert "backup" not in _daily(daily_scores((80, 90, 85)))["words"]
 
 
@@ -798,7 +822,9 @@ def test_the_days_of_2027_have_the_scores_of_the_test_and_no_number_of_our_own()
     read = in_2027([(80, 90, 85)] * 9 + ["not on GitHub before the day began", None], 14, now)
     got = record.days(read, 2027, now)
     assert [day["state"] for day in got["days"]] == ["scored"] * 9 + ["none"] * 2 + ["wait"] * 3
-    assert [got["days"][n]["why"] for n in (9, 10, 11, 13)] == ["Not counted: not on GitHub before the day began.", "No score.", "No score yet. It can take up to five days.", None]
+    assert [got["days"][n]["why"] for n in (9, 10, 11, 13)] == ["Not counted: Gridcast's forecast wasn't on public record before the day began.", "No score.", "No score yet. It can take a few days.", None]
+    later = now + timedelta(days=9)
+    assert [record.days(in_2027([(80, 90, 85)] * 9, 23, later), 2027, later)["days"][n]["why"] for n in (9, 21)] == ["No score yet. The score is late.", "No score yet. It can take a few days."]
     assert got["all"] == {"days": 9, "miss": None} and got["months"][0] == {"over": False, "days": 9, "miss": None}  # an average needs ten scored days
     read = in_2027([(80, 90, 85)] * 9 + [(180, 90, 85)], 14, now)
     got = record.days(read, 2027, now)
@@ -910,6 +936,14 @@ def test_amazon_gives_the_same_answers_as_this_computer(aws):
     assert json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["days"] >= 3
     assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"] is None  # although the bucket has no such file yet
     assert aws.api({"rawPath": "/api/ledger.jsonl"}, None)["statusCode"] == 404
+
+
+def test_an_answer_takes_each_file_from_the_bucket_once(aws, monkeypatch):
+    aws.bucket[service.DAILY], aws.bucket[service.PUBLIC], taken, read = daily_scores(*[(80, 90, 85)] * 20), b"{}", [], aws.read
+    monkeypatch.setattr(aws, "read", lambda name: taken.append(name) or read(name))
+    for route in ("/api/daily", "/api/record", "/api/real", "/api/scores"):  # with a line for each day of the year, the first took half a minute
+        taken.clear()
+        assert aws.api({"rawPath": route}, None)["statusCode"] == 200 and len(taken) == len(set(taken))
 
 
 @pytest.mark.parametrize("ask", [lambda aws: aws.fetch("https://a.test"), lambda aws: city.get("https://a.test")[0]])
@@ -1061,6 +1095,11 @@ def test_each_day_of_the_record_gets_its_weather_and_use(aws, monkeypatch):
     seen = json.loads(aws.bucket[service.DAYS])
     assert seen[service.BEGINS]["kinds"] == ["freezing", "snowy"] and seen[service.BEGINS]["used"] == [5000] * 24
     assert f"{service.new_york(now).date()}" not in seen  # today is not over
+    aws.bucket[service.DAYS] = b"{}"
+    monkeypatch.setattr(aws, "fetch", lambda address: b"<html>Out of service</html>")
+    with pytest.raises(ValueError):  # Amazon's log hears of it
+        aws.refresh_days()
+    assert json.loads(aws.bucket[service.DAYS])[service.BEGINS]["used"] == [5000] * 24  # and what the city used is there all the same
 
 
 def test_both_functions_get_all_the_code_they_need():

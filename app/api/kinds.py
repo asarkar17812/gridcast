@@ -14,6 +14,7 @@ No forecast and no miss, Gridcast's or anybody's, comes in here. The kinds are n
 
 A later change to a kind of day is written here, with its date:
     28 December 2026    only the words for stormy: "no measurable snow" instead of "no snow", because a trace has always counted as none
+    31 December 2026    a figure for an hour's use outside 1,000 to 20,000 megawatts counts as missing, because it can only be a mistake (city.py)
 """
 import json
 from datetime import date, datetime, timedelta

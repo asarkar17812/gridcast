@@ -99,6 +99,8 @@ export function Daily({ data: { words: said, result, so_far: far, days } }: { da
   const margin = useMargin();
   const [table, setTable] = useState(false);
   const without = days.filter((day) => day.gridcast === null), begun = without.length < days.length;
+  const note = [!far && 'An average needs 10 scored days.', days.slice(-many).some(({ gridcast }) => gridcast === null) && '× marks a day without a score.',
+    days.length > many && `The chart shows the ${many} newest days. The averages cover every scored day.`].filter(Boolean).join(' ');
   const words = (
     <Inside style={styles.words}>
       <Sub>The 2027 test, day by day</Sub>
@@ -120,7 +122,7 @@ export function Daily({ data: { words: said, result, so_far: far, days } }: { da
               </View>
             ))}
           </View>
-          {(!far || without.length > 0 || days.length > many) && <T kind="small">{[!far && 'An average needs 10 scored days.', without.length > 0 && '× marks a day without a score.', days.length > many && `The chart shows the ${many} newest days. The averages cover every scored day.`].filter(Boolean).join(' ')}</T>}
+          {note !== '' && <T kind="small">{note}</T>}
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart days={days}/></View>
       </View>

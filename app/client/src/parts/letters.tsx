@@ -140,7 +140,8 @@ function Keys({ letters, color, afterward }: { letters: Data[]; color?: string; 
 const STRIP = 'The strip on top runs from the day before to the day itself. The clock marks when the forecast was saved.';
 
 /** One day. A test on a past day has no clock and no sky, because nobody saved it before the day began. */
-export function Letter({ letter, checked, scale, room, official }: { letter: Data; checked?: Checked[string]; scale: Scale; room: 'pile' | 'card'; official: boolean }) {
+export function Letter({ letter, checked, scale, room, official, beside = false, told = false }: { letter: Data; checked?: Checked[string]; scale: Scale; room: 'pile' | 'card'; official: boolean;
+  beside?: boolean; told?: boolean }) { // a card beside a house has less room, and what its numbers are may be told above it
   const alone = room === 'card', wide = useRoom(1000) && !alone, before = wide ? EVE : 24, { saved, band } = letter, afterward = official && !saved;
   const curve = band && (
     <View style={wide && styles.day}>
@@ -148,7 +149,7 @@ export function Letter({ letter, checked, scale, room, official }: { letter: Dat
       <Curve {...{ band, used: letter.used, others: letter.others, ...scale }} height={wide ? 168 : 132} every={afterward ? (wide ? 0.5 : 0.75) : undefined}/>
     </View>
   );
-  const off = <Off letter={letter} main={wide} alone={alone}/>;
+  const off = <Off letter={letter} main={wide} alone={alone && !told}/>;
   return (
     <View role={alone ? undefined : 'listitem'} style={styles.letter}>
       {saved && <Edge {...letter} before={before}/>}
@@ -157,7 +158,7 @@ export function Letter({ letter, checked, scale, room, official }: { letter: Dat
         <View style={[styles.words, wide && styles.eve]}><Head letter={letter} checked={checked} large={wide || alone} off={!wide}/>{wide && off}</View>
         {curve}
       </View>
-      {alone && band && <View style={[styles.words, styles.meaning]}><Keys letters={[letter]} color={COAL} afterward={afterward}/>{saved && <T kind="small" color={COAL}>{STRIP}</T>}</View>}
+      {alone && band && <View style={[styles.words, styles.meaning]}><Keys letters={[letter]} color={COAL} afterward={afterward}/>{saved && !beside && <T kind="small" color={COAL}>{STRIP}</T>}</View>}
       {!wide && <View style={[styles.words, styles.under]}>{off}</View>}
       {saved && <Clock at={saved.hours} before={before}/>}
     </View>

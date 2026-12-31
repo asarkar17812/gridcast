@@ -9,11 +9,11 @@ import { Fades, Opens, Words } from '../parts/change';
 import { Compare } from '../parts/compare';
 import { Views } from '../parts/views';
 import { useStill } from '../street/moment';
-import { size, useWide } from '../theme';
+import { size, useRoom, useWide } from '../theme';
 
 const TAB = 'Forecast and reality, day by day | Gridcast';
 export const generateMetadata = () => page('/record', TAB, "What Gridcast forecast for New York City's electricity use, what the city used, and how far off the forecast was. The days of 2027 are a public test.",
-  'preview-record-2.png', "Seven drawn houses, one for each month from May to November 2026. Each window is a day, and the lower its shade, the further off Gridcast's forecast was. The lowest shades are in summer.");
+  'preview-record-2.png', "Seven drawn houses, one for each month from May to November 2026. Each window is a day, and the lower its shade, the further off Gridcast's forecast was. The lowest shades are in summer. The forecasts were made afterward, in December.");
 const TITLE = 'Forecast and reality, day by day';
 
 const GITHUB = 'https://github.com/asarkar17812/gridcast', web = Platform.OS === 'web';
@@ -67,28 +67,29 @@ function Unchanged({ data, result, setResult }: { data: Saved; result: Result; s
 }
 
 export default function Record() {
-  const wide = useWide();
+  const wide = useWide(), two = useRoom(1000);
   const { data, failed, retry } = useApi<Saved>('record');
   const [result, setResult] = useState<Result>({ answer: '', checked: {} });
   const title = <T kind={wide ? 'title' : 'phoneTitle'}>{TITLE}</T>;
-  const rule = <T style={[styles.line, styles.rule]}>Gridcast is compared with a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules of the test</Out></T>;
+  const rule = <T style={[styles.line, two ? [styles.half, styles.level] : styles.rule]}>Gridcast is compared with a simple rule: the grid operator's forecast, corrected for its recent misses. <Out inline href={`${GITHUB}/blob/main/forecasts/README.md`}>Read the rules of the test</Out></T>;
   if (!data) return <Screen path="/record" tab={TAB}><Inside style={styles.top}>{title}<Waiting failed={failed} retry={retry}/></Inside></Screen>;
   return (
     <Screen path="/record" tab={TAB}>
       <Views data={data} checked={result.checked} top={(tested) => (
         <Inside style={styles.top}>
           {title}
-          <View style={web && GRID}>
-            <Fades on={tested} style={[styles.words, web && CELL]}>
-              <T kind={wide ? 'large' : 'unit'}>{data.past.title}</T>
-              <T style={styles.line}>{data.past.note}</T>
-              {rule}
-            </Fades>
-            <Fades on={!tested} style={[styles.words, web && CELL]}>
-              <T kind={wide ? 'large' : 'unit'}>{data.test.title}</T>
-              <T style={styles.line}>Since December 25, 2026, {data.days === 1 ? '1 forecast was' : `${data.days} forecasts were`} saved in advance, and {data.missed > 1 ? `${data.missed} days were` : data.missed ? '1 day was' : 'no day was'} skipped. {data.test.note}</T>
-              {rule}
-            </Fades>
+          <View style={two && styles.two}>
+            <View style={[two && styles.half, web && GRID]}>
+              <Fades on={tested} style={[styles.words, web && CELL]}>
+                <T kind={wide ? 'large' : 'unit'}>{data.past.title}</T>
+                <T style={styles.line}>{data.past.note}</T>
+              </Fades>
+              <Fades on={!tested} style={[styles.words, web && CELL]}>
+                <T kind={wide ? 'large' : 'unit'}>{data.test.title}</T>
+                <T style={styles.line}>Since December 25, 2026, {data.days === 1 ? '1 forecast was' : `${data.days} forecasts were`} saved in advance, and {data.missed > 1 ? `${data.missed} days were` : data.missed ? '1 day was' : 'no day was'} skipped. {data.test.note}</T>
+              </Fades>
+            </View>
+            {rule}
           </View>
         </Inside>
       )}/>
@@ -100,7 +101,9 @@ export default function Record() {
 
 const styles = StyleSheet.create({
   top: { paddingTop: 4, paddingBottom: 22, gap: 16 },
-  rule: { marginTop: 8 },
+  rule: { marginTop: 4 },
+  two: { flexDirection: 'row', gap: 72 },
+  level: { marginTop: size(36 + 6) }, // with the words under the heading beside it
   words: { gap: 6 }, // both texts keep their place, so that the buttons below stay under the reader's finger
   next: { paddingTop: 48 },
   codes: { gap: 10, paddingBottom: 56 },

@@ -159,12 +159,12 @@ def saved_lines(read):
 
 
 def _saved(read, now, first):
-    """Every day from the record's first to the newest that has a forecast. The record ends with the test."""
+    """Every day from the record's first to the newest that has a forecast, or to today, if none has come since. The record ends with the test."""
     seen, scores = json.loads(read(service.DAYS) or b"{}"), {line["day"]: line for line in map(json.loads, entries(read(service.DAILY)))}
     official = json.loads(read(service.PUBLIC) or b"{}").get(OFFICIAL, {})  # whether a day counts still follows from the backup model's forecast
     lines, today, trials = {}, f"{new_york(now).date()}", practiced(read)
     day = date.fromisoformat(min(first, default=BEGINS))
-    while f"{day}" <= min(max(first, default=""), ENDS):
+    while first and f"{day}" <= min(max(today, *first), ENDS):
         name = f"{day}"
         score, known = scores.get(name), seen.get(name)
         if name not in first:
@@ -174,10 +174,11 @@ def _saved(read, now, first):
         elif score and score["counts"] and score["mean_miss_mw"]:
             lines[name] = _line(name, known, "scored", None, score["mean_miss_mw"], score["hours"])
         elif score:
-            why, what = score.get("why"), "No score" if score["counts"] else "Not counted, going by the backup model's forecast" if name in official else "Not counted"
-            lines[name] = _line(name, known, "none", f"{what}: {service.plain(why)}." if why else f"{what}.")
+            why, what = service.plain(score.get("why"), name in official), "No score" if score["counts"] else "Not counted"
+            lines[name] = _line(name, known, "none", f"{what}: {why}." if why else f"{what}.")
         else:
-            lines[name] = _line(name, known, "wait", None if name >= today else "No score yet. It can take up to five days.")
+            since = now - midnight(f"{day + DAY}")
+            lines[name] = _line(name, known, "wait", None if name >= today else "No score yet. The score is late." if since > service.LATE else "No score yet. It can take a few days.")
         day += DAY
     return lines
 
@@ -245,12 +246,21 @@ def _of_year(read, year, now):
     return [lines[day] for day in sorted(lines)]
 
 
+def _all(read, year, lines):
+    """The average of a whole year. That of 2027 stands ready in the newest line of the score."""
+    whole = average(lines)
+    if year == YEARS[1] and whole["miss"]:
+        means = json.loads(entries(read(service.DAILY))[-1])["so_far"]["mean_miss_mw"]
+        whole["miss"] = {who: round(means[who]) for who in WHO}
+    return whole
+
+
 def days(read, year, now):
     """A year at a glance: every day's score and kinds, and the averages by month and by kind of day."""
     lines, today = _of_year(read, year, now), new_york(now).date()
     months = [[line for line in lines if int(line["day"][5:7]) == month] for month in range(1, 13)]
     return {
-        "year": year, "how": "replayed" if service.begun(read) else "tested afterward", "days": [_light(line) for line in lines], "all": average(lines),
+        "year": year, "how": "replayed" if service.begun(read) else "tested afterward", "days": [_light(line) for line in lines], "all": _all(read, year, lines),
         "months": [{"over": f"{today:%Y-%m}" > f"{year}-{number:02}", **average(month)} for number, month in enumerate(months, start=1)],
         "kinds": {name: average([line for line in lines if name in line["kinds"]]) for name in NAMES},
     }
@@ -260,16 +270,16 @@ def past(official):
     """The same for the days of 2026 before the record began."""
     made = "The forecasts for January to November were made in December 2026, after the days were over."
     if official:
-        return {"title": "Most of 2026 was forecast afterward", "note": f"{made} The same days helped to choose how Gridcast works, so expect it to do less well on new days. The 2027 test counts only forecasts saved before their day began."}
+        return {"title": "Most of 2026 was forecast afterward", "note": f"{made} The same days helped to choose how Gridcast works, so expect it to do less well on new days."}
     return {"title": "Most of 2026 was tested afterward", "note": f"{made} The 2027 test counts only forecasts saved before their day began."}
 
 
-def standing(scored, now):
-    """What the 2027 test has come to, for the top of the page, and what a reader has to know about its scores."""
+def standing(scored, now, waits=False):
+    """What the 2027 test has come to, for the top of the page, and what a reader has to know about its scores. `waits` says whether some are still to come."""
     today = f"{new_york(now).date()}"
     if today < JUDGED:
         return {"title": "The 2027 test starts on January\u00a01", "note": "The days in December are practice and count for nothing."}
-    title = f"The test year is over, with {counted(scored)} scored" if today > ENDS else f"The 2027 test: {counted(scored)} scored so far" if scored else "The 2027 test has begun"
+    title = f"The test year is over, with {counted(scored)} scored{' so far' if waits else ''}" if today > ENDS else f"The 2027 test: {counted(scored)} scored so far" if scored else "The 2027 test has begun"
     return {"title": title, "note": f"Daily scores decide nothing. {VERDICT}"}
 
 
@@ -282,7 +292,7 @@ def record(read, now):
     return {
         "official": service.begun(read),
         "tomorrow": {"title": long_date(tomorrow), "made": made.get(tomorrow)},
-        "test": standing(len(scored), now), "past": past(service.begun(read)), "days": (in_time := sum(bool(each["saved"] and each["saved"]["in_time"]) for each in here)), "missed": len(here) - in_time,
+        "test": standing(len(scored), now, any(each["state"] == "wait" for each in here)), "past": past(service.begun(read)), "days": (in_time := sum(bool(each["saved"] and each["saved"]["in_time"]) for each in here)), "missed": len(here) - in_time,
         "entries": len(lines), "broken": broken(lines), "newest": here[::-1][:NEWEST],
         "first": here[0]["day"] if here else None, "last": here[-1]["day"] if here else None,
         "opens": {"year": YEARS[1] if len(scored) >= AVERAGED else YEARS[0], "day": scored[-1] if scored else max(json.loads(read(service.PAST))["days"])},

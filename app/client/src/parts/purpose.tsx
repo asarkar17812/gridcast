@@ -69,7 +69,7 @@ const CITY: Point[] = [
 ];
 const YOU: Point[] = [
   ['bill', 'A slightly lower bill', 'Con Edison adds no profit to what it pays for electricity, so savings could reach your bill.'],
-  ['notice', 'Earlier warning on a very hot day', "On June 24, 2025, New Yorkers were asked to cut back that same evening. A better forecast could mean more notice, but in 2026 Gridcast wasn't clearly better on the busiest days."],
+  ['notice', 'Earlier warning on a very hot day', "On June 24, 2025, New Yorkers were asked to cut back that same evening. A better forecast could mean more notice. But Gridcast's forecasts for 2026, made afterward, weren't clearly better in the busiest hours."],
   ['washer', 'A better hour for laundry', "You could keep the washer off during tomorrow's busiest hours. That helps the grid, but saves most homes no money."],
 ];
 
@@ -107,7 +107,7 @@ export function What({ official }: { official?: boolean }) {
         <View style={[styles.words, wide && styles.half]}>
           {!wide && BAND}
           <T><T kind="strong">Why forecast electricity?</T> At every moment, power plants have to supply as much as people use. So the state's grid operator, NYISO, makes its own forecast each day and uses it to plan which plants will run the next day.</T>
-          <T><T kind="strong">How it works.</T> {official ? "Gridcast averages three forecasts. Two start from the operator's public forecast and correct it: they have learned from past days when it tends to be too high or too low. The third continues the city's own past use." : "Gridcast starts from the operator's public forecast and tries to improve it. It has learned from past days when that forecast tends to be too high or too low."} It also uses weather forecasts, the calendar and the city's latest electricity use.</T>
+          <T><T kind="strong">How it works.</T> {official ? "Gridcast averages three forecasts. Two start from the operator's public forecast and correct it: they have learned from past days when it tends to be too high or too low. The third builds on the city's own past use." : "Gridcast starts from the operator's public forecast and tries to improve it. It has learned from past days when that forecast tends to be too high or too low."} Gridcast also uses weather forecasts, the calendar and the city's latest electricity use.</T>
         </View>
         <View style={[styles.words, wide && styles.half]}>
           {wide && BAND}

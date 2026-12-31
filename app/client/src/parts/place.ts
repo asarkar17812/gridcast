@@ -8,8 +8,8 @@ import { stay } from './glide';
 import type { Wish } from './window';
 
 export type View = 'week' | 'month' | 'year';
-/** `back` counts the weeks before the newest, `month` is '2026-07', and `turned` shows the other end of a list first. */
-export type Place = { view: View; back: number; month: string; year: number; day?: string; wish: Wish; turned: boolean };
+/** `week` is the last day of an earlier week than the newest, `month` is '2026-07', and `turned` shows the other end of a list first. */
+export type Place = { view: View; week?: string; month: string; year: number; day?: string; wish: Wish; turned: boolean };
 
 const WISHES: Wish[] = ['all', 'worst', 'stormy', 'hot', 'freezing', 'snowy', 'surge', 'drop'];
 const DAY = 86400000, WEB = Platform.OS === 'web', PATH = '/record';
@@ -19,8 +19,9 @@ export const shift = (day: string, by: number) => new Date(Date.parse(day) + by 
 function read(begin: Place, newest: string, first?: string | null): Place {
   const asked = new URLSearchParams(window.location.search), view = asked.get('view') as View, of = asked.get('of') ?? '', wish = asked.get('kind') as Wish;
   if (view === 'week') {
-    const at = /^\d{4}-\d\d-\d\d$/.test(of) ? Date.parse(of) : NaN, weeks = (day: number) => Math.floor((Date.parse(newest) - day) / (7 * DAY));
-    return Number.isNaN(at) || !first ? begin : { ...begin, back: Math.max(0, Math.min(weeks(at), weeks(Date.parse(first)))) };
+    if (!first || !/^\d{4}-\d\d-\d\d$/.test(of) || Number.isNaN(Date.parse(of))) return begin;
+    const earliest = shift(first, 6), last = shift(of, 0), week = last < earliest ? earliest : last; // February 31 becomes March 3
+    return week < newest ? { ...begin, week } : begin;
   }
   if (view !== 'month' && view !== 'year') return begin;
   const rest = { ...begin, view, wish: WISHES.includes(wish) ? wish : 'all' as const, turned: asked.has('turned') };
@@ -32,11 +33,11 @@ function read(begin: Place, newest: string, first?: string | null): Place {
 /** The page as it scrolls. The other pages stay in the document too, but out of sight. */
 const page = () => [...document.querySelectorAll('main')].find((each) => each.clientHeight > 0);
 
-function write({ view, back, month, year, day, wish, turned }: Place, newest: string, step = false) {
+function write({ view, week, month, year, day, wish, turned }: Place, step = false) {
   const words = new URLSearchParams();
-  if (view !== 'week' || back) {
+  if (view !== 'week' || week) {
     words.set('view', view);
-    words.set('of', view === 'week' ? shift(newest, -7 * back) : view === 'month' ? month : String(year));
+    words.set('of', view === 'week' ? week! : view === 'month' ? month : String(year));
     if (wish !== 'all') words.set('kind', wish);
     if (day) words.set('day', day);
     if (turned) words.set('turned', '');
@@ -75,15 +76,15 @@ export function usePlace(begin: Place, newest: string, first?: string | null) {
     }
     let tries = 0;
     const later = setInterval(() => { // the navigation writes its own address a moment after the page has come
-      if (window.location.pathname === PATH) write(now.current.place, newest);
+      if (window.location.pathname === PATH) write(now.current.place);
       if ((tries += 1) > 4) clearInterval(later);
     }, 120);
     return () => clearInterval(later);
-  }, [here, newest]);
+  }, [here]);
   const go = (next: Partial<Place>) => {
     const then = { ...place, ...next };
     setPlace(then);
-    if (WEB) write(then, newest, then.view !== place.view);
+    if (WEB) write(then, then.view !== place.view);
   };
   /** Once the days are there, the page goes back to where it stood. Says how it went: not a step of the browser's, back to its place, or no place known. */
   const settle = () => {

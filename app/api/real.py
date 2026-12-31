@@ -51,7 +51,7 @@ def _day(name, kind, seen, levels, sky, score, saved, hottest, official):
     return {
         "kind": kind, "date": name, "title": long_date(name), "sunrise": sunrise.hour, "sunset": sunset.hour,
         "levels": levels, "used": seen["used"], "sky": sky, "peak": peak, "worst": worst, **{key: hottest[of] if middle[peak] >= service.BUSY else None for key, of in (("busy", "inside_90"), ("busy_days", "days"))},
-        "note": f"{record.weather(seen)}. The forecast had the busiest hour at {HOURS[peak]}, with about {about(middle[peak])} megawatts (MW).",
+        "note": f"{record.weather(seen)}. The forecast had the busiest hour at {HOURS[peak]}, with about {about(middle[peak])} megawatts\u00a0(MW).",
         "verdict": verdict,
         "made": saved[1] if saved else "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. "
                                      "One thing was different: past electricity use came from the grid operator's final figures.",

@@ -16,9 +16,9 @@ function useNews(coming: ReturnType<typeof useComing>) {
   return asked.current ? 'polite' : undefined;
 }
 
-const line = ({ name, where }: { name: string; where: string }) => <><T kind="smallStrong" color={PAPER}>{name}.</T> {where}. The numbers are for the whole city.</>;
+const line = ({ name, where }: { name: string; where: string }) => <><T kind="smallStrong" color={PAPER}>{name}.</T> {where}.</>;
 
-/** On How it works: a button for the next place, this one, and whose numbers these are. The button comes first, so it never moves. */
+/** On How it works: a button for the next place, and this one. The button comes first, so it never moves. */
 export function Where() {
   const place = useTown(), coming = useComing(), wide = useWide(), news = useNews(coming);
   if (!place) return null;
