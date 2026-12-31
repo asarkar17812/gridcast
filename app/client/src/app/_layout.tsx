@@ -1,12 +1,13 @@
 import { type Href, Link, router, usePathname } from 'expo-router';
 import { TabList, type TabListProps, Tabs, TabSlot, type TabsSlotRenderOptions, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
-import { type ComponentProps, createContext, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, type ComponentProps, createContext, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StatusBar, StyleSheet, View, type ViewInstance } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen as Native } from 'react-native-screens';
 
 import { useAppFonts } from '../fonts';
-import { T, toPart, toTop } from '../parts/basics';
+import { useRenewed } from '../api';
+import { Broken, T, toPart, toTop } from '../parts/basics';
 import { Mark } from '../parts/mark';
 import { useAbove } from '../street/light';
 import { useStill, WALK } from '../street/moment';
@@ -112,6 +113,14 @@ function useAll() {
   return all;
 }
 
+/** Where something breaks, for example because a script of the website got lost on its way, only this screen says so. The menu and
+    the other screens go on. */
+class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError = () => ({ broken: true });
+  render() { return this.state.broken ? <Broken again={() => (Platform.OS === 'web' ? window.location.reload() : this.setState({ broken: false }))}/> : this.props.children; }
+}
+
 /** One screen's place on the street. */
 function Stop({ name, isFocused, loaded, children }: { name: string; isFocused: boolean; loaded: boolean; children: ReactNode }) {
   const { from, all } = use(WalkContext), colors = useColors();
@@ -121,11 +130,11 @@ function Stop({ name, isFocused, loaded, children }: { name: string; isFocused: 
   const place = <Animated.View ref={screen} style={[styles.screen, { backgroundColor: colors.page }, style]}>{children}</Animated.View>;
   // A browser lays out what is only invisible. So a picture there knows its size before anybody comes.
   return Platform.OS === 'web'
-    ? <View style={[StyleSheet.absoluteFill, arrives && styles.over, !isFocused && !leaving && styles.away]}>{place}</View>
+    ? <View {...{ dataSet: isFocused ? {} : { away: 'yes' } }} style={[StyleSheet.absoluteFill, arrives && styles.over, !isFocused && !leaving && styles.away]}>{place}</View>
     : <Native activityState={isFocused ? 2 : leaving ? 1 : 0} style={[StyleSheet.absoluteFill, arrives && styles.over]}>{place}</Native>;
 }
 const stop = (descriptor: Parameters<NonNullable<ComponentProps<typeof TabSlot>['renderFn']>>[0], { isFocused, loaded }: TabsSlotRenderOptions) => (
-  <Stop key={descriptor.route.key} name={descriptor.route.name} isFocused={isFocused} loaded={loaded}>{descriptor.render()}</Stop>
+  <Stop key={descriptor.route.key} name={descriptor.route.name} isFocused={isFocused} loaded={loaded}><Guard>{descriptor.render()}</Guard></Stop>
 );
 
 function useInk() {
@@ -202,6 +211,7 @@ function App() {
   const put = useCallback((path: string, { x, y, width }: Place) => setPlaces((all) => ({ ...all, [path]: { x, y, width } })), []);
   useFocus(walk);
   useKeys();
+  useRenewed();
   return (
     <WalkContext value={{ ...walk, all }}>
     <PlacesContext value={{ places, put }}>
@@ -227,7 +237,7 @@ export default function Layout() {
   useAppFonts();
   const known = useScreenKnown();
   useLayoutEffect(() => { if (Platform.OS === 'web' && known) document.documentElement.dataset.ready = 'yes'; }, [known]);
-  return <SafeAreaProvider><App/></SafeAreaProvider>;
+  return <SafeAreaProvider><Guard><App/></Guard></SafeAreaProvider>;
 }
 
 const styles = StyleSheet.create({

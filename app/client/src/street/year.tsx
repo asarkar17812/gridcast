@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native';
 import type { Hour, Month, Typical, Year } from '../api';
 import { Out, Quiet, T } from '../parts/basics';
 import { type Column, Table } from '../parts/table';
+import { PAPER } from '../theme';
 import { type Kind, weather } from './choice';
 import type { Side } from './explore';
 import type { Skies } from './light';
@@ -46,8 +47,8 @@ export function usePast({ busiest, night, since, until }: Year, day: Averaged, m
     none: (month, kind) => `Since ${since}, ${month} had fewer than two ${kind} weekdays`,
     asks: (
       <>
-        <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        <Quiet label={which ? 'Hide which days are averaged' : 'Which days are averaged?'} aria-expanded={which} onPress={() => setWhich(!which)}/>
+        <Quiet label={table ? 'Hide the table' : 'All hours as a table'} kind="small" color={PAPER} aria-expanded={table} onPress={() => setTable(!table)}/>
+        <Quiet label={which ? 'Hide which days are averaged' : 'Which days are averaged?'} kind="small" color={PAPER} aria-expanded={which} onPress={() => setWhich(!which)}/>
       </>
     ),
     opens: `${which ? 'which' : ''}${table ? 'table' : ''}`,
