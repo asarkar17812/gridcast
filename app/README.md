@@ -136,7 +136,7 @@ already there is not fetched again. For a new year, first add it to `YEARS` in t
 
 ### The record
 
-<img src="../docs/images/site_record.png" width="820" alt="The Record page for all of 2026, under the heading Most of 2026 was forecast afterward. Each of twelve houses is a month, and each window a day. The lower a window's shade, the further off the forecast was. July has the most dark windows. Average miss in megawatts over the 334 days forecast afterward: Gridcast 106, simple rule 125, grid operator 130.">
+<img src="../docs/images/site_record.png" width="820" alt="The Record page for all of 2026, under the heading Most of 2026, forecast afterward. Each of twelve houses is a month, and each window a day. The lower a window's shade, the further off the forecast was. July has the most dark windows. Average miss in megawatts over the 334 days forecast afterward: Gridcast 106, simple rule 125, grid operator 130.">
 
 *Record, for all of 2026. The lower a window's shade, the further off that day's forecast was.*
 

@@ -40,6 +40,13 @@ html[data-painted] :is([data-testid=picture] :not([dir]),[data-stay],[data-stay]
 const ASK = `(()=>{const name={'/':'live','/how-it-works':'real','/record':'record'}[location.pathname];
 if(name)document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'/api/'+name}))})()`;
 
+// The pages know their addresses without a slash at the end.
+const PLAIN = `(()=>{const {pathname,search,hash}=location,plain=pathname.replace(/\\/+$/,'');if(plain&&plain!==pathname)history.replaceState(null,'',plain+search+hash)})()`;
+
+// On paper there is no window to scroll in: the page in sight takes as many sheets as it needs, without the menu and the street.
+const PRINT = `@media print{html,body,#root,#root div:has(main),main{display:block!important;position:static!important;height:auto!important;max-height:none!important;overflow:visible!important}
+#root [data-away],[role=navigation],[data-testid=picture]>:not([data-testid=head]){display:none!important}[data-testid=picture]{min-height:0!important}}`;
+
 // With the system's own colours, as in Windows' high contrast, whatever is chosen or open has the system's highlight, and not
 // the field that moves to it (data-field). The days in a month's house have a ring of their own, on a drawing.
 const CHOSEN = ':is([role=radio][aria-checked=true],[role=listitem]>[aria-expanded=true],[role=navigation] [aria-current])', DAYS = '[role=radiogroup][aria-label^="Days of"]';
@@ -78,15 +85,17 @@ export default function Html({ children }: PropsWithChildren) {
           ${CONTRAST}
           ${LEFT}
           ${keyframes}
-          noscript{display:block;padding:24px;font:16px/1.5 system-ui,sans-serif}noscript a{color:var(--ink)}`}</style>
+          noscript{display:block;padding:24px;font:16px/1.5 system-ui,sans-serif}noscript a{color:var(--ink)}
+          ${PRINT}`}</style>
+        <script dangerouslySetInnerHTML={{ __html: PLAIN }}/>
         <script dangerouslySetInnerHTML={{ __html: DARK }}/>
         <script dangerouslySetInnerHTML={{ __html: SKY }}/>
         {!process.env.EXPO_PUBLIC_API && <script dangerouslySetInnerHTML={{ __html: ASK }}/>}
-        <noscript><style>{'#root{visibility:visible!important}'}</style></noscript>
+        <noscript><style>{'#root{visibility:visible!important}body::before{content:none!important}'}</style></noscript>
         {headNodes}
       </head>
       <body>
-        <noscript>The buttons need JavaScript. <a href="https://asarkar17812.github.io/gridcast/">The web page</a> shows more without it.</noscript>
+        <noscript>This site needs JavaScript. <a href="https://asarkar17812.github.io/gridcast/">An older page about Gridcast and its earlier model</a> works without it.</noscript>
         {children}
         {bodyNodes}
       </body>

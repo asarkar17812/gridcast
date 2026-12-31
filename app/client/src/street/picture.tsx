@@ -112,7 +112,7 @@ const Key = ({ of, paint, stripe }: { of: 'band' | 'outcome' | 'normal'; paint: 
 );
 
 /** The chosen moment in numbers. The slider says the same to a screen reader. */
-function Reading({ hours, moment, shown, lights, when, band, compared, row, paint, stripe }: { row: boolean; paint: string; stripe?: string; hours: Hour[]; moment: Moment; shown: Shown; lights: Light[]; when: (at: number) => string; band: string; compared: string }) {
+function Reading({ hours, moment, shown, lights, when, band, compared, row, half, paint, stripe }: { row: boolean; half: boolean; paint: string; stripe?: string; hours: Hour[]; moment: Moment; shown: Shown; lights: Light[]; when: (at: number) => string; band: string; compared: string }) {
   const wide = useWide();
   const known = useScreenKnown(), scale = useTextScale(), { width } = useWindowDimensions();
   const points = row ? 84 : wide ? 60 : known ? Math.max(25, Math.min((width / scale - 237) / 3.25, 47)) : 47; // on a phone, the keys fit beside it
@@ -131,9 +131,9 @@ function Reading({ hours, moment, shown, lights, when, band, compared, row, pain
   return (
     <View aria-hidden>
       <T kind={wide ? 'strong' : 'smallStrong'} color={ink}>{title}</T>
-      <View style={[styles.beside, wide && styles.row]}>
+      <View style={[styles.beside, wide && styles.row, half && styles.based]}>
         <T kind="huge" color={ink} style={[styles.figures, { fontSize: size(points), lineHeight: size(points * 1.06), minWidth: size(room) }]}>{middle}<T kind={row ? 'large' : 'unit'} color={ink}>{' MW'}</T></T>
-        <View style={wide && styles.keys}>{keys}</View>
+        <View style={wide && [styles.keys, half && styles.upward]}>{keys}</View>
       </View>
     </View>
   );
@@ -227,7 +227,7 @@ function Slider({ at, hours, moment, lights, label, spoken, onMove, ref }: {
 
 /** Tells the bar above the picture which colour the sky has, while this is the screen that shows. */
 function Above({ moment, lights, here }: { moment: Moment; lights: Light[]; here: boolean }) {
-  const back = useMoment(moment, (at) => blend(lights, at, topOf));
+  const back = useMoment(moment, (at) => blend(lights, at, ({ sky }) => sky)); // clouds stand further down, so the bar goes over into the picture without an edge
   const ink = useInk(moment, lights);
   useEffect(() => { if (here) setAbove(back, ink); }, [here, back, ink]);
   return null;
@@ -237,7 +237,7 @@ function Above({ moment, lights, here }: { moment: Moment; lights: Light[]; here
     Below it there is room for the switches of How it works, and above the street for the longest title. On the website a style may
     say how high the window is, which holds before any script has run. */
 function tall(wide: boolean, row: boolean, window: number) {
-  const below = wide ? 260 : 210, least = row ? 520 : wide ? 560 : 592;
+  const below = row ? 260 : wide ? 200 : 210, least = row ? 520 : wide ? 640 : 592; // on a tablet the number stands under the title, and needs its height too
   return Platform.OS === 'web'
     ? `clamp(${least}px, calc(100svh - ${below}px), ${wide ? 'max(830px, 44vw)' : '730px'})` as DimensionValue // a very wide street is taller too
     : Math.max(least, Math.min(window - below, wide ? 830 : 730));
@@ -245,7 +245,7 @@ function tall(wide: boolean, row: boolean, window: number) {
 
 /** On days this busy, the band held less often than it should: so many percent of the time. That stands below the picture, which
     doesn't always have room for it. */
-export const cautionOf = ({ busy, busy_days }: Pick<LiveDay, 'busy' | 'busy_days'>) => (busy ? `On the ${busy_days} days in 2026 with a forecast this high, the yellow band held the real number only ${busy}% of the time. It aims for 90%.` : '');
+export const cautionOf = ({ busy, busy_days }: Pick<LiveDay, 'busy' | 'busy_days'>) => (busy ? `In forecasts for 2026, made afterward, the yellow band held the real number only ${busy}% of the time on the ${busy_days} days expected to be this busy. It aims for 90%.` : '');
 /** True, and for a moment after it no longer is: on the way to another page, this street goes on. */
 function useLinger(now: boolean) {
   const [was, setWas] = useState(now);
@@ -281,7 +281,8 @@ export function Picture({ path, title, start, lead, titles, leads, hours, skies,
   const scale = useTextScale();
   const here = usePathname() === path, moves = useLinger(here);
   const window = useWindowDimensions(), place = useTown(moves);
-  const roomy = scale < 1.3, row = useRoom(1130); // the numbers fit beside the title
+  const roomy = scale < 1.3, row = useRoom(1130), half = useRoom(1240); // the numbers fit beside the title, and then in the page's second column
+  const apart = useRoom(350) && !wide && path === '/', lines = (text: string) => (apart ? text.replace(/\. (?=[A-Z])/g, '.\n') : text); // on a phone, each sentence on a line of its own
   const [box, setBox] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
   const [numbers, setNumbers] = useState(''); // the lines of the scale that have their number: the others aren't drawn
@@ -290,7 +291,7 @@ export function Picture({ path, title, start, lead, titles, leads, hours, skies,
     ? frame(box.width, box.height, head + Math.max(wide ? 40 : 26, 20 * scale + 6), count, !wide, (wide ? 18 : 16) + 24 * scale + THUMB + 4, scale, most, place) : undefined), [box, head, count, wide, scale, most, place]);
   const drawn = useMemo(() => skies.hours.map((_, i) => lightAt(skies, i)), [skies]), lights = useSoft(drawn, still);
   const ink = useInk(moment, lights), sky = useMoment(moment, (value) => blend(lights, value, (light) => light.sky)), dry = useDry(moment, lights);
-  const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} paint={paint} stripe={stripe}/>;
+  const reading = <Reading hours={now} moment={moment} shown={shown} lights={lights} when={when} band={band} compared={compared} row={row} half={half} paint={paint} stripe={stripe}/>;
   const hand = useHand(at, now, moment, onMove);
   useFront(path, moment, here);
   useLayoutEffect(() => (here ? () => { last.clock = hours[near(moment.bound, hours)].clock; } : undefined), [here, hours, moment]);
@@ -299,13 +300,13 @@ export function Picture({ path, title, start, lead, titles, leads, hours, skies,
       onLayout={({ nativeEvent: { layout } }) => setBox((old) => (old?.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height }))}>
       <Above moment={moment} lights={lights} here={here}/>
       {at && <Scene at={at} place={place} hours={now} skies={skies} lights={drawn} soft={lights} time={time} moment={moment} shown={shown} until={until} still={still} here={moves} bare={bare} paint={paint} stripe={stripe} numbers={numbers}/>}
-      <View testID="head" style={[styles.head, wide && styles.headWide, row && styles.headRow, dry !== '' && ringed(dry), { paddingLeft: gutter, paddingRight: wide ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
+      <View testID="head" style={[styles.head, wide && styles.headWide, row && [styles.headRow, half && styles.columns], dry !== '' && ringed(dry), { paddingLeft: gutter, paddingRight: wide && !half ? gutter + 60 : gutter }]} onLayout={({ nativeEvent: { layout } }) => setHead(layout.height)}>
         {!wide && <View style={styles.name}><Mark size={30} edge={ink}/><T kind="phoneLarge" color={ink}>Gridcast</T></View>}
         <View style={[styles.words, row && styles.half]}>
           <Steady all={titles} start={start} kind={wide ? 'title' : 'phoneTitle'} color={ink} style={!wide ? styles.narrowTitle : row && styles.lowerTitle}>{title}</Steady>
-          {lead && <Steady all={leads} kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lead}</Steady>}
+          {lead && <Steady all={leads?.map(lines)} kind={wide ? 'lead' : 'small'} color={ink} style={BALANCED}>{lines(lead)}</Steady>}
         </View>
-        <View ref={number} style={[!row && styles.above, bare && styles.unseen]}>{reading}</View>
+        <View ref={number} style={[!row && styles.above, half && styles.half, bare && styles.unseen]}>{reading}</View>
       </View>
       <View style={[styles.air, !roomy && (window.width > 620 ? styles.lowAir : styles.lowestAir), !bare && SIDEWAYS]} {...(bare ? {} : hand)}/>
       {at && !bare && <Labels at={at} place={place} still={still || !moves} hours={hours} moment={moment} lights={lights} shown={shown} onNumbers={setNumbers}/>}
@@ -322,7 +323,10 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', gap: 40 },
   words: { gap: 8 },
   half: { flex: 1 },
+  columns: { gap: 72 },
   row: { columnGap: 24 },
+  based: { alignItems: 'flex-end' }, // the likely range stands on the line of the large number, and more lines come above it
+  upward: { flexDirection: 'column-reverse' },
   name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   narrowTitle: { marginTop: 4 },
   lowerTitle: { fontSize: size(40), lineHeight: size(45) },

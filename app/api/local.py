@@ -135,7 +135,7 @@ SAVED = Path(__file__).resolve().parents[1] / "client" / "src" / "saved.json"
 
 def saved():
     """What changes only with a new version of the app. The app shows it at once, also without a connection."""
-    return {name: ROUTES[f"/api/{name}"]() for name in ("real", "year", "scores", "method", "daily")}
+    return {name: ROUTES[f"/api/{name}"]() for name in ("real", "year", "scores", "method")}
 
 
 class Handler(BaseHTTPRequestHandler):
