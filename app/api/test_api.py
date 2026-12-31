@@ -19,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import areas
 import city
 import kinds
 import local
@@ -905,7 +906,7 @@ def test_the_local_service_gives_out_nothing_else(address, path):
 
 # On Amazon -------------------------------------------------------------------------------------------------------------
 
-DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
+DATA = [areas.AREAS, areas.USUAL, service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
 
 
 class Bucket(dict):
@@ -1022,6 +1023,58 @@ def test_the_daily_scores_are_copied_from_their_first_day_on(aws, monkeypatch):
     assert aws.bucket[service.DAILY] == daily_scores((80, 90, 85))
 
 
+FIXED = json.loads(local.read(areas.AREAS))
+
+
+def spread(day, weather=None, official=True):
+    """One day of made-up forecasts, 5,000 MW and one more in each hour, split over the districts."""
+    begins, ends = service.midnight(day), service.midnight(f"{datetime.fromisoformat(day) + timedelta(days=1):%Y-%m-%d}")
+    hours = {begins + timedelta(hours=h): {"q50": 5000 + h} for h in range(round((ends - begins).total_seconds() / 3600))}
+    return areas.split({day: (NOON, hours, official)}, {"measured": weather or {}}, FIXED, NOON)["days"][0]
+
+
+@pytest.mark.parametrize("day, hours", [("2027-01-06", 24), ("2027-03-14", 23), ("2027-11-07", 25)])
+def test_the_districts_add_up_to_the_citys_forecast(day, hours):
+    got = spread(day)
+    assert got["hours"] == hours and len(got["areas"]) == 58 and "414" not in got["areas"] and "other" not in got["areas"]
+    for h in range(hours):
+        assert sum(area["mw"][h] for area in got["areas"].values()) + got["other"]["mw"][h] == pytest.approx(5000 + h, abs=3)  # each is rounded to 0.1
+    assert min(min(area["mw"]) for area in got["areas"].values()) > 10
+    assert (got["basis"], spread(day, official=False)["basis"]) == ("combined", "frozen")
+
+
+def test_a_day_is_split_by_its_own_weather_and_kind():
+    def all_day(day, warm, known=24):
+        return {f"{service.midnight(day) + timedelta(hours=h):%Y-%m-%dT%H}": warm for h in range(known)}
+    midtown = lambda day, **more: spread(day, **more)["areas"]["105"]["mw"][11]  # noqa: E731
+    assert midtown("2027-07-07") > midtown("2027-07-05") > 0.99 * midtown("2027-07-11")  # a workday, the holiday for the 4th, a Sunday
+    assert areas.degrees("2027-07-07", all_day("2027-07-07", 82), FIXED["normal"]) == (20, 0)
+    assert areas.degrees("2027-01-06", all_day("2027-01-06", 30), FIXED["normal"]) == (0, 25)
+    assert areas.degrees("2027-07-07", all_day("2027-07-07", 82, known=17), FIXED["normal"]) == tuple(FIXED["normal"][6])  # too few hours are known
+    assert areas.temperatures({"expected": {"a": {"degrees": 50}, "b": {"degrees": 60}}, "measured": {"a": 51.5}}) == {"a": 51.5, "b": 60}
+
+
+def test_the_fixed_files_of_the_districts_fit_together():
+    usual = json.loads(local.read(areas.USUAL))
+    assert {*usual["areas"]} == {*usual["homes"]} == {*FIXED["areas"]} - {"other"}
+    assert all(len(hours) == 24 and min(hours) > 10 for area in usual["areas"].values() for month in area.values() for hours in month.values())
+    for use in FIXED["kinds"].values():
+        assert len(use["base"]) == 12 and len(use["cool"]) == 3 and min(min(hours) for month in use["base"] for hours in month) >= 0
+    assert all(kind in FIXED["kinds"] and min(amounts) >= 0 for uses in FIXED["areas"].values() for kind, amounts in uses.items())
+
+
+def test_the_hourly_run_splits_the_newest_forecasts(aws):
+    now = datetime.now(timezone.utc)
+    today, tomorrow = (str(service.new_york(now).date() + timedelta(days=n)) for n in (0, 1))
+    aws.bucket |= {areas.AREAS: local.read(areas.AREAS), service.CITY: json.dumps(known_city(now)).encode()}
+    assert aws.refresh_local() == {"districts until": None}  # no forecast yet
+    aws.bucket[service.FORECAST] = own(today, tomorrow)
+    assert aws.refresh_local() == {"districts until": tomorrow}
+    got = json.loads(aws.bucket[areas.LOCAL])
+    assert [(day["day"], day["basis"]) for day in got["days"]] == [(today, "frozen"), (tomorrow, "frozen")]
+    assert sum(area["mw"][0] for area in got["days"][0]["areas"].values()) + got["days"][0]["other"]["mw"][0] == pytest.approx(5200, abs=3)
+
+
 def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch, capsys):
     now = datetime.now(timezone.utc)
     monkeypatch.setattr(aws, "fetch", lambda address: {aws.LEDGER_URL: ledger("2027-01-05"), city.OWN: b"{", city.LIST: b"{}\n", city.PRACTICED: b"", city.OTHERS + "ledger.jsonl": b"{}\n"}.get(address, daily_scores((80, 90, 85))))  # not a continuation, cut off, and not a list
@@ -1050,7 +1103,10 @@ def test_the_newest_forecasts_are_copied_and_a_damaged_file_is_not(aws, monkeypa
 
 
 def test_the_public_forecasts_are_copied_for_the_record(aws, monkeypatch):
-    listed, files = published("2026-12-25", "2026-12-26")
+    days = ("2026-12-25", "2026-12-26")
+    listed, files = published(*days)
+    aws.bucket[service.LEDGER] = ledger(*days)  # the real one grows every day, and the page shows only its last week
+    monkeypatch.setattr(aws, "now", lambda: NOON)
     monkeypatch.setattr(aws, "fetch", lambda address: listed if address == city.LIST else files[address.removeprefix(city.PUBLIC)])
     assert aws.refresh_public() == {"public until": "2026-12-26"}
     assert [entry["public"]["file"] for entry in json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["newest"] if entry["public"]] == ["days/2026-12-26.10.json", "days/2026-12-25.10.json"]

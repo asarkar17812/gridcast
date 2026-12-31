@@ -12,6 +12,7 @@ The [forecast of record for 2027](combined_2027.md) and the [evening](evening_fo
 |---|---|
 | [Load model notes](load_model.md) | The model frozen on 24 December 2026, made at 10:00 for the next day. In 2027 it is the backup of the [forecast of record](combined_2027.md). Average miss January to November 2026: 119 megawatts (MW), against 130 for the grid operator, NYISO. No measurable gain in summer. On very hot days, no better than NYISO's, possibly worse |
 | [The filter, by data assimilation](data_assimilation.md) | Another forecast made at 10:00: a Kalman filter with sampled parameters. Weaker than the main one in 2024 and 2025, established only for 2025 |
+| [Demand in each district](local_demand.md) | Splits the city's forecast over 58 community districts, as an estimate. How much each uses was tested on measured use, the hours can't be |
 | [Data](../data/README.md) | Folders, sources with their terms, and traps in the data |
 
 ## How they run
