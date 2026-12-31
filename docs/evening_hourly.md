@@ -5,7 +5,7 @@
 **The question.** The evening forecast corrects the forecast of 10:00 with one weight on the mean of today's misses. [Another study](structure.md) gave each known hour its own weight instead. On 2015 to 2019, years the model had never seen, that cut the range loss by 3.5% (2.4 to 4.5), and on 2025 and 2026 by 5.4% (3.6 to 7.2).
 Neither side of that comparison had the [bulletin of 19:00](fresher_bulletin.md), which the evening forecast uses now. This page runs the proposal once more, unchanged, with that bulletin and against the evening forecast as it runs today.
 
-[Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. Brackets are 95% intervals from resampled weeks.
+[Range loss and the other terms](words.md) are explained on another page. Brackets are 95% intervals from resampled weeks.
 
 **In short:** it passes. The new evening forecast has a range loss 5.2% (3.3 to 7.0) lower than the evening forecast as it runs today, and lower in all ten cases. The same-day forecast on top of it gains 1.1% (-0.04 to 2.1) over all hours, which is not established, and loses 1.9% (-4.2 to 0.1) in
 September to November. Its rule allows that, narrowly.

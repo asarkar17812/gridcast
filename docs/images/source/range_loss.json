@@ -1,0 +1,33 @@
+{
+  "kind": "ranges",
+  "page": "docs/words.md",
+  "title": "What range loss rewards",
+  "note": "Three invented forecasts of the same hour. A lower loss is better.",
+  "from": 5400,
+  "to": 6600,
+  "step": 300,
+  "rows": [
+    {
+      "title": "Narrow and right",
+      "text": "small loss",
+      "middle": 6000,
+      "half": 200,
+      "real": 6050
+    },
+    {
+      "title": "Wide and right",
+      "text": "the width costs",
+      "middle": 6000,
+      "half": 550,
+      "real": 6050
+    },
+    {
+      "title": "Narrow and wrong",
+      "text": "costs the most",
+      "middle": 6000,
+      "half": 200,
+      "real": 6450
+    }
+  ],
+  "alt": "Three invented forecasts of one hour, each with a middle of 6000 MW. Narrow and right: range 5800 to 6200, really used 6050, range loss 17 MW. Wide and right: range 5450 to 6550, really used 6050, range loss 40 MW. Narrow and wrong: range 5800 to 6200, really used 6450, range loss 176 MW. A lower loss is better."
+}

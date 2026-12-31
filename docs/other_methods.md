@@ -55,7 +55,7 @@ In MW, the mixture with all seven lowered the mean error from 122.9 to 108.5 on 
 
 ### Case by case
 
-The mixture with all seven against Gridcast is above zero in all [ten cases](all_cases.md#words-used-here) of the recent years. Nothing tried before at 10:00 had done that. Two of the ten intervals still hold zero, 2025 and September to November, and two more come close to it.
+The mixture with all seven against Gridcast is above zero in all [ten cases](words.md) of the recent years. Nothing tried before at 10:00 had done that. Two of the ten intervals still hold zero, 2025 and September to November, and two more come close to it.
 
 | Case | 2015 to 2019 | 2025 and January to November 2026 |
 |---|---|---|

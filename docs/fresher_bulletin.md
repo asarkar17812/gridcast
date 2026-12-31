@@ -5,7 +5,7 @@
 **In short:** both passed the rule fixed below. With the bulletin of 19:00 the evening forecast's range loss was 0.7% (0.3 to 1.1) lower. With the bulletin of 04:00 the same-day forecast's was 1.5% (0.9 to 2.2) lower. Each was ahead in all ten cases, though case by case the interval includes zero in 6 of the ten for the evening forecast and in 3 for the same-day forecast. The gains are small and these years have been used many times,
 so this is a reason to test the change on new days, not a result. For the same-day forecast, part of the gain is not freshness alone: see below.
 
-The [evening forecast](evening_forecast.md) is made at 21:00 for New York City's electricity load in each hour of the next day, the [same-day forecast](today_forecast.md) at 06:00 for the rest of the day. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+The [evening forecast](evening_forecast.md) is made at 21:00 for New York City's electricity load in each hour of the next day, the [same-day forecast](today_forecast.md) at 06:00 for the rest of the day. [Range loss, the ten cases and the other terms](words.md) are explained on the page of the first screen.
 
 ## Results
 

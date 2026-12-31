@@ -6,15 +6,7 @@
 
 ## Words used here
 
-The other studies of the same kind use the same words.
-
-- **The forecast of 10:00** is Gridcast's [main forecast](load_model.md) of New York City's electricity load (use, in MW) for each hour of the next day, made from what was public by 10:00 New York time the day before. It gives seven levels, from 5% to 95%. The span from the lowest to the highest is its 90% range.
-  It is the plain average of three models. It is called *frozen* because it does not change while it is [tested on 2027](../forecasts/README.md).
-- **Range loss** is the mean pinball loss over the seven levels, in MW. It punishes ranges that miss and ranges that are too wide ([more](../forecasts/README.md#how-the-main-question-is-tested)). Lower is better, and a *cut* of 5% means a loss 5% lower. The 95% intervals come from resampling whole weeks.
-- **The starting point** is the forecast of 10:00 with two weather corrections, one for [mild days](mild_day_2027.md) and one for [rain, snow and sun](four_ideas.md).
-- **The ten cases** are two years, four seasons and four levels of load, listed [below](#what-is-measured).
-- **A bulletin** is the National Weather Service's forecast for Central Park. A new one starts every hour.
-- **The stronger simple rule** is the forecast of the grid operator, NYISO, corrected by its own recent misses ([more](../forecasts/README.md)).
+[Words used in these pages](words.md) explains range loss, cuts, intervals, bulletins, the starting point and the simple rule. The forecast of 10:00 is meant here as it was on 27 December 2026: the [frozen model](load_model.md), the plain average of three models. The ten cases are listed [below](#what-is-measured).
 
 ## Results
 

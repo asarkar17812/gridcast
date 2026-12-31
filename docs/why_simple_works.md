@@ -7,7 +7,7 @@ That fault went away in June 2016, and a correction learnt from it was then wort
 
 It also comes close to all that such a correction can give, 7.7 of 8.1 MW in 2025 and 2026. About half of NYISO's error is something else: a shift of the whole day, new each day, of which past errors foretell almost nothing by 10:00. Why today's forecast is 1% too low was not found.
 
-[Terms](all_cases.md#words-used-here) are explained on another page. *Miss* means load less NYISO's forecast. All gains are in the mean error, in MW an hour, and brackets are 95% intervals.
+[Terms](words.md) are explained on another page. *Miss* means load less NYISO's forecast. All gains are in the mean error, in MW an hour, and brackets are 95% intervals.
 
 ![Three charts. 2006 to 2015: the mean miss by hour follows the curve that a forecast running 13 minutes late would leave. 2025 to November 2026: the mean miss is 50 to 80 MW at every hour from September to May, and between 27 and minus 46 MW from June to August. By month: the forecast's curve ran mostly 5 to 20 minutes late from May 2005 to May 2016, and is scattered around 1 or 2 minutes since, except for about 9 minutes in the winter of 2018 to 2019.](images/why_simple_works.png)
 

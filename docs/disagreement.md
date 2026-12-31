@@ -5,7 +5,7 @@
 **In short:** no rule is published for 2027. Ranges that widen when the three methods of the recorded mix disagree do repair the days of disagreement: there the range loss falls by 2 to 3%, in old and recent years. But those days hold only 9% of all range loss, and the narrowing that has to go with it costs as much elsewhere.
 Over all days of January 2025 to November 2026 the best candidate gained nothing (0.0%, 95% interval -0.7 to 0.7), and on busy days it lost 1.8% (0.0 to 3.1). Three of the five marks set beforehand are missed. A test in 2027 and 2028 would have found the average gain in about one case in four.
 
-[Range loss and the other terms](all_cases.md#words-used-here) are explained on another page.
+[Range loss and the other terms](words.md) are explained on another page.
 
 ## Results
 

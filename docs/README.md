@@ -2,7 +2,7 @@
 
 Start with the main forecast: [what makes it from 2027 on](combined_2027.md), [what the frozen model behind it does](load_model.md), [when to trust it](load_model.md#when-to-trust-it) and [why summer is hard](load_model.md#why-summer-is-hard). Then see [what else was tried](#studies-on-past-years).
 
-"Better by 5%" means a [range loss](all_cases.md#words-used-here) 5% lower, and brackets are 95% intervals, unless a line says otherwise.
+"Better by 5%" means a [range loss](words.md) 5% lower, and brackets are 95% intervals, unless a line says otherwise.
 
 ## How the forecasts work
 

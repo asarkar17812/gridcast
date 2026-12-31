@@ -4,7 +4,7 @@
 
 **In short:** narrower ranges did not pass. Over all hours they lowered the range loss by 1.4% (0.7 to 2.2), but not in every case. On days of 9,000 MW or more the cut was -0.5% (-1.8 to 1.4), and there the ranges were too narrow before. Nothing is built, and the same-day forecast stays as it is.
 
-The [same-day forecast](today_forecast.md) is made at 06:00 for New York City's hourly electricity load from 06:00 on. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+The [same-day forecast](today_forecast.md) is made at 06:00 for New York City's hourly electricity load from 06:00 on. [Range loss, the ten cases and the other terms](words.md) are explained on the page of the first screen.
 
 ## Results
 

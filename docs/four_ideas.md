@@ -5,7 +5,7 @@
 
 **In short:** none of the four makes the forecast clearly better. Rain, snow and sun passed the mark, by a hair, with a cut of 0.5%. A second weather model did more on average but not reliably. Nothing here changes the forecast.
 
-The forecast is Gridcast's [main one](load_model.md): New York City's electricity load for each hour of the next day, the plain average of three models. [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page.
+The forecast is Gridcast's [main one](load_model.md): New York City's electricity load for each hour of the next day, the plain average of three models. [Range loss and the other terms](words.md) are explained on another page.
 
 ## Results
 

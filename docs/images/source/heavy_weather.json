@@ -1,0 +1,12 @@
+{
+  "kind": "intervals",
+  "page": "docs/heavy_weather.md",
+  "title": "Only rain and snow helped clearly",
+  "note": "Heavy weather days of 2015 to 2019: how much lower the range loss was with each idea.",
+  "rows": [
+    {"label": "Rain and snow, for tomorrow", "note": "at 10:00 the day before: passed", "value": "3.2", "low": "1.5", "high": "5.0"},
+    {"label": "Rain and thunder, during the day", "note": "narrowly failed its rule", "value": "2.5", "low": "0.9", "high": "4.1"},
+    {"label": "Eight stations for three", "value": "0.3", "low": "-0.4", "high": "1.0"},
+    {"label": "Weather fetched more often", "value": "0.1", "low": "-1.0", "high": "1.4"}
+  ]
+}

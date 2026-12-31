@@ -5,7 +5,7 @@
 **In short:** none of the four ideas makes the summer forecast clearly better, and nothing changes. More weather models cut the error of the weather forecast by an eighth to a sixth, but not that of the load forecast. The sea breeze came closest: 0.8% in eleven old summers, where 1% was asked. Wider ranges when the weather forecasts disagree
 passed there with a small gain, and gained 0.3% (-0.4 to 1.0) in the summers of 2025 and 2026, which is not established.
 
-The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. Brackets are 95% intervals from resampled weeks.
+The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](words.md) are explained on another page. Brackets are 95% intervals from resampled weeks.
 
 ## Results
 

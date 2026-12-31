@@ -5,7 +5,7 @@
 **In short:** on 2025 and 2026 the forecast of 10:00 missed by 14.8 MW less than NYISO's (10.3 to 19.7), 110.6 instead of 125.4. About half of that, 7.5 MW, is a plain correction for each hour of the day: NYISO's forecast has a steady error. Weather forecasts add 3.4 MW, the calendar 1.6 and the newest load 1.4.
 NYISO's past misses and its other forecasts add little beyond that, and that they add anything is not established. On 2015 to 2019 the gain was 21.7 MW and the weather was the largest part of it. Of the three models the weather-driven one does most of the work, and the boosted trees add nothing that can be shown. In the summers of 2025 and 2026 the whole gain was 1.4 MW (-3.8 to 6.7). The evening and the same-day forecast get most of theirs from the newest load.
 
-[Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. All gains here are in the mean error, in MW an hour, unless a table says otherwise. Brackets are 95% intervals.
+[Range loss and the other terms](words.md) are explained on another page. All gains here are in the mean error, in MW an hour, unless a table says otherwise. Brackets are 95% intervals.
 
 ## Results at 10:00
 

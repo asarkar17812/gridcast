@@ -16,7 +16,7 @@
 
 The mix is compared with Gridcast's average of three parts, the other ideas with the mix. The recent days had been looked at before, so they confirm little by themselves. **Two small gains are left for the version after 2027:** a new run of Chronos at 06:00, and a longer memory.
 
-[Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. Brackets are 95% intervals from resampled weeks. The *statistic* had to reach 2.5.
+[Range loss and the other terms](words.md) are explained on another page. Brackets are 95% intervals from resampled weeks. The *statistic* had to reach 2.5.
 
 ## Results
 

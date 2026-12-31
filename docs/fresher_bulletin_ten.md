@@ -5,7 +5,7 @@
 **In short:** it did not pass. With the news of the bulletin of 08:00 the forecast of 10:00 was 2.7% (1.4 to 4.1) better than the frozen one and ahead in each of the ten cases. But in June to August the interval includes zero, 0.6% (-0.5 to 2.0), and the rule asks for more. Freshness itself added
 0.2% (-0.1 to 0.5) over the bulletin that is six hours old: not established. Nothing is built.
 
-The forecast of 10:00 is Gridcast's [main forecast](load_model.md) of New York City's electricity load for each hour of the next day. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+The forecast of 10:00 is Gridcast's [main forecast](load_model.md) of New York City's electricity load for each hour of the next day. [Range loss, the ten cases and the other terms](words.md) are explained on the page of the first screen.
 
 ## Results
 

@@ -6,7 +6,7 @@
 Shifting the forecast on busy days and widening the range on difficult days both failed. Ranges did not fail on busy days in general. They fail on days when the methods disagree, about one day in 16 and seldom a busy one: there the 90% range held 78% of hours. That can be seen in advance, but the rule tried here does not mend it well enough.
 The errors of 2026, when the forecast was too high on the busiest days, would not have been mended by anything tested.
 
-The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. $B$ says how busy a day is expected to be against the year before it. In 2024 to 2026 a $B$ of 1.25 is about 8,000 MW and 1.40 about 9,000 MW.
+The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](words.md) are explained on another page. $B$ says how busy a day is expected to be against the year before it. In 2024 to 2026 a $B$ of 1.25 is about 8,000 MW and 1.40 about 9,000 MW.
 
 ## Results
 

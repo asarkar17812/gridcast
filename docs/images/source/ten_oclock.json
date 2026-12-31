@@ -1,0 +1,20 @@
+{
+  "kind": "flow",
+  "page": "docs/how_it_works.md",
+  "title": "Inside the forecast of 10:00",
+  "columns": 3,
+  "key": {"source": "from outside", "step": "a calculation", "ours": "Gridcast's forecast"},
+  "boxes": {
+    "iso": {"at": [0, 0], "title": "NYISO's forecast", "text": "and its recent misses", "look": "source"},
+    "weather": {"at": [1, 0], "title": "Weather forecast", "text": "three stations", "look": "source"},
+    "load": {"at": [2, 0], "title": "Electricity used", "text": "up to this morning", "look": "source"},
+    "a": {"at": [0, 1], "title": "Weather-driven model", "text": "load from weather, calendar and recent use, blended with NYISO's forecast"},
+    "b": {"at": [1, 1], "title": "Neural network", "text": "learns what NYISO's forecast still misses"},
+    "c": {"at": [2, 1], "title": "Chronos", "text": "a pretrained model that continues the last 22 months. Never sees NYISO's forecast"},
+    "mix": {"at": [1, 2], "title": "Average", "text": "a third each"},
+    "fix": {"at": [1, 3], "title": "Weather corrections", "text": "mild days, rain, snow, sun"},
+    "out": {"at": [1, 4], "title": "Tomorrow, 24 hours", "text": "a middle and a range for each", "look": "ours"}
+  },
+  "arrows": [["iso", "a"], ["weather", "b"], ["load", "c"], ["a", "mix"], ["b", "mix"], ["c", "mix"], ["mix", "fix"], ["fix", "out", "add"], ["load", "b"]],
+  "alt": "x"
+}

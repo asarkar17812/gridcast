@@ -5,7 +5,7 @@
 **In short:** none of the four rules passes, and nothing changes. The ranges of 10:00 did not need repair: on forecasts made again for 2010 to 2019, the 90% range held 91% of hours on the 124 busiest days. The low share in 2026 came from a middle that was too high, which no width repairs.
 At 06:00, narrower ranges for the next hours gain 1.7% (95% interval 1.4 to 2.1) in range loss, also on the busiest days, but nothing in spring. So they fail the rule fixed below.
 
-The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](all_cases.md#words-used-here) are explained on another page. $B$ says how busy a day is expected to be against the year before it: 1.40 or more corresponds to 9,000 MW or more in 2024 to 2026.
+The forecast is Gridcast's [main one](load_model.md), made at 10:00 for each hour of the next day in New York City. [Range loss and the other terms](words.md) are explained on another page. $B$ says how busy a day is expected to be against the year before it: 1.40 or more corresponds to 9,000 MW or more in 2024 to 2026.
 
 ## Results
 

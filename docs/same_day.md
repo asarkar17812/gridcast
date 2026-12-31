@@ -5,7 +5,7 @@
 **In short:** on the hours it covers, a forecast made at 06:00 was 10.6% better than the evening forecast, and one made at 10:00 was 11.9% better. Both were ahead in all ten cases, June to August included, though on the few days of highest load the gain is not established. Almost all of that comes from one thing: how today's load has run so far.
 A simple rule that uses the same thing gets more than half of the gain.
 
-All forecasts here are of New York City's electricity load, hour by hour. The evening forecast is made at 21:00 for the next day. [Range loss, the ten cases and the other terms](all_cases.md#words-used-here) are explained on the page of the first screen.
+All forecasts here are of New York City's electricity load, hour by hour. The evening forecast is made at 21:00 for the next day. [Range loss, the ten cases and the other terms](words.md) are explained on the page of the first screen.
 
 ## Results
 
