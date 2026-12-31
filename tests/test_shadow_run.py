@@ -2,6 +2,8 @@
 import importlib.util
 import json
 import shutil
+import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -39,17 +41,18 @@ def table():
     return pd.DataFrame({"load": 5000.0, "iso": 5000.0, "local_hour": local.hour, "local_day": pd.to_datetime(local.strftime("%Y-%m-%d"))}, index=hours)
 
 
-def saved(folder, x, system, change=0.0):
+def saved(folder, x, system, change=0.0, day=DAY):
     """One forecast in ``folder``, as the daily run leaves it."""
     out, home = live.OUT, live.LIVE
     live.OUT, live.LIVE = folder / "forecasts", folder / "data" / "live"
     live.LIVE.mkdir(parents=True, exist_ok=True)
     live.OUT.mkdir(parents=True, exist_ok=True)
     (live.OUT / "frozen.json").write_text("{}")
-    x.iloc[:24].to_parquet(live.LIVE / "train_2027-02.parquet")
-    f = live.forecast(x, DAY, live.SETS["main"])
+    if not (live.LIVE / "train_2027-02.parquet").exists():  # fixed at the month's first forecast
+        x.iloc[:24].to_parquet(live.LIVE / "train_2027-02.parquet")
+    f = live.forecast(x, day, live.SETS["main"])
     f["model_q50"] += change
-    live.save(f, "main", x, DAY, pd.Timestamp("2027-02-09 09:35", tz=live.EASTERN), [])
+    live.save(f, "main", x, day, pd.Timestamp(f"{day - pd.Timedelta(days=1):%Y-%m-%d} 09:35", tz=live.EASTERN), [])
     path = live.OUT / "ledger.jsonl"
     path.write_text("".join(json.dumps(e | {"system": system}) + "\n" for e in live.ledger()))
     live.OUT, live.LIVE = out, home
@@ -109,6 +112,8 @@ def test_a_copy_of_the_downloads_that_was_cut_off_starts_again(script, tmp_path,
 @pytest.mark.parametrize("load, change, code, words", [
     (5000.0, 0.0, 0, "inputs equal; training table equal; forecasts within 0.0000 MW, same file byte for byte"),
     (5000.0 + 1e-11, 0.0, 3, "inputs equal up to rounding: load"),
+    (5000.0 + 1e-11, 0.0, 3, "The newest 1 of 1 shared days agree without a break. The rule for a move asks for 7: NOT MET yet."),
+    (5000.0 + 1e-8, 0.0, 1, "inputs DIFFERENT: load"),
     (5000.1, 0.0, 1, "inputs DIFFERENT: load (72, up to 0.1)"),
     (np.nan, 0.0, 1, "inputs DIFFERENT: load"),
     (5000.0, 0.9, 0, "forecasts within 0.9000 MW;"),
@@ -163,6 +168,45 @@ def test_an_unfinished_day_and_a_missing_set_are_said_and_are_no_success(script,
     assert script.compare(official) == 2
     said = capsys.readouterr().out
     assert "the shadow lacks 2027-02-10 filter" in said and "cannot be read" in said
+
+
+@pytest.mark.parametrize("days, bad, gone, words, code", [
+    (7, None, None, "The newest 7 of 7 shared days agree without a break. The rule for a move asks for 7: met here.", 0),
+    (6, None, None, "The newest 6 of 6 shared days agree without a break. The rule for a move asks for 7: NOT MET yet.", 0),
+    (8, 7, None, "The newest 0 of 8 shared days", 1),  # the newest day fails: the count starts again
+    (8, 1, None, "The newest 6 of 8 shared days", 1),
+    (8, 0, None, "The newest 7 of 8 shared days agree without a break. The rule for a move asks for 7: met here.", 1),  # an older one is still reported
+    (8, None, 3, "Days in between that only the official run made: 2027-02-13", 0),
+])
+def test_the_rule_asks_for_the_newest_shared_days_without_a_break(script, tmp_path, days, bad, gone, words, code, capsys):
+    for n in range(days):
+        day = DAY + pd.Timedelta(days=n)
+        x = table().shift(n, freq="D")
+        x["local_day"] += pd.Timedelta(days=n)
+        saved(tmp_path / "official", x, "Windows AMD64", day=day)
+        if n != gone:
+            saved(tmp_path / "shadow", x, script.HERE, 1.1 if n == bad else 0.0, day)
+    shutil.move(tmp_path / "shadow" / "data" / "live", tmp_path / "shadow" / "live")
+    script.own_folder(tmp_path / "shadow", tmp_path / "official")
+    assert script.compare(tmp_path / "official") == code
+    assert words in capsys.readouterr().out
+
+
+def test_the_mix_is_made_in_the_shadows_own_folder(script, tmp_path, monkeypatch):
+    """With a stand-in for mix_forecast.py, whose packages the daily run does not have."""
+    said, made = [], {"day": "2027-02-10"}
+    mix = types.SimpleNamespace(home=lambda: tmp_path / "official", get_model=lambda: [], log=said.append)
+    mix.run = lambda: (mix.home(), live.OUT, live.LIVE) == tuple(tmp_path / "shadow" / n for n in ("mix", "forecasts", "live")) and made
+    monkeypatch.setitem(sys.modules, "mix_forecast", mix)
+    assert script.main(["--shadow", str(tmp_path / "shadow"), "--official", str(tmp_path / "official"), "--mix"]) == 0 and said == ["saved 2027-02-10"]
+    made = None
+    assert script.mix(tmp_path / "shadow") == 0 and said[1:] == ["already saved, nothing to do"]
+
+    def fails():
+        raise RuntimeError("no forecast of 10:00")
+
+    mix.run = fails
+    assert script.mix(tmp_path / "shadow") == 1 and "no forecast of 10:00" in said[-1]
 
 
 def test_the_official_second_copy_never_receives_a_shadow_day(script, tmp_path):

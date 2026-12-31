@@ -22,7 +22,7 @@ export function useChoice(names: string[], has: (month: number, kind: Kind) => b
   useEffect(() => { season.still = still; }, [season, still]);
   useEffect(() => () => season.stop(), [season]);
   useEffect(() => { if (known) season.set(newYork().month - 1); }, [known, season]);
-  const month = useMoment(season, (at) => near(at, names));
+  const passing = useMoment(season, (at) => near(at, names)), month = went ? went.to : passing; // the slider still glides there, but no day on the way is shown
   const choose = (kind: Kind) => {
     const from = near(season.bound, names), months = names.map((_, i) => i).filter((i) => has(i, kind));
     const to = months.reduce((best, i) => (Math.abs(i - from) < Math.abs(best - from) ? i : best), months[0]);

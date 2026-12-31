@@ -6,7 +6,7 @@ import Svg, { Line, Path } from 'react-native-svg';
 import type { Scores } from '../api';
 import { LOOKS, Rider } from '../street/people';
 import { PAINTS, rect } from '../street/plan';
-import { PAPER, RED, ROAD, useColors, useMargin, usePage, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
+import { DRAWN, PAPER, RED, ROAD, useColors, useMargin, usePage, useScreenKnown, useTextScale, useWide, YELLOW } from '../theme';
 import { T, Unseen } from './basics';
 
 type Group = Scores['groups'][number];
@@ -84,7 +84,7 @@ export function Road({ groups }: { groups: Group[] }) {
   return (
     <View role="table" aria-label="Average miss in megawatts, January to November 2026">
       <View role="row" style={styles.hidden}>
-        {['Hours', "Gridcast's misses next to the operator's", 'Gridcast', 'Grid operator'].map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}
+        {['Hours', 'The misses compared', 'Gridcast', 'Grid operator'].map((name) => <View key={name} role="columnheader"><Unseen>{name}</Unseen></View>)}
       </View>
       {!label && (
         <View aria-hidden style={[styles.key, wide && { paddingLeft: 40 + margin }]}>
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   words: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10, gap: 2 },
   wideWords: { justifyContent: 'center', borderTopWidth: 1.5 },
   verdict: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, rowGap: 2 },
-  road: { backgroundColor: ROAD, paddingVertical: 8, overflow: 'hidden', borderTopWidth: 6, borderColor: PAINTS.stone },
+  road: { ...DRAWN, backgroundColor: ROAD, paddingVertical: 8, overflow: 'hidden', borderTopWidth: 6, borderColor: PAINTS.stone },
   wideRoad: { flex: 1, borderTopWidth: 3, borderColor: PAPER, paddingVertical: 14, borderLeftWidth: 10 },
   crossing: { position: 'absolute', left: 0, top: 0 },
   red: { position: 'absolute', top: 0, bottom: 0, width: 12, backgroundColor: RED, borderColor: '#ffffff', borderLeftWidth: 2, borderRightWidth: 2 },

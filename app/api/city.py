@@ -11,6 +11,7 @@ import gzip
 import io
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -21,6 +22,7 @@ OTHERS = "https://raw.githubusercontent.com/asarkar17812/gridcast/operator-and-r
 PRACTICED = "https://raw.githubusercontent.com/asarkar17812/gridcast/main/data/audit/practice_days_2026.json"
 PUBLIC = "https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast/"  # Gridcast's forecasts, from its daily run
 OWN, LIST = PUBLIC + "latest.json", PUBLIC + "ledger.jsonl"  # the newest ones, and the list of all
+OFFICIAL = "https://raw.githubusercontent.com/asarkar17812/gridcast/public-forecast-combined/"  # the official ones from 2027 on, by another model. Those above are the backup then
 MEASURED = ("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=NYC&data=tmpf&{}&{}&tz=Etc/UTC"
             "&format=onlycomma&latlon=no&missing=empty&report_type=3")
 DAILY = "https://mesonet.agron.iastate.edu/json/cli.py?station=KNYC&year={}"  # the weather service's report on each day, in the same place
@@ -33,13 +35,28 @@ def key(at):
     return f"{at.astimezone(timezone.utc):%Y-%m-%dT%H}"
 
 
+PAUSE = 5  # seconds
+
+
+def opened(request, timeout):
+    """The answer of a server. One that takes no connection is asked once more after a moment: Iowa State's often takes the second."""
+    try:
+        return urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError:  # that is an answer
+        raise
+    except urllib.error.URLError as error:
+        print(f"Asked again after {error.reason}: {getattr(request, 'full_url', request)}")
+    time.sleep(PAUSE)
+    return urllib.request.urlopen(request, timeout=timeout)
+
+
 def get(address, since=None):
     """The file and when it was last changed, or None if it hasn't been since then."""
     headers = {"Accept-Encoding": "gzip", **({"If-Modified-Since": since} if since else {})}
     if address == FORECAST:
         headers["User-Agent"] = "electricity-weather-app/1.0"  # the weather service wants each app to name itself
     try:
-        with urllib.request.urlopen(urllib.request.Request(address, headers=headers), timeout=40) as response:
+        with opened(urllib.request.Request(address, headers=headers), timeout=25) as response:
             body = response.read()
             return gzip.decompress(body) if response.headers["Content-Encoding"] == "gzip" else body, response.headers["Last-Modified"]
     except urllib.error.HTTPError as error:

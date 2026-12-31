@@ -4,25 +4,30 @@ import { StyleSheet, View } from 'react-native';
 import { type Daily as DailyData, type Scores, useApi } from '../api';
 import { face } from '../fonts';
 import { useWide } from '../theme';
-import { Go, Inside, T } from './basics';
+import { Go, Inside, Sub, T } from './basics';
 import { Daily } from './daily';
 import { Misses } from './misses';
 import { Monthly } from './monthly';
 
 export function Accuracy({ scores }: { scores: Scores }) {
   const wide = useWide(), daily = useApi<DailyData>('daily');
-  const begun = !!daily.data?.so_far; // from the first score on, the year that runs stands on top
+  const [limit, backup] = scores.limits;
+  const begun = !!daily.data?.days.some(({ gridcast }) => gridcast !== null); // from the first score on, the 2027 test stands on top
   return (
     <>
       {begun && <Daily data={daily.data!}/>}
       <Inside style={styles.all}>
+        {(begun || scores.official) && <Sub>{scores.official ? 'Forecasts for 2026, made afterward' : 'The 2026 test, on past days'}</Sub>}
         <T kind={wide ? 'lead' : 'body'} style={styles.lead}>{scores.summary} <T kind={wide ? 'lead' : 'body'} style={face('bold')}>Lower is better.</T></T>
-        <Misses scores={scores}/>
+        <Misses scores={scores} brief={begun}/>
         <View style={wide ? styles.leads : styles.lines}>
-          <T style={wide && styles.half}>On the {scores.hottest.days} days expected to be busiest, the yellow band held the real number {scores.hottest.inside_90}% of the time. It aims for 90%.</T>
-          <View style={wide && styles.half}>
-            <T>The test was run in December 2026, on days already past, and you only have the author's word that the model was finished beforehand. The 2027 test is public.</T>
-            <Go href="/how-it-works#technical">How it was tested, in detail</Go>
+          <View style={[styles.lines, wide && styles.half]}>
+            <T>On the {scores.hottest.days} days of 2026 expected to be busiest, the yellow band held the real number {scores.hottest.inside_90}% of the time. It aims for 90%.</T>
+            {backup && <T>{limit}</T>}
+          </View>
+          <View style={[styles.lines, wide && styles.half]}>
+            <T>{backup ?? limit}</T>
+            <Go href="/how-it-works#technical">More for technical readers</Go>
           </View>
         </View>
       </Inside>

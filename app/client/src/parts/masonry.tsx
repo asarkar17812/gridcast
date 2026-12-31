@@ -100,6 +100,14 @@ const Hydrant = ({ x, street, walls }: { x: number; street: number; walls: Walls
   </>
 );
 
+/** What stands on the roof of a month's house, and goes with it. */
+export const Roof = ({ x, w, top, big, walls }: { x: number; w: number; top: number; big: boolean; walls: Walls }) => (
+  <>
+    <Tank x={x + w * (big ? 0.86 : 0.8)} base={top - 2} w={big ? 32 : 24} h={big ? 50 : 36} walls={walls}/>
+    <P d={rect(x + w * 0.14, top - (big ? 20 : 16), big ? 62 : 40, 20)} fill={walls.tar} edge={1.2}/>
+  </>
+);
+
 /** Behind a month's house: the sky, the city, the house next door, and what stands on its roof and on the street. */
 export const Around = memo(({ width, height, month, x, w, top, big, walls }: { width: number; height: number; month: number; x: number; w: number; top: number; big: boolean; walls: Walls }) => {
   const left = x - 12, right = x + w, free = width - right;
@@ -115,8 +123,6 @@ export const Around = memo(({ width, height, month, x, w, top, big, walls }: { w
           <P d={Array.from({ length: Math.max(0, Math.ceil(left / 62)) }, (_, i) => [0, 1, 2, 3].map((floor) => rect(left - 34 - 62 * i, height - 390 + floor * 84, 22, 44)).join('')).join('')} fill="#294044" edge={1.2}/>
         </>
       )}
-      <Tank x={x + w * (big ? 0.86 : 0.8)} base={top - 2} w={big ? 32 : 24} h={big ? 50 : 36} walls={walls}/>
-      <P d={rect(x + w * 0.14, top - (big ? 20 : 16), big ? 62 : 40, 20)} fill={walls.tar} edge={1.2}/>
       {free > 420 && (
         <>
           <Tree x={right + 60} street={height} h={118} month={month} walls={walls}/>

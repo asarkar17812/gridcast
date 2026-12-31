@@ -20,7 +20,7 @@ export const onStreet = (day: RealDay, month: number): Shown => ({
   })),
 });
 
-export const leadOf = ({ saved, title }: RealDay) => `${saved ? "Gridcast's" : 'A test'} forecast of the city's electricity use on ${title}, made ${saved ? 'the day before' : 'afterward'}.`;
+export const leadOf = ({ saved, title }: RealDay, official: boolean) => `${saved ? "Gridcast's" : official ? 'A' : 'A test'} forecast of the city's electricity use on ${title}, made ${saved ? 'the day before' : 'afterward'}.`;
 const dateOf = ({ title }: RealDay) => title.split(', ')[1]; // 'July 1'
 
 /** One hour in words, for a screen reader. */
@@ -39,6 +39,9 @@ function film(last: number, worst: number) {
   };
 }
 
+/** The button to go from here to the other side of How it works and back is as wide. */
+export const SAYS = ['Show what the city used', 'Hide what the city used', "Back to Gridcast's forecast"];
+
 const columns = (happened: boolean): Column[] => [
   ['Hour', (hour) => hour.name, 0.9],
   ['Forecast', (hour) => mw(hour.q50), 1],
@@ -47,7 +50,7 @@ const columns = (happened: boolean): Column[] => [
 ];
 
 /** The chosen day's forecast, and what the reader can do with it. */
-export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boolean, look: () => void): Side {
+export function useReal({ year, official }: Real, shown: Shown, moment: Moment, still: boolean, look: () => void): Side {
   const { day, hours } = shown, last = hours.length - 1;
   const [outcome, setOutcome] = useState<'hidden' | 'film' | 'shown'>('hidden'); // stays while the days change
   const [table, setTable] = useState(false);
@@ -85,14 +88,14 @@ export function useReal({ year }: Real, shown: Shown, moment: Moment, still: boo
   };
   return {
     picture: {
-      lead: leadOf(day), hours, skies: shown, until, shown: seen[+happened], onMove: takeOver,
+      lead: leadOf(day, official), afterward: official && !day.saved, hours, skies: shown, until, shown: seen[+happened], onMove: takeOver,
       when: (at) => `Forecast for ${called(hours[near(at, hours)]).replace('Noon', 'noon')}, ${dateOf(day)}`, label: `Forecast for ${dateOf(day)}`, spoken: (each) => spoken(each, happened),
     },
-    button: <Button onRoad label={happened ? 'Hide what the city used' : 'Show what the city used'} onPress={reveal}/>,
-    words: outcome === 'shown' ? day.verdict : day.note, caution: cautionOf(day.busy),
+    button: <Button onRoad label={SAYS[+happened]} all={SAYS} onPress={reveal}/>,
+    words: outcome === 'shown' ? day.verdict : day.note, caution: cautionOf(day),
     none: (month, kind) => `${month} has no ${kind} day here`,
     asks: <Quiet label={table ? 'Hide the table' : 'All hours as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>,
-    below: table && <Table title={`${day.title}, in megawatts`} columns={columns(happened)} rows={hours} at={hour}/>,
+    opens: table ? 'table' : '', below: table && <Table title={`${day.title}, in megawatts`} columns={columns(happened)} rows={hours} at={hour}/>,
     notes: (
       <>
         <T kind="small">{!day.saved && 'For January to November, the day shown is the middle one of its kind that month, ranked by busiest hour and picked without looking at any forecast. '}{day.made}</T>

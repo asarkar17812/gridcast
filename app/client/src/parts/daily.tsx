@@ -1,16 +1,24 @@
 // The 2027 test, day by day. As on the road below it, the red line is what happened: the closer to it, the better.
-import { useState } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
 import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 import type { Daily as Data, DailyDay } from '../api';
 import { PAINTS } from '../street/plan';
-import { COAL, PAPER, RED, ROAD, TEAL, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
-import { Inside, Quiet, Sub, T } from './basics';
+import { COAL, DRAWN, PAPER, RED, ROAD, TEAL, useColors, useMargin, useTextScale, useWide, YELLOW } from '../theme';
+import { Inside, Pair, Quiet, Sub, T } from './basics';
+import { Opens } from './change';
 import { type Column, Table } from './table';
 
 const WHO = [['gridcast', 'Gridcast'], ['simple_rule', 'Simple rule'], ['operator', 'Grid operator']] as const;
 type Who = (typeof WHO)[number][0];
+export const RULE = <T>The simple rule is the operator's forecast, corrected for its recent misses. It's made at the same time as Gridcast's, so it's the fairer comparison. The operator's own is fixed about two and a half hours earlier, with less information.</T>;
+
+const Own = createContext('Gridcast');
+/** Around the practice days of December, which the backup model forecast, so that their numbers carry its name once another one makes the forecasts. */
+export const Backups = ({ when, children }: { when: boolean; children: ReactNode }) => <Own.Provider value={when ? "Gridcast's backup" : 'Gridcast'}>{children}</Own.Provider>;
+/** What the yellow one of the three is called here. */
+export const useOwn = () => useContext(Own);
 
 /** Each has a shape of its own, not only a colour. */
 export function Shape({ who, r }: { who: Who; r: number }) {
@@ -45,7 +53,7 @@ function Chart({ days }: { days: DailyDay[] }) {
   const top = (wide ? 44 : 64) * scale, // on a phone the words may need two lines
      height = wide ? 210 : 170, foot = 30 * scale, left = 72 * scale, right = wide ? 30 : 14;
   const most = Math.max(100, Math.ceil(Math.max(...newest.flatMap((day) => WHO.map(([who]) => day[who] ?? 0))) / 50) * 50), step = most > 400 ? 200 : most > 150 ? 100 : 50;
-  const cell = (width - left - right) / many, x = (i: number) => left + (i + 0.5) * cell, y = (mw: number) => top + height * (1 - mw / most), r = Math.max(3, Math.min(cell * 0.17, 6)), apart = cell * 0.29;
+  const slots = Math.max(newest.length, wide ? 10 : 7), cell = (width - left - right) / slots, x = (i: number) => left + (i + 0.5) * cell, y = (mw: number) => top + height * (1 - mw / most), r = Math.max(3, Math.min(cell * 0.17, 6)), apart = Math.min(cell * 0.29, 16);
   const [at, hands] = usePick(left, cell, newest.length), chosen = newest[at ?? newest.length - 1];
   return (
     <View aria-hidden style={{ height: top + height + foot }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} {...hands}>
@@ -86,41 +94,42 @@ const columns: Column<DailyDay & { name: string }>[] = [
   ...WHO.map(([who, name]): Column<DailyDay & { name: string }> => [name, (day) => (day[who] === null ? (day.counts ? 'No score' : 'Not counted') : String(day[who])), 1]),
 ];
 
-export function Daily({ data: { words: said, so_far: far, days } }: { data: Data }) {
+export function Daily({ data: { words: said, result, so_far: far, days } }: { data: Data }) {
   const wide = useWide(), colors = useColors(), many = newestOf(wide);
   const margin = useMargin();
   const [table, setTable] = useState(false);
-  const without = days.filter((day) => day.gridcast === null);
+  const without = days.filter((day) => day.gridcast === null), begun = without.length < days.length;
   const words = (
     <Inside style={styles.words}>
       <Sub>The 2027 test, day by day</Sub>
-      <T style={styles.line}>{said}</T>
-      {far && <T style={styles.line}>The fairer comparison is the simple rule. The operator's forecast is fixed about two and a half hours before Gridcast's, with less information.</T>}
+      {begun ? <Pair>{[<T key="said">{said} {result}</T>, RULE]}</Pair> : <T style={styles.line}>{said}</T>}
     </Inside>
   );
-  if (!far) return words;
+  if (!begun) return words;
   return (
     <>
       {words}
       <View style={wide && styles.row}>
         <View style={[styles.means, wide && [styles.wideMeans, { width: 360 + margin, paddingLeft: 40 + margin }], { borderColor: colors.rule }]}>
-          <T kind="small">Average miss so far, in megawatts. <T kind="smallStrong">Lower is better.</T></T>
+          <T kind="small">Average miss {far ? `over ${far.days} days` : 'on each day'}, in megawatts. <T kind="smallStrong">Lower is better.</T></T>
           <View style={wide ? styles.list : styles.three}>
             {WHO.map(([who, name]) => (
               <View key={who} style={[styles.mean, !wide && styles.close]}>
                 <View style={[styles.chip, !wide && styles.little]}><Svg width={26} height={26} viewBox="-13 -13 26 26" aria-hidden><Shape who={who} r={7}/></Svg></View>
-                <View style={wide && styles.beside}><T kind={wide ? 'sign' : 'phoneSign'} style={styles.figure}>{far[who]}</T><T kind={wide ? 'body' : 'small'}>{name}</T></View>
+                <View style={wide && styles.beside}>{far && <T kind={wide ? 'sign' : 'phoneSign'} style={styles.figure}>{far[who]}</T>}<T kind={wide ? 'body' : 'small'}>{name}</T></View>
               </View>
             ))}
           </View>
-          {(without.length > 0 || days.length > many) && <T kind="small">{[without.length > 0 && '× marks a day without a score.', days.length > many && `The chart shows the last ${many} days, the averages cover all.`].filter(Boolean).join(' ')}</T>}
+          {(!far || without.length > 0 || days.length > many) && <T kind="small">{[!far && 'An average needs 10 scored days.', without.length > 0 && '× marks a day without a score.', days.length > many && `The chart shows the ${many} newest days. The averages cover every scored day.`].filter(Boolean).join(' ')}</T>}
         </View>
         <View style={[styles.road, wide && styles.wideRoad]}><Chart days={days}/></View>
       </View>
       <Inside style={styles.below}>
         <Quiet label={table ? 'Hide the table' : 'All days as a table'} aria-expanded={table} onPress={() => setTable(!table)}/>
-        {table && <Table title="Average miss on each day of 2027, in megawatts. Lower is better" columns={columns} rows={days.map((day) => ({ ...day, name: day.title })).reverse()}/>}
-        {table && without.map((day) => <T key={day.day} kind="small">{told(day)}.</T>)}
+        <Opens open={table}>
+          <Table title="Average miss on each day of 2027, in megawatts. Lower is better" columns={columns} rows={days.map((day) => ({ ...day, name: day.title })).reverse()}/>
+          {without.map((day) => <T key={day.day} kind="small">{told(day)}.</T>)}
+        </Opens>
       </Inside>
     </>
   );
@@ -140,7 +149,7 @@ const styles = StyleSheet.create({
   close: { gap: 6 },
   chip: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: ROAD },
   little: { width: 28 },
-  road: { backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
+  road: { ...DRAWN, backgroundColor: ROAD, borderTopWidth: 6, borderColor: PAINTS.stone },
   wideRoad: { flex: 1, borderTopWidth: 3, borderColor: PAPER },
   told: { position: 'absolute', top: 10, right: 10 },
   scale: { position: 'absolute', left: 0, textAlign: 'right' },

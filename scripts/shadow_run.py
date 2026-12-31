@@ -2,18 +2,20 @@
 
     python scripts/shadow_run.py                       make and save tomorrow's forecasts in this run's own folder
     python scripts/shadow_run.py --copy-to FOLDER      also keep a second copy there, as the official run does
+    python scripts/shadow_run.py --mix                 then the mix of three methods from this run's own forecast. In its own
+                                                       environment, with the packages of requirements-mix.txt
     python scripts/shadow_run.py --compare             every shadow day against the official one
     python scripts/shadow_run.py --replay 2026-12-26   a past day again, offline, from the files fetched before each of its
                                                        official forecasts. Needs the official data/bronze, not the shadow's own
 
-The official record is written on one Windows computer only. This run works in SHADOW (--shadow, /shadow), reads the
+The official record is written in one place only (docs/amazon.md). This run works in SHADOW (--shadow, /shadow), reads the
 official files in OFFICIAL (--official, /official: its forecasts and data/live, mounted read-only), and has no way to
 upload. Its code, its 10:00 cut-off and its frozen models are the official ones. It refuses a folder that overlaps the
 official ones or whose ledger holds lines from another system, and a disk without the locks and names that saving rests
 on (storage.py). If data/bronze is empty, --seed FOLDER copies the downloads of the official computer once.
 
 Ends with 0 if all is well, 1 if a run failed or something differs from the official files, 2 if there is nothing or not
-everything to compare or if only the second copy has a problem, and 3 if the inputs agree only up to rounding: the rule for moving the daily run asks for equal inputs.
+everything to compare or if only the second copy has a problem, and 3 if the inputs agree only up to rounding, which the rule for moving the daily run allows.
 """
 import argparse
 import os
@@ -33,7 +35,8 @@ from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.second_copy import files_of  # noqa: E402
 
 LIMIT = 1.0  # MW, mean absolute difference for each day, level and method: the rule in forecasts/README.md
-ROUNDING = 1e-9  # a table that differs by less was computed alike, and is reported as "equal up to rounding", never as equal
+ROUNDING = 1e-9  # the same rule: a table that differs by no more was computed alike, and is reported as "equal up to rounding", never as equal
+SHARED = 7  # the newest days that both runs made, every one of them: the same rule
 HERE = f"{platform.system()} {platform.machine()}"
 FROZEN = live.OUT / "frozen.json"
 
@@ -114,6 +117,7 @@ def broken(files: dict[str, Path], line: dict) -> list[str]:
 def compare(official: Path) -> int:
     """The two checks for a move, day by day: the inputs built here, and the forecasts made from them."""
     theirs, mine, codes = official_lines(official), {(e["day"], e["set"]): e for e in reversed(live.ledger())}, []
+    agreed = set()  # the forecasts that pass both checks
     for (day, name), line in sorted(mine.items()):
         said = f"{day} {name:7s}"
         if (day, name) not in theirs:
@@ -133,7 +137,10 @@ def compare(official: Path) -> int:
         a, b = (pd.read_csv(f["forecast_sha256"], index_col=0) for f in (ours, saved))
         same_shape = list(a.index) == list(b.index) and list(a) == list(b)
         gap = float((a - b).abs().mean(skipna=False).max(skipna=False)) if same_shape else float("inf")
-        codes += [code_inputs, code_table, 0 if gap <= LIMIT else 1]
+        here = [code_inputs, code_table, 0 if gap <= LIMIT else 1]
+        codes += here
+        if 1 not in here:
+            agreed.add((day, name))
         same = ours["forecast_sha256"].read_bytes() == saved["forecast_sha256"].read_bytes()
         t = theirs[day, name]
         print(f"{said} inputs {inputs}; training table {table}; forecasts within {gap:.4f} MW" + (", same file byte for byte" if same else "")
@@ -143,15 +150,39 @@ def compare(official: Path) -> int:
     lacking = [f"{d} {n}" for d, n in theirs if d in days and (d, n) not in mine]
     alone = len([k for k in mine if k not in theirs])
     print(f"{len(mine) - alone} of {len(mine)} shadow forecasts have an official partner" + (f"; the shadow lacks {', '.join(lacking)}" if lacking else ""))
+    shared = sorted(days & {d for d, _ in theirs}, reverse=True)
+    if missed := sorted({d for d, _ in theirs if min(days) < d < max(days)} - days) if days else []:
+        print(f"Days in between that only the official run made: {', '.join(missed)}")
+    # The rule asks for the newest shared days, every one of them: a day with a forecast that fails or is missing starts the count again.
+    in_a_row = next((n for n, d in enumerate(shared) if any(k not in agreed for k in theirs if k[0] == d)), len(shared))
+    print(f"The newest {in_a_row} of {len(shared)} shared days agree without a break. The rule for a move asks for {SHARED}: "
+          + ("met here. The saved days must be made again as well (scripts/remake_days.py)." if in_a_row >= SHARED else "NOT MET yet."))
     if 1 in codes:
         print("Something differs from the official run.")
         return 1
     if not codes or lacking or len(codes) < 3 * (len(mine) - alone):
         return 2
-    if 3 in codes:
-        print("The forecasts agree, but the inputs only up to rounding. The rule for a move says equal, so it is not met as written.")
-        return 3
-    print("Everything compared agrees.")
+    print("Everything compared agrees" + (", the inputs up to rounding, as the rule for a move allows." if 3 in codes else "."))
+    return 3 if 3 in codes else 0
+
+
+# --- the mix ------------------------------------------------------------------
+
+
+def mix(shadow: Path) -> int:
+    """scripts/mix_forecast.py on this run's own forecast of 10:00, in a folder of its own. It uploads nothing.
+    It does not wait for that forecast, because the run that makes it has ended before."""
+    import mix_forecast  # needs packages that the daily run does not have
+
+    mix_forecast.home = lambda: shadow / "mix"
+    try:
+        if fetched := mix_forecast.get_model():
+            mix_forecast.log(f"fetched and checked: {', '.join(fetched)}")
+        entry = mix_forecast.run()
+    except Exception as exc:
+        mix_forecast.log(f"FAILED: {exc!r}")
+        return 1
+    mix_forecast.log("already saved, nothing to do" if entry is None else f"saved {entry['day']}")
     return 0
 
 
@@ -209,6 +240,7 @@ def main(arguments: list[str] | None = None) -> int:
     what = a.add_mutually_exclusive_group()
     what.add_argument("--replay", metavar="DAY")
     what.add_argument("--compare", action="store_true")
+    what.add_argument("--mix", action="store_true")
     options = a.parse_args(arguments)
     if options.replay:  # leaves nothing behind: its clock is not the real one
         with tempfile.TemporaryDirectory(dir=options.shadow if options.shadow.exists() else None) as folder:
@@ -220,6 +252,8 @@ def main(arguments: list[str] | None = None) -> int:
     own_folder(options.shadow, options.official)
     if options.compare:
         return compare(options.official)
+    if options.mix:
+        return mix(options.shadow)
     try:
         if bad := storage.broken_promises(options.shadow):
             raise RuntimeError(f"the disk of {options.shadow} is not fit for this: {'; '.join(bad)}")

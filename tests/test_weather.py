@@ -1,12 +1,14 @@
 import importlib.util
 import json
+import runpy
+import sys
 from pathlib import Path
 
 import pandas as pd
 import pytest
 import requests
 
-from gridcast.ingestion import bronze, weather
+from gridcast.ingestion import bronze, nyiso, weather
 
 RUN_01Z = pd.Timestamp("2026-01-14 01:00", tz="UTC")
 RUN_19Z, RUN_13Z = RUN_01Z - pd.Timedelta(hours=6), RUN_01Z - pd.Timedelta(hours=12)
@@ -326,3 +328,30 @@ def test_filling_a_single_null_value_is_flagged_as_interpolated():
 def test_the_deadline_is_ten_in_new_york_in_winter_and_in_summer():
     assert weather.decision_time(pd.Timestamp("2026-01-15")) == pd.Timestamp("2026-01-14 15:00", tz="UTC")
     assert weather.decision_time(pd.Timestamp("2026-07-15")) == pd.Timestamp("2026-07-14 14:00", tz="UTC")
+
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def test_the_load_model_gets_its_weather_even_when_open_meteo_refuses(tmp_path, monkeypatch):
+    done = []
+    monkeypatch.setattr(sys, "argv", ["backfill_weather.py"])
+    for name in ("fetch_yearly", "fetch_nbm_uploads"):
+        monkeypatch.setattr(weather, name, lambda *a, name=name: done.append(name))
+
+    def refuse(days):
+        raise requests.HTTPError("429")
+
+    monkeypatch.setattr(weather, "fetch_ecmwf", refuse)
+    with pytest.raises(requests.HTTPError):
+        runpy.run_path(str(SCRIPTS / "backfill_weather.py"), run_name="__main__")
+    assert done == ["fetch_yearly", "fetch_nbm_uploads"]
+
+
+def test_the_load_inputs_are_not_built_without_the_upload_times(tmp_path, monkeypatch):
+    """Without them every bulletin would count as in time, also a late one. That happened when a download broke off."""
+    _empty_bronze(tmp_path, monkeypatch)
+    for module, name in ((nyiso, "fetch_portal_range"), (weather, "fetch_yearly")):
+        monkeypatch.setattr(module, name, lambda *a: pytest.fail("went on without the upload times"))
+    with pytest.raises(SystemExit, match="Run scripts/backfill_weather.py first"):
+        runpy.run_path(str(SCRIPTS / "build_load_inputs.py"), run_name="__main__")

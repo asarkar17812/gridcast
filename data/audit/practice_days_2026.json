@@ -27,6 +27,24 @@
     "operator": 30.63,
     "simple_rule": 20.03
    }
+  },
+  {
+   "day": "2026-12-28",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 126.13,
+    "operator": 144.83,
+    "simple_rule": 124.05
+   }
+  },
+  {
+   "day": "2026-12-29",
+   "hours": 24,
+   "mean_miss_mw": {
+    "gridcast": 42.25,
+    "operator": 21.08,
+    "simple_rule": 41.81
+   }
   }
  ]
 }

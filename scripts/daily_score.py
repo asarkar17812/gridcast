@@ -6,8 +6,10 @@
     python scripts/daily_score.py --try DAY          work out DAY's line and show it without its figures, writing nothing
 
 What a line holds, and why it decides nothing, is in forecasts/README.md under "The daily score". A line holds the day's mean
-absolute error of the frozen model, of the operator's forecast and of the stronger simple rule, and the same over the days so
-far. It holds no forecast, no load and no hourly figure, so nothing of NYISO's can be worked back from it.
+absolute error of Gridcast's forecast of record, of the operator's forecast, of the stronger simple rule and of the frozen model,
+and the same over the days so far. The forecast of record is the combined forecast, or the frozen model's in its place:
+gridcast/of_record.py decides which, and the line says which. It holds no forecast, no load and no hourly figure, so nothing of
+NYISO's can be worked back from it.
 
 It has its own folder, list, lock, log and ledger, all under ``data/score``, and writes nowhere else. From the daily forecast
 it only reads, and nothing that makes a forecast imports it. Messages go to data/score/run.log.
@@ -26,14 +28,16 @@ import requests
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src"), str(HERE)]
 import live_report  # noqa: E402
-from gridcast import evening_run, evening_upload, live  # noqa: E402
+from gridcast import evening_run, evening_upload, live, of_record  # noqa: E402
 from gridcast import load_score as ls  # noqa: E402
 from gridcast.ingestion import bronze, nyiso  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
 
 DAY = pd.Timedelta(days=1)
 FIRST, LAST = live_report.TEST  # 1 January to 31 December 2027: no line is written for another day
-METHODS = {"gridcast": "model", "operator": "iso", "simple_rule": "strong_rule"}  # the name in a line, and the columns in the daily file
+RECORD = "gridcast"  # the name in a line of the forecast of record: the combined forecast, or the frozen model's in its place
+METHODS = {"operator": "iso", "simple_rule": "strong_rule", "frozen": "model"}  # the other names in a line, and their columns in the frozen model's daily file
+NAMES = (RECORD, *METHODS)
 PATIENCE = pd.Timedelta(days=5)  # after a day has ended: until then a line waits for every hour, then hours without a value are left out
 GIVE_UP = pd.Timedelta(days=30)  # after a day has ended: if its load still cannot be read, or its upload still cannot be judged, the line says so
 ENOUGH_HOURS = 12  # a mean over fewer hours would come close to an hourly figure, so none is given
@@ -43,6 +47,8 @@ NOTE = b"""# Gridcast: the daily score
 This branch holds one file, `ledger.jsonl`: one line for each day of the 2027 test, written once the day's electricity use
 is known. A line gives the average miss, in MW, of Gridcast's forecast of 10:00 (`gridcast`), of the grid operator's own
 forecast (`operator`) and of the simple rule the test compares Gridcast with (`simple_rule`), and the same over the days so far.
+`gridcast` is the forecast of record: the combined forecast, or the model of 24 December 2026 in its place, and `record` says
+which it was. That model's own miss is given every day as `frozen`.
 
 The score is unfinished and decides nothing. The test's answer is given once, after the year has ended. The rules are on the
 main branch in `forecasts/README.md`.
@@ -105,14 +111,18 @@ def load_of(day: pd.Timestamp, months: dict | None = None) -> tuple[pd.Series, s
     return pd.to_numeric(table.drop_duplicates("valid_time").set_index("valid_time")["value"].sort_index(), errors="coerce"), row["sha256"]  # a value that is no number is no load
 
 
-def misses(forecast: pd.DataFrame, load: pd.Series) -> tuple[int, dict[str, float] | None]:
+def misses(forecast: pd.DataFrame, load: pd.Series, record: pd.Series | None = None) -> tuple[int, dict[str, float] | None]:
     """The day's usable hours, and each method's mean absolute error over them in MW. ``load`` also holds the days around, so
-    that a stuck meter across midnight is seen. Hours without a value or with a stuck one are left out for every method."""
+    that a stuck meter across midnight is seen. Hours without a value or with a stuck one are left out for every method.
+    ``record`` is the middle of the forecast of record by the start of the hour; without it the frozen model's is."""
     y = load.where(~live_report.stuck(load)).reindex(forecast.index)
     ok = ls.usable(pd.DataFrame({"load": y})).to_numpy()
     if ok.sum() < ENOUGH_HOURS:
         return int(ok.sum()), None
-    return int(ok.sum()), {name: round(float(np.abs(forecast[f"{method}_q50"].to_numpy(dtype=float)[ok] - y.to_numpy()[ok]).mean()), 2) for name, method in METHODS.items()}
+    middle = {RECORD: forecast["model_q50"] if record is None else record.reindex(forecast.index)} | {name: forecast[f"{method}_q50"] for name, method in METHODS.items()}
+    if not np.isfinite(middle[RECORD].to_numpy(dtype=float)).all():
+        raise ValueError("the forecast of record lacks an hour of the day")
+    return int(ok.sum()), {name: round(float(np.abs(q.to_numpy(dtype=float)[ok] - y.to_numpy()[ok]).mean()), 2) for name, q in middle.items()}
 
 
 def so_far(earlier: list[dict], line: dict) -> dict:
@@ -121,11 +131,12 @@ def so_far(earlier: list[dict], line: dict) -> dict:
     scored = [e for e in counting if e.get("mean_miss_mw")]
     hours = sum(e["hours"] for e in scored)
     return {"days": len(counting), "hours": hours,
-            "mean_miss_mw": {name: round(sum(e["mean_miss_mw"][name] * e["hours"] for e in scored) / hours, 2) for name in METHODS} if hours else None}
+            "mean_miss_mw": {name: round(sum(e["mean_miss_mw"][name] * e["hours"] for e in scored) / hours, 2) for name in NAMES} if hours else None}
 
 
-def make(day: pd.Timestamp, table: pd.DataFrame, now: pd.Timestamp, fetch=None) -> dict:
-    """The line for ``day``, without what ``save`` adds. ``table`` is ``live_report.check()``; ``fetch`` reads a day's load."""
+def make(day: pd.Timestamp, table: pd.DataFrame, now: pd.Timestamp, fetch=None, seen=None) -> dict:
+    """The line for ``day``, without what ``save`` adds. ``table`` is ``live_report.check()``; ``fetch`` reads a day's load; ``seen`` is
+    ``of_record.uploads()``, for a run that makes many lines."""
     text, fetch, ended = f"{day:%Y-%m-%d}", fetch or load_of, (day + DAY).tz_localize(EASTERN)
     rows = table[(table["set"] == "main") & (table["day"] == day)]
     if table.attrs.get("github"):  # trouble with GitHub as a whole says nothing about this day, so it is waited for without end
@@ -156,9 +167,18 @@ def make(day: pd.Timestamp, table: pd.DataFrame, now: pd.Timestamp, fetch=None) 
     load = load[~load.index.duplicated()].sort_index()
     if load.reindex(forecast.index).isna().any() and now < ended + PATIENCE:
         raise NotYet("not every hour of the day is out yet")
-    hours, miss = misses(forecast, load)
+    try:  # last, so that a day waits for its load first, as it did before there was a forecast of record
+        choice = of_record.choose(day, of_record.HOURS[0], now, seen)
+    except of_record.NotKnownYet as exc:
+        if now < ended + GIVE_UP:
+            raise NotYet(f"it is not known yet which forecast was the one of record ({exc})"[:200]) from None
+        choice = {"model": of_record.FROZEN, "why": "it stayed unknown for 30 days which forecast was the one of record"}  # the rule: such a day has the frozen model's forecast
+    combined = choice["model"] == of_record.COMBINED  # otherwise the frozen model's, whose file decided above that the day counts
+    hours, miss = misses(forecast, load, of_record.levels(choice)[ls.LEVELS[ls.MIDDLE]] if combined else None)
     few = {} if miss else {"why": f"fewer than {ENOUGH_HOURS} usable hours"}
-    return {"day": text, "counts": True, "hours": hours, "mean_miss_mw": miss} | few | {"forecast_sha256": checksum, "load_sha256": sha}
+    which = {"record": of_record.COMBINED} if combined else {"record": of_record.FROZEN, "stand_in": choice.get("why")}
+    return {"day": text, "counts": True, "hours": hours, "mean_miss_mw": miss} | few | which | {
+        "forecast_sha256": checksum, "record_sha256": choice["forecast_sha256"] if combined else checksum, "load_sha256": sha}
 
 
 def save(line: dict, made_at: pd.Timestamp) -> dict:
@@ -183,7 +203,7 @@ def run(clock=None) -> tuple[list[dict], str | None]:
         days = [d for d in pd.date_range(FIRST, min(LAST, now.tz_localize(None).normalize() - DAY)) if f"{d:%Y-%m-%d}" not in done]
         if not days:
             return [], None
-        table, new, kept, months = live_report.check(), [], {}, {}
+        table, new, kept, months, seen = live_report.check(), [], {}, {}, of_record.uploads()  # GitHub is asked once for all days
 
         def fetch(day: pd.Timestamp) -> tuple[pd.Series, str]:  # each file is asked for once in a run
             if day not in kept:
@@ -192,7 +212,7 @@ def run(clock=None) -> tuple[list[dict], str | None]:
 
         for day in days:
             try:
-                new.append(save(make(day, table, now, fetch), clock()))
+                new.append(save(make(day, table, now, fetch, seen), clock()))
             except NotYet as exc:
                 return new, f"{day:%Y-%m-%d}: {exc}"
         return new, None

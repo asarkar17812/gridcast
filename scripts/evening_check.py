@@ -3,18 +3,17 @@
     python scripts/evening_check.py                  the ledger of this checkout
     python scripts/evening_check.py --ledger FILE    another one, for example that of a shadow run
 
-From 18:00 New York time tomorrow's forecast is due, before that today's. Ends with 0 if both sets are there
+From 11:00 New York time tomorrow's forecast is due, before that today's. Ends with 0 if both sets are there
 and nothing in the ledger speaks against them, otherwise with 1 and the reasons. The ledger does not show when a
 line reached GitHub, nor what is in the forecast files. scripts/live_report.py checks both.
 
-GitHub runs this five times every evening (.github/workflows/evening_check.yml) and can send an e-mail if it
-fails. A computer that is off, signed out or without a network cannot report that itself. It needs only Python.
+GitHub runs this every hour from late morning to evening (.github/workflows/evening_check.yml) and can send an e-mail if it
+fails. If nothing runs on Amazon at all, nothing there can be relied on to report it. It needs only Python.
 """
 import argparse
 import datetime as dt
 import hashlib
 import json
-import os
 import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -22,7 +21,8 @@ from zoneinfo import ZoneInfo
 FORECASTS = Path(__file__).resolve().parents[1] / "forecasts"
 EASTERN = ZoneInfo("America/New_York")
 TEST = "2027-01-01"
-DUE = 18  # the runs of 9:30, 10:30, 13:00 and 17:00 are over, that of 21:00 is still to come
+DUE = 11  # the runs of 9:30 and 10:30 are over, those in LATER are still to come
+LATER = "13:00", "17:00", "21:00", "22:05", "22:50", "23:40"  # the daily run's later tries, as in docs/daily_run.md
 SETS = {"main": "the frozen model, for the main question", "filter": "the Bayesian filter, for the second question"}
 
 
@@ -76,10 +76,15 @@ def problems(ledger: bytes, frozen: dict, day: dt.date) -> list[str]:
     return out
 
 
-MISSING = """There is time until midnight in New York. On the computer that makes the forecasts, see data\\live\\run.log and run:
-    .venv\\Scripts\\python.exe scripts\\forecast_tomorrow.py --upload-ledger"""
+MISSING = """There is time until midnight in New York. {tries}
+What to do if they go on failing, all in a browser: https://github.com/asarkar17812/gridcast/blob/main/docs/amazon.md#if-an-e-mail-comes"""
 USELESS = """There is time until midnight in New York, but running the forecast again changes nothing while that day's file exists.
 See "A forecast that would not count" in docs/daily_run.md."""
+
+
+def tries(now: dt.datetime) -> str:
+    left = [t for t in LATER if t > f"{now:%H:%M}"]
+    return f"The jobs on Amazon try again at {', '.join(left)}." if left else "The last try on Amazon has begun or is over, so look now."
 
 
 def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> int:
@@ -87,11 +92,6 @@ def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> 
     a.add_argument("--ledger", type=Path, default=FORECASTS / "ledger.jsonl")
     options = a.parse_args(arguments)
     now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(EASTERN)
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and 12 <= now.hour < DUE:
-        # late runs start in the night. One in the afternoon means that the time zone of the schedule was not applied,
-        # and then this check would ask for today every evening and never ring
-        print(f"::error title=Gridcast::the evening check started at {now:%H:%M} New York time, before {DUE}:00: its schedule is wrong")
-        return 1
     day = due(now)
     found = problems(options.ledger.read_bytes(), json.loads((FORECASTS / "frozen.json").read_text(encoding="utf-8")), day)
     status = "PROBLEM" if found else "both on record"
@@ -101,7 +101,7 @@ def main(arguments: list[str] | None = None, now: dt.datetime | None = None) -> 
     for text in found:
         print(f"::error title=Gridcast::{text}")  # GitHub shows such a line at the top of the run's page
     if found and day > now.date():
-        print("\n".join(text for text, words in ((MISSING, "no "), (USELESS, "the ")) if any(f.startswith(words) for f in found)))
+        print("\n".join(text for text, words in ((MISSING.format(tries=tries(now)), "no "), (USELESS, "the ")) if any(f.startswith(words) for f in found)))
     elif found:
         print("That day has begun, so nothing can be made good. See why, so that the next one is not lost too.")
     return 1 if found else 0

@@ -26,23 +26,28 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "src")]
-from gridcast import evening_run, evening_upload, live, today_run  # noqa: E402
+from gridcast import combined_run, evening_run, live, noon_run, today_run  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
-from gridcast.upload import Git  # noqa: E402
+from gridcast.upload import Git, clear_old_lock  # noqa: E402
 
 AUTHORITIES = {"digicert": "http://timestamp.digicert.com", "sectigo": "http://timestamp.sectigo.com"}  # each is asked for every line
-RECORDS = {"daily": lambda: live.OUT / "ledger.jsonl", "evening": evening_run.ledger_path, "today": today_run.ledger_path,
+RECORDS = {"daily": lambda: live.OUT / "ledger.jsonl", "evening": evening_run.ledger_path, "today": today_run.ledger_path, "noon": noon_run.ledger_path,
            "score": lambda: bronze.ROOT / "data" / "score" / "ledger.jsonl", "mix": lambda: bronze.ROOT / "data" / "mix" / "ledger.jsonl",
-           "public": lambda: bronze.ROOT / "data" / "public" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl"}
+           "public": lambda: bronze.ROOT / "data" / "public" / "ledger.jsonl", "rules": lambda: live.OUT / "rules.jsonl",
+           "combined": combined_run.ledger_path, "public combined": lambda: bronze.ROOT / "data" / "public_combined" / "ledger.jsonl"}
 # What decides how the forecasts of 2027 are judged: the rules as written, and the code that applies them.
 RULES = ("forecasts/README.md", "forecasts/frozen.json", "src/gridcast/load_score.py", "src/gridcast/arrival.py", "scripts/live_report.py", "scripts/daily_score.py",
          "docs/evening_forecast.md", "docs/today_forecast.md", "docs/mild_day_2027.md", "docs/v2_2027_rule.md",
          "scripts/compare_evening.py", "scripts/compare_today.py", "scripts/compare_2027.py",
          "src/gridcast/evening_gains.py", "src/gridcast/evening_gains.json", "src/gridcast/evening.py", "src/gridcast/today.py", "src/gridcast/rain_snow_sun.py", "src/gridcast/mild_day.py",
-         "docs/mix_2027.md", "scripts/mix_model.py", "scripts/other_methods.py", "scripts/mix_forecast.py", "scripts/compare_mix.py", "requirements-mix.txt")
+         "docs/mix_2027.md", "scripts/mix_model.py", "scripts/other_methods.py", "scripts/mix_forecast.py", "scripts/compare_mix.py", "requirements-mix.txt",
+         "docs/combined_2027.md", "forecasts/combined_files.json", "src/gridcast/combined.py", "src/gridcast/combined.json", "src/gridcast/combined_run.py", "src/gridcast/of_record.py",
+         "scripts/combined_forecast.py", "scripts/compare_combined.py",
+         "docs/noon_2027.md", "scripts/compare_noon.py", "src/gridcast/noon.py", "src/gridcast/noon.json", "src/gridcast/noon_run.py")
 BRANCH = "time-stamps"
-IN_TIME = {"daily": 0, "evening": 0, "today": 7, "mix": 0}  # hours after midnight by which a day's line should be stamped: before the day, or before the hours the same-day forecast is judged on
+IN_TIME = {"daily": 0, "evening": 0, "today": 7, "noon": 13, "mix": 0,  # hours after midnight by which a day's line should be stamped: before the day, or before the hours the same-day and the noon forecast are judged on
+           "combined": {"10:00": 0, "21:00": 0, "06:00": 7}}  # the combined record holds three forecasts for a day, each with its own line
 QUERY = bytes.fromhex("30390201013031300d060960864801650304020105000420"), bytes.fromhex("0101ff")  # a request for a SHA-256 checksum, asking for the signer's certificate
 NOTE = b"""# Gridcast: time-stamps of the records
 
@@ -163,7 +168,7 @@ def stamp_all(get=ask, clock=None) -> tuple[list[dict], list[str]]:
 def check() -> dict:
     """Every listed stamp read again from its file: is it the listed file, granted, of its line, with the listed time? And for
     each record of forecasts, the days whose line was stamped in time: by a stamp of that line or of a later one, before the
-    day began, or for the same-day forecast before 07:00."""
+    day began, or for the same-day forecast before 07:00 and for the noon forecast before 13:00."""
     wrong, by_record = [], {}
     for s in stamps():
         path = home() / s["file"]
@@ -185,8 +190,10 @@ def check() -> dict:
         for raw, entry in reversed(lines):  # a stamp on a later line dates this one too
             mine = min(times.get(live.sha(raw), [None]), default=None)
             earliest = mine if earliest is None else earliest if mine is None else min(earliest, mine)
-            limit = pd.Timestamp(entry["day"]).tz_localize(EASTERN) + pd.Timedelta(hours=IN_TIME[record])
-            days[entry["day"]] = bool(earliest is not None and earliest < limit) or days.get(entry["day"], False)
+            hours = IN_TIME[record]
+            name, after = (f"{entry['day']} of {entry['made']}", hours[entry["made"]]) if isinstance(hours, dict) else (entry["day"], hours)
+            limit = pd.Timestamp(entry["day"]).tz_localize(EASTERN) + pd.Timedelta(hours=after)
+            days[name] = bool(earliest is not None and earliest < limit) or days.get(name, False)
         out["records"][record] |= {"days stamped in time": sorted(d for d, ok in days.items() if ok), "days not stamped in time": sorted(d for d, ok in days.items() if not ok)}
     return out
 
@@ -222,7 +229,7 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
     """Push new stamps and the longer list to their own branch. Returns what was done, or None if there was nothing new.
     Nothing there is ever replaced: a stamp that differs from the uploaded one, or a list that does not continue it, is refused."""
     git, tracked = Git(root or bronze.ROOT), f"refs/remotes/{remote}/{branch}"
-    evening_upload._clear_old_lock(git, remote, branch)
+    clear_old_lock(git, remote, branch)
     parent, there = None, {}
     if git.line("ls-remote", "--heads", remote, f"refs/heads/{branch}"):
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")

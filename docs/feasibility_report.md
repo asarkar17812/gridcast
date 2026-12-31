@@ -100,6 +100,8 @@ The battery was run in two ways. A **fixed schedule** commits an amount for each
 - **The forecast holds real information.** Giving each day another day's forecast turned the gain into a loss of about 5%, in all 150 trials†.
 - **But it does not clearly beat a tuned simple rule.** Against bids raised by a flat 15% (chosen on 2024), its edge is +2.8% (-0.4 to +5.8). At $5/MWh wear cost it is +0.9% (-3.3 to +5.1).
 - **It depends on a few days.** The best five days supply 57% of the gain. One year can only just detect an effect this small.
+- *Added on 28 December 2026:* **the gain comes with heavier use.** With the forecast the battery ran 2.6 full cycles a day in 2025†, with day-ahead prices alone 2.2†, and with bids raised 15% 1.9†. The table counts no wear.
+- *Added on 28 December 2026:* **in 2024, the development year, the forecast did no better than raised bids.** It gained 4.4% (-4.4 to +13.4) over day-ahead prices alone, and bids raised a flat 10% gained 4.9% (+0.4 to +11.1) ([saved scores](../data/audit/shortrange_2024.json)).
 - **Price bids look better than a fixed schedule, but that is not established.** They earned 19% more in 2025 (-11 to +58%). If the battery responds five minutes late, the difference is about 2%.
 - **A fault in the bidding code was corrected on 25 December 2026, after these runs.** At negative prices it could pick a worse move than the best one. Rerunning 2024 and 2025 with the corrected code changed none of the saved figures.
 
@@ -171,7 +173,7 @@ Most of the study's Phase 1 is in place: ingestion, checksummed raw files, Parqu
 | Step | Status |
 |---|---|
 | 1. Python 3.12 | Open: the forecasts and results still use 3.10. GitHub also runs the tests [on Linux with 3.12](../.github/workflows/tests.yml) |
-| 2. Daily load forecast | Running since 24 December, as a [Windows task](daily_run.md) with a [public record](../forecasts/README.md). An [evening](evening_forecast.md) and a [same-day](today_forecast.md) forecast were added on 27 December, each with its own record |
+| 2. Daily load forecast | Running since 24 December, [on Amazon](amazon.md) since 30 December, with a [public record](../forecasts/README.md). An [evening](evening_forecast.md) and a [same-day](today_forecast.md) forecast were added on 27 December, each with its own record |
 | 3. First-published files | The program and its [set-up](daily_run.md#first-versions-of-other-nyiso-files) are in the repository. Whether its task is running cannot be seen in the repository |
 
 Built since, beyond this list: a [Linux container](container.md), a [daily run in shadow](shadow_run.md) that writes no official record, the [web page](../demo/README.md) and the [app on Amazon](../app/README.md). None of them forecasts prices or runs the battery. That part has not changed since this report, apart from the code fix of 25 December.

@@ -2,8 +2,8 @@
 
 The [Dockerfile](../Dockerfile) builds a small Debian system with exactly the Python (3.10.11) and packages
 the 2027 test is frozen with. In it the tests run, and saved days are made again to see whether Linux gives
-the same forecasts as the Windows computer that makes the official ones. **The daily run has not moved:** it
-stays the Windows task until the conditions in the [test rules](../forecasts/README.md) are met.
+the same forecasts as the Windows computer that made the official ones until 30 December 2026. **Since then the daily run
+is [on Amazon](amazon.md),** in this container. The [test rules](../forecasts/README.md) say what had to be shown for that.
 
 ## Use
 
@@ -58,7 +58,7 @@ data and forecast folders, [.dockerignore](../.dockerignore) lets in only the fi
   the days must be made again there.
 
 *Note added on 27 December: later on 26 December the inputs were built and the whole run was made on Linux, and all tests
-ran there. The inputs came out equal only up to rounding. See [shadow_run.md](shadow_run.md).*
+ran there. The inputs came out equal only up to rounding, which the rule allows since 28 December. See [shadow_run.md](shadow_run.md).*
 
 ## Choices
 

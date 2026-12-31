@@ -1,77 +1,85 @@
 # The pages in this folder
 
-Find a question below, read its answer in the line, and open the page for the evidence and the limits. A new page gets a line here.
+Start with the main forecast: [what makes it from 2027 on](combined_2027.md), [what the frozen model behind it does](load_model.md), [when to trust it](load_model.md#when-to-trust-it) and [why summer is hard](load_model.md#why-summer-is-hard). Then see [what else was tried](#studies-on-past-years).
 
-"Better by 5%" means a range loss 5% lower, and brackets are 95% intervals, unless a line says otherwise. [Range loss and the other terms](all_cases.md#words-used-here) are explained once for all pages.
+"Better by 5%" means a [range loss](all_cases.md#words-used-here) 5% lower, and brackets are 95% intervals, unless a line says otherwise.
 
 ## How the forecasts work
 
-The forecasts of 21:00 and 06:00 are described on their pages [below](#rules-fixed-before-2027), with their rules.
+The [forecast of record for 2027](combined_2027.md) and the [evening](evening_forecast.md), [same-day](today_forecast.md) and [noon](noon_2027.md) forecasts are explained with their rules.
 
 | Page | In short |
 |---|---|
-| [Load model notes](load_model.md) | The main forecast, made at 10:00 for the next day. Mean error January to November 2026: 119 MW, NYISO's 130. No measurable gain in summer |
-| [The load forecast as data assimilation](data_assimilation.md) | The *filter*, another forecast of 10:00: a Kalman filter with sampled parameters. Weaker than the main one in 2024 and 2025, established only for 2025 |
-| [Data](../data/README.md) | The folders, the sources with their terms, and the traps in the data |
+| [Load model notes](load_model.md) | The model frozen on 24 December 2026, made at 10:00 for the next day. In 2027 it is the backup of the [forecast of record](combined_2027.md). Average miss January to November 2026: 119 megawatts (MW), against 130 for the grid operator, NYISO. No measurable gain in summer. On very hot days, no better than NYISO's, possibly worse |
+| [The filter, by data assimilation](data_assimilation.md) | Another forecast made at 10:00: a Kalman filter with sampled parameters. Weaker than the main one in 2024 and 2025, established only for 2025 |
+| [Data](../data/README.md) | Folders, sources with their terms, and traps in the data |
 
 ## How they run
 
 | Page | In short |
 |---|---|
-| [Reproduce the results](reproduce.md) | Setup, the commands behind the numbers on the front page, the daily programs, and the rules the code enforces |
-| [Alerts, copies and recovery](daily_run.md) | The scheduled tasks and their hours, who notices a failure, what is kept twice, and what to do after losing the disk |
-| [Linux container](container.md) | Made the first two saved days again, byte for byte. On 26 December 2026 the rule for moving the daily run was not met |
-| [Daily run in shadow on Linux](shadow_run.md) | Gave the same forecasts as Windows on one live day. Inputs were equal only up to rounding, so the official run stays on Windows |
+| [Reproduce the results](reproduce.md) | Setup, commands behind the front page's numbers, daily programs, and rules the code enforces |
+| [Alerts, copies and recovery](daily_run.md) | The Windows tasks, used until 30 December 2026 and kept as the way back: alerts, second copies, and recovery after losing the disk |
+| [Linux container](container.md) | Made the first two saved days again, byte for byte |
+| [Daily run in shadow on Linux](shadow_run.md) | Same forecasts as Windows on one live day, inputs equal up to rounding. The first step of the move to Amazon |
+| [All daily jobs on Amazon](amazon.md) | Where the official forecasts are made since 30 December 2026: the schedule, the sign-in to GitHub, copies, alarms, and what to do when one comes |
 | [The app](../app/README.md) | What it shows, how to run it and put it on Amazon, and what is not done |
-| [The first web page](../demo/README.md) | Example forecasts with made-up numbers. How to run it and where it is online |
+| [The first web page](../demo/README.md) | Four invented days beside the real 2026 scores and record. How to run it |
 
 ## Rules fixed before 2027
 
-These pages say how 2027 will be judged. Their rules are not reworded; anything added carries its date. No final score comes before 1 March 2028.
+These rules are not reworded; anything added carries its date. No final score comes before 1 March 2028.
 
 | Page | What it judges |
 |---|---|
-| [What is under test in 2027](under_test.md) | Nothing by itself. It names what is fixed for the three forecasts and the mix beside them, what is not, and how to find that version by its tag and checksums |
-| [Daily load forecasts: the 2027 test](../forecasts/README.md) | Whether the frozen main forecast beats the stronger simple rule and, as a second question, whether the filter does. Also what the public record proves and what it does not, and the unfinished daily score shown from January 2027 |
+| [What is under test in 2027](under_test.md) | Nothing itself. It lists what is fixed for each forecast, and how to find that version |
+| [The forecast of record](combined_2027.md) | The improved forecasts of 10:00, 21:00 and 06:00, which take the place of the frozen model's from 1 January 2027, and when the frozen ones stand in |
+| [The 2027 test](../forecasts/README.md) | Whether the forecast of record for 10:00 beats the stronger simple rule and, as a second question, whether the filter does. Also the unfinished daily score, and what the record does not prove |
 | [One model instead of three](v2_2027_rule.md) | Whether the weather-driven model alone may replace the average of three in the next version |
 | [A correction for mild days](mild_day_2027.md) | Whether a small weather correction, outside summer and on days without high load, improves the main forecast |
-| [A mix with two other methods](mix_2027.md) | Whether the plain average of the weather-driven model, a neural network and a pretrained time-series model beats the main forecast |
-| [Evening forecast](evening_forecast.md) | The forecast of tomorrow made from 21:00, against that of 10:00 and against a simple rule made at 21:00 |
-| [Same-day forecast](today_forecast.md) | The forecast made from 06:00 for the rest of the day, against the evening forecast and against a simple rule made at 06:00 |
-| [Two candidates with a fresher weather bulletin](fresher_bulletin_2027.md) | Nothing: withdrawn on 27 December 2026, before any was made. The evening and same-day forecasts now use the fresher bulletin themselves |
+| [A mix with two other methods](mix_2027.md) | Whether the plain average of the weather-driven model, a neural network and a pretrained time-series model beats the frozen model's forecast |
+| [Evening forecast](evening_forecast.md) | The frozen model's forecast of tomorrow made from 21:00, against that of 10:00 and a simple rule made at 21:00. The forecast of record is judged by the same rule |
+| [Same-day forecast](today_forecast.md) | The frozen model's forecast of today made from 06:00, against the evening forecast and a simple rule made at 06:00. The forecast of record is judged by the same rule |
+| [Noon forecast](noon_2027.md) | The forecast of today made from 12:00, against that of 06:00 and a simple rule brought up to date at noon |
+| [Two candidates with a fresher bulletin](fresher_bulletin_2027.md) | Nothing: withdrawn on 27 December 2026, before any was made. The two later forecasts now use that bulletin |
 
 ## Studies on past years
 
-Roughly in the order they were made. A pass changes no forecast by itself. 2026 means January to November.
+A pass changes no forecast by itself. 2026 means January to November.
 
-*Seen* years had been looked at many times, so a gain there confirms nothing. The older years had not been used for that study's question, though some had served another. A gain there is better evidence, but load and NYISO's forecast were different then.
+*Seen* years had been looked at many times, so a gain there confirms nothing. Older years, new to the question if not to other studies, are better evidence. But load and NYISO's forecast were different then.
 
-| Page | Outcome | Judged on |
+| Question | Outcome | Judged on |
 |---|---|---|
-| [Weather corrections](load_experiments.md) | **One kept,** chosen after seeing both years. Mean error 1.8% lower in 2025, 1.9% in 2026 (no interval given). Summer is left alone | 2025 and 2026, seen |
-| [Timing of a two-hour discharge](peak_timing.md) | **Stopped.** Choosing a battery's hours by Gridcast instead of NYISO's forecast did not lower the city's daily peak. It was 0.1 MW higher on average (0.24 higher to 0.04 lower) | 2025 and 2026, seen |
-| [Do weekend holidays need a mark?](next_load_model.md) | **No.** They lowered load by 1.0% (-0.4 to 2.5), weekday holidays by 9.5%. There were only 16 | 2005 to 2019 |
-| [Four further ideas](four_ideas.md) | **None clearly better.** Rain, snow and sun passed narrowly, by 0.5% (0.2 to 0.9). A second weather model, moving weights and a smoother learner failed | 2025 and 2026, seen |
-| [School and religious days off](school_days.md) | **No mark added.** Religious days off passed, with load 2.5% lower (98.3% interval 1.0 to 4.6), but no such effect is seen since 2023. Two other groups failed | 2005 to 2019 |
-| [Better in all cases?](all_cases.md) | **At 21:00 yes,** by 5.5% (3.7 to 7.4), mostly from knowing more. At 10:00 and 17:00 no | 2025 and 2026, seen |
-| [A forecast made on the day itself](same_day.md) | **Better.** At 06:00, 10.6% (8.1 to 12.8) better than the evening forecast. Not established from 8,000 MW up | 2025 and 2026, seen |
-| [Narrower ranges](narrow_ranges.md) | **Failed.** 1.4% (0.7 to 2.2) better over all hours, but -0.5% (-1.8 to 1.4) on days of 9,000 MW or more, where it had to be better | 2025 and 2026, seen |
-| [Fresher bulletin, later forecasts](fresher_bulletin.md) | **Passed, with small gains:** evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2), the second not from freshness alone. Both use it | 2025 and 2026, seen |
-| [Fresher bulletin at 10:00](fresher_bulletin_ten.md) | **Failed.** Freshness added 0.2% (-0.1 to 0.5), and no summer gain was established | 2025 and 2026, seen |
-| [How wide the range should be](range_width.md) | **No rule passed.** At 10:00 nothing needed repair, even on the busiest days. Narrower ranges at 06:00 gained 1.7% (1.4 to 2.1), but nothing in spring | 2010 to 2019, the gain on 2013 to 2019 |
-| [Better weather for hot days](hot_days_weather.md) | **None of four ideas helped clearly.** The sea breeze came closest: mean daily miss 0.8% lower (-0.4 to 1.8), where 1% was asked | Summers of 2009 to 2019, then 2025 and 2026, seen |
-| [Data other than weather](new_data.md) | **Nothing added.** Electricity buyers' orders gained 3.3% (98.75% interval 0.7 to 5.7), but no reliable gain in 2026. Other zones, subway riders and the United Nations week failed | 2016 to 2019, then 2025 and 2026, seen |
-| [Another structure](structure.md) | **Evening: yes.** Correcting by each known hour's miss separately, now in use, was 3.5% (2.4 to 4.5) better. With new weights for the three models as well, which are not in use, it was 5.4% (4.4 to 6.5). Both together passed at 06:00 too, but are less sure on recent years. New weights alone passed narrowly; learning from all years failed | 2015 to 2019, then 2025 and 2026, seen |
-| [Evening forecast, each hour by itself](evening_hourly.md) | **Passed,** and in use: 5.2% (3.3 to 7.0) better than the evening forecast before it. Not established in spring and autumn. The same-day forecast gains nothing certain, and is probably a little worse in autumn | 2025 and 2026, seen |
-| [Other forecasting methods](other_methods.md) | **None of seven is better by itself; all mixed in are:** 11.4% (9.4 to 13.5), and 5.8% (3.5 to 7.9) on recent days. One mark was missed: the pretrained model's own share is not shown there. A simpler mix is [recorded in 2027](mix_2027.md) | 2015 to 2019, then 2025 and 2026, seen |
-| [Extreme demand](extreme_days.md) | **One of three ideas passed.** That simpler mix was 10.7% (7.1 to 14.0) better on 216 busy days. A shift for busy days and wider ranges on difficult days failed, though the 90% range held only 78% of hours when the methods disagreed. Nothing tested would have mended the errors of 2026 | 2003 to 2008, no forecast scored before |
-| [Ranges that widen on disagreement](disagreement.md) | **Not worth a test in 2027.** On days when the three methods of the mix disagree, the range loss falls by 2 to 3%. Over all days the best candidate gained 1.0% and 0.6% in old years and nothing since January 2025 (-0.7 to 0.7), and a test would most likely not have answered | 2003 to 2019 and January 2025 to November 2026, all seen before |
-| [What each part of the forecast adds](what_each_part_adds.md) | **A measurement, not a test.** In 2025 and 2026 the mean error at 10:00 was 14.8 MW (10.3 to 19.7) below NYISO's, about half of it by a fixed correction for each hour. Past misses, NYISO's other forecasts, the boosted trees and any gain in those two summers are not established. On 2015 to 2019 weather was the largest part | 2025 and 2026, seen, and 2015 to 2019 |
-| [Why a simple correction works](why_simple_works.md) | **An explanation, not a test.** One number added at every hour, 57 MW, does almost as well as 24 (7.5 and 7.7 MW), because NYISO's forecast has been about 1% too low outside summer. Why it is too low was not found. Until May 2016 the fault was another, a daily curve about 12 minutes late | 2005 to 2020 and 2023 to November 2026, all seen before |
-| [Each holiday by itself](each_holiday.md) | **Failed, narrowly.** A mark for each holiday and each kind of day off school lowered the range loss by 2.6% (0.7 to 4.6) on those days, but the statistic was 1.9 where 2.0 was asked. The page also takes apart the miss of Christmas 2026, half of which was already in NYISO's forecast | 2015 to 2019, then 2025 and 2026, seen |
+| [Do weather corrections help?](load_experiments.md) | **One kept,** chosen after seeing both years. Mean error 1.8% lower in 2025, 1.9% in 2026 (no interval). It leaves summer alone | 2025–2026, seen |
+| [Does Gridcast time a battery better?](peak_timing.md) | **Stopped.** In a simulation, hours chosen by Gridcast, not NYISO's forecast, left the city's daily peak 0.1 MW higher on average (0.24 higher to 0.04 lower) | 2025–2026, seen |
+| [Should weekend holidays be marked?](next_load_model.md) | **No.** On all 16, load was 1.0% lower (-0.4 to 2.5) | 2005–2019 |
+| [Do four further ideas help?](four_ideas.md) | **None clearly.** Rain, snow and sun passed narrowly, by 0.5% (0.2 to 0.9) | 2025–2026, seen |
+| [Should school and religious days off be marked?](school_days.md) | **Not now.** Religious days off passed, with load 2.5% lower (98.3% interval 1.0 to 4.6), but no such effect is seen since 2023 | 2005–2019 |
+| [Can the forecast be better in all cases?](all_cases.md) | **At 21:00 yes,** by 5.5% (3.7 to 7.4), mostly from knowing more. At 10:00 and 17:00 no | 2025–2026, seen |
+| [Is a forecast made on the day better?](same_day.md) | **Yes.** At 06:00, 10.6% (8.1 to 12.8) better than the evening forecast, not established from 8,000 MW up. A simple rule gets over half of that; no lead over it is established in summer | 2025–2026, seen |
+| [Should same-day ranges be narrower?](narrow_ranges.md) | **Failed.** Better by 1.4% (0.7 to 2.2) over all hours, but not on days of 9,000 MW or more (-0.5%, -1.8 to 1.4) | 2025–2026, seen |
+| [Does a fresher weather bulletin help later forecasts?](fresher_bulletin.md) | **Passed, with small gains:** evening 0.7% (0.3 to 1.1), same-day 1.5% (0.9 to 2.2), the second not from freshness alone | 2025–2026, seen |
+| [Does it help at 10:00?](fresher_bulletin_ten.md) | **Failed.** Freshness added 0.2% (-0.1 to 0.5) | 2025–2026, seen |
+| [How wide should the range be?](range_width.md) | **No rule passed.** At 10:00 the widths needed no repair: on 2026's busiest days the middle was too high. Narrower ranges at 06:00 gained 1.7% (1.4 to 2.1), but nothing in spring | 2010–2019; the gain, 2013–2019 |
+| [Does more weather data help on hot days?](hot_days_weather.md) | **None of four ideas clearly.** The sea breeze came closest: mean daily miss 0.8% lower (-0.4 to 1.8), where 1% was asked | Summers 2009–2019; 2025–2026, seen |
+| [Does data other than weather help?](new_data.md) | **Nothing added.** Electricity buyers' orders gained 3.3% (98.75% interval 0.7 to 5.7), but nothing reliable in 2026 | 2016–2019; 2025–2026, seen |
+| [Does another structure help?](structure.md) | **Evening: yes.** Correcting by each known hour's miss separately, now in use, gained 3.5% (2.4 to 4.5) | 2015–2019; 2025–2026, seen |
+| [Does that hold with the fresher bulletin?](evening_hourly.md) | **Passed:** 5.2% (3.3 to 7.0) better than the evening forecast before it. Not established in spring and autumn, nor for the same-day forecast | 2025–2026, seen |
+| [Are other forecasting methods better?](other_methods.md) | **None of seven by itself; all mixed in are:** 5.8% (3.5 to 7.9) since 16 January 2025. On 2015–2019, which a pretrained model may have seen, it was 11.4% (9.4 to 13.5). One criterion was missed | 2015–2019; 2025–2026, seen |
+| [Can extreme demand be forecast better?](extreme_days.md) | **One of three ideas passed.** The [mix recorded in 2027](mix_2027.md) was 10.7% (7.1 to 14.0) better on 216 busy days. Nothing tested would have mended 2026's errors | 2003–2008, not scored before |
+| [Do the parts that passed work together?](together.md) | **Yes.** The mix with the weather corrections was better than today's forecasts by 8.9% (6.7 to 11.1) at 10:00, 7.1% (5.2 to 9.0) at 21:00 and 5.4% (3.2 to 7.5) at 06:00 in 2025 and 2026, at 06:00 without an established gain in 2025. Without a rule for holidays found on some of these days: 8.1, 6.6 and 4.8%. It is [the forecast of record for 2027](combined_2027.md) | 2016–2019; 2025–2026, all seen |
+| [Should ranges widen when methods disagree?](disagreement.md) | **Not worth a test in 2027.** Range loss fell by 2 to 3% on those days, but by 0.0% (-0.7 to 0.7) over all days since January 2025 | 2003–2008, 2011–2019 and 2025–2026, all seen |
+| [What does each part add?](what_each_part_adds.md) | **Measured, not tested.** In 2025 and 2026 the mean error at 10:00 was 14.8 MW (10.3 to 19.7) below NYISO's. About half came from a fixed correction for each hour. No gain is established in those summers | 2025–2026, seen, and 2015–2019 |
+| [Why does a simple correction work?](why_simple_works.md) | **Explained, not tested.** Outside summer NYISO's forecast was about 1% too low in 2025 and 2026. Adding 57 MW at every hour cut the mean error by 7.5 MW (3.4 to 11.6). Cause unknown | 2005–2020 and 2023–2026, all seen |
+| [Should the model learn each holiday by itself?](each_holiday.md) | **Failed, narrowly.** Range loss on those days fell by 2.6% (0.7 to 4.6), but the statistic was 1.9 where 2.0 was asked. Also takes apart Christmas 2026's miss | 2015–2019; 2025–2026, seen |
+| [Should the days around holidays be marked?](holiday_windows.md) | **Failed.** Range loss there was 0.2% higher (-0.6 to 0.9), where 2% lower was asked. Electricity use is the same or up to 3% lower | 2003–2008 and 2010; 2025–2026, seen |
+| [Does more weather data help in heavy weather?](heavy_weather.md) | **One of four ideas passed.** Expected rain and snow cut range loss at 10:00 by 3.2% (1.5 to 5.0) on such days, or 2.5% (0.9 to 4.2) beyond a plain correction | 2015–2019; 2025–October 2026, seen |
+| [Is a forecast updated at noon better?](noon_forecast.md) | **Yes,** for 13:00 to 23:00, and [one was built](noon_2027.md): 23.1% (20.3 to 25.9) better than at 06:00, and 13.4% (9.8 to 16.8) in 2025–2026. It led the strongest simple rule at noon by 9.1% (7.4 to 11.0), but by little in summer | 2005–2008; 2025–2026, seen |
+| [What do four untried ideas add?](next_ideas.md) | **Little beyond the mix.** The mix carried on to 21:00 and 06:00 passed and is part of the forecast of record. Running the pretrained model again passed at 06:00 (1.8% on the recent days) and failed at 21:00. A longer memory passed narrowly (0.3%). A network taught on all zones and a second pretrained model failed | 31 January 2005–2008, then 2025–2026, seen |
 
 ## Feasibility and the battery
 
 | Page | In short |
 |---|---|
-| [Phase 0 feasibility report](feasibility_report.md) | Why this project, and the battery tests. Price forecasts for the next few hours added 4.5% (1.7 to 8.2) to simulated 2025 earnings, against bids from day-ahead prices alone and without wear. That is not provably more than a simple bidding rule adds |
+| [Phase 0 feasibility report](feasibility_report.md) | Why Gridcast was chosen over healthcare, and battery tests. Price forecasts a few hours ahead added 4.5% (1.7 to 8.2) to simulated 2025 earnings, against bids from day-ahead prices alone, without wear. That is not provably more than a simple bidding rule |

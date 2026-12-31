@@ -1,6 +1,8 @@
 {
  "real": {
   "year": 2026,
+  "official": true,
+  "limit": "The forecasts were made in December 2026, for days already past. The same days helped to choose how Gridcast works, so expect it to do less well on new days.",
   "months": [
    {
     "name": "January",
@@ -13,124 +15,124 @@
       "sunset": 16,
       "levels": [
        [
-        5055,
-        5223,
-        5405
+        5166,
+        5345,
+        5521
        ],
        [
-        4879,
-        5043,
-        5219
+        5005,
+        5166,
+        5342
        ],
        [
-        4759,
-        4919,
-        5091
+        4886,
+        5042,
+        5222
        ],
        [
-        4703,
-        4861,
-        5030
+        4834,
+        4989,
+        5169
        ],
        [
-        4748,
-        4905,
-        5072
+        4886,
+        5041,
+        5220
        ],
        [
-        4972,
-        5136,
-        5311
+        5129,
+        5293,
+        5479
        ],
        [
-        5426,
-        5594,
-        5774
+        5584,
+        5756,
+        5954
        ],
        [
-        5858,
-        6043,
-        6242
+        6031,
+        6212,
+        6425
        ],
        [
-        6080,
-        6280,
-        6498
+        6264,
+        6448,
+        6673
        ],
        [
-        6183,
-        6389,
-        6615
+        6361,
+        6551,
+        6779
        ],
        [
-        6171,
-        6381,
-        6613
-       ],
-       [
-        6154,
-        6360,
-        6589
-       ],
-       [
-        6146,
-        6351,
-        6579
-       ],
-       [
-        6163,
-        6365,
-        6591
-       ],
-       [
-        6184,
-        6382,
-        6605
-       ],
-       [
-        6240,
-        6440,
-        6666
-       ],
-       [
-        6369,
-        6568,
-        6792
-       ],
-       [
-        6447,
-        6641,
-        6860
-       ],
-       [
-        6350,
+        6344,
         6538,
-        6751
+        6773
        ],
        [
-        6197,
-        6379,
-        6585
+        6305,
+        6503,
+        6740
        ],
        [
-        6005,
-        6186,
-        6389
+        6273,
+        6474,
+        6715
        ],
        [
-        5811,
-        5985,
-        6179
+        6249,
+        6453,
+        6694
        ],
        [
-        5549,
-        5717,
-        5902
+        6260,
+        6469,
+        6709
        ],
        [
-        5263,
-        5421,
-        5595
+        6318,
+        6536,
+        6779
+       ],
+       [
+        6449,
+        6673,
+        6918
+       ],
+       [
+        6541,
+        6753,
+        6991
+       ],
+       [
+        6444,
+        6650,
+        6885
+       ],
+       [
+        6286,
+        6486,
+        6719
+       ],
+       [
+        6098,
+        6294,
+        6521
+       ],
+       [
+        5900,
+        6093,
+        6309
+       ],
+       [
+        5633,
+        5828,
+        6029
+       ],
+       [
+        5354,
+        5543,
+        5729
        ]
       ],
       "used": [
@@ -188,12 +190,13 @@
       "peak": 17,
       "worst": 13,
       "busy": null,
-      "note": "High 34\u00b0F. The forecast had the busiest hour at 5 PM, with about 6,640 megawatts (MW).",
-      "verdict": "The yellow band held 4 of 24 hours, and the other 20 are circled. It aims for about 22. The biggest miss was 420 MW, at 1 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 34\u00b0F. The forecast had the busiest hour at 5 PM, with about 6,750 megawatts (MW).",
+      "verdict": "The yellow band held 22 of 24 hours, and the other 2 are circled. It aims for about 22. The biggest miss was 330 MW, at 1 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 236,
+       "gridcast": 110,
        "operator": 300,
        "simple_rule": 274
       },
@@ -207,124 +210,124 @@
       "sunset": 16,
       "levels": [
        [
-        5084,
-        5222,
-        5372
+        5049,
+        5196,
+        5346
        ],
        [
-        4894,
-        5027,
-        5169
+        4862,
+        4993,
+        5136
        ],
        [
-        4751,
-        4879,
-        5015
+        4721,
+        4850,
+        4988
        ],
        [
-        4672,
-        4797,
-        4930
-       ],
-       [
-        4645,
+        4639,
         4767,
         4899
        ],
        [
-        4698,
-        4825,
-        4961
+        4616,
+        4742,
+        4872
        ],
        [
-        4818,
-        4951,
-        5093
+        4669,
+        4796,
+        4934
        ],
        [
-        4974,
-        5115,
-        5268
+        4776,
+        4906,
+        5054
        ],
        [
-        5179,
-        5332,
-        5499
+        4922,
+        5059,
+        5219
        ],
        [
-        5378,
-        5541,
-        5719
+        5121,
+        5271,
+        5444
        ],
        [
-        5548,
-        5721,
-        5912
+        5311,
+        5478,
+        5660
        ],
        [
-        5640,
-        5821,
-        6022
+        5481,
+        5664,
+        5861
        ],
        [
-        5709,
-        5896,
-        6106
+        5581,
+        5776,
+        5989
        ],
        [
-        5754,
-        5942,
-        6153
+        5665,
+        5868,
+        6097
        ],
        [
-        5785,
-        5973,
-        6184
+        5715,
+        5921,
+        6156
        ],
        [
-        5850,
-        6037,
-        6248
+        5749,
+        5957,
+        6194
        ],
        [
-        5951,
-        6139,
-        6352
+        5820,
+        6031,
+        6267
        ],
        [
-        6082,
-        6264,
-        6471
+        5925,
+        6136,
+        6368
        ],
        [
-        6111,
-        6288,
-        6488
+        6061,
+        6265,
+        6485
        ],
        [
-        6046,
-        6217,
-        6411
+        6084,
+        6281,
+        6495
        ],
        [
-        5959,
-        6124,
-        6310
+        6018,
+        6208,
+        6415
        ],
        [
-        5835,
-        5991,
-        6166
+        5924,
+        6110,
+        6308
        ],
        [
-        5606,
-        5755,
-        5920
+        5790,
+        5970,
+        6161
        ],
        [
-        5353,
-        5492,
-        5645
+        5554,
+        5732,
+        5916
+       ],
+       [
+        5292,
+        5462,
+        5636
        ]
       ],
       "used": [
@@ -380,18 +383,19 @@
        "clouds"
       ],
       "peak": 18,
-      "worst": 13,
+      "worst": 12,
       "busy": null,
-      "note": "High 36\u00b0F, snow 1 in. The forecast had the busiest hour at 6 PM, with about 6,290 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 200 MW, at 1 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 36\u00b0F, snow 1 in. The forecast had the busiest hour at 6 PM, with about 6,280 megawatts (MW).",
+      "verdict": "The yellow band held 23 of 24 hours, and the other one is circled. It aims for about 22. The biggest miss was 220 MW, at noon.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 59,
+       "gridcast": 83,
        "operator": 119,
        "simple_rule": 64
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, the simple rule was closer than Gridcast."
      }
     ]
    },
@@ -406,124 +410,124 @@
       "sunset": 17,
       "levels": [
        [
-        5379,
-        5502,
-        5636
+        5277,
+        5422,
+        5564
        ],
        [
-        5188,
-        5305,
-        5432
+        5098,
+        5229,
+        5365
        ],
        [
-        5061,
-        5174,
-        5296
+        4972,
+        5100,
+        5234
        ],
        [
-        5004,
-        5116,
-        5237
+        4916,
+        5042,
+        5171
        ],
        [
-        5048,
-        5160,
-        5281
+        4959,
+        5086,
+        5214
        ],
        [
-        5269,
-        5386,
-        5513
+        5184,
+        5320,
+        5458
        ],
        [
-        5720,
-        5847,
-        5987
+        5611,
+        5757,
+        5908
        ],
        [
-        6141,
-        6282,
-        6436
+        6016,
+        6174,
+        6340
        ],
        [
-        6343,
-        6497,
-        6666
+        6228,
+        6396,
+        6579
        ],
        [
-        6453,
-        6619,
-        6803
+        6331,
+        6511,
+        6711
        ],
        [
-        6475,
-        6651,
-        6846
+        6352,
+        6543,
+        6758
        ],
        [
-        6495,
-        6676,
-        6879
-       ],
-       [
-        6460,
-        6649,
-        6860
-       ],
-       [
-        6427,
-        6613,
-        6822
-       ],
-       [
-        6407,
-        6590,
+        6369,
+        6570,
         6797
        ],
        [
-        6424,
-        6605,
-        6810
+        6345,
+        6553,
+        6788
        ],
        [
-        6512,
-        6690,
-        6894
+        6320,
+        6527,
+        6760
        ],
        [
-        6627,
-        6800,
-        6997
+        6307,
+        6511,
+        6739
        ],
        [
-        6622,
-        6790,
-        6981
+        6338,
+        6539,
+        6764
        ],
        [
-        6510,
-        6676,
-        6865
+        6422,
+        6621,
+        6843
        ],
        [
-        6367,
-        6530,
-        6715
+        6545,
+        6732,
+        6938
        ],
        [
-        6194,
-        6350,
-        6526
+        6525,
+        6708,
+        6909
        ],
        [
-        5909,
-        6059,
-        6227
+        6407,
+        6589,
+        6787
        ],
        [
-        5587,
-        5729,
-        5886
+        6259,
+        6437,
+        6631
+       ],
+       [
+        6068,
+        6243,
+        6433
+       ],
+       [
+        5770,
+        5946,
+        6131
+       ],
+       [
+        5461,
+        5632,
+        5807
        ]
       ],
       "used": [
@@ -581,16 +585,17 @@
       "peak": 17,
       "worst": 13,
       "busy": null,
-      "note": "High 41\u00b0F, rain 0.06 in. The forecast had the busiest hour at 5 PM, with about 6,800 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 110 MW, at 1 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 41\u00b0F, rain 0.06 in. The forecast had the busiest hour at 5 PM, with about 6,730 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 190 MW, at 1 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 38,
+       "gridcast": 87,
        "operator": 48,
        "simple_rule": 47
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
      },
      {
       "kind": "snowy",
@@ -600,124 +605,124 @@
       "sunset": 17,
       "levels": [
        [
-        5372,
-        5513,
-        5667
+        5340,
+        5508,
+        5666
        ],
        [
-        5179,
-        5314,
-        5461
+        5196,
+        5343,
+        5492
        ],
        [
-        5039,
-        5169,
-        5309
+        5055,
+        5200,
+        5345
        ],
        [
-        4961,
-        5083,
-        5215
+        4962,
+        5107,
+        5249
        ],
        [
-        4973,
-        5097,
-        5230
+        4982,
+        5127,
+        5272
        ],
        [
-        5110,
-        5247,
-        5396
+        5149,
+        5303,
+        5466
        ],
        [
-        5420,
-        5573,
-        5740
+        5485,
+        5649,
+        5835
        ],
        [
-        5752,
-        5927,
-        6118
+        5828,
+        6008,
+        6225
        ],
        [
-        6034,
-        6225,
-        6435
-       ],
-       [
-        6195,
-        6394,
-        6615
-       ],
-       [
-        6251,
-        6456,
-        6683
-       ],
-       [
-        6260,
-        6469,
-        6701
-       ],
-       [
-        6250,
-        6461,
-        6697
-       ],
-       [
-        6213,
-        6422,
-        6656
-       ],
-       [
-        6152,
-        6357,
-        6589
-       ],
-       [
-        6119,
-        6322,
+        6113,
+        6306,
         6552
        ],
        [
-        6163,
-        6363,
-        6589
+        6260,
+        6468,
+        6735
        ],
        [
-        6258,
-        6451,
-        6671
+        6308,
+        6529,
+        6815
        ],
        [
-        6221,
-        6405,
-        6614
+        6287,
+        6522,
+        6819
        ],
        [
-        6114,
-        6290,
-        6491
+        6253,
+        6494,
+        6792
        ],
        [
-        5942,
-        6114,
-        6310
+        6188,
+        6432,
+        6718
        ],
        [
-        5744,
-        5908,
-        6093
+        6136,
+        6377,
+        6651
        ],
        [
-        5465,
-        5620,
-        5792
+        6123,
+        6358,
+        6626
        ],
        [
-        5175,
-        5323,
-        5486
+        6169,
+        6399,
+        6661
+       ],
+       [
+        6279,
+        6493,
+        6748
+       ],
+       [
+        6235,
+        6440,
+        6685
+       ],
+       [
+        6113,
+        6314,
+        6550
+       ],
+       [
+        5931,
+        6132,
+        6356
+       ],
+       [
+        5716,
+        5915,
+        6126
+       ],
+       [
+        5419,
+        5617,
+        5813
+       ],
+       [
+        5131,
+        5313,
+        5490
        ]
       ],
       "used": [
@@ -772,19 +777,20 @@
        "clouds",
        "clouds"
       ],
-      "peak": 11,
+      "peak": 10,
       "worst": 7,
       "busy": null,
-      "note": "High 44\u00b0F, snow 1.4 in. The forecast had the busiest hour at 11 AM, with about 6,470 megawatts (MW).",
-      "verdict": "The yellow band held 20 of 24 hours, and the other 4 are circled. It aims for about 22. The biggest miss was 260 MW, at 7 AM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 44\u00b0F, snow 1.4 in. The forecast had the busiest hour at 10 AM, with about 6,530 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 180 MW, at 7 AM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 96,
+       "gridcast": 68,
        "operator": 121,
        "simple_rule": 89
       },
-      "words": "On this day, the simple rule was closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      }
     ]
    },
@@ -799,124 +805,124 @@
       "sunset": 19,
       "levels": [
        [
+        4276,
+        4399,
+        4537
+       ],
+       [
+        4106,
+        4208,
+        4320
+       ],
+       [
+        3991,
+        4089,
+        4194
+       ],
+       [
+        3930,
+        4026,
+        4127
+       ],
+       [
+        3962,
+        4060,
+        4161
+       ],
+       [
+        4170,
         4279,
-        4391,
-        4513
+        4391
        ],
        [
-        4086,
-        4189,
-        4301
+        4611,
+        4737,
+        4871
        ],
        [
-        3964,
-        4063,
-        4169
+        5022,
+        5167,
+        5322
        ],
        [
-        3906,
-        4000,
-        4100
+        5252,
+        5411,
+        5584
        ],
        [
-        3942,
-        4034,
-        4133
+        5359,
+        5527,
+        5713
        ],
        [
-        4168,
-        4266,
-        4372
+        5369,
+        5549,
+        5752
        ],
        [
-        4639,
-        4750,
-        4869
+        5368,
+        5563,
+        5783
        ],
        [
-        5067,
-        5192,
-        5326
+        5356,
+        5572,
+        5809
        ],
        [
-        5308,
-        5443,
-        5589
+        5363,
+        5597,
+        5845
        ],
        [
-        5417,
-        5561,
-        5717
+        5404,
+        5643,
+        5903
        ],
        [
-        5425,
-        5584,
-        5756
+        5496,
+        5734,
+        6010
        ],
        [
-        5415,
-        5593,
-        5787
+        5602,
+        5836,
+        6126
        ],
        [
-        5406,
-        5607,
-        5825
+        5683,
+        5903,
+        6189
        ],
        [
-        5420,
-        5630,
-        5860
+        5601,
+        5804,
+        6073
        ],
        [
-        5453,
-        5664,
-        5895
+        5550,
+        5748,
+        6006
        ],
        [
-        5542,
-        5753,
-        5986
+        5423,
+        5610,
+        5853
        ],
        [
-        5657,
-        5868,
-        6102
+        5223,
+        5396,
+        5623
        ],
        [
-        5737,
-        5948,
-        6182
+        4941,
+        5106,
+        5315
        ],
        [
-        5649,
-        5840,
-        6052
-       ],
-       [
-        5609,
-        5802,
-        6017
-       ],
-       [
-        5478,
-        5649,
-        5839
-       ],
-       [
-        5272,
-        5426,
-        5597
-       ],
-       [
-        4994,
-        5135,
-        5291
-       ],
-       [
-        4685,
-        4816,
-        4961
+        4638,
+        4786,
+        4967
        ]
       ],
       "used": [
@@ -972,11 +978,12 @@
        "clear"
       ],
       "peak": 17,
-      "worst": 9,
+      "worst": 13,
       "busy": null,
-      "note": "High 81\u00b0F, rain 0.01 in. The forecast had the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 110 MW, at 9 AM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 81\u00b0F, rain 0.01 in. The forecast had the busiest hour at 5 PM, with about 5,900 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 140 MW, at 1 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
        "gridcast": 44,
@@ -993,124 +1000,124 @@
       "sunset": 19,
       "levels": [
        [
-        4544,
-        4652,
-        4770
+        4535,
+        4681,
+        4832
        ],
        [
-        4377,
-        4478,
-        4587
+        4385,
+        4512,
+        4649
        ],
        [
-        4256,
-        4354,
-        4459
+        4263,
+        4386,
+        4519
        ],
        [
-        4192,
-        4287,
-        4389
+        4198,
+        4317,
+        4446
        ],
        [
-        4221,
-        4315,
-        4417
+        4224,
+        4342,
+        4471
        ],
        [
-        4430,
-        4532,
-        4642
+        4421,
+        4550,
+        4694
        ],
        [
-        4860,
-        4972,
-        5093
+        4815,
+        4967,
+        5139
        ],
        [
-        5245,
-        5372,
-        5510
+        5196,
+        5374,
+        5574
        ],
        [
-        5464,
-        5603,
-        5753
+        5435,
+        5630,
+        5850
        ],
        [
-        5599,
-        5753,
-        5922
+        5590,
+        5798,
+        6028
        ],
        [
-        5646,
-        5808,
-        5984
+        5659,
+        5875,
+        6115
        ],
        [
-        5641,
-        5813,
-        6001
+        5673,
+        5902,
+        6153
        ],
        [
-        5635,
-        5805,
-        5991
+        5662,
+        5900,
+        6155
        ],
        [
-        5619,
-        5789,
-        5977
+        5642,
+        5891,
+        6149
        ],
        [
-        5602,
-        5771,
-        5960
+        5632,
+        5884,
+        6146
        ],
        [
-        5640,
-        5807,
-        5993
+        5678,
+        5922,
+        6191
        ],
        [
+        5736,
+        5969,
+        6242
+       ],
+       [
+        5781,
+        5990,
+        6260
+       ],
+       [
+        5701,
+        5897,
+        6154
+       ],
+       [
+        5656,
+        5842,
+        6084
+       ],
+       [
+        5513,
         5694,
-        5859,
-        6044
+        5917
        ],
        [
-        5731,
-        5893,
-        6074
+        5315,
+        5487,
+        5691
        ],
        [
-        5639,
-        5795,
-        5971
+        5031,
+        5197,
+        5385
        ],
        [
-        5615,
-        5766,
-        5935
-       ],
-       [
-        5477,
-        5620,
-        5780
-       ],
-       [
-        5284,
-        5420,
-        5570
-       ],
-       [
-        5003,
-        5132,
-        5274
-       ],
-       [
-        4689,
-        4809,
-        4941
+        4721,
+        4875,
+        5043
        ]
       ],
       "used": [
@@ -1168,16 +1175,17 @@
       "peak": 17,
       "worst": 18,
       "busy": null,
-      "note": "High 57\u00b0F, rain 0.59 in. The forecast had the busiest hour at 5 PM, with about 5,890 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 170 MW, at 6 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 57\u00b0F, rain 0.59 in. The forecast had the busiest hour at 5 PM, with about 5,990 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 70 MW, at 6 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 77,
+       "gridcast": 30,
        "operator": 71,
        "simple_rule": 52
       },
-      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      }
     ]
    },
@@ -1192,124 +1200,124 @@
       "sunset": 19,
       "levels": [
        [
-        4390,
-        4520,
-        4662
+        4358,
+        4505,
+        4650
        ],
        [
-        4219,
-        4344,
-        4478
+        4192,
+        4328,
+        4462
        ],
        [
-        4121,
-        4240,
-        4368
+        4096,
+        4229,
+        4360
        ],
        [
-        4085,
-        4202,
-        4327
+        4058,
+        4188,
+        4315
        ],
        [
-        4125,
-        4242,
-        4366
+        4098,
+        4227,
+        4350
        ],
        [
-        4330,
-        4454,
-        4587
+        4296,
+        4432,
+        4562
        ],
        [
-        4693,
-        4832,
-        4979
+        4666,
+        4810,
+        4953
        ],
        [
+        5041,
+        5188,
+        5342
+       ],
+       [
+        5241,
+        5389,
+        5552
+       ],
+       [
+        5293,
+        5443,
+        5613
+       ],
+       [
+        5254,
+        5411,
+        5589
+       ],
+       [
+        5218,
+        5383,
+        5568
+       ],
+       [
+        5211,
+        5387,
+        5582
+       ],
+       [
+        5206,
+        5385,
+        5582
+       ],
+       [
+        5205,
+        5382,
+        5583
+       ],
+       [
+        5251,
+        5429,
+        5634
+       ],
+       [
+        5337,
+        5517,
+        5722
+       ],
+       [
+        5423,
+        5595,
+        5795
+       ],
+       [
+        5402,
+        5570,
+        5762
+       ],
+       [
+        5390,
+        5553,
+        5741
+       ],
+       [
+        5359,
+        5516,
+        5702
+       ],
+       [
+        5195,
+        5349,
+        5529
+       ],
+       [
+        4915,
         5070,
-        5222,
-        5384
+        5244
        ],
        [
-        5270,
-        5434,
-        5610
-       ],
-       [
-        5320,
-        5494,
-        5681
-       ],
-       [
-        5280,
-        5461,
-        5657
-       ],
-       [
-        5253,
-        5440,
-        5644
-       ],
-       [
-        5258,
-        5453,
-        5666
-       ],
-       [
-        5260,
-        5454,
-        5669
-       ],
-       [
-        5260,
-        5451,
-        5665
-       ],
-       [
-        5308,
-        5497,
-        5710
-       ],
-       [
-        5398,
-        5587,
-        5803
-       ],
-       [
-        5492,
-        5679,
-        5893
-       ],
-       [
-        5470,
-        5651,
-        5857
-       ],
-       [
-        5466,
-        5642,
-        5843
-       ],
-       [
-        5438,
-        5609,
-        5804
-       ],
-       [
-        5260,
-        5425,
-        5610
-       ],
-       [
-        4963,
-        5123,
-        5300
-       ],
-       [
-        4628,
-        4780,
-        4948
+        4600,
+        4753,
+        4918
        ]
       ],
       "used": [
@@ -1367,16 +1375,17 @@
       "peak": 17,
       "worst": 15,
       "busy": null,
-      "note": "High 54\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,680 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 130 MW, at 3 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 54\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,600 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 70 MW, at 3 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 58,
+       "gridcast": 24,
        "operator": 29,
        "simple_rule": 52
       },
-      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
       "kind": "hot",
@@ -1386,124 +1395,124 @@
       "sunset": 19,
       "levels": [
        [
-        4640,
-        4830,
-        5038
+        4760,
+        4935,
+        5146
        ],
        [
-        4442,
-        4602,
-        4777
+        4541,
+        4692,
+        4873
+       ],
+       [
+        4396,
+        4538,
+        4703
        ],
        [
         4305,
-        4446,
-        4600
+        4444,
+        4599
        ],
        [
-        4217,
-        4351,
-        4495
+        4304,
+        4440,
+        4590
        ],
        [
-        4221,
-        4348,
-        4484
+        4485,
+        4630,
+        4787
        ],
        [
-        4410,
-        4540,
-        4681
+        4899,
+        5057,
+        5229
        ],
        [
-        4814,
-        4959,
-        5116
+        5331,
+        5506,
+        5699
        ],
        [
-        5231,
-        5386,
-        5554
+        5669,
+        5862,
+        6079
        ],
        [
-        5562,
-        5745,
-        5943
+        5894,
+        6111,
+        6358
        ],
        [
-        5750,
-        5976,
-        6223
+        6074,
+        6318,
+        6597
        ],
        [
-        5922,
-        6190,
-        6482
+        6217,
+        6491,
+        6795
        ],
        [
-        6066,
+        6333,
+        6629,
+        6946
+       ],
+       [
+        6433,
+        6754,
+        7083
+       ],
+       [
+        6539,
+        6884,
+        7239
+       ],
+       [
+        6626,
+        6979,
+        7366
+       ],
+       [
+        6706,
+        7065,
+        7485
+       ],
+       [
+        6708,
+        7060,
+        7498
+       ],
+       [
+        6526,
+        6862,
+        7284
+       ],
+       [
         6369,
-        6696
+        6690,
+        7088
        ],
        [
-        6173,
-        6497,
-        6847
+        6208,
+        6523,
+        6904
        ],
        [
-        6273,
-        6612,
-        6980
+        5998,
+        6293,
+        6655
        ],
        [
-        6368,
-        6722,
-        7105
+        5693,
+        5967,
+        6304
        ],
        [
-        6440,
-        6804,
-        7200
-       ],
-       [
-        6528,
-        6899,
-        7303
-       ],
-       [
-        6549,
-        6920,
-        7327
-       ],
-       [
-        6361,
-        6722,
-        7118
-       ],
-       [
-        6218,
-        6563,
-        6943
-       ],
-       [
-        6060,
-        6391,
-        6757
-       ],
-       [
-        5866,
-        6176,
-        6517
-       ],
-       [
-        5571,
-        5853,
-        6165
-       ],
-       [
-        5236,
-        5475,
-        5739
+        5322,
+        5566,
+        5858
        ]
       ],
       "used": [
@@ -1558,15 +1567,16 @@
        "clear",
        "clear"
       ],
-      "peak": 17,
+      "peak": 16,
       "worst": 21,
       "busy": null,
-      "note": "High 90\u00b0F. The forecast had the busiest hour at 5 PM, with about 6,920 megawatts (MW).",
-      "verdict": "The yellow band held 6 of 24 hours, and the other 18 are circled. It aims for about 22. The biggest miss was 520 MW, at 9 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 90\u00b0F. The forecast had the busiest hour at 4 PM, with about 7,070 megawatts (MW).",
+      "verdict": "The yellow band held 21 of 24 hours, and the other 3 are circled. It aims for about 22. The biggest miss was 400 MW, at 9 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 318,
+       "gridcast": 196,
        "operator": 406,
        "simple_rule": 355
       },
@@ -1580,124 +1590,124 @@
       "sunset": 19,
       "levels": [
        [
-        4282,
+        4263,
         4384,
-        4497
+        4514
        ],
        [
-        4106,
-        4203,
-        4309
+        4088,
+        4198,
+        4321
        ],
        [
-        3982,
-        4077,
-        4179
+        3967,
+        4078,
+        4199
        ],
        [
-        3905,
-        3998,
+        3900,
+        4007,
+        4124
+       ],
+       [
+        3881,
+        3985,
         4099
        ],
        [
-        3880,
-        3974,
-        4074
+        3942,
+        4049,
+        4168
        ],
        [
-        3941,
-        4040,
-        4145
+        4065,
+        4179,
+        4307
        ],
        [
-        4066,
-        4171,
-        4284
+        4247,
+        4375,
+        4516
        ],
        [
-        4251,
-        4370,
-        4498
+        4446,
+        4592,
+        4748
        ],
        [
-        4449,
-        4583,
-        4726
+        4623,
+        4787,
+        4957
        ],
        [
-        4605,
-        4752,
-        4910
+        4777,
+        4954,
+        5142
        ],
        [
-        4734,
-        4892,
-        5063
+        4877,
+        5064,
+        5270
        ],
        [
-        4815,
-        4983,
-        5168
+        4934,
+        5129,
+        5347
        ],
        [
-        4874,
-        5051,
-        5246
-       ],
-       [
-        4888,
-        5067,
-        5265
-       ],
-       [
-        4898,
-        5079,
-        5282
-       ],
-       [
-        4902,
-        5083,
-        5287
-       ],
-       [
-        4919,
-        5097,
-        5299
-       ],
-       [
-        4968,
-        5137,
-        5331
-       ],
-       [
-        4990,
-        5155,
-        5343
-       ],
-       [
-        4992,
+        4951,
         5149,
-        5328
+        5372
        ],
        [
-        4984,
-        5135,
-        5306
+        4965,
+        5166,
+        5396
        ],
        [
-        4887,
-        5031,
-        5192
+        4966,
+        5168,
+        5404
        ],
        [
-        4720,
-        4857,
-        5010
+        4979,
+        5182,
+        5419
        ],
        [
-        4522,
-        4649,
-        4789
+        5022,
+        5213,
+        5447
+       ],
+       [
+        5041,
+        5225,
+        5450
+       ],
+       [
+        5044,
+        5218,
+        5428
+       ],
+       [
+        5030,
+        5196,
+        5396
+       ],
+       [
+        4937,
+        5092,
+        5281
+       ],
+       [
+        4770,
+        4919,
+        5101
+       ],
+       [
+        4558,
+        4698,
+        4868
        ]
       ],
       "used": [
@@ -1753,18 +1763,19 @@
        "rain"
       ],
       "peak": 18,
-      "worst": 19,
+      "worst": 7,
       "busy": null,
-      "note": "High 50\u00b0F, rain 1.36 in. The forecast had the busiest hour at 6 PM, with about 5,160 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 100 MW, at 7 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 50\u00b0F, rain 1.36 in. The forecast had the busiest hour at 6 PM, with about 5,230 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 80 MW, at 7 AM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 44,
+       "gridcast": 21,
        "operator": 89,
        "simple_rule": 40
       },
-      "words": "On this day, the simple rule was closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      }
     ]
    },
@@ -1779,124 +1790,124 @@
       "sunset": 19,
       "levels": [
        [
-        4118,
-        4199,
-        4288
+        4064,
+        4176,
+        4284
        ],
        [
-        3960,
-        4037,
-        4121
+        3930,
+        4026,
+        4116
        ],
        [
-        3853,
-        3929,
-        4012
+        3822,
+        3917,
+        4006
        ],
        [
-        3801,
-        3876,
-        3957
+        3771,
+        3863,
+        3950
        ],
        [
-        3824,
-        3899,
-        3979
+        3798,
+        3889,
+        3975
        ],
        [
-        4025,
-        4105,
-        4190
+        3992,
+        4091,
+        4186
        ],
        [
-        4402,
-        4491,
+        4361,
+        4475,
         4585
        ],
        [
-        4778,
-        4881,
-        4991
+        4733,
+        4858,
+        4983
        ],
        [
-        4988,
-        5101,
-        5223
+        4945,
+        5078,
+        5216
        ],
        [
-        5098,
-        5222,
-        5356
+        5062,
+        5200,
+        5348
        ],
        [
-        5114,
-        5248,
-        5393
+        5088,
+        5231,
+        5392
        ],
        [
-        5136,
-        5280,
-        5437
+        5116,
+        5268,
+        5442
        ],
        [
-        5148,
-        5299,
-        5464
-       ],
-       [
-        5173,
-        5327,
-        5497
-       ],
-       [
-        5180,
-        5334,
-        5506
-       ],
-       [
-        5225,
-        5376,
-        5546
-       ],
-       [
-        5317,
-        5465,
-        5634
-       ],
-       [
-        5368,
-        5511,
-        5675
-       ],
-       [
-        5284,
-        5422,
-        5579
-       ],
-       [
-        5220,
-        5351,
-        5499
-       ],
-       [
-        5167,
-        5296,
-        5441
-       ],
-       [
-        5014,
         5133,
-        5267
+        5296,
+        5482
        ],
        [
-        4737,
-        4847,
-        4970
+        5159,
+        5328,
+        5520
        ],
        [
-        4439,
-        4536,
-        4643
+        5175,
+        5348,
+        5544
+       ],
+       [
+        5218,
+        5392,
+        5592
+       ],
+       [
+        5293,
+        5468,
+        5668
+       ],
+       [
+        5346,
+        5510,
+        5701
+       ],
+       [
+        5259,
+        5414,
+        5598
+       ],
+       [
+        5186,
+        5332,
+        5508
+       ],
+       [
+        5120,
+        5260,
+        5430
+       ],
+       [
+        4967,
+        5098,
+        5258
+       ],
+       [
+        4695,
+        4822,
+        4969
+       ],
+       [
+        4397,
+        4519,
+        4650
        ]
       ],
       "used": [
@@ -1952,14 +1963,15 @@
        "clear"
       ],
       "peak": 17,
-      "worst": 11,
+      "worst": 20,
       "busy": null,
+      "busy_days": null,
       "note": "High 72\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,510 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 60 MW, at 11 AM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 90 MW, at 8 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 31,
+       "gridcast": 38,
        "operator": 63,
        "simple_rule": 27
       },
@@ -1973,124 +1985,124 @@
       "sunset": 20,
       "levels": [
        [
-        5564,
-        5921,
-        6319
+        5567,
+        5879,
+        6230
        ],
        [
-        5304,
-        5625,
-        5983
+        5342,
+        5602,
+        5906
        ],
        [
-        5116,
-        5411,
-        5740
+        5171,
+        5413,
+        5699
        ],
        [
-        4999,
-        5279,
-        5590
+        5055,
+        5291,
+        5562
        ],
        [
-        5013,
-        5279,
-        5574
+        5062,
+        5296,
+        5555
        ],
        [
-        5227,
-        5494,
-        5788
+        5263,
+        5509,
+        5772
        ],
        [
-        5688,
-        5984,
-        6312
+        5734,
+        5990,
+        6270
        ],
        [
-        6211,
-        6534,
-        6891
+        6271,
+        6544,
+        6853
        ],
        [
-        6647,
-        6998,
-        7385
+        6721,
+        7017,
+        7360
        ],
        [
-        6937,
-        7338,
-        7779
+        7032,
+        7369,
+        7744
        ],
        [
-        7204,
-        7638,
-        8114
+        7272,
+        7662,
+        8072
        ],
        [
-        7478,
-        7953,
-        8474
+        7508,
+        7966,
+        8399
        ],
        [
-        7733,
-        8238,
-        8790
+        7721,
+        8235,
+        8682
        ],
        [
-        7965,
-        8495,
-        9073
+        7915,
+        8467,
+        8922
        ],
        [
-        8129,
-        8680,
-        9280
+        8078,
+        8648,
+        9119
        ],
        [
-        8318,
-        8880,
-        9493
+        8251,
+        8841,
+        9339
        ],
        [
-        8433,
-        9001,
-        9622
+        8355,
+        8960,
+        9483
        ],
        [
-        8421,
-        8987,
-        9608
+        8376,
+        8963,
+        9502
        ],
        [
-        8135,
-        8698,
-        9318
+        8140,
+        8699,
+        9235
        ],
        [
-        7908,
-        8463,
-        9076
+        7918,
+        8454,
+        8989
        ],
        [
-        7719,
-        8264,
-        8869
+        7718,
+        8257,
+        8798
        ],
        [
-        7482,
-        7992,
-        8560
+        7453,
+        7976,
+        8512
        ],
        [
-        7118,
-        7579,
+        7063,
+        7572,
         8093
        ],
        [
-        6687,
-        7104,
-        7569
+        6633,
+        7078,
+        7552
        ]
       ],
       "used": [
@@ -2145,19 +2157,20 @@
        "clear",
        "clear"
       ],
-      "peak": 16,
+      "peak": 17,
       "worst": 23,
-      "busy": 75,
-      "note": "High 93\u00b0F. The forecast had the busiest hour at 4 PM, with about 9,000 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 180 MW, at 11 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy": null,
+      "busy_days": null,
+      "note": "High 93\u00b0F. The forecast had the busiest hour at 5 PM, with about 8,960 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 210 MW, at 11 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 81,
+       "gridcast": 74,
        "operator": 162,
        "simple_rule": 79
       },
-      "words": "On this day, the simple rule was closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
       "kind": "stormy",
@@ -2167,124 +2180,124 @@
       "sunset": 20,
       "levels": [
        [
-        4097,
-        4236,
-        4389
+        4121,
+        4271,
+        4428
        ],
        [
-        3935,
-        4068,
-        4213
+        3964,
+        4094,
+        4236
        ],
        [
-        3809,
-        3937,
-        4077
+        3837,
+        3961,
+        4096
        ],
        [
-        3726,
-        3852,
-        3987
+        3758,
+        3879,
+        4008
        ],
        [
-        3694,
-        3817,
-        3950
+        3729,
+        3850,
+        3975
        ],
        [
-        3712,
-        3840,
-        3978
+        3754,
+        3879,
+        4008
        ],
        [
-        3774,
-        3908,
-        4053
+        3822,
+        3950,
+        4090
        ],
        [
-        3880,
-        4024,
-        4180
+        3940,
+        4076,
+        4231
        ],
        [
-        4034,
-        4189,
-        4355
+        4101,
+        4247,
+        4420
        ],
        [
-        4218,
-        4386,
-        4568
+        4281,
+        4441,
+        4633
        ],
        [
-        4391,
-        4571,
-        4767
+        4443,
+        4619,
+        4830
        ],
        [
-        4542,
-        4735,
-        4945
+        4565,
+        4754,
+        4978
        ],
        [
-        4633,
-        4812,
-        5008
+        4626,
+        4815,
+        5042
        ],
        [
-        4684,
-        4861,
-        5058
+        4659,
+        4851,
+        5083
        ],
        [
-        4707,
-        4885,
-        5085
+        4677,
+        4874,
+        5112
        ],
        [
-        4702,
-        4880,
-        5081
+        4678,
+        4882,
+        5121
        ],
        [
-        4717,
-        4894,
-        5094
+        4690,
+        4903,
+        5138
        ],
        [
-        4721,
-        4912,
-        5129
+        4719,
+        4932,
+        5168
        ],
        [
         4741,
-        4928,
-        5140
+        4946,
+        5176
        ],
        [
-        4737,
-        4918,
-        5123
+        4745,
+        4941,
+        5167
        ],
        [
-        4772,
-        4948,
-        5146
+        4764,
+        4954,
+        5179
        ],
        [
-        4730,
-        4901,
-        5092
+        4714,
+        4900,
+        5117
        ],
        [
-        4569,
-        4734,
-        4917
+        4554,
+        4738,
+        4944
        ],
        [
-        4365,
-        4516,
-        4682
+        4342,
+        4514,
+        4703
        ]
       ],
       "used": [
@@ -2342,9 +2355,10 @@
       "peak": 20,
       "worst": 21,
       "busy": null,
+      "busy_days": null,
       "note": "High 56\u00b0F, rain 1.1 in. The forecast had the busiest hour at 8 PM, with about 4,950 megawatts (MW).",
       "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 140 MW, at 9 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
        "gridcast": 62,
@@ -2366,124 +2380,124 @@
       "sunset": 20,
       "levels": [
        [
+        5987,
+        6418,
+        6880
+       ],
+       [
+        5742,
+        6155,
+        6622
+       ],
+       [
+        5533,
+        5941,
+        6393
+       ],
+       [
+        5375,
+        5756,
+        6175
+       ],
+       [
+        5307,
+        5668,
+        6060
+       ],
+       [
+        5417,
+        5773,
+        6158
+       ],
+       [
+        5715,
         6080,
-        6509,
-        6984
+        6474
        ],
        [
-        5835,
-        6237,
-        6680
+        6062,
+        6446,
+        6854
        ],
        [
-        5633,
-        6017,
-        6438
+        6297,
+        6685,
+        7100
        ],
        [
-        5492,
-        5858,
-        6258
+        6430,
+        6822,
+        7249
        ],
        [
-        5435,
-        5789,
-        6178
+        6497,
+        6899,
+        7355
        ],
        [
-        5536,
-        5893,
-        6284
+        6549,
+        6961,
+        7451
        ],
        [
-        5865,
-        6230,
-        6631
+        6614,
+        7040,
+        7558
        ],
        [
-        6270,
-        6645,
-        7056
+        6676,
+        7108,
+        7637
        ],
        [
-        6529,
-        6909,
-        7327
+        6747,
+        7180,
+        7711
        ],
        [
-        6621,
-        7019,
-        7459
+        6867,
+        7297,
+        7832
        ],
        [
-        6662,
-        7079,
-        7541
+        6964,
+        7403,
+        7947
        ],
        [
-        6695,
-        7133,
-        7617
+        6957,
+        7394,
+        7944
        ],
        [
-        6754,
-        7207,
-        7709
+        6743,
+        7165,
+        7695
        ],
        [
-        6800,
-        7271,
-        7793
+        6499,
+        6901,
+        7405
        ],
        [
-        6856,
-        7342,
-        7880
+        6305,
+        6685,
+        7166
        ],
        [
-        6985,
-        7477,
-        8023
+        6122,
+        6470,
+        6920
        ],
        [
-        7093,
-        7592,
-        8145
+        5820,
+        6152,
+        6576
        ],
        [
-        7079,
-        7577,
-        8131
-       ],
-       [
-        6836,
-        7328,
-        7876
-       ],
-       [
-        6548,
-        7022,
-        7550
-       ],
-       [
-        6338,
-        6798,
-        7308
-       ],
-       [
-        6147,
-        6577,
-        7054
-       ],
-       [
-        5869,
-        6260,
-        6692
-       ],
-       [
-        5535,
-        5900,
-        6305
+        5460,
+        5784,
+        6183
        ]
       ],
       "used": [
@@ -2541,16 +2555,17 @@
       "peak": 16,
       "worst": 23,
       "busy": null,
-      "note": "High 74\u00b0F, rain 0.02 in. The forecast had the busiest hour at 4 PM, with about 7,590 megawatts (MW).",
-      "verdict": "The yellow band held 22 of 24 hours, and the other 2 are circled. It aims for about 22. The biggest miss was 440 MW, at 11 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 74\u00b0F, rain 0.02 in. The forecast had the busiest hour at 4 PM, with about 7,400 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 320 MW, at 11 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 205,
+       "gridcast": 158,
        "operator": 176,
        "simple_rule": 252
       },
-      "words": "On this day, the grid operator was closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
       "kind": "hot",
@@ -2560,124 +2575,124 @@
       "sunset": 20,
       "levels": [
        [
-        5756,
-        6147,
-        6582
+        5717,
+        6052,
+        6399
        ],
        [
         5514,
-        5863,
-        6251
+        5816,
+        6133
        ],
        [
-        5354,
-        5665,
-        6010
+        5347,
+        5639,
+        5944
        ],
        [
-        5258,
-        5545,
-        5863
+        5237,
+        5526,
+        5816
        ],
        [
-        5243,
-        5520,
-        5826
+        5226,
+        5511,
+        5789
        ],
        [
-        5412,
-        5701,
-        6021
+        5406,
+        5698,
+        5979
        ],
        [
-        5899,
-        6214,
-        6562
+        5892,
+        6196,
+        6501
        ],
        [
-        6533,
-        6878,
-        7260
+        6504,
+        6833,
+        7182
        ],
        [
-        7068,
-        7440,
-        7854
+        7023,
+        7379,
+        7778
        ],
        [
-        7425,
-        7849,
-        8322
+        7390,
+        7788,
+        8227
        ],
        [
-        7726,
-        8197,
-        8721
-       ],
-       [
-        8007,
-        8520,
-        9090
-       ],
-       [
-        8271,
-        8826,
-        9443
-       ],
-       [
-        8508,
-        9102,
-        9762
-       ],
-       [
-        8682,
-        9311,
-        10008
-       ],
-       [
-        8930,
-        9571,
-        10280
-       ],
-       [
-        9107,
-        9753,
-        10468
-       ],
-       [
-        9095,
-        9749,
-        10475
-       ],
-       [
-        8800,
-        9459,
-        10190
-       ],
-       [
-        8486,
-        9150,
-        9887
-       ],
-       [
-        8098,
-        8759,
-        9492
-       ],
-       [
-        7796,
-        8416,
-        9104
-       ],
-       [
-        7428,
-        7982,
+        7686,
+        8125,
         8598
        ],
        [
-        7039,
-        7526,
-        8068
+        7963,
+        8446,
+        8933
+       ],
+       [
+        8227,
+        8744,
+        9244
+       ],
+       [
+        8465,
+        9013,
+        9532
+       ],
+       [
+        8639,
+        9213,
+        9768
+       ],
+       [
+        8839,
+        9443,
+        10042
+       ],
+       [
+        8968,
+        9598,
+        10219
+       ],
+       [
+        8953,
+        9593,
+        10233
+       ],
+       [
+        8695,
+        9329,
+        9960
+       ],
+       [
+        8414,
+        9025,
+        9646
+       ],
+       [
+        8088,
+        8689,
+        9305
+       ],
+       [
+        7803,
+        8372,
+        8969
+       ],
+       [
+        7434,
+        7976,
+        8539
+       ],
+       [
+        7020,
+        7516,
+        8023
        ]
       ],
       "used": [
@@ -2734,17 +2749,18 @@
       ],
       "peak": 16,
       "worst": 22,
-      "busy": 75,
-      "note": "High 91\u00b0F, rain 0.21 in. The forecast had the busiest hour at 4 PM, with about 9,750 megawatts (MW).",
-      "verdict": "The yellow band held 23 of 24 hours, and the other one is circled. It aims for about 22. The biggest miss was 660 MW, at 10 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy": 77,
+      "busy_days": 14,
+      "note": "High 91\u00b0F, rain 0.21 in. The forecast had the busiest hour at 4 PM, with about 9,600 megawatts (MW).",
+      "verdict": "The yellow band held 23 of 24 hours, and the other one is circled. It aims for about 22. The biggest miss was 670 MW, at 10 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 242,
+       "gridcast": 309,
        "operator": 356,
        "simple_rule": 259
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, the simple rule was closer than Gridcast."
      },
      {
       "kind": "stormy",
@@ -2754,124 +2770,124 @@
       "sunset": 20,
       "levels": [
        [
-        5414,
-        5633,
-        5875
+        5447,
+        5684,
+        5945
        ],
        [
-        5197,
-        5398,
-        5620
+        5240,
+        5459,
+        5707
        ],
        [
-        5017,
-        5208,
-        5418
+        5044,
+        5257,
+        5498
        ],
        [
-        4899,
-        5084,
-        5287
+        4922,
+        5132,
+        5369
        ],
        [
-        4892,
-        5073,
-        5273
+        4912,
+        5118,
+        5351
        ],
        [
-        5032,
-        5219,
-        5425
+        5065,
+        5280,
+        5521
        ],
        [
-        5370,
-        5575,
-        5800
+        5427,
+        5654,
+        5914
        ],
        [
-        5780,
-        6006,
-        6254
-       ],
-       [
-        6107,
-        6350,
-        6617
-       ],
-       [
-        6300,
-        6564,
-        6856
-       ],
-       [
-        6424,
-        6707,
-        7019
-       ],
-       [
-        6539,
-        6845,
-        7184
-       ],
-       [
-        6628,
-        6964,
-        7336
-       ],
-       [
-        6696,
-        7048,
-        7439
-       ],
-       [
-        6680,
-        7042,
-        7443
-       ],
-       [
-        6667,
-        7029,
-        7429
-       ],
-       [
-        6649,
-        7014,
-        7418
-       ],
-       [
-        6647,
-        7013,
-        7418
-       ],
-       [
-        6459,
-        6821,
-        7223
-       ],
-       [
-        6310,
-        6671,
-        7071
-       ],
-       [
-        6158,
-        6515,
-        6910
-       ],
-       [
+        5845,
         6096,
-        6433,
-        6807
+        6383
        ],
        [
-        5913,
-        6226,
-        6573
+        6172,
+        6449,
+        6761
        ],
        [
-        5640,
-        5928,
-        6247
+        6371,
+        6667,
+        6993
+       ],
+       [
+        6491,
+        6805,
+        7152
+       ],
+       [
+        6591,
+        6925,
+        7295
+       ],
+       [
+        6664,
+        7022,
+        7418
+       ],
+       [
+        6713,
+        7090,
+        7506
+       ],
+       [
+        6699,
+        7092,
+        7532
+       ],
+       [
+        6700,
+        7109,
+        7573
+       ],
+       [
+        6691,
+        7116,
+        7593
+       ],
+       [
+        6676,
+        7101,
+        7585
+       ],
+       [
+        6487,
+        6910,
+        7383
+       ],
+       [
+        6331,
+        6752,
+        7220
+       ],
+       [
+        6187,
+        6594,
+        7054
+       ],
+       [
+        6094,
+        6478,
+        6928
+       ],
+       [
+        5887,
+        6252,
+        6677
+       ],
+       [
+        5605,
+        5944,
+        6324
        ]
       ],
       "used": [
@@ -2926,19 +2942,20 @@
        "storm",
        "rain"
       ],
-      "peak": 13,
+      "peak": 16,
       "worst": 6,
       "busy": null,
-      "note": "High 73\u00b0F, rain 1.24 in. The forecast had the busiest hour at 1 PM, with about 7,050 megawatts (MW).",
-      "verdict": "The yellow band held 16 of 24 hours, and the other 8 are circled. It aims for about 22. The biggest miss was 350 MW, at 6 AM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 73\u00b0F, rain 1.24 in. The forecast had the busiest hour at 4 PM, with about 7,120 megawatts (MW).",
+      "verdict": "The yellow band held 23 of 24 hours, and the other one is circled. It aims for about 22. The biggest miss was 270 MW, at 6 AM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 162,
+       "gridcast": 122,
        "operator": 230,
        "simple_rule": 160
       },
-      "words": "On this day, the simple rule was closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      }
     ]
    },
@@ -2953,124 +2970,124 @@
       "sunset": 20,
       "levels": [
        [
-        6079,
-        6404,
-        6762
+        5936,
+        6293,
+        6607
        ],
        [
-        5827,
-        6130,
-        6464
+        5729,
+        6043,
+        6355
        ],
        [
-        5648,
-        5933,
-        6248
+        5553,
+        5849,
+        6162
        ],
        [
-        5539,
-        5815,
-        6122
+        5445,
+        5737,
+        6049
        ],
        [
-        5537,
-        5810,
-        6114
+        5445,
+        5735,
+        6048
        ],
        [
-        5723,
-        6005,
-        6320
+        5637,
+        5939,
+        6268
        ],
        [
-        6136,
-        6439,
-        6777
+        6050,
+        6369,
+        6720
        ],
        [
-        6612,
-        6934,
-        7296
+        6518,
+        6859,
+        7228
        ],
        [
-        6964,
-        7308,
-        7696
+        6862,
+        7226,
+        7611
        ],
        [
-        7193,
-        7564,
-        7984
+        7077,
+        7470,
+        7870
        ],
        [
-        7329,
-        7730,
-        8182
+        7208,
+        7630,
+        8058
        ],
        [
-        7452,
-        7882,
-        8368
+        7316,
+        7770,
+        8227
        ],
        [
-        7528,
-        7980,
-        8489
+        7357,
+        7849,
+        8333
        ],
        [
-        7557,
-        8023,
-        8551
+        7350,
+        7876,
+        8376
        ],
        [
-        7534,
-        8011,
-        8552
+        7296,
+        7843,
+        8361
        ],
        [
-        7489,
-        7969,
-        8513
+        7242,
+        7799,
+        8326
        ],
        [
-        7464,
-        7944,
-        8486
+        7188,
+        7750,
+        8281
        ],
        [
-        7394,
-        7873,
-        8411
+        7133,
+        7660,
+        8181
        ],
        [
-        7177,
-        7645,
-        8166
+        6908,
+        7427,
+        7931
        ],
        [
-        6955,
-        7412,
-        7918
+        6691,
+        7204,
+        7688
        ],
        [
-        6797,
-        7247,
-        7745
+        6520,
+        7030,
+        7498
        ],
        [
-        6671,
-        7104,
-        7579
+        6364,
+        6874,
+        7330
        ],
        [
-        6417,
-        6825,
-        7274
+        6111,
+        6614,
+        7049
        ],
        [
-        6094,
-        6472,
-        6887
+        5821,
+        6287,
+        6690
        ]
       ],
       "used": [
@@ -3128,16 +3145,17 @@
       "peak": 13,
       "worst": 20,
       "busy": null,
-      "note": "High 79\u00b0F, rain 0.34 in. The forecast had the busiest hour at 1 PM, with about 8,020 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 250 MW, at 8 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 79\u00b0F, rain 0.34 in. The forecast had the busiest hour at 1 PM, with about 7,880 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 460 MW, at 8 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 109,
+       "gridcast": 179,
        "operator": 89,
        "simple_rule": 134
       },
-      "words": "On this day, the grid operator was closer than Gridcast."
+      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
      },
      {
       "kind": "hot",
@@ -3147,124 +3165,124 @@
       "sunset": 20,
       "levels": [
        [
-        6521,
-        6857,
-        7225
+        6577,
+        6885,
+        7204
        ],
        [
-        6199,
-        6506,
-        6844
+        6300,
+        6585,
+        6881
        ],
        [
-        5960,
-        6240,
-        6550
+        6063,
+        6326,
+        6605
        ],
        [
-        5821,
-        6082,
-        6372
+        5898,
+        6149,
+        6410
        ],
        [
-        5791,
-        6042,
-        6321
+        5854,
+        6098,
+        6350
        ],
        [
-        5922,
-        6182,
-        6473
+        5993,
+        6246,
+        6505
        ],
        [
-        6330,
-        6601,
-        6905
+        6407,
+        6676,
+        6957
        ],
        [
-        6868,
-        7161,
-        7490
+        6936,
+        7230,
+        7542
        ],
        [
-        7357,
-        7674,
-        8032
+        7409,
+        7733,
+        8083
        ],
        [
-        7729,
-        8081,
-        8480
+        7752,
+        8119,
+        8498
        ],
        [
-        8041,
-        8438,
-        8886
+        8032,
+        8451,
+        8867
        ],
        [
-        8377,
-        8816,
-        9313
+        8328,
+        8798,
+        9242
        ],
        [
-        8714,
-        9180,
-        9708
+        8656,
+        9148,
+        9610
        ],
        [
-        9022,
-        9508,
-        10062
+        8970,
+        9468,
+        9945
        ],
        [
-        9282,
-        9793,
-        10375
+        9256,
+        9763,
+        10268
        ],
        [
-        9602,
-        10164,
-        10803
+        9560,
+        10093,
+        10637
        ],
        [
-        9789,
-        10378,
-        11042
+        9713,
+        10274,
+        10843
        ],
        [
-        9757,
-        10363,
-        11042
+        9629,
+        10229,
+        10824
        ],
        [
-        9520,
-        10126,
-        10801
+        9390,
+        10000,
+        10587
        ],
        [
-        9289,
-        9882,
-        10539
+        9137,
+        9739,
+        10320
        ],
        [
-        9101,
-        9667,
-        10291
+        8926,
+        9525,
+        10113
        ],
        [
-        8909,
-        9435,
-        10013
+        8728,
+        9296,
+        9881
        ],
        [
-        8531,
-        9012,
-        9541
+        8382,
+        8918,
+        9477
        ],
        [
-        8074,
-        8511,
-        8993
+        7949,
+        8439,
+        8938
        ]
       ],
       "used": [
@@ -3321,13 +3339,14 @@
       ],
       "peak": 16,
       "worst": 16,
-      "busy": 75,
-      "note": "High 93\u00b0F. The forecast had the busiest hour at 4 PM, with about 10,380 megawatts (MW).",
-      "verdict": "The yellow band held 21 of 24 hours, and the other 3 are circled. It aims for about 22. The biggest miss was 750 MW, at 4 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy": 77,
+      "busy_days": 14,
+      "note": "High 93\u00b0F. The forecast had the busiest hour at 4 PM, with about 10,270 megawatts (MW).",
+      "verdict": "The yellow band held 22 of 24 hours, and the other 2 are circled. It aims for about 22. The biggest miss was 640 MW, at 4 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 222,
+       "gridcast": 176,
        "operator": 229,
        "simple_rule": 224
       },
@@ -3341,124 +3360,124 @@
       "sunset": 20,
       "levels": [
        [
-        6116,
-        6531,
-        6986
+        6169,
+        6550,
+        6959
        ],
        [
-        5886,
-        6283,
-        6718
+        5968,
+        6331,
+        6739
        ],
        [
-        5698,
-        6076,
-        6492
+        5777,
+        6134,
+        6532
        ],
        [
-        5602,
-        5966,
-        6369
+        5670,
+        6023,
+        6409
        ],
        [
-        5612,
+        5675,
+        6023,
+        6408
+       ],
+       [
+        5858,
+        6215,
+        6614
+       ],
+       [
+        6225,
+        6599,
+        7024
+       ],
+       [
+        6629,
+        7022,
+        7467
+       ],
+       [
+        6912,
+        7322,
+        7780
+       ],
+       [
+        7061,
+        7491,
+        7959
+       ],
+       [
+        7081,
+        7527,
+        8015
+       ],
+       [
+        7082,
+        7548,
+        8058
+       ],
+       [
+        7093,
+        7578,
+        8110
+       ],
+       [
+        7069,
+        7560,
+        8103
+       ],
+       [
+        6993,
+        7490,
+        8040
+       ],
+       [
+        6918,
+        7421,
+        7972
+       ],
+       [
+        6841,
+        7353,
+        7912
+       ],
+       [
+        6766,
+        7271,
+        7834
+       ],
+       [
+        6535,
+        7027,
+        7566
+       ],
+       [
+        6366,
+        6840,
+        7356
+       ],
+       [
+        6223,
+        6678,
+        7176
+       ],
+       [
+        6098,
+        6525,
+        7007
+       ],
+       [
+        5867,
+        6276,
+        6739
+       ],
+       [
+        5579,
         5972,
-        6371
-       ],
-       [
-        5771,
-        6139,
-        6548
-       ],
-       [
-        6141,
-        6524,
-        6952
-       ],
-       [
-        6543,
-        6939,
-        7382
-       ],
-       [
-        6814,
-        7231,
-        7700
-       ],
-       [
-        6986,
-        7426,
-        7923
-       ],
-       [
-        7026,
-        7488,
-        8009
-       ],
-       [
-        7070,
-        7551,
-        8096
-       ],
-       [
-        7132,
-        7624,
-        8179
-       ],
-       [
-        7133,
-        7626,
-        8186
-       ],
-       [
-        7074,
-        7573,
-        8139
-       ],
-       [
-        6996,
-        7505,
-        8082
-       ],
-       [
-        6941,
-        7461,
-        8048
-       ],
-       [
-        6862,
-        7388,
-        7978
-       ],
-       [
-        6584,
-        7109,
-        7694
-       ],
-       [
-        6383,
-        6902,
-        7477
-       ],
-       [
-        6207,
-        6728,
-        7302
-       ],
-       [
-        6071,
-        6584,
-        7148
-       ],
-       [
-        5828,
-        6323,
-        6867
-       ],
-       [
-        5529,
-        5998,
-        6511
+        6416
        ]
       ],
       "used": [
@@ -3513,19 +3532,20 @@
        "clouds",
        "clouds"
       ],
-      "peak": 13,
-      "worst": 17,
+      "peak": 12,
+      "worst": 18,
       "busy": null,
-      "note": "High 69\u00b0F, rain 1.03 in. The forecast had the busiest hour at 1 PM, with about 7,630 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 410 MW, at 5 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 69\u00b0F, rain 1.03 in. The forecast had the busiest hour at noon, with about 7,580 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 330 MW, at 6 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 207,
+       "gridcast": 164,
        "operator": 223,
        "simple_rule": 204
       },
-      "words": "On this day, the simple rule was closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      }
     ]
    },
@@ -3540,124 +3560,124 @@
       "sunset": 19,
       "levels": [
        [
-        5605,
-        5995,
-        6408
+        5824,
+        6150,
+        6474
        ],
        [
-        5474,
-        5836,
-        6222
+        5655,
+        5961,
+        6274
        ],
        [
-        5379,
-        5716,
-        6077
+        5520,
+        5820,
+        6129
        ],
        [
-        5347,
-        5665,
-        6007
+        5448,
+        5748,
+        6053
        ],
        [
-        5415,
-        5734,
-        6079
+        5511,
+        5810,
+        6110
        ],
        [
-        5656,
-        5984,
-        6341
+        5753,
+        6067,
+        6374
        ],
        [
-        6057,
-        6406,
-        6787
+        6153,
+        6483,
+        6807
        ],
        [
-        6487,
-        6856,
-        7264
+        6582,
+        6930,
+        7274
        ],
        [
-        6842,
-        7235,
-        7673
+        6937,
+        7300,
+        7667
        ],
        [
-        7145,
-        7567,
-        8039
+        7222,
+        7602,
+        7988
        ],
        [
-        7353,
-        7795,
-        8290
+        7403,
+        7804,
+        8214
        ],
        [
-        7536,
-        8004,
-        8529
+        7559,
+        7985,
+        8414
        ],
        [
-        7699,
-        8194,
-        8743
+        7716,
+        8171,
+        8617
        ],
        [
-        7836,
-        8357,
-        8932
+        7865,
+        8342,
+        8797
        ],
        [
-        7878,
-        8430,
-        9035
+        7963,
+        8445,
+        8919
        ],
        [
-        7935,
-        8518,
-        9155
-       ],
-       [
-        7981,
-        8591,
-        9252
-       ],
-       [
-        7967,
-        8581,
-        9240
-       ],
-       [
-        7740,
-        8339,
-        8980
-       ],
-       [
-        7591,
-        8173,
-        8794
-       ],
-       [
-        7499,
         8066,
-        8673
+        8556,
+        9057
        ],
        [
-        7311,
-        7840,
-        8404
+        8138,
+        8634,
+        9150
        ],
        [
-        7006,
-        7485,
-        7995
+        8136,
+        8621,
+        9137
        ],
        [
-        6647,
-        7067,
-        7514
+        7904,
+        8386,
+        8883
+       ],
+       [
+        7732,
+        8204,
+        8682
+       ],
+       [
+        7616,
+        8084,
+        8555
+       ],
+       [
+        7423,
+        7865,
+        8319
+       ],
+       [
+        7102,
+        7523,
+        7955
+       ],
+       [
+        6716,
+        7114,
+        7513
        ]
       ],
       "used": [
@@ -3715,12 +3735,13 @@
       "peak": 16,
       "worst": 13,
       "busy": null,
-      "note": "High 81\u00b0F, rain 0.48 in. The forecast had the busiest hour at 4 PM, with about 8,590 megawatts (MW).",
-      "verdict": "The yellow band held 19 of 24 hours, and the other 5 are circled. It aims for about 22. The biggest miss was 770 MW, at 1 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 81\u00b0F, rain 0.48 in. The forecast had the busiest hour at 4 PM, with about 8,630 megawatts (MW).",
+      "verdict": "The yellow band held 17 of 24 hours, and the other 7 are circled. It aims for about 22. The biggest miss was 760 MW, at 1 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 360,
+       "gridcast": 409,
        "operator": 304,
        "simple_rule": 304
       },
@@ -3735,123 +3756,123 @@
       "levels": [
        [
         7202,
-        7615,
-        8056
+        7600,
+        7981
        ],
        [
-        6899,
-        7285,
-        7701
+        6924,
+        7290,
+        7660
        ],
        [
-        6677,
-        7036,
-        7422
+        6674,
+        7022,
+        7384
        ],
        [
-        6525,
-        6868,
-        7238
+        6512,
+        6843,
+        7187
        ],
        [
-        6485,
-        6817,
-        7176
+        6477,
+        6797,
+        7128
        ],
        [
-        6625,
-        6960,
-        7325
+        6636,
+        6958,
+        7291
        ],
        [
-        6970,
-        7323,
-        7710
+        7001,
+        7332,
+        7680
        ],
        [
-        7417,
-        7776,
-        8174
+        7444,
+        7786,
+        8146
        ],
        [
-        7794,
-        8162,
-        8572
+        7819,
+        8170,
+        8542
        ],
        [
-        8109,
-        8500,
-        8937
+        8132,
+        8503,
+        8890
        ],
        [
-        8361,
-        8789,
-        9269
+        8390,
+        8790,
+        9204
        ],
        [
-        8570,
-        9026,
-        9537
+        8599,
+        9027,
+        9466
        ],
        [
-        8756,
-        9239,
-        9776
+        8800,
+        9252,
+        9718
        ],
        [
-        8879,
-        9383,
-        9941
+        8941,
+        9409,
+        9894
        ],
        [
-        8929,
-        9458,
-        10038
+        9031,
+        9507,
+        10016
        ],
        [
-        8965,
-        9511,
-        10109
+        9090,
+        9577,
+        10105
        ],
        [
-        8978,
-        9527,
-        10123
+        9082,
+        9585,
+        10126
        ],
        [
-        8898,
-        9454,
-        10053
+        8991,
+        9502,
+        10052
        ],
        [
-        8618,
-        9193,
-        9812
+        8699,
+        9237,
+        9795
        ],
        [
-        8325,
-        8902,
-        9522
+        8395,
+        8945,
+        9503
        ],
        [
-        8103,
-        8682,
-        9305
+        8176,
+        8736,
+        9300
        ],
        [
-        7913,
-        8454,
-        9033
+        7978,
+        8517,
+        9067
        ],
        [
-        7607,
-        8110,
-        8649
+        7671,
+        8193,
+        8715
        ],
        [
-        7293,
-        7758,
-        8254
+        7320,
+        7821,
+        8301
        ]
       ],
       "used": [
@@ -3907,14 +3928,15 @@
        "clear"
       ],
       "peak": 16,
-      "worst": 16,
-      "busy": 75,
-      "note": "High 91\u00b0F, rain 0.92 in. The forecast had the busiest hour at 4 PM, with about 9,530 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 510 MW, at 4 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "worst": 19,
+      "busy": 77,
+      "busy_days": 14,
+      "note": "High 91\u00b0F, rain 0.92 in. The forecast had the busiest hour at 4 PM, with about 9,590 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 540 MW, at 7 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 317,
+       "gridcast": 323,
        "operator": 367,
        "simple_rule": 329
       },
@@ -3928,124 +3950,124 @@
       "sunset": 19,
       "levels": [
        [
-        6337,
-        6699,
-        7084
+        6362,
+        6676,
+        6986
        ],
        [
-        6062,
-        6396,
-        6752
+        6088,
+        6380,
+        6670
        ],
        [
-        5838,
-        6144,
-        6472
+        5842,
+        6121,
+        6397
        ],
        [
-        5689,
-        5982,
-        6297
+        5687,
+        5957,
+        6224
        ],
        [
-        5645,
-        5933,
-        6244
+        5650,
+        5915,
+        6176
        ],
        [
-        5776,
-        6073,
-        6396
+        5792,
+        6066,
+        6335
        ],
        [
-        6117,
-        6434,
-        6780
+        6143,
+        6433,
+        6717
        ],
        [
-        6523,
-        6855,
-        7220
-       ],
-       [
-        6833,
-        7184,
-        7574
-       ],
-       [
-        7044,
-        7427,
-        7854
-       ],
-       [
-        7151,
-        7562,
-        8021
-       ],
-       [
-        7265,
-        7702,
-        8191
-       ],
-       [
-        7345,
-        7809,
-        8325
-       ],
-       [
-        7400,
-        7888,
-        8427
-       ],
-       [
-        7408,
-        7917,
-        8475
-       ],
-       [
-        7367,
-        7894,
-        8470
-       ],
-       [
-        7322,
-        7864,
-        8451
-       ],
-       [
-        7210,
-        7758,
-        8348
-       ],
-       [
-        6884,
-        7433,
-        8021
-       ],
-       [
-        6649,
-        7196,
-        7780
-       ],
-       [
-        6518,
-        7053,
-        7626
-       ],
-       [
-        6358,
-        6855,
-        7385
-       ],
-       [
-        6091,
         6552,
-        7042
+        6860,
+        7161
        ],
        [
-        5785,
-        6205,
-        6650
+        6867,
+        7188,
+        7509
+       ],
+       [
+        7084,
+        7422,
+        7768
+       ],
+       [
+        7198,
+        7556,
+        7931
+       ],
+       [
+        7305,
+        7687,
+        8086
+       ],
+       [
+        7384,
+        7793,
+        8211
+       ],
+       [
+        7434,
+        7862,
+        8288
+       ],
+       [
+        7454,
+        7888,
+        8324
+       ],
+       [
+        7454,
+        7890,
+        8340
+       ],
+       [
+        7439,
+        7876,
+        8335
+       ],
+       [
+        7360,
+        7775,
+        8227
+       ],
+       [
+        7068,
+        7490,
+        7936
+       ],
+       [
+        6843,
+        7270,
+        7711
+       ],
+       [
+        6712,
+        7137,
+        7576
+       ],
+       [
+        6540,
+        6945,
+        7369
+       ],
+       [
+        6259,
+        6648,
+        7050
+       ],
+       [
+        5924,
+        6295,
+        6661
        ]
       ],
       "used": [
@@ -4100,19 +4122,20 @@
        "rain",
        "clouds"
       ],
-      "peak": 14,
+      "peak": 15,
       "worst": 12,
       "busy": null,
-      "note": "High 84\u00b0F, rain 2.87 in. The forecast had the busiest hour at 2 PM, with about 7,920 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 480 MW, at noon.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 84\u00b0F, rain 2.87 in. The forecast had the busiest hour at 3 PM, with about 7,890 megawatts (MW).",
+      "verdict": "The yellow band held 19 of 24 hours, and the other 5 are circled. It aims for about 22. The biggest miss was 500 MW, at noon.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 210,
+       "gridcast": 225,
        "operator": 215,
        "simple_rule": 218
       },
-      "words": "On this day, Gridcast was the closest of the three."
+      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
      }
     ]
    },
@@ -4127,124 +4150,124 @@
       "sunset": 19,
       "levels": [
        [
-        5984,
-        6259,
-        6551
+        5883,
+        6215,
+        6548
        ],
        [
-        5723,
-        5980,
-        6252
+        5648,
+        5961,
+        6286
        ],
        [
-        5502,
-        5746,
-        6003
+        5429,
+        5725,
+        6029
        ],
        [
-        5362,
-        5594,
-        5837
+        5276,
+        5553,
+        5836
        ],
        [
-        5320,
-        5544,
-        5779
+        5226,
+        5486,
+        5754
        ],
        [
-        5459,
+        5363,
+        5627,
+        5899
+       ],
+       [
         5690,
-        5934
+        5964,
+        6245
        ],
        [
-        5811,
-        6050,
-        6305
+        5988,
+        6281,
+        6572
        ],
        [
-        6126,
-        6372,
-        6638
+        6204,
+        6505,
+        6802
        ],
        [
-        6341,
-        6597,
-        6875
+        6327,
+        6633,
+        6937
        ],
        [
-        6438,
-        6706,
-        6999
+        6363,
+        6675,
+        7000
        ],
        [
-        6437,
-        6715,
-        7021
+        6404,
+        6722,
+        7071
        ],
        [
-        6461,
-        6748,
-        7065
+        6439,
+        6766,
+        7142
        ],
        [
-        6477,
-        6774,
-        7102
+        6454,
+        6788,
+        7178
        ],
        [
-        6464,
-        6769,
-        7106
-       ],
-       [
-        6464,
-        6774,
-        7117
-       ],
-       [
-        6531,
-        6847,
-        7194
-       ],
-       [
-        6543,
-        6861,
+        6479,
+        6814,
         7212
        ],
        [
-        6499,
-        6817,
-        7166
+        6539,
+        6874,
+        7275
        ],
        [
-        6248,
-        6552,
-        6884
+        6549,
+        6887,
+        7288
        ],
        [
-        6106,
-        6404,
-        6728
+        6511,
+        6841,
+        7233
        ],
        [
-        5955,
-        6247,
-        6562
+        6276,
+        6597,
+        6963
        ],
        [
-        5721,
-        5996,
-        6291
+        6115,
+        6430,
+        6778
        ],
        [
-        5415,
-        5670,
-        5943
+        5942,
+        6249,
+        6586
        ],
        [
-        5096,
-        5326,
-        5569
+        5713,
+        5999,
+        6322
+       ],
+       [
+        5397,
+        5673,
+        5982
+       ],
+       [
+        5072,
+        5338,
+        5624
        ]
       ],
       "used": [
@@ -4300,14 +4323,15 @@
        "clear"
       ],
       "peak": 16,
-      "worst": 17,
+      "worst": 6,
       "busy": null,
-      "note": "High 75\u00b0F. The forecast had the busiest hour at 4 PM, with about 6,860 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 190 MW, at 5 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 75\u00b0F. The forecast had the busiest hour at 4 PM, with about 6,890 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 230 MW, at 6 AM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 77,
+       "gridcast": 88,
        "operator": 98,
        "simple_rule": 93
       },
@@ -4321,124 +4345,124 @@
       "sunset": 18,
       "levels": [
        [
-        4198,
-        4301,
-        4411
+        4155,
+        4290,
+        4420
        ],
        [
-        4032,
-        4128,
-        4231
+        4005,
+        4126,
+        4248
        ],
        [
-        3906,
-        3998,
-        4096
+        3878,
+        3996,
+        4113
        ],
        [
-        3825,
-        3916,
-        4012
+        3798,
+        3914,
+        4028
        ],
        [
-        3785,
-        3875,
-        3970
+        3766,
+        3883,
+        3994
        ],
        [
-        3810,
-        3906,
-        4007
+        3795,
+        3915,
+        4034
        ],
        [
-        3899,
-        4002,
-        4111
+        3884,
+        4009,
+        4139
        ],
        [
-        4014,
-        4127,
-        4247
+        4006,
+        4140,
+        4287
        ],
        [
-        4180,
-        4307,
-        4443
+        4171,
+        4320,
+        4484
        ],
        [
-        4369,
-        4513,
-        4670
+        4358,
+        4525,
+        4707
        ],
        [
-        4531,
-        4693,
-        4870
-       ],
-       [
-        4645,
-        4821,
-        5014
-       ],
-       [
-        4720,
-        4905,
-        5111
-       ],
-       [
-        4779,
-        4967,
-        5176
-       ],
-       [
-        4824,
-        5014,
-        5226
-       ],
-       [
-        4841,
-        5032,
-        5245
-       ],
-       [
-        4866,
-        5055,
-        5267
-       ],
-       [
-        4923,
-        5109,
-        5318
-       ],
-       [
-        5012,
-        5178,
-        5364
-       ],
-       [
-        5022,
-        5198,
-        5394
-       ],
-       [
-        4983,
-        5152,
-        5340
-       ],
-       [
-        4880,
-        5041,
-        5220
-       ],
-       [
+        4514,
         4697,
-        4853,
-        5023
+        4896
        ],
        [
-        4481,
-        4625,
-        4780
+        4619,
+        4818,
+        5031
+       ],
+       [
+        4696,
+        4907,
+        5133
+       ],
+       [
+        4754,
+        4970,
+        5206
+       ],
+       [
+        4802,
+        5024,
+        5269
+       ],
+       [
+        4827,
+        5055,
+        5307
+       ],
+       [
+        4850,
+        5085,
+        5338
+       ],
+       [
+        4924,
+        5150,
+        5402
+       ],
+       [
+        4989,
+        5199,
+        5437
+       ],
+       [
+        4999,
+        5204,
+        5442
+       ],
+       [
+        4960,
+        5155,
+        5382
+       ],
+       [
+        4853,
+        5040,
+        5256
+       ],
+       [
+        4663,
+        4847,
+        5050
+       ],
+       [
+        4437,
+        4610,
+        4791
        ]
       ],
       "used": [
@@ -4494,14 +4518,15 @@
        "rain"
       ],
       "peak": 19,
-      "worst": 16,
+      "worst": 23,
       "busy": null,
+      "busy_days": null,
       "note": "High 63\u00b0F, rain 1.58 in. The forecast had the busiest hour at 7 PM, with about 5,200 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 150 MW, at 4 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 130 MW, at 11 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 54,
+       "gridcast": 46,
        "operator": 86,
        "simple_rule": 67
       },
@@ -4520,124 +4545,124 @@
       "sunset": 18,
       "levels": [
        [
-        4284,
-        4388,
-        4499
+        4277,
+        4404,
+        4531
        ],
        [
-        4098,
-        4198,
-        4304
+        4092,
+        4207,
+        4323
        ],
        [
-        3965,
-        4063,
-        4166
+        3954,
+        4069,
+        4180
        ],
        [
-        3896,
-        3994,
-        4096
+        3886,
+        3999,
+        4108
        ],
        [
-        3914,
-        4013,
-        4115
+        3907,
+        4019,
+        4127
        ],
        [
-        4116,
-        4223,
-        4334
+        4102,
+        4220,
+        4337
        ],
        [
-        4563,
-        4689,
-        4822
+        4522,
+        4659,
+        4793
        ],
        [
-        4964,
-        5110,
-        5262
+        4925,
+        5078,
+        5227
        ],
        [
-        5185,
-        5343,
-        5510
+        5163,
+        5327,
+        5488
        ],
        [
-        5309,
-        5480,
-        5663
-       ],
-       [
-        5334,
-        5512,
-        5703
+        5302,
+        5470,
+        5641
        ],
        [
         5347,
-        5534,
-        5735
+        5519,
+        5698
        ],
        [
-        5374,
-        5567,
-        5778
+        5378,
+        5553,
+        5744
        ],
        [
-        5384,
-        5576,
-        5786
+        5409,
+        5592,
+        5793
        ],
        [
-        5388,
-        5577,
-        5786
+        5424,
+        5610,
+        5812
        ],
        [
-        5476,
-        5658,
-        5859
+        5430,
+        5617,
+        5822
        ],
        [
-        5566,
-        5746,
-        5945
+        5501,
+        5687,
+        5892
        ],
        [
-        5597,
+        5568,
+        5752,
+        5955
+       ],
+       [
+        5603,
         5771,
-        5963
+        5966
        ],
        [
-        5491,
-        5652,
-        5831
+        5494,
+        5653,
+        5836
        ],
        [
-        5434,
-        5588,
-        5759
+        5412,
+        5565,
+        5738
        ],
        [
-        5259,
-        5402,
-        5558
+        5237,
+        5382,
+        5546
        ],
        [
-        5044,
-        5182,
-        5333
+        5026,
+        5166,
+        5327
        ],
        [
-        4757,
-        4888,
-        5031
+        4733,
+        4869,
+        5027
        ],
        [
-        4440,
-        4560,
-        4689
+        4412,
+        4544,
+        4691
        ]
       ],
       "used": [
@@ -4695,16 +4720,17 @@
       "peak": 17,
       "worst": 12,
       "busy": null,
+      "busy_days": null,
       "note": "High 68\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,770 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 120 MW, at noon.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 90 MW, at noon.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 42,
+       "gridcast": 32,
        "operator": 47,
        "simple_rule": 42
       },
-      "words": "On this day, Gridcast and the simple rule were equally close."
+      "words": "On this day, Gridcast was the closest of the three."
      },
      {
       "kind": "stormy",
@@ -4714,124 +4740,124 @@
       "sunset": 18,
       "levels": [
        [
-        4272,
-        4386,
-        4507
+        4261,
+        4378,
+        4492
        ],
        [
-        4101,
-        4208,
-        4320
+        4098,
+        4203,
+        4309
        ],
        [
-        3964,
-        4066,
-        4174
+        3959,
+        4061,
+        4161
        ],
        [
-        3875,
-        3977,
-        4084
+        3872,
+        3972,
+        4070
        ],
        [
-        3833,
+        3837,
         3937,
-        4046
+        4033
        ],
        [
-        3864,
-        3975,
-        4091
+        3868,
+        3972,
+        4074
        ],
        [
-        3974,
-        4092,
-        4215
+        3972,
+        4081,
+        4192
        ],
        [
         4103,
-        4232,
-        4368
+        4220,
+        4345
        ],
        [
-        4275,
-        4417,
-        4567
+        4270,
+        4400,
+        4537
        ],
        [
-        4447,
-        4602,
-        4770
+        4444,
+        4586,
+        4738
        ],
        [
-        4597,
-        4768,
-        4952
+        4601,
+        4756,
+        4920
        ],
        [
-        4698,
-        4876,
-        5069
-       ],
-       [
-        4779,
-        4960,
-        5158
-       ],
-       [
-        4846,
-        5028,
-        5226
-       ],
-       [
-        4897,
-        5078,
-        5277
-       ],
-       [
-        5007,
-        5205,
-        5423
-       ],
-       [
-        5038,
-        5234,
-        5450
-       ],
-       [
-        5085,
-        5277,
-        5489
-       ],
-       [
-        5158,
-        5344,
-        5549
-       ],
-       [
-        5165,
-        5346,
-        5544
-       ],
-       [
-        5079,
-        5245,
-        5425
-       ],
-       [
-        4957,
-        5125,
-        5308
+        4707,
+        4873,
+        5045
        ],
        [
         4785,
-        4951,
-        5131
+        4959,
+        5139
        ],
        [
-        4575,
-        4732,
-        4900
+        4849,
+        5026,
+        5212
+       ],
+       [
+        4898,
+        5077,
+        5270
+       ],
+       [
+        4980,
+        5173,
+        5382
+       ],
+       [
+        5011,
+        5206,
+        5414
+       ],
+       [
+        5060,
+        5249,
+        5455
+       ],
+       [
+        5130,
+        5310,
+        5510
+       ],
+       [
+        5141,
+        5312,
+        5506
+       ],
+       [
+        5064,
+        5224,
+        5410
+       ],
+       [
+        4944,
+        5101,
+        5282
+       ],
+       [
+        4763,
+        4918,
+        5091
+       ],
+       [
+        4539,
+        4686,
+        4839
        ]
       ],
       "used": [
@@ -4889,16 +4915,17 @@
       "peak": 19,
       "worst": 23,
       "busy": null,
-      "note": "High 60\u00b0F, rain 1.84 in. The forecast had the busiest hour at 7 PM, with about 5,350 megawatts (MW).",
-      "verdict": "The yellow band held 21 of 24 hours, and the other 3 are circled. It aims for about 22. The biggest miss was 250 MW, at 11 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 60\u00b0F, rain 1.84 in. The forecast had the busiest hour at 7 PM, with about 5,310 megawatts (MW).",
+      "verdict": "The yellow band held 21 of 24 hours, and the other 3 are circled. It aims for about 22. The biggest miss was 210 MW, at 11 PM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 74,
+       "gridcast": 61,
        "operator": 69,
        "simple_rule": 67
       },
-      "words": "On this day, the simple rule and the grid operator were closer than Gridcast."
+      "words": "On this day, Gridcast was the closest of the three."
      }
     ]
    },
@@ -4913,124 +4940,124 @@
       "sunset": 16,
       "levels": [
        [
-        4410,
-        4501,
-        4597
+        4373,
+        4468,
+        4560
        ],
        [
-        4232,
-        4320,
-        4413
+        4215,
+        4301,
+        4382
        ],
        [
-        4111,
-        4197,
-        4285
+        4093,
+        4179,
+        4260
        ],
        [
-        4054,
-        4137,
-        4224
+        4039,
+        4123,
+        4204
        ],
        [
-        4100,
-        4183,
-        4270
+        4090,
+        4173,
+        4255
        ],
        [
-        4327,
-        4419,
-        4514
+        4321,
+        4414,
+        4503
        ],
        [
-        4793,
-        4896,
-        5003
+        4777,
+        4882,
+        4985
        ],
        [
-        5164,
-        5280,
-        5399
+        5161,
+        5275,
+        5387
        ],
        [
-        5316,
-        5442,
-        5573
+        5335,
+        5453,
+        5574
        ],
        [
-        5430,
-        5565,
-        5707
-       ],
-       [
-        5398,
-        5539,
-        5687
-       ],
-       [
-        5392,
-        5541,
-        5699
-       ],
-       [
-        5419,
-        5576,
-        5743
-       ],
-       [
-        5440,
-        5594,
-        5760
-       ],
-       [
-        5470,
-        5624,
-        5791
-       ],
-       [
-        5555,
-        5710,
-        5878
-       ],
-       [
-        5685,
-        5838,
-        6006
-       ],
-       [
-        5804,
-        5951,
-        6113
-       ],
-       [
-        5712,
-        5855,
-        6013
-       ],
-       [
+        5448,
         5566,
-        5704,
+        5694
+       ],
+       [
+        5428,
+        5550,
+        5685
+       ],
+       [
+        5427,
+        5554,
+        5697
+       ],
+       [
+        5437,
+        5572,
+        5723
+       ],
+       [
+        5448,
+        5584,
+        5734
+       ],
+       [
+        5474,
+        5612,
+        5765
+       ],
+       [
+        5562,
+        5699,
         5855
        ],
        [
-        5416,
+        5689,
+        5827,
+        5983
+       ],
+       [
+        5789,
+        5920,
+        6075
+       ],
+       [
+        5698,
+        5826,
+        5974
+       ],
+       [
         5545,
-        5686
+        5669,
+        5811
        ],
        [
-        5208,
-        5327,
-        5457
+        5381,
+        5501,
+        5639
        ],
        [
-        4922,
-        5036,
-        5158
+        5164,
+        5279,
+        5410
        ],
        [
-        4606,
-        4714,
-        4829
+        4871,
+        4983,
+        5106
+       ],
+       [
+        4562,
+        4670,
+        4781
        ]
       ],
       "used": [
@@ -5086,14 +5113,15 @@
        "clear"
       ],
       "peak": 17,
-      "worst": 8,
+      "worst": 6,
       "busy": null,
-      "note": "High 64\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,950 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 50 MW, at 8 AM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 64\u00b0F. The forecast had the busiest hour at 5 PM, with about 5,920 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 50 MW, at 6 AM.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
-       "gridcast": 25,
+       "gridcast": 23,
        "operator": 42,
        "simple_rule": 28
       },
@@ -5107,124 +5135,124 @@
       "sunset": 16,
       "levels": [
        [
-        4219,
-        4322,
-        4431
+        4214,
+        4333,
+        4442
        ],
        [
-        4051,
-        4150,
-        4253
+        4058,
+        4158,
+        4254
        ],
        [
-        3930,
-        4026,
-        4125
+        3939,
+        4037,
+        4131
        ],
        [
-        3875,
-        3970,
-        4068
+        3890,
+        3986,
+        4078
        ],
        [
-        3909,
-        4004,
-        4102
+        3938,
+        4033,
+        4127
        ],
        [
-        4124,
-        4225,
-        4329
+        4161,
+        4264,
+        4368
        ],
        [
-        4571,
-        4684,
-        4801
+        4597,
+        4717,
+        4840
        ],
        [
-        4977,
-        5103,
-        5232
+        5005,
+        5139,
+        5277
        ],
        [
-        5225,
-        5361,
-        5503
+        5254,
+        5401,
+        5551
        ],
        [
-        5366,
-        5511,
-        5662
-       ],
-       [
-        5428,
-        5583,
-        5747
-       ],
-       [
-        5489,
-        5651,
-        5823
-       ],
-       [
+        5394,
         5550,
-        5718,
-        5897
+        5707
        ],
        [
-        5588,
-        5758,
-        5939
+        5458,
+        5624,
+        5788
        ],
        [
-        5592,
-        5759,
-        5940
+        5513,
+        5686,
+        5855
        ],
        [
-        5620,
-        5785,
-        5963
+        5548,
+        5729,
+        5901
        ],
        [
-        5659,
-        5820,
-        5995
+        5568,
+        5751,
+        5921
        ],
        [
-        5720,
-        5876,
-        6047
+        5576,
+        5757,
+        5930
        ],
        [
-        5589,
-        5739,
-        5902
+        5623,
+        5800,
+        5975
        ],
        [
-        5448,
-        5588,
-        5742
+        5679,
+        5852,
+        6027
        ],
        [
-        5305,
-        5438,
-        5583
+        5735,
+        5894,
+        6068
        ],
        [
-        5103,
-        5230,
-        5366
+        5617,
+        5766,
+        5932
        ],
        [
-        4826,
-        4946,
-        5074
+        5470,
+        5612,
+        5770
        ],
        [
-        4524,
-        4635,
-        4755
+        5321,
+        5459,
+        5611
+       ],
+       [
+        5119,
+        5252,
+        5396
+       ],
+       [
+        4837,
+        4968,
+        5106
+       ],
+       [
+        4540,
+        4665,
+        4791
        ]
       ],
       "used": [
@@ -5280,11 +5308,12 @@
        "clouds"
       ],
       "peak": 17,
-      "worst": 16,
+      "worst": 12,
       "busy": null,
-      "note": "High 61\u00b0F, rain 1.66 in. The forecast had the busiest hour at 5 PM, with about 5,880 megawatts (MW).",
-      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 110 MW, at 4 PM.",
-      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before.",
+      "busy_days": null,
+      "note": "High 61\u00b0F, rain 1.66 in. The forecast had the busiest hour at 5 PM, with about 5,890 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 80 MW, at noon.",
+      "made": "This forecast was made in December 2026, after the day was over, with only what was public by 10 AM the day before. One thing was different: past electricity use came from the grid operator's final figures.",
       "saved": null,
       "score": {
        "gridcast": 42,
@@ -5300,157 +5329,352 @@
     "days": [
      {
       "kind": "normal",
-      "date": "2026-12-25",
-      "title": "Friday, December 25, 2026",
+      "date": "2026-12-26",
+      "title": "Saturday, December 26, 2026",
       "sunrise": 7,
       "sunset": 16,
       "levels": [
        [
-        4289,
-        4397,
-        4511
+        4630,
+        4750,
+        4879
        ],
        [
-        4111,
-        4213,
-        4320
+        4460,
+        4573,
+        4693
        ],
        [
-        3999,
-        4098,
-        4203
+        4334,
+        4445,
+        4560
        ],
        [
-        3935,
-        4035,
-        4139
+        4259,
+        4368,
+        4481
        ],
        [
-        3941,
-        4042,
-        4147
+        4255,
+        4364,
+        4477
        ],
        [
-        4042,
-        4151,
-        4264
+        4323,
+        4438,
+        4557
        ],
        [
-        4240,
-        4360,
-        4485
+        4479,
+        4604,
+        4733
        ],
        [
-        4453,
-        4588,
-        4727
+        4631,
+        4770,
+        4914
        ],
        [
-        4687,
-        4838,
-        4994
+        4718,
+        4866,
+        5019
        ],
        [
-        4852,
+        4808,
+        4964,
+        5128
+       ],
+       [
+        4875,
+        5039,
+        5211
+       ],
+       [
+        4936,
+        5106,
+        5286
+       ],
+       [
+        4973,
+        5150,
+        5338
+       ],
+       [
         5013,
-        5182
+        5186,
+        5374
        ],
        [
-        4963,
-        5130,
-        5306
-       ],
-       [
-        5016,
-        5192,
-        5378
-       ],
-       [
-        5032,
-        5213,
-        5406
-       ],
-       [
-        5069,
-        5245,
-        5436
-       ],
-       [
-        5131,
-        5302,
-        5488
-       ],
-       [
+        5044,
         5215,
+        5401
+       ],
+       [
+        5111,
+        5278,
+        5461
+       ],
+       [
+        5235,
+        5399,
+        5579
+       ],
+       [
+        5372,
+        5532,
+        5709
+       ],
+       [
+        5382,
+        5539,
+        5712
+       ],
+       [
+        5320,
+        5471,
+        5638
+       ],
+       [
+        5234,
         5381,
-        5562
+        5542
        ],
        [
-        5400,
-        5563,
-        5744
+        5118,
+        5260,
+        5415
        ],
        [
-        5490,
-        5651,
-        5828
+        4940,
+        5078,
+        5227
        ],
        [
-        5394,
-        5546,
-        5714
-       ],
-       [
-        5273,
-        5418,
-        5578
-       ],
-       [
-        5198,
-        5339,
-        5492
-       ],
-       [
-        5109,
-        5243,
-        5388
-       ],
-       [
-        4958,
-        5082,
-        5217
-       ],
-       [
-        4783,
-        4902,
-        5030
+        4744,
+        4877,
+        5019
        ]
       ],
       "used": [
-       4389,
-       4182,
-       4079,
-       4024,
-       4016,
-       4102,
-       4260,
-       4416,
-       4603,
-       4837,
-       5035,
-       5077,
-       5001,
-       5043,
-       5137,
-       5241,
-       5354,
-       5431,
-       5376,
-       5289,
-       5228,
-       5165,
-       5044,
-       4890
+       4730,
+       4586,
+       4493,
+       4429,
+       4413,
+       4481,
+       4656,
+       4822,
+       4940,
+       5026,
+       5082,
+       5115,
+       5118,
+       5148,
+       5184,
+       5256,
+       5398,
+       5513,
+       5493,
+       5432,
+       5347,
+       5252,
+       5066,
+       4865
+      ],
+      "sky": [
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear",
+       "clear"
+      ],
+      "peak": 18,
+      "worst": 8,
+      "busy": null,
+      "busy_days": null,
+      "note": "High 47\u00b0F. The forecast had the busiest hour at 6 PM, with about 5,540 megawatts (MW).",
+      "verdict": "The yellow band held all 24 hours. It aims for about 22. The biggest miss was 70 MW, at 8 AM.",
+      "made": "This forecast was practice for the 2027 test, by the model that is now the backup. It was saved on December 25, before the day began, and published late, on December 27.",
+      "saved": "December 25",
+      "score": {
+       "gridcast": 34,
+       "operator": 54,
+       "simple_rule": 41
+      },
+      "words": "This was a practice day for the 2027 test, so its score counts for nothing."
+     },
+     {
+      "kind": "stormy",
+      "date": "2026-12-28",
+      "title": "Monday, December 28, 2026",
+      "sunrise": 7,
+      "sunset": 16,
+      "levels": [
+       [
+        4537,
+        4644,
+        4758
+       ],
+       [
+        4383,
+        4484,
+        4591
+       ],
+       [
+        4261,
+        4360,
+        4464
+       ],
+       [
+        4198,
+        4296,
+        4398
+       ],
+       [
+        4218,
+        4317,
+        4421
+       ],
+       [
+        4388,
+        4494,
+        4605
+       ],
+       [
+        4716,
+        4836,
+        4960
+       ],
+       [
+        5035,
+        5168,
+        5307
+       ],
+       [
+        5283,
+        5430,
+        5582
+       ],
+       [
+        5447,
+        5607,
+        5774
+       ],
+       [
+        5550,
+        5720,
+        5901
+       ],
+       [
+        5651,
+        5829,
+        6019
+       ],
+       [
+        5698,
+        5880,
+        6075
+       ],
+       [
+        5711,
+        5889,
+        6082
+       ],
+       [
+        5726,
+        5903,
+        6096
+       ],
+       [
+        5776,
+        5951,
+        6142
+       ],
+       [
+        5887,
+        6060,
+        6251
+       ],
+       [
+        5984,
+        6151,
+        6335
+       ],
+       [
+        5817,
+        5975,
+        6149
+       ],
+       [
+        5671,
+        5826,
+        5998
+       ],
+       [
+        5524,
+        5673,
+        5837
+       ],
+       [
+        5338,
+        5479,
+        5633
+       ],
+       [
+        5076,
+        5212,
+        5359
+       ],
+       [
+        4816,
+        4946,
+        5086
+       ]
+      ],
+      "used": [
+       4595,
+       4429,
+       4329,
+       4276,
+       4321,
+       4518,
+       4881,
+       5238,
+       5535,
+       5794,
+       5981,
+       6079,
+       6147,
+       6167,
+       6155,
+       6153,
+       6235,
+       6235,
+       6108,
+       5958,
+       5790,
+       5592,
+       5311,
+       5014
       ],
       "sky": [
        "clouds",
@@ -5479,16 +5703,17 @@
        "clouds"
       ],
       "peak": 17,
-      "worst": 8,
+      "worst": 13,
       "busy": null,
-      "note": "High 55\u00b0F, rain 0.23 in. The forecast had the busiest hour at 5 PM, with about 5,650 megawatts (MW).",
-      "verdict": "The yellow band held 16 of 24 hours, and the other 8 are circled. It aims for about 22. The biggest miss was 240 MW, at 8 AM.",
-      "made": "This forecast was practice for the 2027 test. It was saved on December 24, before the day began, and published late, on December 27.",
-      "saved": "December 24",
+      "busy_days": null,
+      "note": "High 46\u00b0F, rain 1.98 in. The forecast had the busiest hour at 5 PM, with about 6,150 megawatts (MW).",
+      "verdict": "The yellow band held 17 of 24 hours, and the other 7 are circled. It aims for about 22. The biggest miss was 280 MW, at 1 PM.",
+      "made": "This forecast was practice for the 2027 test, by the model that is now the backup. It was saved on December 27, before the day began.",
+      "saved": "December 27",
       "score": {
-       "gridcast": 113,
-       "operator": 75,
-       "simple_rule": 102
+       "gridcast": 126,
+       "operator": 145,
+       "simple_rule": 124
       },
       "words": "This was a practice day for the 2027 test, so its score counts for nothing."
      }
@@ -5499,7 +5724,7 @@
    "normal": {
     "days": 294,
     "miss": {
-     "gridcast": 111,
+     "gridcast": 100,
      "operator": 121,
      "simple_rule": 117
     }
@@ -5507,7 +5732,7 @@
    "hot": {
     "days": 12,
     "miss": {
-     "gridcast": 313,
+     "gridcast": 271,
      "operator": 322,
      "simple_rule": 314
     }
@@ -5515,7 +5740,7 @@
    "stormy": {
     "days": 18,
     "miss": {
-     "gridcast": 110,
+     "gridcast": 95,
      "operator": 130,
      "simple_rule": 113
     }
@@ -5523,13 +5748,13 @@
    "snowy": {
     "days": 10,
     "miss": {
-     "gridcast": 138,
+     "gridcast": 124,
      "operator": 166,
      "simple_rule": 139
     }
    }
   },
-  "most": 406
+  "most": 409
  },
  "year": {
   "months": [
@@ -9426,39 +9651,43 @@
   "until": "December 24, 2026"
  },
  "scores": {
-  "summary": "In a test covering January to November 2026, Gridcast's average miss was 8% smaller than the grid operator's and 4% smaller than a simple rule's. There was no clear difference in summer or in the busiest hours.",
+  "summary": "Gridcast's forecasts for January to November 2026 were made afterward. Their average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's. There was no clear difference in the busiest hours.",
+  "limits": [
+   "The forecasts were made in December 2026, for days already past. The same days helped to choose how Gridcast works, so expect it to do less well on new days.",
+   "Gridcast's backup is an earlier model that steps in when the main one has no forecast in time. It missed by 119\u00a0megawatts on average, 4% less than the simple rule. It was finished before it was scored on 2026, but you only have the author's word for that."
+  ],
   "groups": [
    {
     "name": "All hours",
     "operator_mw": 130,
     "simple_mw": 125,
-    "gridcast_mw": 119,
-    "verdict": "8% smaller",
-    "interval": "4 to 13%"
+    "gridcast_mw": 106,
+    "verdict": "18% smaller",
+    "interval": "13 to 24%"
    },
    {
     "name": "Outside summer",
     "operator_mw": 104,
     "simple_mw": 97,
-    "gridcast_mw": 90,
-    "verdict": "14% smaller",
-    "interval": "8 to 19%"
+    "gridcast_mw": 77,
+    "verdict": "26% smaller",
+    "interval": "19 to 34%"
    },
    {
     "name": "Summer, June to August",
     "operator_mw": 197,
     "simple_mw": 199,
-    "gridcast_mw": 196,
-    "verdict": "No clear difference",
-    "interval": "3% larger to 5% smaller"
+    "gridcast_mw": 184,
+    "verdict": "7% smaller",
+    "interval": "3 to 10%"
    },
    {
     "name": "The 5% of hours expected to be busiest",
     "operator_mw": 317,
     "simple_mw": 315,
-    "gridcast_mw": 325,
+    "gridcast_mw": 302,
     "verdict": "No clear difference",
-    "interval": "9% larger to 5% smaller"
+    "interval": "5% larger to 14% smaller"
    }
   ],
   "simple_mw": 125,
@@ -9466,81 +9695,82 @@
    "rows": [
     {
      "name": "January",
-     "gridcast": 95,
+     "gridcast": 71,
      "operator": 128,
      "simple_rule": 108
     },
     {
      "name": "February",
-     "gridcast": 121,
+     "gridcast": 95,
      "operator": 122,
      "simple_rule": 133
     },
     {
      "name": "March",
-     "gridcast": 84,
+     "gridcast": 72,
      "operator": 92,
      "simple_rule": 90
     },
     {
      "name": "April",
-     "gridcast": 88,
+     "gridcast": 76,
      "operator": 102,
      "simple_rule": 93
     },
     {
      "name": "May",
-     "gridcast": 95,
+     "gridcast": 85,
      "operator": 106,
      "simple_rule": 99
     },
     {
      "name": "June",
-     "gridcast": 165,
+     "gridcast": 158,
      "operator": 172,
      "simple_rule": 169
     },
     {
      "name": "July",
-     "gridcast": 233,
+     "gridcast": 214,
      "operator": 224,
      "simple_rule": 235
     },
     {
      "name": "August",
-     "gridcast": 191,
+     "gridcast": 180,
      "operator": 196,
      "simple_rule": 193
     },
     {
      "name": "September",
-     "gridcast": 128,
+     "gridcast": 120,
      "operator": 142,
      "simple_rule": 132
     },
     {
      "name": "October",
-     "gridcast": 59,
+     "gridcast": 48,
      "operator": 83,
      "simple_rule": 64
     },
     {
      "name": "November",
-     "gridcast": 53,
+     "gridcast": 48,
      "operator": 61,
      "simple_rule": 57
     }
    ],
-   "words": "The grid operator was closest in July, and Gridcast in the other ten months, sometimes by only a few megawatts."
+   "words": "All three missed by the most in July."
   },
   "simple_rule": {
-   "verdict": "4% smaller",
-   "interval": "3 to 6%"
+   "verdict": "15% smaller",
+   "interval": "11 to 19%"
   },
   "hottest": {
    "days": 14,
-   "inside_90": 75
-  }
+   "inside_90": 77
+  },
+  "official": true
  },
  "method": {
   "hours": 8016,
@@ -9745,7 +9975,7 @@
     ]
    },
    {
-    "name": "Gridcast, their average",
+    "name": "The backup model, their average",
     "misses": [
      92.5,
      102.6,
@@ -9861,10 +10091,172 @@
      ]
     }
    ]
-  }
+  },
+  "together": {
+   "days": 684,
+   "inside_90": 93,
+   "misses": {
+    "gridcast": 101,
+    "backup": 111,
+    "simple_rule": 116
+   },
+   "cuts": [
+    {
+     "name": "Both years",
+     "simple_rule": [
+      14.7,
+      11.9,
+      17.6
+     ],
+     "backup": [
+      8.9,
+      6.7,
+      11.1
+     ]
+    },
+    {
+     "name": "2025",
+     "simple_rule": [
+      13.7,
+      9.7,
+      17.2
+     ],
+     "backup": [
+      6.5,
+      3.5,
+      8.9
+     ]
+    },
+    {
+     "name": "2026",
+     "simple_rule": [
+      15.6,
+      11.5,
+      20.2
+     ],
+     "backup": [
+      11.1,
+      7.8,
+      14.6
+     ]
+    }
+   ],
+   "of_2026": {
+    "gridcast": 106,
+    "backup": 119,
+    "simple_rule": 125
+   },
+   "kinds": [
+    {
+     "name": "All hours",
+     "miss": [
+      14.8,
+      10.8,
+      19.4
+     ],
+     "loss": [
+      15.6,
+      11.5,
+      20.2
+     ]
+    },
+    {
+     "name": "Outside June to August",
+     "miss": [
+      20.6,
+      14.8,
+      26.2
+     ],
+     "loss": [
+      21.0,
+      14.9,
+      27.0
+     ]
+    },
+    {
+     "name": "June to August",
+     "miss": [
+      7.4,
+      4.4,
+      10.1
+     ],
+     "loss": [
+      8.5,
+      5.3,
+      11.2
+     ]
+    },
+    {
+     "name": "Daily peak hour",
+     "miss": [
+      14.9,
+      8.4,
+      21.3
+     ],
+     "loss": [
+      16.8,
+      10.5,
+      23.0
+     ]
+    },
+    {
+     "name": "Busiest 5% of hours",
+     "miss": [
+      4.3,
+      -5.9,
+      9.1
+     ],
+     "loss": [
+      7.8,
+      -2.0,
+      13.3
+     ]
+    }
+   ],
+   "held": [
+    {
+     "name": "All days",
+     "days": 334,
+     "held": [
+      56,
+      85,
+      93
+     ]
+    },
+    {
+     "name": "Below 8,000 MW",
+     "days": 291,
+     "held": [
+      57,
+      86,
+      94
+     ]
+    },
+    {
+     "name": "8,000 to 9,000 MW",
+     "days": 29,
+     "held": [
+      54,
+      81,
+      92
+     ]
+    },
+    {
+     "name": "9,000 MW or more",
+     "days": 14,
+     "held": [
+      25,
+      61,
+      77
+     ]
+    }
+   ]
+  },
+  "backup": null
  },
  "daily": {
-  "words": "It starts on January 1 and runs all year. Each day's score appears here a day or more later.",
+  "words": "It runs from January 1 to December 31, 2027. Each day's score appears here once the day is over, usually the next morning.",
+  "result": null,
   "so_far": null,
   "days": []
  }

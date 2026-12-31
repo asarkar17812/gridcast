@@ -2,7 +2,7 @@
 
     python scripts/readme_chart.py
 
-The results come from the saved scores in data/audit/load_2026.json: average misses only, none of NYISO's own
+The results come from the saved scores in data/audit/combined_2026.json: average misses only, none of NYISO's own
 values. The other figure shows what app/infra sets up. No other package is needed. The look is that of the app's
 street. A picture on GitHub can't load a typeface, so the letters are drawn as outlines. They are kept in
 docs/images/letters.json, taken from the app's two typefaces by
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCORES = ROOT / "data" / "audit" / "load_2026.json"
+SCORES = ROOT / "data" / "audit" / "combined_2026.json"
 FILE = ROOT / "docs" / "images" / "misses_2026.svg"
 AMAZON = ROOT / "docs" / "images" / "amazon.svg"
 LETTERS = ROOT / "docs" / "images" / "letters.json"
@@ -22,7 +22,7 @@ FONTS = ROOT / "app" / "client" / "public"
 FACES = {"title": ("sansita.woff2", None), "text": ("overpass.woff2", 500), "strong": ("overpass.woff2", 750)}
 CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;'()/%+-\u2212"
 
-MODEL, RULE, ISO = "FINAL MODEL (average of three)", "ISO, stronger simple rule", "ISO as published"
+MODEL, RULE, ISO = "combined", "ISO, stronger simple rule", "ISO as published"
 OPPONENTS = {RULE: "simple rule", ISO: "grid operator"}  # the names in the scores are "against ..."
 GROUPS = [  # name in the scores, label, note
     ("all hours", "All hours", "January to November"),
@@ -68,7 +68,7 @@ def said(change: tuple) -> tuple[str, str]:
 
 def alt_text() -> str:
     """The whole chart in words, for the README."""
-    out = "Chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026. Each forecast is a house, and a lower one is better. In brackets: 95% intervals."
+    out = "Chart of how far next-day forecasts of electricity use missed on average, in MW, January to November 2026. Gridcast's were made afterward. Each forecast is a house, and a lower one is better. In brackets: 95% intervals."
     for r in rows():
         changes = ", ".join(f"{' '.join(said(r['change'][name]))} against the {short}" for name, short in OPPONENTS.items())
         out += f" {r['label']}: Gridcast {r['ours']:.0f}, simple rule {r['rule']:.0f}, grid operator {r['iso']:.0f}. Gridcast's misses: {changes}."
@@ -136,8 +136,8 @@ def draw() -> Sheet:
     s = Sheet()
     data = rows()
     s.box(0, 0, WIDTH, HEIGHT, SKY)
-    s.write(24, 46, "Smaller misses overall,", 31, "title")
-    s.write(24, 80, "but no clear gain in summer", 31, "title")
+    s.write(24, 46, "Smaller misses in 2026,", 31, "title")
+    s.write(24, 80, "with forecasts made afterward", 31, "title")
     s.write(24, 109, "How far next-day forecasts were off on average, in megawatts (MW),", 15.5)
     s.write(24, 130, "January to November 2026. A lower house is better.", 15.5)
     s.box(0, STREET, WIDTH, HEIGHT - STREET, ROAD)

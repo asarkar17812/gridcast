@@ -51,8 +51,16 @@ def ledger(*entries):
 BOTH = ("2027-02-10", "main", {}), ("2027-02-10", "filter", {})
 
 
+def schedule():
+    """Hour and minute of every run that the workflow asks GitHub for, in New York time."""
+    text = (ROOT / ".github" / "workflows" / "evening_check.yml").read_text(encoding="utf-8")
+    times = re.findall(r'cron: "(\d+) (\d+) \* \* \*", timezone: America/New_York', text)
+    assert len(times) == text.count("cron:")
+    return [(int(h), int(m)) for m, h in times]
+
+
 @pytest.mark.parametrize("now, day", [
-    ("2027-02-09 17:59", "2027-02-09"), ("2027-02-09 18:00", "2027-02-10"), ("2027-02-09 23:59", "2027-02-10"),
+    ("2027-02-09 10:59", "2027-02-09"), ("2027-02-09 11:00", "2027-02-10"), ("2027-02-09 23:59", "2027-02-10"),
     ("2027-02-10 00:40", "2027-02-10"),  # started hours late: the day that has begun, and no false alarm for the next
     ("2027-03-13 18:23", "2027-03-14"), ("2027-03-14 18:23", "2027-03-15"), ("2027-11-06 22:23", "2027-11-07"), ("2027-11-07 18:23", "2027-11-08"),
     ("2027-12-31 18:23", "2028-01-01"),
@@ -81,24 +89,36 @@ def test_the_advice_fits_the_trouble(tmp_path, capsys):
     path.write_bytes(ledger(("2027-02-10", "main", {"frozen_code": False}), BOTH[1]))
     check.main(["--ledger", str(path)], at("2027-02-09 18:23"))
     said = capsys.readouterr().out
-    assert "changes nothing" in said and "forecast_tomorrow.py" not in said  # it would find the file and do nothing
+    assert "changes nothing" in said and "if-an-e-mail-comes" not in said  # it would find the file and do nothing
     path.write_bytes(ledger(BOTH[0]))
     check.main(["--ledger", str(path)], at("2027-02-09 18:23"))
     said = capsys.readouterr().out
-    assert "changes nothing" not in said and "forecast_tomorrow.py --upload-ledger" in said
+    assert "changes nothing" not in said and "docs/amazon.md#if-an-e-mail-comes" in said
+
+
+@pytest.mark.parametrize("time, words", [("11:23", "again at 13:00, 17:00, 21:00, 22:05, 22:50, 23:40."), ("21:58", "again at 22:05, 22:50, 23:40."), ("22:50", "again at 23:40."), ("23:41", "look now")])
+def test_the_advice_names_only_tries_that_are_still_to_come(time, words, tmp_path, capsys):
+    path = tmp_path / "ledger.jsonl"
+    path.write_bytes(ledger())
+    assert check.main(["--ledger", str(path)], at(f"2027-02-09 {time}")) == 1
+    assert words in capsys.readouterr().out
+
+
+def test_the_later_tries_are_those_of_the_daily_task():
+    page = (ROOT / "docs" / "daily_run.md").read_text(encoding="utf-8")
+    command = page[:page.index("-TaskName 'Gridcast daily load forecast' -Action")]
+    times = re.findall(r"'(\d+:\d+)'", command[command.rindex("$times = "):command.rindex(" | ForEach-Object")])
+    assert tuple(t for t in times if int(t.split(":")[0]) >= check.DUE) == check.LATER
 
 
 @pytest.mark.parametrize("season", ["2027-02-09", "2027-07-09"])
-def test_a_schedule_read_as_another_time_zone_is_noticed(season, tmp_path, monkeypatch, capsys):
-    """If GitHub took the times as UTC, the check would ask for today every evening and never ring."""
+def test_a_missing_day_is_reported_even_if_the_schedule_is_read_as_another_time_zone(season, tmp_path, capsys):
+    """If GitHub took the times as UTC, the earlier checks would ask for today, but the later ones must still ring."""
     path, day = tmp_path / "ledger.jsonl", pd.Timestamp(season)
-    path.write_bytes(ledger(*[(f"{d:%Y-%m-%d}", s, {"made_at": f"{d - pd.Timedelta(days=1):%Y-%m-%d}T09:31:07-05:00"}) for d in (day, day + pd.Timedelta(days=1)) for s in ("main", "filter")]))
-    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
-    seen = [check.main(["--ledger", str(path)], pd.Timestamp(f"{season} {t}", tz="UTC").to_pydatetime()) for t in ("18:23", "19:23", "20:23", "21:23", "22:23")]
-    assert seen[:4] == [1] * 4 and "its schedule is wrong" in capsys.readouterr().out
-    assert [check.main(["--ledger", str(path)], at(f"{season} {t}")) for t in ("18:23", "19:23", "20:23", "21:23", "22:23", "23:59")] == [0] * 6
-    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
-    assert check.main(["--ledger", str(path)], at(f"{season} 13:00")) == 0  # by hand at any time
+    path.write_bytes(ledger(*[(season, s, {"made_at": f"{day - pd.Timedelta(days=1):%Y-%m-%d}T09:31:07-05:00"}) for s in ("main", "filter")]))
+    for zone, silent in (("America/New_York", 0), ("UTC", 5 if season == "2027-02-09" else 4)):
+        seen = [check.main(["--ledger", str(path)], pd.Timestamp(f"{season} {h}:{m}", tz=zone).to_pydatetime()) for h, m in schedule()]
+        assert seen == [0] * silent + [1] * (len(seen) - silent)
 
 
 def test_each_set_is_missed_by_itself():
@@ -176,8 +196,7 @@ def test_it_needs_nothing_but_python(tmp_path):
     assert r.returncode == 1 and r.stdout.count("::error") == 2, r.stderr
 
 
-def test_the_workflow_runs_this_script_after_the_check_hour():
+def test_the_workflow_runs_this_script_from_the_check_hour_on():
     text = (ROOT / ".github" / "workflows" / "evening_check.yml").read_text(encoding="utf-8")
-    times = re.findall(r'cron: "(\d+) (\d+) \* \* \*", timezone: America/New_York', text)
-    assert len(times) == text.count("cron:") == 5 and all(int(h) >= check.DUE and int(m) for m, h in times)
+    assert [h for h, _ in schedule()] == list(range(check.DUE, 23)) and all(m for _, m in schedule())  # GitHub is busiest on the hour
     assert "run: python3 scripts/evening_check.py" in text and "contents: read" in text

@@ -48,16 +48,46 @@ def test_a_forecast_row_only_affects_its_own_hour_and_later(mode):
     assert np.array_equal(a[:5], c[:5]) and not np.allclose(a[5:], c[5:])
 
 
+def _bids(dam, bins):
+    """Selling and buying price of each hour, and the battery's level before each five-minute bin, in order of time."""
+    trace = {}
+    dispatch.price_bids(dispatch.day_ahead_view(dam, 3), dam, bins, DAY, HOUR, NODES, WEIGHT, Battery(), trace=trace)
+    return trace["sell_at"].ravel(), trace["buy_at"].ravel(), trace["level"][:, :-1].ravel()
+
+
 def test_price_bids_never_use_prices_that_come_after_the_bid():
-    """Changing prices from an hour on must leave earlier cash flow untouched."""
+    """Bids for an hour close 75 minutes before it, after nine of the twelve five-minute bins of the hour two before.
+
+    By then the battery's level after the ninth bin is known, but only the first eight prices are published.
+    """
     dam, bins = _prices(3)
-    b = Battery()
-    one = DAY == 0
-    base = dispatch.price_bids(dam[one][:, None], dam[one], bins[one], DAY[one], HOUR[one], NODES, WEIGHT, b)
-    spike = bins[one].copy()
-    spike[23] = 1e4  # by now the day must close; the only gain possible is from energy already due to be sold
-    late = dispatch.price_bids(dam[one][:, None], dam[one], spike, DAY[one], HOUR[one], NODES, WEIGHT, b)
-    assert late[0] - base[0] <= 1e4 * b.start_mwh * b.eta_discharge + 1
+    sell, buy, level = _bids(dam, bins)
+    ninth_told_nothing = 0
+    for hour in range(3 * 24, 4 * 24):
+        close = (hour - 2) * 12 + 9
+        for spoilt_from in (8, 9):
+            late = bins.copy()
+            late[hour - 2, spoilt_from:], late[hour - 1 :] = 1e4, 1e4
+            late_sell, late_buy, late_level = _bids(dam, late)
+            assert np.array_equal(level[:close], late_level[:close]) and not np.array_equal(level, late_level)
+            assert np.array_equal(sell[:hour], late_sell[:hour]) and np.array_equal(buy[:hour], late_buy[:hour])
+            same_level = level[close] == late_level[close]
+            assert same_level or spoilt_from == 8  # the ninth price may show in the level, a later one may not
+            if same_level:
+                assert sell[hour] == late_sell[hour] and buy[hour] == late_buy[hour]
+                ninth_told_nothing += spoilt_from == 8
+    assert ninth_told_nothing >= 6  # enough hours in which the ninth price itself is put to the test
+
+
+def test_price_bids_do_use_the_last_price_before_they_close():
+    """The test above would also pass if the bids ignored prices altogether."""
+    dam, bins = _prices(3)
+    hour, sell, buy, _ = 3 * 24 + 9, *_bids(dam, bins)
+    known = bins.copy()
+    known[hour - 2, 7] *= 3
+    new_sell, new_buy, _ = _bids(dam, known)
+    assert np.array_equal(sell[:hour], new_sell[:hour]) and np.array_equal(buy[:hour], new_buy[:hour])
+    assert sell[hour] != new_sell[hour] and buy[hour] != new_buy[hour]
 
 
 @pytest.mark.parametrize("cost", [0.0, 5.0])

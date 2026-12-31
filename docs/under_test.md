@@ -2,7 +2,19 @@
 
 *Written on 27 December 2026, before the test. It gathers in one place what other pages fix, and changes none of them. If this page and a page it points to differ, that page decides.*
 
+*Changed on 28 December 2026, before the test, by the author's decision:* a [new forecast](#the-forecast-of-record) takes the place of the frozen model's at all three hours. What this page says of the three forecasts below stays true. They are the frozen model's, are still recorded every day, and stand in when the new one is not there in time.
+
 **In short:** three forecasts are recorded in 2027, and a candidate beside them. For each, the model is fixed and named by checksum, every saved forecast names the files it was made with, and the rules it is judged by are public and dated. All of it, code, numbers, package versions and rules, is one commit of this repository, marked with the tag `test-2027`.
+
+## The forecast of record
+
+*Added on 28 December 2026.* The [combined forecast](combined_2027.md) is made at 10:00, 21:00 and 06:00, after the frozen model's of the same hour.
+
+- **Fixed:** the files listed with their checksums in [`combined_files.json`](../forecasts/combined_files.json), and for good from 31 December 2026 at 09:30, when the first forecast that counts is made. What a repair may touch is [on its page](combined_2027.md#files). All its own numbers are in `combined.json`. The weather-driven part and the network are fitted again during the year, as in the frozen model and in the mix.
+- **Packages:** those of the frozen model for the forecast itself, and those of the [mix](mix_2027.md#files) for the mix it starts from. Each line records the versions, and they do not decide whether it counts.
+- **What it may know:** what the frozen model's forecast of the same hour may know.
+- **Record:** the branch `combined-record`. Each line names the checksums of the model files and of every file it was made from. Its own levels are on the branch `public-forecast-combined`.
+- **Judged by** [the rule on its page](combined_2027.md#how-it-is-judged). For 10:00 that is the main question of the [2027 test](../forecasts/README.md#the-forecast-of-record). When a frozen forecast stands in is [fixed there too](combined_2027.md#the-forecast-of-record).
 
 ## The three forecasts
 
@@ -24,9 +36,18 @@
 - **Three more questions are asked of the forecast of 10:00,** each with its own fixed rule. Two are answered after the year from the same saved files: [one model instead of three](v2_2027_rule.md) and [a correction for mild days](mild_day_2027.md). The third is a [mix with two other methods](mix_2027.md), which a program of its own
   records every morning. None of them can change the answer of the main test.
 
+## The noon forecast
+
+*Added on 28 December 2026.* A fourth forecast, of today from 13:00 on, made at 12:00.
+
+- **Fixed:** two files, `noon.py` and `noon.json`, with their checksums [on its page](noon_2027.md#files), and for good from 1 January 2027. All its numbers are in the second one, and nothing is fitted when a forecast is made.
+- **What it may know:** the forecasts of 06:00 and of the evening before (the [combined](combined_2027.md) ones, or the frozen model's on a day without them), and load up to the hour that starts at 10:00. No newer weather.
+- **Record:** the branch [`noon-record`](https://github.com/asarkar17812/gridcast/tree/noon-record). Each saved forecast names the checksums of its model files, the run program, the two forecasts and the load file it used. Its own levels are on the branch `public-forecast`, `.12.json`.
+- **Judged by** [its own rule](noon_2027.md#how-it-will-be-judged), once, after the year.
+
 ## A candidate recorded beside them
 
-The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts. It is a candidate, recorded from 1 January 2027 to see whether it would have done better than the forecast of 10:00.
+The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts. It is a candidate, recorded from 1 January 2027 to see whether it would have done better than the forecast of 10:00. *28 December 2026:* the [forecast of record](#the-forecast-of-record) now starts from it. The mix by itself is still recorded and judged as below.
 
 - **Fixed:** two model files, the two files of a pretrained model, and its package versions, all with their checksums [on its page](mix_2027.md#files). It runs in an environment of its own, with Python 3.12, apart from the one the three forecasts use.
 - **What it may know:** the two tables that the forecast of 10:00 for the same day was made from, and nothing else.
@@ -36,7 +57,7 @@ The [mix with two other methods](mix_2027.md) is not one of Gridcast's forecasts
 ## What is not fixed
 
 - **The programs around the models:** downloads, the runs, storage, uploads, reports, the time-stamps and the app. They may be repaired, each repair with its date on the page concerned. Every saved forecast holds the checksum of the run program that made it.
-- **The scripts that will score the two later forecasts and the three extra questions.** Each may be repaired until it is first used, with a note and the date on its page. The code that scores the main test, `load_score.py`, is frozen.
+- **The scripts that will score the forecast of record** (added on 28 December 2026), **the two later forecasts and the three extra questions.** Each may be repaired until it is first used, with a note and the date on its page. The code that scores the main test, `load_score.py`, is frozen.
 - **The [daily score](../forecasts/README.md#the-daily-score) and the [time-stamps](../forecasts/README.md#a-second-clock).** They decide nothing. *Added on 27 December 2026, later:* the same holds for the [line of what the city used](../forecasts/README.md#what-the-city-used-drawn-on-the-site), which the site may draw over a past day's
   forecast of 10:00. It comes from the U.S. Energy Information Administration and not from NYISO's files, which the score uses.
 

@@ -315,7 +315,7 @@ def script(folder, monkeypatch):
     spec = importlib.util.spec_from_file_location("forecast_tomorrow", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.boxes = []
+    module.boxes, module.real_warn = [], module.warn
     monkeypatch.setattr(module, "warn", module.boxes.append)
     monkeypatch.setattr(module, "WINDOWS", True)
     monkeypatch.setattr(module.arrival, "keep", lambda: 0)
@@ -334,12 +334,22 @@ def test_every_run_catches_up_with_the_copy_even_when_the_forecast_fails(script,
     assert script.main(["--copy-to", str(folder)]) == 0 and script.main([]) == 0 and script.boxes == []
 
 
-def test_only_windows_writes_the_official_record(script, folder, monkeypatch, capsys):
+def test_linux_writes_the_official_record_only_when_told_to(script, folder, monkeypatch, capsys):
     monkeypatch.setattr(script, "WINDOWS", False)
-    monkeypatch.setattr(live, "run", lambda: pytest.fail("must not run"))
+    runs = []
+    monkeypatch.setattr(live, "run", lambda: runs.append(1) or [])
+    monkeypatch.setattr(script.upload, "ledger", lambda: runs.append("sent"))
     with pytest.raises(SystemExit):
         script.main(["--copy-to", str(folder), "--upload-ledger"])
-    assert "shadow_run.py" in capsys.readouterr().err
+    assert runs == [] and "shadow_run.py" in capsys.readouterr().err
+    assert script.main(["--official", "--copy-to", str(folder), "--upload-ledger"]) == 0 and runs == [1, "sent"]
+
+
+def test_without_a_screen_a_warning_goes_to_the_log(script, folder, monkeypatch):
+    monkeypatch.setattr(script, "WINDOWS", False)
+    monkeypatch.setattr(script.subprocess, "Popen", lambda *a, **k: pytest.fail("no message box here"))
+    script.real_warn("The newest lines are not on GitHub.\n\nRun it again.")
+    assert "WARNING: The newest lines are not on GitHub. Run it again." in (live.LIVE / "run.log").read_text(encoding="utf-8")
 
 
 def test_a_missing_drive_is_logged_and_shown_in_the_evening_only(script, tmp_path, monkeypatch):

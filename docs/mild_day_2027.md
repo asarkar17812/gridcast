@@ -9,6 +9,8 @@ models, its rules, its record or its answer. The daily run does not use the corr
 **Why a test, and why now.** The correction helped in 2025 and in January to November 2026, but it was [chosen after seeing both](load_experiments.md), from 25 variants. Such a gain is usually partly luck. Only days that nobody
 has seen can tell, and it works mostly in cold weather, so a start after the winter would lose most of a year.
 
+*Added on 28 December 2026, before the first day it covers:* Gridcast's [forecast of record](combined_2027.md) for 2027 uses a correction with these five terms, with weights learnt on its own misses. This test is not touched by that. It still asks whether the correction as fixed below, with the weights below, makes the frozen forecast better, and its answer changes nothing during 2027.
+
 ## The correction
 
 It moves all seven levels of the saved forecast for an hour by the same amount: a quarter of the width of that hour's 90% range, times a sum of five terms. The sum is held between -1 and 1.

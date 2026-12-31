@@ -16,12 +16,14 @@
 .place text.sign{font-family:var(--sign-font);font-weight:var(--sign-weight,800)}
 .place text.bold{font-family:var(--bold-font);font-weight:var(--bold-weight,700)}
 .place .at{position:absolute;left:0;top:0;width:0;height:0}
-.place .one,.place .two,.place .go,.place .arc,.place .once,.place .sneak,.place .dash,.place .leaves,.place .blink,.place .shut,.place .bob,.place .steam,.place .flock,.place .spray1,.place .spray2,.place .sway{animation:1s linear infinite}
-.place .one,.place .two,.place .blink,.place .shut,.place .steam{position:absolute;inset:0 auto auto 0;width:0;height:0}
+/* In long form: when the website is built, a short `animation` without the name of a movement becomes `none`. */
+.place .one,.place .two,.place .go,.place .arc,.place .once,.place .sneak,.place .dash,.place .leaves,.place .blink,.place .shut,.place .bob,.place .steam,.place .flock,.place .glide,.place .beat,.place .flutter,.place .spray1,.place .spray2,.place .sway,.place .fetch,.place .climb{animation-duration:1s;animation-timing-function:linear;animation-iteration-count:infinite}
+.place .one,.place .two,.place .blink,.place .shut,.place .steam,.place .glide,.place .beat,.place .flutter{position:absolute;inset:0 auto auto 0;width:0;height:0}
 .place .one{animation-name:place-first}
 .place .two{animation-name:place-second}
-@keyframes place-first{0%,49.9%{opacity:1}50%,100%{opacity:0}}
-@keyframes place-second{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+@keyframes place-first{0%{opacity:1}50%,100%{opacity:0}}
+@keyframes place-second{0%{opacity:0}50%,100%{opacity:1}}
+.place .one,.place .two,.place .blink,.place .shut{animation-timing-function:step-end}
 .place .go{animation-name:place-go}
 @keyframes place-go{from{transform:translateX(var(--a))}to{transform:translateX(var(--b))}}
 .place .once{animation-name:place-once}
@@ -34,14 +36,13 @@
 .place .leaves{animation-name:place-leaves;animation-duration:7.6s}
 @keyframes place-leaves{to{transform:translate(-110px,240px)}}
 .place .blink{animation-name:place-blink;animation-duration:6s}
-@keyframes place-blink{0%,95.9%{opacity:1}96%,100%{opacity:0}}
+@keyframes place-blink{0%{opacity:1}96%,100%{opacity:0}}
 .place .shut{animation-name:place-shut;animation-duration:6s}
-@keyframes place-shut{0%,95.9%{opacity:0}96%,100%{opacity:1}}
+@keyframes place-shut{0%{opacity:0}96%,100%{opacity:1}}
 .place .bob{animation-name:place-bob;animation-duration:3.4s}
 @keyframes place-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
 .place .steam{animation-name:place-steam;animation-duration:3.2s;opacity:0}
 @keyframes place-steam{0%{opacity:0;transform:translateY(4px)}40%{opacity:.8}100%{opacity:0;transform:translateY(var(--rise,-16px)) scale(var(--wide,1))}}
-.place .fetch,.place .climb{animation:1s linear infinite}
 .place .fetch{animation-name:place-fetch}
 @keyframes place-fetch{0%{transform:translateX(var(--a))}46%{transform:translateX(var(--b))}46.1%,50%{transform:translateX(var(--b)) scaleX(-1)}96%{transform:translateX(var(--a)) scaleX(-1)}96.1%,100%{transform:translateX(var(--a))}}
 .place .climb{animation-name:place-climb}
@@ -50,6 +51,13 @@
 @keyframes place-bridge{0%{transform:translate(690px,-34px);opacity:0}5%{opacity:1}11.5%{transform:translate(770px,-36px)}23.1%{transform:translate(850px,-52.7px)}34.6%{transform:translate(930px,-62.7px)}46.1%{transform:translate(1010px,-66px)}57.6%{transform:translate(1090px,-62.7px)}69.2%{transform:translate(1170px,-52.7px)}80.7%{transform:translate(1250px,-36px)}100%{transform:translate(1384px,-36px)}}
 .place .pass{animation:1s linear infinite place-pass}
 @keyframes place-pass{0%{transform:translateX(var(--a))}40%,100%{transform:translateX(var(--b))}}
+/* A gull beats its wings a few times and then glides, a pigeon in the air beats them all the time, and one on the ground now and then. */
+.place .glide{animation-name:place-glide;animation-duration:3.6s;animation-timing-function:ease-in-out}
+@keyframes place-glide{0%,16%,32%{transform:rotate(-32deg)}8%,24%,40%{transform:rotate(26deg)}50%{transform:rotate(-14deg)}90%{transform:rotate(-9deg)}100%{transform:rotate(-32deg)}}
+.place .beat{animation-name:place-beat;animation-duration:.42s;animation-timing-function:ease-in-out}
+@keyframes place-beat{0%,100%{transform:rotate(-34deg)}50%{transform:rotate(26deg)}}
+.place .flutter{animation-name:place-flutter;animation-duration:9s}
+@keyframes place-flutter{0%,89.9%{opacity:0;transform:scaleY(1)}90%,93%,96%{opacity:1;transform:scaleY(1)}91.5%,94.5%,97.4%{opacity:1;transform:scaleY(-.3)}97.5%,100%{opacity:0;transform:scaleY(-.3)}}
 .place .flock{position:absolute;animation:13s linear infinite place-flock}
 @keyframes place-flock{0%{transform:translate(-78px,0) scaleX(1)}12%{transform:translate(-52px,-22px)}25%{transform:translate(0,-31px)}38%{transform:translate(52px,-22px)}50%{transform:translate(78px,0)}62%{transform:translate(52px,16px)}75%{transform:translate(0,23px)}88%{transform:translate(-52px,16px)}100%{transform:translate(-78px,0)}}
 .place .harbor{position:absolute;left:0;top:0;width:1344px;height:474px;clip-path:inset(0 0 0 816px)}

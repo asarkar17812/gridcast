@@ -144,7 +144,7 @@ def saved_days(everything: bool) -> int:
     if not all(enough(chosen) for chosen in days.values()):
         print(f"Fine so far, but the rule needs {NEEDED} days from more than one month for each set.")
         return 2
-    print("The rule for remade days is met here. The inputs of one shared day must be compared as well.")
+    print("The rule for remade days is met here. The inputs of the seven newest shared days must be compared as well (scripts/shadow_run.py --compare).")
     return 0
 
 

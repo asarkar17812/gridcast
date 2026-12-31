@@ -7,6 +7,7 @@
 !pyproject.toml
 !requirements-lock.txt
 !requirements-mix.txt
+!requirements-amazon.txt
 !.github
 !docs
 !scripts
@@ -51,7 +52,21 @@
 !data/audit/evening_hourly.json
 !data/audit/what_each_part_adds.json
 !data/audit/disagreement.json
+!data/audit/next_ideas.json
 !data/audit/each_holiday.json
+!data/audit/holiday_windows.json
+!data/audit/heavy_weather.json
+!data/audit/noon.json
+!data/audit/together.json
+!data/audit/combined_2026.json
+!data/audit/combined_days_2026.json
+!data/audit/combined_by_day_2026.json
+!data/audit/combined_levels_2026.json
+!data/audit/combined_2027.json
+!data/audit/combined_2028.json
+!data/audit/noon_2027_past.json
+!data/audit/noon_2027.json
+!data/audit/noon_2028.json
 !data/audit/why_simple_works.json
 !data/audit/compare_2027.json
 !data/audit/compare_2028.json
@@ -59,6 +74,7 @@
 !data/audit/compare_mix_2028.json
 !forecasts/README.md
 !forecasts/frozen.json
+!forecasts/combined_files.json
 !forecasts/ledger.jsonl
 **/__pycache__
 **/*.pyc

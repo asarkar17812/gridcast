@@ -109,7 +109,7 @@ function draw() {
     + only('', '8-19', go(1384, -40, -4, 27, walker('green'), { after: 0.84 }))
     + only('', '23-2', go(1384, -40, -6, 24, walker('lilac'), { after: 0.3 }))
     + only('light !storm', '', put(880, -5, beasts.squirrel()))
-    + only('light !storm', '7-18', [[560, 0], [590, 0.4]].map(([x, wait], i) => put(x, -5, `<div style="animation-delay:-${wait}s">${beasts.pigeon()}</div>`, i === 1)).join(''))
+    + only('light !storm', '7-18', [[560, 0], [590, 0.4]].map(([x, wait], i) => put(x, -5, beasts.pigeon(1 + wait * 9), i === 1)).join(''))
     + only('dark', '23-5', go(720, 440, -3, 30, beasts.rat(true), { way: 'sneak', after: 0.4 }))
     + drifting('cherry', 230) + weather();
 }
@@ -117,6 +117,6 @@ function draw() {
 export default {
   id: 'jay', name: 'Downtown Brooklyn', where: 'Around MetroTech Commons', crop: 186, draw,
   text: '370 Jay Street above its subway station, and the old fire headquarters.',
-  more: 'Red chairs stand under the trees, and the small robot belongs to a student.',
+  more: 'Red chairs stand under the trees, and a small robot goes for walks.',
   moments: [['Blossom in April', { clock: 13, month: 4, weather: 'normal' }, 690], ['Robot in October', { clock: 11, month: 10, weather: 'normal' }, 640], ['Windows at 7 PM', { clock: 19, month: 12, weather: 'normal' }, 0], ['Snow at 9 AM', { clock: 9, month: 1, weather: 'snow' }, 690]],
 };

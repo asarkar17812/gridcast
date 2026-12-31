@@ -10,6 +10,7 @@ in .score.jsonl.
 """
 import json
 import sys
+import urllib.error
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -31,28 +32,32 @@ DAYS = Path(__file__).with_name(".days.json")  # and what its days were like
 OTHERS = Path(__file__).with_name(".others.json")  # and the two other forecasts
 
 
+def official(name):
+    """A file of the official model's, or None if there is none on GitHub."""
+    try:
+        return city.get(city.OFFICIAL + name)[0]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+
+
 def old(file):
     return not file.exists() or datetime.now(timezone.utc).timestamp() - file.stat().st_mtime > 3600
 
 
-def read_forecast():
-    if old(OWN):
+def read_own(file):
+    """Gridcast's forecasts: the newest ones, and those of the record. In both files the official model's stand beside the backup model's."""
+    if old(OWN) or old(PUBLIC):
+        kept = json.loads(PUBLIC.read_bytes()) if PUBLIC.exists() else {}
         try:
-            OWN.write_bytes(city.get(city.OWN)[0])
-        except OSError as error:
-            print(f"Gridcast's forecasts: {error}")
-    return OWN.read_bytes() if OWN.exists() else b""
-
-
-def read_public():
-    if old(PUBLIC):
-        kept = PUBLIC.read_bytes() if PUBLIC.exists() else b"{}"
-        try:
-            kept = json.dumps(record.public_days(city.get(city.LIST)[0], json.loads(kept), lambda name: city.get(city.PUBLIC + name)[0])).encode()
+            public = record.public_days(city.get(city.LIST)[0], kept, lambda name: city.get(city.PUBLIC + name)[0])
+            new = record.with_official(json.loads(city.get(city.OWN)[0]), kept | public, official)
         except (OSError, ValueError) as error:
-            print(f"The public forecasts: {error}")
-        PUBLIC.write_bytes(kept)
-    return PUBLIC.read_bytes()
+            print(f"Gridcast's forecasts: {error}")
+        else:
+            OWN.write_text(json.dumps(new[0]), encoding="utf-8")
+            PUBLIC.write_text(json.dumps(new[1]), encoding="utf-8")
+    return file.read_bytes() if file.exists() else b""
 
 
 def read_others():
@@ -93,9 +98,9 @@ def read(name):
     if name == service.CITY:
         return read_city()
     if name == service.FORECAST:
-        return read_forecast()
+        return read_own(OWN)
     if name == service.PUBLIC:
-        return read_public()
+        return read_own(PUBLIC)
     if name == service.DAILY:
         file = Path(__file__).with_name(".score.jsonl")
         return file.read_bytes() if file.exists() else b""
@@ -115,7 +120,7 @@ ROUTES = {
     "/api/real": lambda: real.real(read),
     "/api/scores": lambda: service.scores(read),
     "/api/method": lambda: service.method(read),
-    "/api/daily": lambda: service.daily(read),
+    "/api/daily": lambda: service.daily(read, datetime.now(timezone.utc)),
     "/api/record": lambda: record.record(read, datetime.now(timezone.utc)),
     **{f"/api/days/{year}": lambda year=year: record.days(read, year, datetime.now(timezone.utc)) for year in record.YEARS},
     **{f"/api/letters/{month}": lambda month=month: record.letters(read, month, datetime.now(timezone.utc)) for month in record.MONTHS},

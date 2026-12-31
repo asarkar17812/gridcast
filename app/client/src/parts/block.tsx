@@ -5,7 +5,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import type { Days, Line } from '../api';
 import { rect } from '../street/plan';
-import { COAL, PAPER, ROAD, useWalls } from '../theme';
+import { COAL, DRAWN, PAPER, ROAD, useWalls } from '../theme';
 import { T } from './basics';
 import { MONTHS, shapeOf, useSpan } from './house';
 import { Cornice, Scaffold, Shop, SKIES, Skyline, Snow, Tank, WALLS, winter } from './masonry';
@@ -69,16 +69,16 @@ export function Block({ data: { year, days, months }, found, open }: Props) {
     onPointerLeave: () => setSign(undefined),
   }) as object;
   return (
-    <View onLayout={onLayout} style={{ height }}>
+    <View onLayout={onLayout} style={[{ height }, DRAWN]}>
       {drawn}
       {sign && <View pointerEvents="none" style={[styles.frame, { left: sign.x - 4, top: sign.y - 4, width: plan.w + 8, height: plan.h + 8 }]}/>}
       {houses.map(({ month, x, top, base, built }) => {
-        const { days: many, miss } = months[month], name = one ? MONTHS[month] : MONTHS[month].slice(0, 3);
+        const { days: many, miss, over } = months[month], name = one ? MONTHS[month] : MONTHS[month].slice(0, 3);
         const place = { left: x, width: lot, top, height: base - top }, kind = one ? 'phoneSign' : 'sill', short = one && lot < 104 ? name.slice(0, 3) : name;
         if (!built) return <View key={month} style={[styles.house, place]} aria-hidden><View style={[styles.plate, { top: base - top - foot + 4 }]}><T kind={kind} color={COAL} style={styles.middle}>{short}</T></View></View>;
         return (
-          <Pressable key={month} role="button" {...{ dataSet: { house: '' } }} style={[styles.house, place]} onPress={() => open(month + 1)} {...point(month)}
-            aria-label={`${MONTHS[month]} ${year}${miss ? `, ${many} days. Gridcast ${miss.gridcast} megawatts off on average, simple rule ${miss.simple_rule}, grid operator ${miss.operator}` : ''}. Show the month`}>
+          <Pressable key={month} role="button" {...{ dataSet: { house: '', spot: `${year}-${month + 1}` } }} style={[styles.house, place]} onPress={() => open(month + 1)} {...point(month)}
+            aria-label={`${MONTHS[month]} ${year}${miss ? `, ${many} days scored${over ? '' : ' so far'}. Gridcast ${miss.gridcast} megawatts off on average, simple rule ${miss.simple_rule}, grid operator ${miss.operator}` : ''}. Show the month`}>
             <T aria-hidden kind={kind} color={PAPER} style={[styles.name, { top: base - top - foot + (one ? 3 : 1) }]}>{short}</T>
           </Pressable>
         );

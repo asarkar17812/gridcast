@@ -1,7 +1,9 @@
 """python -m pytest app/api      needs pytest; boto3 is replaced by a stand-in, so nothing is sent anywhere."""
+import contextlib
 import hashlib
 import json
 import re
+import socket
 import sys
 import threading
 import types
@@ -32,8 +34,9 @@ NOON = datetime(2026, 12, 26, 17, tzinfo=timezone.utc)  # in New York
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
     """What this computer would ask the internet for is empty."""
-    for name in ("read_city", "read_days", "read_forecast", "read_public", "read_others"):
+    for name in ("read_city", "read_days", "read_others"):
         monkeypatch.setattr(local, name, lambda: b"")
+    monkeypatch.setattr(local, "read_own", lambda file: b"")
 
 
 def files(made_up):
@@ -171,6 +174,18 @@ def test_the_method_has_the_numbers_of_the_model_notes():
     assert got["kinds"][-1]["miss"] == [-2.9, -10.4, 1.6]  # where Gridcast is no better it says so
 
 
+def test_the_official_model_has_the_numbers_of_its_study():
+    """docs/combined_2027.md and docs/together.md state the same results."""
+    got = service.method(files({service.PUBLIC: json.dumps({service.OFFICIAL: {}})}))["together"]
+    combined, together = ((local.ROOT / f"docs/{name}.md").read_text(encoding="utf-8") for name in ("combined_2027", "together"))
+    cell, misses = lambda cut: "{}% ({} to {})".format(*cut), got["misses"]
+    whole, *years = got["cuts"]
+    assert f"| {cell(whole['simple_rule'])} | {misses['simple_rule']} → {misses['gridcast']} |" in combined
+    assert f"| {cell(whole['backup'])} | {misses['backup']} → {misses['gridcast']} |" in together
+    assert all(f"| {year['name']} | {cell(year['backup'])} |" in together for year in years)
+    assert (got["days"], got["inside_90"]) == (684, 93) and service.method(local.read)["together"] is None
+
+
 def test_what_each_part_adds_has_the_numbers_of_the_study():
     """docs/what_each_part_adds.md states the same results. The parts add up to the whole."""
     got, study = service.method(local.read)["adds"], (local.ROOT / "docs/what_each_part_adds.md").read_text(encoding="utf-8")
@@ -269,7 +284,7 @@ def test_tomorrow_is_left_out_until_its_forecast_is_there():
 def test_the_forecast_of_ten_o_clock_comes_before_the_evenings():
     ten, evening, same_day = own("2026-12-27"), own("2026-12-27", made="21:00", middle=5300), own("2026-12-27", made="06:00", middle=5400)
     both = json.dumps(json.loads(ten) | {"forecasts": [each for file in (evening, same_day, ten) for each in json.loads(file)["forecasts"]]})
-    middle = lambda file: {hour["q50"] for _, hours in service.forecasts(file).values() for hour in hours.values()}
+    middle = lambda file: {hour["q50"] for _, hours, _ in service.forecasts(file).values() for hour in hours.values()}
     assert (middle(both), middle(evening), middle(same_day)) == ({5200}, {5300}, set())
 
 
@@ -488,19 +503,47 @@ def test_the_home_table_adds_up():
     assert home["coolers"] == "1,900" and "2.3 million" in home["city"]
 
 
+def _daily(scores, day="2027-01-20"):
+    return service.daily(lambda name: scores if name == service.DAILY else b"", service.midnight(day) + timedelta(hours=12))
+
+
 def test_the_daily_scores_start_empty_and_then_show_all_three():
-    before = service.daily(lambda name: b"")
-    assert before["so_far"] is None and not before["days"] and "It starts on January 1" in before["words"]
-    first = service.daily(lambda name: daily_scores((81.23, 95.4, 88.01)))
-    assert first["so_far"] == {"gridcast": 81, "operator": 95, "simple_rule": 88, "days": 1}
-    assert first["words"].startswith("This covers one day so far, which says little about the year and nothing about summer. The score is unfinished and decides nothing.")
-    mixed = service.daily(lambda name: daily_scores((80, 90, 85), "not on GitHub before the day began", None, (100, 90, 95)) + b'{"day": "2027-01-05"')  # one still being written
-    assert mixed["so_far"] == {"gridcast": 90, "operator": 90, "simple_rule": 90, "days": 2}
-    assert [(day["title"], day["counts"], day["why"], day["gridcast"]) for day in mixed["days"]] == [
-        ("Fri, Jan 1", True, None, 80), ("Sat, Jan 2", False, "not on GitHub before the day began", None), ("Sun, Jan 3", True, None, None), ("Mon, Jan 4", True, None, 100)]
-    assert service.daily(lambda name: daily_scores("no forecast was saved"))["so_far"] is None
-    late = service.daily(lambda name: daily_scores(*[(80, 90, 85)] * 9).replace(b"2027-01-", b"2027-06-"))["words"]
-    assert "summer" not in late and "decides nothing" in late
+    before = _daily(b"")
+    assert before["so_far"] is None and not before["days"] and before["words"].startswith("It runs from January 1 to December 31, 2027.")
+    first = _daily(daily_scores((81.23, 95.4, 88.01)))
+    assert first["so_far"] is None and first["days"][0]["operator"] == 95  # an average needs ten scored days
+    assert first["words"].startswith("So far one day is scored. That says little about a year and nothing about summer. The score is unfinished and decides nothing.")
+    mixed = _daily(daily_scores(*[(80, 90, 85)] * 8, "not on GitHub before the day began", None, (100, 90, 95), (120, 90, 125)) + b'{"day": "2027-01-13"')  # one still being written
+    assert mixed["so_far"] == {"gridcast": 86, "operator": 90, "simple_rule": 90, "days": 10}
+    assert [(day["title"], day["counts"], day["why"], day["gridcast"]) for day in mixed["days"][7:11]] == [
+        ("Fri, Jan 8", True, None, 80), ("Sat, Jan 9", False, "not on GitHub before the day began", None), ("Sun, Jan 10", True, None, None), ("Mon, Jan 11", True, None, 100)]
+    june, july = (_daily(daily_scores(*[(80, 90, 85)] * 9).replace(b"2027-01-", f"2027-{month}-".encode()), f"2027-{month}-20")["words"] for month in ("06", "07"))
+    assert "nothing about summer" in june and "summer" not in july and "decides nothing" in july  # a few days in June are no summer
+    assert before["result"] is None and first["result"] == "The result comes once, on or after March\u00a01, 2028."
+
+
+@pytest.mark.parametrize("day, scored, title, words", [
+    ("2026-12-31", 0, "The 2027 test starts on January 1", "It runs from January 1 to December 31, 2027."),
+    ("2027-01-01", 0, "The 2027 test has begun", "It runs from January 1 to December 31, 2027."),
+    ("2027-01-02", 1, "The 2027 test: 1 day scored so far", "So far one day is scored."),
+    ("2027-01-12", 11, "The 2027 test: 11 days scored so far", "So far 11 days are scored."),
+    ("2027-12-31", 28, "The 2027 test: 28 days scored so far", "So far 28 days are scored."),
+    ("2028-01-01", 28, "The test year is over, with 28 days scored", "The year is over, with 28 days scored."),
+])
+def test_the_words_about_the_test_are_right_on_any_day(day, scored, title, words):
+    now, scores = service.midnight(day) + timedelta(hours=12), [(80, 90, 85)] * scored
+    said = service.daily(lambda name: daily_scores(*scores) if name == service.DAILY else b"", now)["words"]
+    top = record.record(in_2027(scores, max(scored, 1), now), now)["test"]
+    assert (top["title"].replace("\u00a0", " "), said.replace("\u00a0", " ")[:len(words)]) == (title, words)
+    assert ("practice" in top["note"]) == (day < "2027") and ("March\u00a01, 2028" in top["note"]) == (day > "2027")
+    assert day < "2028" or "so far" not in (top["title"] + said).lower()
+
+
+def test_the_record_ends_with_the_test():
+    now = datetime(2028, 1, 3, 17, tzinfo=timezone.utc)
+    names = ["2027-12-30", "2027-12-31", "2028-01-01", "2028-01-02", "2028-01-03"]
+    got = record.record(lambda name: ledger(*names) if name == service.LEDGER else local.read(name), now)
+    assert got["last"] == "2027-12-31" and (got["days"], got["entries"]) == (2, 5)
 
 
 def _record(saved):
@@ -518,26 +561,33 @@ def test_the_record_says_whether_tomorrow_is_in():
 def test_the_record_counts_gaps_and_late_days_and_leaves_out_a_line_still_being_written():
     saved = ledger("2027-01-01", "2027-01-03", "2027-01-04", late=["2027-01-03"]) + b'{"day": "2027-01-05", "set": "ma'
     got = _record(saved)
-    assert (got["days"], got["entries"], got["missed"]) == (3, 3, 2)  # the 2nd is missing and the 3rd came a minute late
+    assert (got["days"], got["entries"], got["missed"]) == (2, 3, 2)  # the 2nd is missing and the 3rd came a minute late
     empty = _record(b"")
     assert (empty["days"], empty["newest"]) == (0, [])
 
 
-def published(*days, wrong=None, at=-14.3):
+def chained(*lines):
+    """A list in which each line holds the code of the one before."""
+    out, before = [], None
+    for line in lines:
+        out.append(json.dumps(line | {"previous_line_sha256": before}).encode())
+        before = hashlib.sha256(out[-1]).hexdigest()
+    return b"".join(line + b"\n" for line in out)
+
+
+def published(*days, wrong=None, at=-14.3, middle=5200):
     """GitHub's public list and its files, made up. The file of the day `wrong` was changed after its code was listed."""
-    lines, files, before = [], {}, None
+    lines, files = [], {}
     for day in days:
         for made in ("10:00", "21:00"):
             name = f"days/{day}.{made[:2]}.json"
-            saved = json.loads(own(day))
+            saved = json.loads(own(day, middle=middle))
             files[name] = json.dumps({"levels": saved["levels"], **saved["forecasts"][0], "made": made}).encode()
             published_at = service.new_york(service.midnight(day) + timedelta(hours=at)).isoformat()
-            line = json.dumps({"day": day, "made": made, "published_at": published_at, "file": name, "file_sha256": hashlib.sha256(files[name]).hexdigest(), "previous_line_sha256": before}).encode()
-            before = hashlib.sha256(line).hexdigest()
-            lines.append(line + b"\n")
+            lines.append({"day": day, "made": made, "published_at": published_at, "file": name, "file_sha256": hashlib.sha256(files[name]).hexdigest(), "record_sha256": "c" * 64})
         if day == wrong:
             files[f"days/{day}.10.json"] += b" "
-    return b"".join(lines), files
+    return chained(*lines), files
 
 
 def test_the_public_forecasts_are_read_once_and_a_changed_one_is_refused():
@@ -553,6 +603,145 @@ def test_the_public_forecasts_are_read_once_and_a_changed_one_is_refused():
         record.public_days(listed, {}, files.get)
     with pytest.raises(ValueError, match="does not fit"):
         record.public_days(listed.split(b"\n", 1)[1], {}, files.get)
+
+
+def official(*days, at=-13.6, decided=None, **others):
+    """The official model's files on GitHub, made up: its list, the newest forecasts, and which model's forecast is the one of record."""
+    listed, files = published(*days, at=at, middle=5300)
+    said = {} if decided is None else {"record.jsonl": chained(*({"day": day, "made": "10:00", "model": model} for day, model in decided.items()))}
+    return (files | {"ledger.jsonl": listed, "latest.json": own(*days, middle=5300)} | said | others).get
+
+
+def both(official, *days, before=None):
+    """What the hourly run keeps when the backup model has made a forecast for each of these days."""
+    listed, files = published(*days)
+    public = record.public_days(listed, {}, files.get) | ({service.OFFICIAL: before} if before else {})
+    newest, public = record.with_official(json.loads(own(*days)), public, official)
+    return {service.FORECAST: json.dumps(newest).encode(), service.PUBLIC: json.dumps(public).encode(), service.LEDGER: ledger(*days)}
+
+
+@pytest.mark.parametrize("hour, words", [(10, "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it."),
+                                         (11, "The main model's forecast is late, so this one is from Gridcast's backup model.")])
+def test_the_backup_model_shows_until_the_official_forecast_is_there(hour, words):
+    now, days = service.midnight("2027-02-05") + timedelta(hours=hour), ("2027-02-05", "2027-02-06")
+    shown = lambda files: [(day["hours"][0]["q50"], day["backup"]) for day in service.live(lambda name: ({service.CITY: json.dumps(known_city(now))} | files).get(name) or local.read(name), now)["days"]]
+    assert shown(both(official(days[0]), *days)) == [(5300, None), (5200, words)]
+    assert shown(both(official(*days), *days)) == [(5300, None), (5300, None)]
+    assert shown(both(official(days[1]), *days)) == [(5200, "A forecast by Gridcast's backup model, not a measurement. The main model had no usable forecast in time."), (5300, None)]
+
+
+def test_only_an_official_forecast_that_was_in_time_counts():
+    now, days = service.midnight("2027-02-05") + timedelta(hours=12), ("2027-02-04", "2027-02-05")
+    def shown(official):
+        letters = record.record(files(both(official, *days)), now)["newest"]
+        return [(letter["band"][0][1], letter["backup"], letter["public"]["official"], letter["saved"]["checksum"][0]) for letter in letters[::-1]]
+    in_time, stood_in = (5300, None, True, "c"), (5200, "The backup model stood in on this day.", False, "f")
+    assert shown(official(*days)) == [in_time, in_time]
+    assert shown(official(*days, at=0)) == [stood_in, stood_in]  # published at midnight, when the day had begun
+    assert shown(official(*days, decided={days[0]: "frozen"})) == [stood_in, in_time]  # what the daily run decided goes first
+    assert shown(official(*days, at=0, decided={days[0]: "combined"})) == [in_time, stood_in]
+    late = record.record(files(both(official(days[0]), *days, "2027-02-06")), now)["newest"][0]
+    assert (late["day"], late["backup"]) == ("2027-02-06", "The main model's forecast is late, so this one is from Gridcast's backup model.")
+
+
+def test_without_official_forecasts_nothing_speaks_of_a_backup():
+    days = ("2026-12-28", "2026-12-29")
+    now = service.midnight(days[1]) + timedelta(hours=9)
+    for none in (lambda name: None, official(*days)):  # no such files, or only trials from before the site changed to that model
+        kept = both(none, *days, before={"2027-01-01": {}})  # and what was there before goes
+        assert service.OFFICIAL not in json.loads(kept[service.FORECAST]) and service.OFFICIAL not in json.loads(kept[service.PUBLIC])
+        read = files(kept | {service.CITY: json.dumps(known_city(now))})
+        answers = [service.live(read, now), service.scores(read), record.record(read, now), real.real(read)]
+        assert "backup" not in json.dumps([*answers, service.method(read)]).replace('"backup": null', "") and not any(answer["official"] for answer in answers)
+
+
+def test_the_last_practice_days_show_the_official_models_forecast_on_the_live_page_and_the_backups_on_the_record():
+    now, days = service.midnight("2026-12-30") + timedelta(hours=2), ("2026-12-29", "2026-12-30")
+    def pages(now, *there, backups=days):
+        read = files(both(official(*there), *backups) | {service.CITY: json.dumps(known_city(now))})
+        page = service.live(read, now)
+        return page, [(day["date"], day["hours"][0]["q50"], day["backup"]) for day in page["days"]], {day["day"]: (day["band"][0][1], day["backup"], day["state"]) for day in record.record(read, now)["newest"]}
+    page, live, kept = pages(now, days[1])
+    assert live == [("2026-12-30", 5300, None)] and page["official"] and page["next"] == "Tomorrow's forecast comes by about 11 AM."
+    assert kept == {"2026-12-29": (5200, None, "practice"), "2026-12-30": (5200, "The backup model's forecast, as on every practice day. The Live page shows the main model's.", "practice")}
+    _, live, kept = pages(now + timedelta(hours=8), days[1], backups=(*days, "2026-12-31"))
+    assert [day[1:] for day in live] == [(5300, None), (5200, "This forecast is from Gridcast's backup model. The main model's usually comes before 11\u00a0AM and replaces it.")]
+    assert kept["2026-12-31"][1] is None  # the Live page shows the same one
+    _, _, kept = pages(now + timedelta(days=1), days[1], backups=(*days, "2026-12-31"))
+    assert kept["2026-12-30"][1] == "The backup model's forecast, as on every practice day. The Live page showed the main model's."
+
+
+def test_from_then_on_the_days_of_2026_are_a_replay_with_its_model():
+    now, days = service.midnight("2026-12-31") + timedelta(hours=12), ("2026-12-30", "2026-12-31", "2027-01-01")
+    read = files(both(official(*days), *days) | {service.CITY: json.dumps(known_city(now))})
+    page = service.live(read, now)
+    assert [(day["date"], day["hours"][0]["q50"], day["backup"]) for day in page["days"]] == [("2026-12-31", 5300, None), ("2027-01-01", 5300, None)] and page["official"]
+    assert all(answer["official"] for answer in (service.scores(read), record.record(read, now), real.real(read))) and service.method(read)["together"]
+    assert [letter["public"]["official"] for letter in record.record(read, now)["newest"]] == [True, False, False]  # the first day of the test, and two of practice
+    said = service.scores(read)
+    assert said["summary"] == ("Gridcast's forecasts for January to November 2026 were made afterward. Their average miss was 15% smaller than a simple rule's and 18% smaller than the grid operator's. "
+                               "There was no clear difference in the busiest hours.")
+    assert said["limits"][0] == service.REPLAY and "It missed by 119\u00a0megawatts on average, 4% less than the simple rule. It was finished before it was scored on 2026" in said["limits"][1]
+    assert [group["gridcast_mw"] for group in said["groups"]] == [106, 77, 184, 302] and said["hottest"] == {"days": 14, "inside_90": 77}
+    assert said["months"]["words"] == "All three missed by the most in July."  # and not how often Gridcast was the closest
+    seen = real.real(read)
+    assert seen["limit"] == service.REPLAY and "On this day, Gridcast was the closest of the three." in [day["words"] for month in seen["months"] for day in month["days"]]
+    whole = record.days(read, 2026, now)
+    assert whole["how"] == "replayed" and whole["all"]["miss"] == {"gridcast": 106, "operator": 130, "simple_rule": 125}
+    assert record.record(read, now)["past"]["title"] == "Most of 2026 was forecast afterward"
+    together = service.method(read)["together"]
+    assert together["of_2026"] == {"gridcast": 106, "backup": 119, "simple_rule": 125}
+    assert [together["held"][n]["held"][2] for n in (0, -1)] == [93, 77] and together["kinds"][0]["miss"] == [14.8, 10.8, 19.4]
+
+
+def test_the_replay_and_the_test_are_on_the_same_days_against_the_same_two():
+    read = files({})
+    for name in (service.TESTS, service.CURVES):
+        test, replay = (json.loads(read(each))["days"] for each in (name, service.REPLAYED[name]))
+        assert [day["day"] for day in test] == [day["day"] for day in replay] and len(test) == 334
+        if name == service.TESTS:
+            assert all(abs(one["mean_miss_mw"][who] - other["mean_miss_mw"][who]) < 0.01 and one["hours"] == other["hours"] for one, other in zip(test, replay) for who in ("operator", "simple_rule"))
+
+
+def test_a_practice_day_keeps_the_name_of_the_model_that_forecast_it():
+    now, days = service.midnight("2027-01-02") + timedelta(hours=12), ("2026-12-30", "2026-12-31", "2027-01-01")
+    seen = {day: json.loads(local.read(service.PAST))["days"]["2026-01-05"] for day in days[:2]}
+    read = files(both(official(*days), *days) | {service.CITY: json.dumps(known_city(now)), service.LEDGER: ledger(*days), service.DAYS: json.dumps(seen)})
+    december = [day for day in real.real(read)["months"][11]["days"]]
+    assert december and all(day["made"].startswith("This forecast was practice for the 2027 test, by the model that is now the backup.") for day in december)
+    early = files(both(official(days[1]), days[1]) | {service.PUBLIC: json.dumps({service.OFFICIAL: {}}), service.CITY: json.dumps(known_city(now))})
+    assert service.live(early, service.midnight(days[1]) + timedelta(hours=6))["next"] == "Tomorrow's forecast comes by about 11 AM."
+
+
+def test_which_days_count_follows_from_the_backups_forecast():
+    now, days = service.midnight("2027-01-05") + timedelta(hours=12), ("2027-01-01", "2027-01-02", "2027-01-03")
+    left_out = b"".join(json.dumps({"day": day, "counts": False, "why": "not on GitHub before the day began", "so_far": {}}).encode() + b"\n" for day in days[:1])
+    read = files(both(official(*days), days[0], days[2]) | {service.DAILY: left_out})
+    first, second = record.letters(read, "2027-01", now)["days"][:2]
+    assert first["why"] == "Not counted, going by the backup model's forecast: not on GitHub before the day began." and first["public"]["official"]
+    assert second["why"] == "The backup model made no forecast, so the day doesn't count." and second["band"][0][1] == 5300  # and the other model's shows
+
+
+@pytest.mark.parametrize("fault, words", [
+    ({"record.jsonl": b'{"day": "2027-02-05", "made": "10:00", "model": "frozen", "previous_line_sha256": "0"}\n'}, "Line 1 of the forecasts of record"),
+    ({"days/2027-02-05.10.json": b"{}"}, "days/2027-02-05.10.json is not the one in the public list"), ({"days/2027-02-05.10.json": None}, "days/2027-02-05.10.json of the official forecasts is not on GitHub"),
+    ({"latest.json": own("2027-02-05", middle=53)}, "holds numbers that can't be right")])
+def test_a_damaged_official_file_is_refused(fault, words):
+    with pytest.raises(ValueError, match=words):
+        both(official("2027-02-05", **fault), "2027-02-05")
+
+
+def test_the_daily_scores_say_on_how_many_days_the_backup_stood_in():
+    lines = [json.loads(line) for line in daily_scores(*[(80, 90, 85)] * 10).splitlines()]
+    for n, line in enumerate(lines):
+        line["record"] = "frozen" if n < 2 else "combined"
+        line["mean_miss_mw"][service.BACKUP], line["so_far"]["mean_miss_mw"][service.BACKUP] = 81, 81.2
+    scores = lambda some: b"".join(json.dumps(line).encode() + b"\n" for line in some)
+    assert _daily(scores(lines[:1]))["words"].endswith("On 1\u00a0day Gridcast's main model had no usable forecast in time, so its backup's forecast was scored.") and "On 2\u00a0days Gridcast's main" in _daily(scores(lines))["words"]
+    assert set(_daily(scores(lines))["so_far"]) == {*service.WHO, "days"}  # a fourth number is for technical readers only
+    backup = lambda some: service.method(files({service.DAILY: scores(some)}))["backup"]
+    assert backup(lines) == {"days": 10, "stood_in": 2, "backup": 81, "gridcast": 80, "simple_rule": 85} and backup(lines[:9]) is None
+    assert "backup" not in _daily(daily_scores((80, 90, 85)))["words"]
 
 
 def beside(*days, wrong=None):
@@ -618,7 +807,7 @@ def test_the_days_of_2027_have_the_scores_of_the_test_and_no_number_of_our_own()
     assert old["all"]["days"] == 334 and old["all"] == record.days(local.read, 2026, NOON)["all"]  # the two years are never averaged together
     letter = record.letters(read, "2027-01", now)["days"][0]
     assert letter["used"] == [5250] * 24 and letter["score"] == {"gridcast": 80, "operator": 90, "simple_rule": 85}
-    assert set(letter) == {"day", "title", "state", "why", "weather", "kinds", "score", "sunrise", "sunset", "over", "saved", "public", "band", "peak", "used", "trial", "others"}  # nothing is worked out from what the city used, nor from the two other forecasts
+    assert set(letter) == {"day", "title", "state", "why", "weather", "kinds", "score", "sunrise", "sunset", "over", "saved", "public", "band", "peak", "used", "trial", "others", "backup"}  # nothing is worked out from what the city used, nor from the two other forecasts
 
 
 def test_the_days_of_2026_are_those_of_the_test():
@@ -641,7 +830,8 @@ def test_the_public_ledger_fits_together():
     assert service.broken(service.entries(local.read(service.LEDGER))) is None
 
 
-def test_the_app_carries_the_newest_answers():
+def test_the_app_carries_the_newest_answers(monkeypatch):
+    monkeypatch.setattr(local, "read_own", lambda file: json.dumps({service.OFFICIAL: {}}).encode())  # the numbers of the model that makes the forecasts now
     carried, now = json.loads(local.SAVED.read_text(encoding="utf-8")), json.loads(json.dumps(local.saved()))
     for each in (carried, now):
         each["real"]["months"][11]["days"] = []  # December's practice days are new every day
@@ -688,7 +878,7 @@ def test_the_local_service_gives_out_nothing_else(address, path):
 
 # On Amazon -------------------------------------------------------------------------------------------------------------
 
-DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.EARLIER.values(), service.ADDS]  # what never changes by itself
+DATA = [service.YEAR, service.PAST, service.SCORES, service.HOTTEST, service.TESTS, service.CURVES, *service.REPLAYED.values(), *service.EARLIER.values(), service.ADDS, service.TOGETHER]  # what never changes by itself
 
 
 class Bucket(dict):
@@ -703,6 +893,7 @@ class Bucket(dict):
 
 @pytest.fixture
 def aws(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", socket.getaddrinfo)  # aws.py changes it, and it is put back after the test
     bucket = Bucket({name: local.read(name) for name in (*DATA, service.LEDGER)})
     boto3 = types.SimpleNamespace(resource=lambda kind: types.SimpleNamespace(Bucket=lambda name: bucket))
     monkeypatch.setitem(sys.modules, "boto3", boto3)
@@ -719,6 +910,35 @@ def test_amazon_gives_the_same_answers_as_this_computer(aws):
     assert json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["days"] >= 3
     assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"] is None  # although the bucket has no such file yet
     assert aws.api({"rawPath": "/api/ledger.jsonl"}, None)["statusCode"] == 404
+
+
+@pytest.mark.parametrize("ask", [lambda aws: aws.fetch("https://a.test"), lambda aws: city.get("https://a.test")[0]])
+def test_a_server_that_takes_no_connection_is_asked_once_more(aws, monkeypatch, ask):
+    faults, waited = [urllib.error.URLError("refused")], []
+
+    def urlopen(request, timeout):
+        if faults:
+            raise faults.pop()
+        return contextlib.nullcontext(types.SimpleNamespace(read=lambda: b"here", headers={"Content-Encoding": None, "Last-Modified": None}))
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(city.time, "sleep", waited.append)
+    assert ask(aws) == b"here" and waited == [city.PAUSE]
+    faults += [urllib.error.URLError("refused")] * 2
+    with pytest.raises(urllib.error.URLError, match="refused"):  # twice in a row: the next hourly run tries again
+        ask(aws)
+    faults += [urllib.error.HTTPError("https://a.test", 404, "Not Found", {}, None)]
+    with pytest.raises(urllib.error.HTTPError):  # an answer is an answer
+        ask(aws)
+    assert waited == [city.PAUSE] * 2
+
+
+def test_amazon_asks_for_no_address_that_it_cannot_reach(aws, monkeypatch):
+    asked = []
+    monkeypatch.setattr(aws, "addresses", lambda *given: asked.append(given) or [])
+    with pytest.raises(OSError):
+        socket.create_connection(("a.test", 443))  # as Python's own web code does
+    assert asked == [("a.test", 443, socket.AF_INET, socket.SOCK_STREAM)]
 
 
 def test_the_copy_of_the_ledger_only_grows(aws, monkeypatch):
@@ -742,7 +962,7 @@ def test_the_daily_scores_are_copied_from_their_first_day_on(aws, monkeypatch):
     assert aws.refresh_daily() == {"scores": 0} and service.DAILY not in aws.bucket
     monkeypatch.setattr(aws, "fetch", lambda address: daily_scores((80, 90, 85)) if address == aws.DAILY_URL else None)
     assert aws.refresh_daily() == {"scores": 1}
-    assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["so_far"]["gridcast"] == 80
+    assert json.loads(aws.api({"rawPath": "/api/daily"}, None)["body"])["days"][0]["gridcast"] == 80
     monkeypatch.setattr(aws, "fetch", lambda address: daily_scores((79, 90, 85), (80, 90, 85)))
     with pytest.raises(ValueError, match="so the copy stays"):
         aws.refresh_daily()
@@ -758,8 +978,8 @@ def test_each_part_of_the_hourly_run_works_without_the_others(aws, monkeypatch, 
     monkeypatch.setattr(city.gather, "__defaults__", (answers,))
     with pytest.raises(ExceptionGroup) as problems:
         aws.refresh({}, None)
-    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, json.JSONDecodeError, KeyError, OSError, KeyError]
-    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_practice", "refresh_others", "refresh_city", "refresh_days"]
+    assert [type(error) for error in problems.value.exceptions] == [ValueError, json.JSONDecodeError, KeyError, KeyError, json.JSONDecodeError, KeyError, OSError, KeyError]
+    assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["refresh_ledger", "refresh_forecast", "refresh_public", "refresh_official", "refresh_practice", "refresh_others", "refresh_city", "refresh_days"]
     assert service.CITY in aws.bucket and service.DAILY in aws.bucket  # kept all the same
     aws.bucket[service.CITY] = json.dumps(known_city(now)).encode()
     assert json.loads(aws.api({"rawPath": "/api/live"}, None)["body"])["days"][0]["made"] is None  # a rough estimate, although the bucket has no forecast yet
@@ -784,6 +1004,32 @@ def test_the_public_forecasts_are_copied_for_the_record(aws, monkeypatch):
     monkeypatch.setattr(aws, "fetch", lambda address: listed if address == city.LIST else files[address.removeprefix(city.PUBLIC)])
     assert aws.refresh_public() == {"public until": "2026-12-26"}
     assert [entry["public"]["file"] for entry in json.loads(aws.api({"rawPath": "/api/record"}, None)["body"])["newest"] if entry["public"]] == ["days/2026-12-26.10.json", "days/2026-12-25.10.json"]
+
+
+def test_the_official_forecasts_stand_beside_the_backups_and_go_with_their_branch(aws, monkeypatch):
+    days = ("2027-01-01", "2027-01-02")
+    listed, backups = published(*days)
+    github = {city.LIST: listed, city.OWN: own(*days), **{city.PUBLIC + name: body for name, body in backups.items()}}
+    there, asked = official(*days), []
+
+    def fetch(address):
+        asked.append(address)
+        if (body := github.get(address) or there(address.removeprefix(city.OFFICIAL))) is None:
+            raise urllib.error.HTTPError(address, 404, "", None, None)
+        return body
+    monkeypatch.setattr(aws, "fetch", fetch)
+    def hourly():
+        asked.clear()
+        return aws.refresh_forecast() | aws.refresh_public() | aws.refresh_official()
+    assert hourly() == {"forecast until": days[1], "public until": days[1], "official until": days[1]}
+    both = [aws.bucket[name] for name in (service.FORECAST, service.PUBLIC)]
+    assert all(service.OFFICIAL in json.loads(body) for body in both)
+    hourly()
+    assert [aws.bucket[name] for name in (service.FORECAST, service.PUBLIC)] == both and not any("/days/" in address for address in asked)  # each file is read once
+    aws.refresh_public()
+    assert aws.bucket[service.PUBLIC] == both[1]  # one step alone takes nothing from the other
+    there = {}.get
+    assert hourly()["official until"] is None and aws.bucket[service.FORECAST] == own(*days) and service.OFFICIAL not in json.loads(aws.bucket[service.PUBLIC])
 
 
 def test_the_two_other_forecasts_go_when_github_has_them_no_more(aws, monkeypatch):
@@ -828,7 +1074,7 @@ def test_both_functions_get_all_the_code_they_need():
 @pytest.fixture
 def built(tmp_path, monkeypatch):
     """A built app of one file of each sort, laid out for Amazon."""
-    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "accuracy.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "assets/font-2e.ttf"):
+    for name in ("+not-found.html", "about.html", "how-it-works.html", "index.html", "accuracy.html", "live.html", "record.html", "scores.html", "year.html", "_expo/static/app-1f.js", "_expo/static/js/+not-found-3c.js", "assets/font-2e.ttf"):
         file = tmp_path / "dist" / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"new {name}")
@@ -847,6 +1093,11 @@ def test_publishing_sends_everything_but_the_ledger_and_the_pages_last(built, mo
     assert copies == [("s3://data", "*.json"), ("s3://site/_expo/static", "*.js"), ("s3://site/assets", "*.ttf"),
                       ("s3://site", "*.html"), ("s3://site", "*.js"), ("s3://site", "*.ttf")]
     assert all(call[-4:] == ["--exclude", "_expo/static/*", "--exclude", "assets/*"] for call in calls if call[:2] == ["s3", "sync"] and "s3://site" in call)
+
+
+def test_the_page_for_a_wrong_address_finds_its_script(built):
+    """Amazon's storage reads a plus in an address as a space, so it must find the script under that name."""
+    assert (built / "website/_expo/static/js/ not-found-3c.js").read_text() == "new _expo/static/js/+not-found-3c.js"
 
 
 def test_github_may_write_each_data_file_and_starts_when_a_public_one_changes(built):

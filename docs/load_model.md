@@ -28,6 +28,8 @@ Mean error in MW: how far the forecast was from the real load on average, in eit
 
 The range loss, which scores all seven levels together (their mean pinball loss), fell 7.9% (4 to 12) against the benchmark in 2026.
 
+By root mean square error, where large misses weigh more, the gains of 2026 are smaller: 176.6 MW for this model, 182.0 for the stronger rule (3.0% less) and 185.9 for the ISO forecast (5.0% less). In June to August it was 264.4 against the ISO's 260.6. *Added on 28 December 2026 from the saved scores.*
+
 How much of this comes from each input and each of the three models is measured in [what each part of the forecast adds](what_each_part_adds.md).
 
 ## When to trust it
@@ -74,7 +76,7 @@ Inputs, each used only if it was posted by 10:00 the day before: the ISO load fo
 
 ## Live since 24 December 2026
 
-The frozen model forecasts the next day, every day, before it begins. The record and the rules of the 2027 test are in [forecasts/README.md](../forecasts/README.md). That test compares the model with the stronger simple rule, not with the benchmark used here.
+The frozen model forecasts the next day, every day, before it begins. The record and the rules of the 2027 test are in [forecasts/README.md](../forecasts/README.md). That test compares the model with the stronger simple rule, not with the benchmark used here. *Added on 28 December 2026:* from 1 January 2027 a [new forecast](combined_2027.md) is the one of record, and the test's main question is asked of it. This model goes on every day as its backup and gets its own answer.
 
 ## Reproduce
 
@@ -91,3 +93,10 @@ First run `backfill_nyiso.py`, `backfill_weather.py` and `run_baselines.py`, as 
 Checksums from the moment of freezing are in `data/audit/load_frozen.txt`. Some were taken with Windows line endings, which git does not keep, so in a fresh copy they differ although the content is the same. `forecasts/frozen.json` holds checksums that ignore line endings, and the daily run and `scripts/live_report.py` use those. After the first score `load_score.py` and `load_check.py` changed, only in how intervals are calculated (weeks now run Monday to Sunday) and in a comment; every forecast and error stayed the same. Their earlier versions were not kept, so that rests on the author's word, as does the order of freezing and scoring on 24 December 2026. The 2027 record exists because of this.
 
 A second implementation, written separately from the raw files, reproduced the result and found no use of later information. It is not in the repository.
+
+## No use of later data
+
+*Added on 28 December 2026.* `scripts/look_ahead_check.py` looks for later data in the real tables. For a day of the test it replaces everything published after 10:00 on the day before with nonsense, builds the 60 inputs again and compares them, for that day and all days before it. On each of the 333 days from 1 January to 29 November 2026 not one input changed, while at least 44 of the 60 changed on the days after.
+A single hour of load too many, put in on purpose, is found. [A test](../tests/test_load.py) does the same on made-up tables with every change of the code.
+
+It cannot show two things. Load counts as published two hours after the hour began, which is an assumption, and its history is NYISO's final version. And that each month's fit uses only days that ended at least two days before the month follows from the code, `rolling_forecast` in [`load_score.py`](../src/gridcast/load_score.py), not from this check.

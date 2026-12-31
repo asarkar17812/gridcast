@@ -13,6 +13,7 @@ the model that were compared in docs/each_holiday.md:
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import contextmanager
 from functools import lru_cache
 
@@ -161,21 +162,21 @@ def filled(x: pd.DataFrame, table: pd.DataFrame, schools: bool) -> pd.DataFrame:
 
 
 @contextmanager
-def _own_columns(groups: dict[str, tuple[str, ...]], apart: bool = False):
-    """Give the linear and the weather-driven part a column for each group of kinds, next to the frozen ones."""
+def own_columns(marks: Callable[[pd.DataFrame], dict[str, np.ndarray]]):
+    """Give the linear and the weather-driven part the columns that ``marks`` makes from their inputs, next to the frozen ones."""
     mean_inputs, design = linear.mean_inputs, weather_part.design
-
-    def marks(x: pd.DataFrame) -> dict[str, np.ndarray]:
-        days = pd.DatetimeIndex(x["local_day"].unique())
-        names = x["local_day"].map(kinds(days).mask(moved(days), MOVED) if apart else kinds(days))
-        return {f"is {g}": names.isin(k).to_numpy(float) for g, k in groups.items()}
-
     linear.mean_inputs = lambda x, d: mean_inputs(x, d).assign(**marks(x))
     weather_part.design = lambda x, w, low, high: design(x, w, low, high).assign(**marks(x))
     try:
         yield
     finally:
         linear.mean_inputs, weather_part.design = mean_inputs, design
+
+
+def _marks(x: pd.DataFrame, groups: dict[str, tuple[str, ...]], apart: bool) -> dict[str, np.ndarray]:
+    days = pd.DatetimeIndex(x["local_day"].unique())
+    names = x["local_day"].map(kinds(days).mask(moved(days), MOVED) if apart else kinds(days))
+    return {f"is {g}": names.isin(k).to_numpy(float) for g, k in groups.items()}
 
 
 def moved(days: pd.DatetimeIndex) -> np.ndarray:
@@ -200,7 +201,7 @@ def with_kinds(part: str, way: str, table: pd.DataFrame | None = None, parts: di
     groups = THREE if way == "three marks" else {k: (k,) for k in KINDS + ((MOVED,) if apart else ())}
 
     def fit_predict(xt, yt, x):
-        with _own_columns(groups, apart):
+        with own_columns(lambda z: _marks(z, groups, apart)):
             return call(xt, yt, x)
 
     return fit_predict
