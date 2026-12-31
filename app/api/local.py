@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import areas
 import city
 import kinds
 import real
@@ -109,7 +110,9 @@ def read(name):
     if name == service.PRACTICED:
         file = ROOT / "data/audit/practice_days_2026.json"
         return file.read_bytes() if file.exists() else b""
-    if name in (service.YEAR, service.PAST):
+    if name == areas.LOCAL:
+        return json.dumps(areas.make(read, datetime.now(timezone.utc))).encode()
+    if name in (areas.AREAS, areas.USUAL, service.YEAR, service.PAST):
         return Path(__file__).with_name(name).read_bytes()
     return (ROOT / ("forecasts" if name == service.LEDGER else "data/audit") / name).read_bytes()
 

@@ -15,7 +15,7 @@ from gridcast.timeutil import EASTERN
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import public_forecast as pf  # noqa: E402
-from test_upload import git, place  # noqa: E402, F401
+from test_upload import git, git_calls, place  # noqa: E402, F401
 
 OFFSETS = 50.0 * np.arange(-3, 4)
 SECRET = 7777.25  # what stands in for NYISO's numbers in the saved files: it must never get out
@@ -207,7 +207,7 @@ def test_the_second_copy_takes_the_newer_latest_file_and_replaces_no_forecast(sa
     assert pf.second_copy(copy) == (0, [f"days/{kept.name} in the copy differs and was left alone"]) and kept.read_bytes() == b"{}\n"
 
 
-def test_forecasts_go_to_their_own_branch_and_a_published_one_is_never_replaced(place, monkeypatch):  # noqa: F811
+def test_forecasts_go_to_their_own_branch_and_a_published_one_is_never_replaced(place, monkeypatch, git_calls):  # noqa: F811
     here, there = place
     monkeypatch.setattr(bronze, "ROOT", here)
     monkeypatch.setattr(live, "OUT", here / "forecasts")
@@ -228,7 +228,8 @@ def test_forecasts_go_to_their_own_branch_and_a_published_one_is_never_replaced(
     pf.publish_all(at("2027-01-01 21:25"))
     assert pf.upload(here) == "1 forecast uploaded" and git(there, "rev-list", "--count", "public-forecast") == "3"
     pf.publish_all(at("2027-01-04 06:20"))  # only latest.json changes: its days have moved on
-    assert pf.upload(here) == "latest.json uploaded"
+    git_calls.clear()
+    assert pf.upload(here) == "latest.json uploaded" and git_calls.count("hash-object") == 1  # git is started for what is new, not for every forecast of the year
     (pf.home() / "days" / "2027-01-02.10.json").write_bytes(b"{}\n")
     with pytest.raises(RuntimeError, match="is not the uploaded one"):
         pf.upload(here)

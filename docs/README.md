@@ -105,6 +105,7 @@ Three early studies, marked †, have no plan on their page. A pass changes no f
 
 | Question | Answer | Judged on |
 |---|---|---|
+| [How much electricity does each district use?](local_demand.md) | **An estimate for 58 districts.** Over a year it hadn't seen, a typical ZIP code area's part of the city was off by 4.3%. When a district uses it can't be checked hour by hour | July 2025–June 2026 |
 | [Can power outages be forecast?](power_outages.md) | **By district yes, for reports to 311; by borough not shown.** The score, *surprise*, was 3.2% (97.5% interval 2.2 to 4.4) lower than with the usual chance of the season. Less than half of that comes from the weather | 2022–2026 |
 
 ## Feasibility and the battery

@@ -12,9 +12,9 @@
     "programs": {"at": [1, 2], "title": "The job's programs", "text": "run one after another from the project folder"},
     "bucket": {"at": [0, 3], "title": "Private bucket", "text": "a copy of data and forecasts, after each job"},
     "github": {"at": [1, 3], "title": "GitHub", "text": "records, and Gridcast's own forecasts", "look": "ours"},
-    "look": {"at": [1, 4], "title": "Small function outside", "text": "reads GitHub 6 times a day", "look": "question"},
+    "look": {"at": [1, 4], "title": "Small function outside", "text": "reads GitHub 7 times a day", "look": "question"},
     "mail": {"at": [1, 5], "title": "E-mail", "text": "something is missing or wrong"}
   },
   "arrows": [["schedule", "container", "starts"], ["disk", "container"], ["container", "programs"], ["sources", "programs"], ["programs", "bucket"], ["programs", "github"], ["github", "look"], ["look", "mail", "missing"], ["programs", "mail", "checking jobs", "right"]],
-  "alt": "Flow chart of one daily job. A schedule names a job at set New York times and starts a container, which sees the network disk with the project folder: code, data and forecasts. The job's programs run one after another from the project folder, with files from NYISO and the Weather Service. They put records and Gridcast's own forecasts on GitHub, and after each job data and forecasts are copied to a private bucket. A small function outside reads GitHub 6 times a day and sends an e-mail if something is missing. The checking jobs send an e-mail if something is wrong."
+  "alt": "Flow chart of one daily job. A schedule names a job at set New York times and starts a container, which sees the network disk with the project folder: code, data and forecasts. The job's programs run one after another from the project folder, with files from NYISO and the Weather Service. They put records and Gridcast's own forecasts on GitHub, and after each job data and forecasts are copied to a private bucket. A small function outside reads GitHub 7 times a day and sends an e-mail if something is missing. The checking jobs send an e-mail if something is wrong."
 }

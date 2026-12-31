@@ -7,6 +7,7 @@ of the forecasts of record, of the lines of others and of the time-stamps:
 - each record is whole, its lines hold together, and GitHub has the same lines
 - the newest files are those that the lines name
 - the forecasts that are due by now are saved, published and stamped, and days long over are scored
+- the files that NYISO shows for only ten days have a copy here (gridcast/capture.py)
 - the project folder holds main's code, unchanged
 
 Lines of today's logs that name trouble are shown as notes: most of it is made good by a later run, and what is not shows above.
@@ -25,7 +26,7 @@ import operator_and_rule  # noqa: E402
 import public_combined  # noqa: E402
 import public_forecast  # noqa: E402
 import time_stamps  # noqa: E402
-from gridcast import combined_run, evening_run, live, noon_run, today_run  # noqa: E402
+from gridcast import capture, combined_run, evening_run, live, noon_run, today_run  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.upload import LEDGER, Git  # noqa: E402
 
@@ -33,6 +34,7 @@ DAY = pd.Timedelta(days=1)
 NEWEST = 14  # lines whose files are read again each time
 FIRST_SCORED = pd.Timestamp("2027-01-01")
 NOTED = pd.Timedelta(hours=8)  # so long after its time to be public it must be noted which forecast is the one of record. The list may wait six hours for a file
+UNCOPIED = 3  # days after which a file of NYISO's without a copy is told: nine tries have failed by then, and a week is left to act
 TROUBLE = "FAILED", "UPLOAD", "SECOND COPY", "NOT PUBLISHED", "NO STAMP", "WARNING", "AT RISK"
 
 
@@ -131,6 +133,11 @@ def stamping() -> list[str]:
     return out + [f"the newest daily line has no stamp from {a}" for a in time_stamps.AUTHORITIES if line and (line[0], a) not in have]
 
 
+def first_files(now: pd.Timestamp) -> list[str]:
+    missing = capture.at_risk(lambda: now, UNCOPIED)
+    return [f"no copy yet of {', '.join(missing)}. NYISO shows them for about {capture.ONLINE} days"] if missing else []
+
+
 def code(git: Git) -> list[str]:
     changed = [line[3:] for line in git("status", "--porcelain", "--untracked-files=no").decode().splitlines()]
     changed = [name for name in changed if name != LEDGER]  # it has its lines before they are uploaded, and is compared with GitHub's above
@@ -151,7 +158,7 @@ def look_over(now: pd.Timestamp) -> list[str]:
     """Everything that is wrong. A check that fails itself is named and does not stop the others."""
     git = Git(bronze.ROOT)
     checks = {name: lambda r=record: look_at(r, git, now) for name, record in records().items()}
-    checks |= {"published": lambda: not_published(now), "scores": lambda: scoring(now), "stamps": stamping, "code": lambda: code(git)}
+    checks |= {"published": lambda: not_published(now), "scores": lambda: scoring(now), "stamps": stamping, "NYISO's first files": lambda: first_files(now), "code": lambda: code(git)}
     out = []
     for name, check in checks.items():
         try:

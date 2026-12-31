@@ -14,7 +14,7 @@ from gridcast.timeutil import EASTERN
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import time_stamps as ts  # noqa: E402
-from test_upload import git, place  # noqa: E402, F401
+from test_upload import git, git_calls, place  # noqa: E402, F401
 
 
 def reply_for(checksum: str, time: str = "20270101154500Z", status: int = 0) -> bytes:
@@ -189,7 +189,7 @@ def test_the_list_of_the_rules_is_up_to_date():
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
-def test_stamps_go_to_their_own_branch_and_nothing_there_is_replaced(place, monkeypatch):  # noqa: F811
+def test_stamps_go_to_their_own_branch_and_nothing_there_is_replaced(place, monkeypatch, git_calls):  # noqa: F811
     here, there = place
     monkeypatch.setattr(bronze, "ROOT", here)
     monkeypatch.setattr(live, "OUT", here / "forecasts")
@@ -213,7 +213,9 @@ def test_stamps_go_to_their_own_branch_and_nothing_there_is_replaced(place, monk
     git(here, "push", "--quiet", "origin", "main")
     main = git(there, "rev-parse", "main")
     ts.stamp_all(get)
+    git_calls.clear()
     assert ts.upload(here) == "2 stamps uploaded" and len(git(there, "ls-tree", "-r", "--name-only", "time-stamps").split()) == 6
+    assert git_calls.count("hash-object") == 3  # the two new stamps and the longer list: by the end of a year ten thousand stamps are kept
     next((ts.home() / "daily").glob("*.tsr")).write_bytes(b"another reply")  # a kept stamp is never replaced on the branch
     with pytest.raises(RuntimeError, match="is not the uploaded one"):
         ts.upload(here)

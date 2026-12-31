@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
@@ -29,7 +30,7 @@ sys.path[:0] = [str(HERE.parent / "src")]
 from gridcast import combined_run, evening_run, live, noon_run, today_run  # noqa: E402
 from gridcast.ingestion import bronze  # noqa: E402
 from gridcast.timeutil import EASTERN  # noqa: E402
-from gridcast.upload import Git, clear_old_lock  # noqa: E402
+from gridcast.upload import Git, blob_id, clear_old_lock  # noqa: E402
 
 AUTHORITIES = {"digicert": "http://timestamp.digicert.com", "sectigo": "http://timestamp.sectigo.com"}  # each is asked for every line
 RECORDS = {"daily": lambda: live.OUT / "ledger.jsonl", "evening": evening_run.ledger_path, "today": today_run.ledger_path, "noon": noon_run.ledger_path,
@@ -169,18 +170,24 @@ def check() -> dict:
     """Every listed stamp read again from its file: is it the listed file, granted, of its line, with the listed time? And for
     each record of forecasts, the days whose line was stamped in time: by a stamp of that line or of a later one, before the
     day began, or for the same-day forecast before 07:00 and for the noon forecast before 13:00."""
-    wrong, by_record = [], {}
-    for s in stamps():
-        path = home() / s["file"]
+    def trouble(s: dict) -> str | None:
         try:
-            if live.sha(path.read_bytes()) != s["reply_sha256"]:
+            reply = (home() / s["file"]).read_bytes()
+            if live.sha(reply) != s["reply_sha256"]:
                 raise ValueError("the file is not the listed one")
-            if time_in(path.read_bytes(), s["line_sha256"]) != pd.Timestamp(s["time"]):
+            if time_in(reply, s["line_sha256"]) != pd.Timestamp(s["time"]):
                 raise ValueError("the stamp gives another time than the list")
-            by_record.setdefault(s["record"], {}).setdefault(s["line_sha256"], []).append(pd.Timestamp(s["time"]))
         except (OSError, ValueError) as exc:
-            wrong.append(f"{s['file']}: {exc}")
-    out = {"stamps": len(stamps()), "stamps that cannot be read again": wrong, "records": {}}
+            return f"{s['file']}: {exc}"
+
+    listed, wrong, by_record = stamps(), [], {}
+    with ThreadPoolExecutor(16) as pool:  # some thousand files by the end of a year, and a network disk takes a moment for each
+        for s, problem in zip(listed, pool.map(trouble, listed)):
+            if problem:
+                wrong.append(problem)
+            else:
+                by_record.setdefault(s["record"], {}).setdefault(s["line_sha256"], []).append(pd.Timestamp(s["time"]))
+    out = {"stamps": len(listed), "stamps that cannot be read again": wrong, "records": {}}
     for record, times in by_record.items():
         lines = bronze.read_jsonl(RECORDS[record]())
         out["records"][record] = {"lines": len(lines), "lines with a stamp of their own": sum(live.sha(raw) in times for raw, _ in lines)}
@@ -235,7 +242,9 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
         git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, f"+refs/heads/{branch}:{tracked}")
         parent = git.line("rev-parse", tracked)
         there = {name: blob for _, _, blob, name in (line.replace("\t", " ").split(" ", 3) for line in git.line("ls-tree", "-r", parent).splitlines())}
-    files = {path.relative_to(home()).as_posix(): path for path in sorted(home().rglob("*")) if path.is_file() and (path.suffix == ".tsr" or path.name == index_path().name)}
+    names = sorted(path.relative_to(home()).as_posix() for path in [index_path()] * index_path().exists() + list(home().glob("*/*.tsr")))
+    with ThreadPoolExecutor(16) as pool:
+        files = dict(zip(names, pool.map(lambda name: (home() / name).read_bytes(), names)))
     new = 0
     with tempfile.TemporaryDirectory() as folder:
         index = str(Path(folder) / "index")
@@ -243,13 +252,12 @@ def upload(root: Path | None = None, remote: str = "origin", branch: str = BRANC
             git("read-tree", parent, index=index)
         else:
             git("update-index", "--add", "--cacheinfo", f"100644,{git.line('hash-object', '-w', '--no-filters', '--stdin', data=NOTE)},README.md", index=index)
-        for name, path in files.items():
-            data = path.read_bytes()
-            blob = git.line("hash-object", "-w", "--no-filters", "--stdin", data=data)
-            if there.get(name) == blob:
+        for name, data in files.items():
+            if there.get(name) == blob_id(data):
                 continue
             if name in there and not (name == index_path().name and data.startswith(git("cat-file", "blob", there[name]))):
                 raise RuntimeError(f"{name} here is not the uploaded one, so nothing was uploaded")
+            blob = git.line("hash-object", "-w", "--no-filters", "--stdin", data=data)
             git("update-index", "--add", "--cacheinfo", f"100644,{blob},{name}", index=index)
             new += name != index_path().name
         tree = git.line("write-tree", index=index)

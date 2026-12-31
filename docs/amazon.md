@@ -5,7 +5,7 @@
 Gridcast's daily forecasts and their records are made on Amazon, with no computer of the author's. A schedule starts a container for each job, and e-mails
 report forecasts that are missing and records that do not hold together. [Words used here](words.md).
 
-<img src="images/amazon_jobs.svg" width="820" alt="Flow chart of one daily job. A schedule names a job at set New York times and starts a container, which sees the network disk with the project folder: code, data and forecasts. The job's programs run one after another from the project folder, with files from NYISO and the Weather Service. They put records and Gridcast's own forecasts on GitHub, and after each job data and forecasts are copied to a private bucket. A small function outside reads GitHub 6 times a day and sends an e-mail if something is missing. The checking jobs send an e-mail if something is wrong.">
+<img src="images/amazon_jobs.svg" width="820" alt="Flow chart of one daily job. A schedule names a job at set New York times and starts a container, which sees the network disk with the project folder: code, data and forecasts. The job's programs run one after another from the project folder, with files from NYISO and the Weather Service. They put records and Gridcast's own forecasts on GitHub, and after each job data and forecasts are copied to a private bucket. A small function outside reads GitHub 7 times a day and sends an e-mail if something is missing. The checking jobs send an e-mail if something is wrong.">
 
 **If an e-mail has come, go to [the steps](#if-an-e-mail-comes).** The rules for the move and what its checks showed are in the [test rules](../forecasts/README.md).
 
@@ -34,11 +34,12 @@ report forecasts that are missing and records that do not hold together. [Words 
 | `score` | 8:05, 14:05, 20:05 | The daily score, time-stamps |
 | `operator` | 0:20, 3:20, 9:45 | The lines of the grid operator and of the simple rule, for days that are over. Then `public_combined.py`, which notes after midnight which forecasts for the new day are the ones of record |
 | `first` | 3:00, 11:30, 19:00 | NYISO's files as first published |
-| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over the records. `made_again.py` makes every saved evening, same-day, noon and combined forecast again and compares |
-| `again` | 2:20 | `remake_days.py` does the same for the newest forecasts of 10:00 |
+| `check` | 8:20, 12:20, 22:20 | [`scripts/check_records.py`](../scripts/check_records.py) looks over the records, and tells which of NYISO's first-published files have had no copy for three days |
+| `again` | 2:20 | `remake_days.py` makes the forecasts of 10:00 of the newest three days again and compares. `made_again.py` does the same for every saved evening, same-day, noon and combined forecast |
 
 - **Publishing** means `public_forecast.py` and, after a combined forecast, `public_combined.py`. A later try does nothing if all is done.
 - **A program that hangs** is stopped after its time. One that fails holds up only what needs its forecast: without the forecast of 10:00, the mix is left out.
+- **If NYISO's archive lacks the file of electricity use,** or stopped writing it, the later forecasts and the daily score take the same file from NYISO's newer site.
 - **Output** goes to `data/` and `forecasts/` on the disk, the [other copies](#what-is-kept-twice) and GitHub. What the programs print is in CloudWatch, log group `/gridcast-daily/run`, for 400 days.
 - **To stop the jobs,** set the stack's parameter `Schedule` to `DISABLED`. `Alarm` does the same for Amazon's e-mails.
 
@@ -46,14 +47,11 @@ report forecasts that are missing and records that do not hold together. [Words 
 
 | Who | Looks at | E-mail |
 |---|---|---|
-| A small function outside the container, at 11:05, 15:20, 18:20, 21:20, 22:25 and 23:25. It also notices when nothing ran at all | The public records, for tomorrow's forecasts of 10:00. At 11:05 also today's same-day ones; at 22:25 and 23:25 also tomorrow's evening ones | *a forecast is not on GitHub* |
+| A small function outside the container, at 7:45, 11:05, 15:20, 18:20, 21:20, 22:25 and 23:25. It also notices when nothing ran at all | The public records. At 7:45 for today's same-day forecasts, later for tomorrow's of 10:00, at 22:25 and 23:25 also for tomorrow's evening ones | *a forecast is not on GitHub* |
 | The jobs `check` and `again` | The records, and whether saved forecasts still come out of their saved files. The other jobs send no e-mail themselves | *something needs a look* |
 | GitHub's [evening check](daily_run.md#who-notices-what), independent of Amazon | The public ledger of the frozen model and the filter | GitHub's |
 
 The function does not look for the noon forecast, the score or the published files.
-
-**No e-mail watches NYISO's first-published files** (job `first`). The checks do not look at them or at their log, `data/bronze/nyiso_first/run.log`, and the
-message box of Windows does not exist here. `AT RISK` in that log means a file has had no copy for seven days; NYISO shows a daily file for about ten.
 
 ## What needs a person
 
@@ -67,11 +65,11 @@ The jobs need nobody: no computer of the author's and no Claude. The Amazon acco
 
 ## If an e-mail comes
 
-<img src="images/alarm.svg" width="820" alt="Flow chart of what to do if an e-mail comes. Does the e-mail say that something needs a look? If so, look at what it names: later tries do not mend a record. If not, a forecast is not on GitHub. Is it the first such e-mail today, and before 21:00? If so, wait: the jobs try again by themselves, until 23:40. If not, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it, and after 23:40 start one by hand. If not, did GitHub refuse the upload? If so, check the deploy key: with a new one, the next job uploads what was saved. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost.">
+<img src="images/alarm.svg" width="820" alt="Flow chart of what to do if an e-mail comes. Does the e-mail say that something needs a look? If so, look at what it names: later tries do not mend a record. If not, a forecast is not on GitHub. Is it the first such e-mail today, and before 21:00? If so, wait: the jobs try again by themselves, for tomorrow until 23:40, for today until 9:10. If not, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it, and after 23:40 start one by hand. If not, did GitHub refuse the upload? If so, check the deploy key: with a new one, the next job uploads what was saved. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost.">
 
 **Which e-mail is it?**
 
-- ***A forecast is not on GitHub.*** Until 23:40 the jobs try again by themselves, so one such e-mail in the morning often settles itself. If a second one comes, or the first comes after 21:00, start with step 1 at once: few tries are left.
+- ***A forecast is not on GitHub.*** The jobs try again by themselves, until 23:40 for tomorrow's forecasts and until 9:10 for today's. So one such e-mail in the morning often settles itself. If a second one comes, or the first comes after 21:00, start with step 1 at once: few tries are left.
 - ***Something needs a look.*** It names a record that is not whole, or a saved forecast that no longer comes out. Waiting does not mend that. Look at what it names, then go on with step 1 or 3.
 
 Take the first of these ways that works. A day without a line on GitHub before midnight, New York time, is lost and stays lost.

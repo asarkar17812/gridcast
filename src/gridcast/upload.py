@@ -9,6 +9,7 @@ Nothing is ever force-pushed, and a ledger that does not continue the uploaded o
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import tempfile
@@ -37,6 +38,11 @@ class Git:
 
     def line(self, *arguments: str, **options) -> str:
         return self(*arguments, **options).decode().strip()
+
+
+def blob_id(data: bytes) -> str:
+    """The name git gives a file with this content. Worked out here, so that comparing a folder with a branch starts no git for each file."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def clear_old_lock(git: Git, remote: str, branch: str) -> None:

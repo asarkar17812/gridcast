@@ -17,7 +17,8 @@ flow       "columns": 3, "boxes": {"name": {"at": [column, row], "title": "...",
            around that side, for a way back. "key": {"source": "from outside"} explains the colors.
 intervals  "axis": "...", "rows": [{"label": "...", "note": "...", "value": "3.2", "low": "1.5", "high": "5.0"},
            {"group": "..."}], "unit": "%". Numbers are written as on the page. To the right is better. A dot is
-           full if its interval leaves out zero. "sides": ["worse", "better"] names the two sides of zero. "level": "97.5%" for intervals other than 95%.
+           full if its interval leaves out zero. "sides": ["worse", "better"] names the two sides of zero.
+           "level": "97.5%" for intervals other than 95%.
 bars       "rows": [{"label": "...", "note": "...", "value": "119", "look": "ours"}], "unit": " MW". Bars start at zero.
            "low" and "high" add an interval.
 

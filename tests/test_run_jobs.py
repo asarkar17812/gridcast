@@ -57,7 +57,7 @@ def test_every_option_is_one_the_program_knows():
     module = load("run_jobs")
     for name, (options, folder, _, _) in module.STEPS.items():
         text = (SCRIPTS / f"{name}.py").read_text(encoding="utf-8")
-        assert all(f'"{option}"' in text for option in [*options, *(["--copy-to"] if folder else [])]), name
+        assert all(f'"{option}"' in text for option in [*options, *(["--copy-to"] if folder else [])] if option.startswith("--")), name
 
 
 def test_the_programs_run_in_order_each_with_its_own_copy(jobs, tmp_path):
@@ -93,11 +93,11 @@ def test_a_missing_python_is_a_failure_and_not_a_crash(jobs, monkeypatch):
     assert jobs.main(["morning"]) == 1 and [r[0] for r in jobs.ran()] == ["forecast_tomorrow", "combined_forecast", "public_forecast", "public_combined", "time_stamps"]
 
 
-def test_too_few_saved_days_for_a_move_is_no_trouble(jobs, monkeypatch, tmp_path):
-    monkeypatch.setenv("CODES", '{"remake_days": 2}')
+def test_forecasts_are_made_again_once_a_night_and_a_difference_sends_the_alarm(jobs, monkeypatch, tmp_path):
     assert jobs.main(["again", "--alarm", "topic"]) == 0 and not (tmp_path / "mail.txt").exists()
-    monkeypatch.setenv("CODES", '{"remake_days": 1}')
-    assert jobs.main(["again", "--alarm", "topic"]) == 1 and (tmp_path / "mail.txt").exists()
+    assert jobs.ran() == [["remake_days", "--newest", "3"], ["made_again"]] and [job for job, programs in jobs.JOBS.items() if "made_again" in programs] == ["again"]
+    monkeypatch.setenv("CODES", '{"made_again": 1}')
+    assert jobs.main(["again", "--alarm", "topic"]) == 1 and "made_again says 1" in (tmp_path / "mail.txt").read_text()
 
 
 def test_the_combined_forecasts_are_published_after_the_frozen_ones_and_stamped_the_same_day():
@@ -339,6 +339,21 @@ def test_each_of_the_three_combined_forecasts_is_told_apart(check):
 def test_a_day_without_a_noon_forecast_is_told_that_evening_only(check):
     at = lambda time: check.look_at(check.records()["noon"], check.Git(None), pd.Timestamp(time, tz=live.EASTERN))  # noqa: E731
     assert at("2027-02-10 12:20") == [] and at("2027-02-10 22:20") == ["no forecast for 2027-02-10"] and at("2027-02-11 08:20") == []
+
+
+def test_a_file_that_nyiso_shows_for_ten_days_is_told_after_three_without_a_copy(check, monkeypatch, tmp_path):
+    monkeypatch.setattr(bronze, "BRONZE", tmp_path / "bronze")
+    now = pd.Timestamp("2027-02-10 08:20", tz=live.EASTERN)
+    capture = check.capture
+    (tmp_path / "bronze").mkdir()
+    reports = (*capture.POSTED_BEFORE, *capture.GROWING, *capture.PORTAL_ONLY)
+    for day in pd.date_range("2027-01-31", "2027-02-07"):
+        for report in reports:
+            if (report, day.day) != ("events", 7):
+                bronze.append_jsonl(bronze.manifest_path(capture.SOURCE), {"key": f"{report}/{day:%Y%m%d}"})
+    assert check.first_files(now - pd.Timedelta(days=1)) == []
+    assert check.first_files(now) == ["no copy yet of events 2027-02-07. NYISO shows them for about 10 days"]
+    assert any(text.startswith("NYISO's first files: no copy yet") for text in check.look_over(now))
 
 
 def test_a_check_that_fails_is_a_problem_and_the_others_go_on(check, monkeypatch):

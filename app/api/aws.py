@@ -2,8 +2,8 @@
 
 `api` answers the app's requests. `refresh` runs once an hour: it copies the public ledger from GitHub into the bucket, so
 that the app shows each new forecast's entry, does the same with Gridcast's newest forecasts and with the daily scores of
-2027, of the practice days before it and with the two other forecasts of the record page, gathers the weather and the city's electricity use for the live page, and notes for the record page what each day was
-like. boto3 comes with Lambda, so nothing has to be installed.
+2027, of the practice days before it and with the two other forecasts of the record page, gathers the weather and the city's electricity use for the live page, notes for the record page what each day was
+like, and splits the forecasts over the city's districts for the local map. boto3 comes with Lambda, so nothing has to be installed.
 """
 import functools
 import http.client
@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 import boto3
 
+import areas
 import city
 import kinds
 import real
@@ -30,7 +31,7 @@ addresses = socket.getaddrinfo
 socket.getaddrinfo = lambda host, port, family=0, *rest, **more: addresses(host, port, socket.AF_INET, *rest, **more)
 
 
-NEW = (service.FORECAST, service.PUBLIC, service.DAILY, service.DAYS, service.PRACTICED, service.OTHERS)  # what the hourly run makes. Before its first time, it is empty
+NEW = (service.FORECAST, service.PUBLIC, service.DAILY, service.DAYS, service.PRACTICED, service.OTHERS, areas.LOCAL)  # what the hourly run makes. Before its first time, it is empty
 
 
 def known(name):
@@ -178,10 +179,17 @@ def refresh_days():
     return {"days until": max(days, default=None)}
 
 
+def refresh_local():
+    """The forecasts of today and tomorrow, split over the city's districts. It needs nothing from outside."""
+    new = areas.make(read, now())
+    bucket.Object(areas.LOCAL).put(Body=json.dumps(new, separators=(",", ":")).encode())
+    return {"districts until": max((day["day"] for day in new["days"]), default=None)}
+
+
 def refresh(event, context):
-    """Each of the nine runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
+    """Each of the ten runs whatever happens to the others. What went wrong stands in Amazon's log, and Amazon tries again."""
     done, problems = {}, []
-    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_official, refresh_daily, refresh_practice, refresh_others, refresh_city, refresh_days):
+    for step in (refresh_ledger, refresh_forecast, refresh_public, refresh_official, refresh_daily, refresh_practice, refresh_others, refresh_city, refresh_days, refresh_local):
         try:
             done |= step()
         except Exception as error:

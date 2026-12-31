@@ -35,7 +35,7 @@
     1
    ],
    "title": "Wait",
-   "text": "the jobs try again by themselves, until 23:40"
+   "text": "the jobs try again, for tomorrow until 23:40, for today until 9:10"
   },
   "started": {
    "at": [
@@ -171,5 +171,5 @@
    "no"
   ]
  ],
- "alt": "Flow chart of what to do if an e-mail comes. Does the e-mail say that something needs a look? If so, look at what it names: later tries do not mend a record. If not, a forecast is not on GitHub. Is it the first such e-mail today, and before 21:00? If so, wait: the jobs try again by themselves, until 23:40. If not, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it, and after 23:40 start one by hand. If not, did GitHub refuse the upload? If so, check the deploy key: with a new one, the next job uploads what was saved. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost."
+ "alt": "Flow chart of what to do if an e-mail comes. Does the e-mail say that something needs a look? If so, look at what it names: later tries do not mend a record. If not, a forecast is not on GitHub. Is it the first such e-mail today, and before 21:00? If so, wait: the jobs try again by themselves, for tomorrow until 23:40, for today until 9:10. If not, read the log. Has a job started since? If not, start a job by hand. If one has, did a source not answer? If so, the next try settles it, and after 23:40 start one by hand. If not, did GitHub refuse the upload? If so, check the deploy key: with a new one, the next job uploads what was saved. If not, is a program at fault? If so, repair it on main, bring the code in and run the job. If not, and Amazon itself is in trouble for longer, go back to the Windows computer, in the order on this page. A day without a line on GitHub before midnight, New York time, stays lost."
 }

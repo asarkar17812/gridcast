@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import platform
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from importlib.metadata import version
@@ -40,6 +41,7 @@ READING = ("load_inputs.py", "timeutil.py", "ingestion/bulletin.py", "ingestion/
 CYCLE = pd.Timedelta(hours=6)
 LAST_TRY = 23  # from this hour a run no longer waits for what is missing
 SHORT = 30  # seconds for the one try to get the load of an earlier day
+SILENT = pd.Timedelta(hours=2)  # a load file of today that is older was left behind
 
 
 class NothingToBuildOn(RuntimeError):
@@ -286,18 +288,59 @@ def newer_bulletin(day: pd.Timestamp, after: pd.Timestamp, last_try: bool = Fals
 
 def load_file(today: pd.Timestamp) -> requests.Response:
     """NYISO's file of today's hourly load, which grows through the day."""
-    return live._csv(f"{nyiso.BASE}/{nyiso.REPORTS['load'][0]}/{today:%Y%m%d}{nyiso.REPORTS['load'][1]}.csv")
+    return _from_either(today, live._csv)
 
 
 def load_file_once(day: pd.Timestamp) -> requests.Response:
     """NYISO's file of a day's hourly load, asked for once and not for long. For the days whose load matters less, so that a
     NYISO that does not answer cannot hold the run up until tomorrow has begun."""
-    url = f"{nyiso.BASE}/{nyiso.REPORTS['load'][0]}/{day:%Y%m%d}{nyiso.REPORTS['load'][1]}.csv"
+    return _from_either(day, _short)
+
+
+def _short(url: str) -> requests.Response:
     reply = requests.get(url, timeout=SHORT, headers={"User-Agent": bronze.USER_AGENT})
     reply.raise_for_status()
     if not reply.content.startswith(b'"') or b"\n" not in reply.content:  # error pages can come with status 200
         raise requests.RequestException(f"not a CSV: {url}")
     return reply
+
+
+def _from_either(day: pd.Timestamp, ask: Callable[[str], requests.Response]) -> requests.Response:
+    """The file from NYISO's archive. If the archive has none or no longer writes it, the same file from NYISO's newer site, which is asked
+    once and not for long. Trouble there changes nothing: then it is the archive's file, or the archive's error."""
+    trouble = reply = None
+    try:
+        reply = ask(f"{nyiso.BASE}/{nyiso.REPORTS['load'][0]}/{day:%Y%m%d}{nyiso.REPORTS['load'][1]}.csv")
+        if not _left_behind(reply, day):
+            return reply
+    except requests.RequestException as exc:
+        trouble = exc
+    try:
+        date = f"{day:%Y-%m-%d}"
+        query = {"postingName": nyiso.PORTAL_NAMES["load"], "formats": "CSV", "startDate": date, "endDate": date}
+        listing = requests.get(nyiso.PORTAL_LIST, params=query, timeout=SHORT, headers={"User-Agent": bronze.USER_AGENT})
+        listing.raise_for_status()
+        other = _short(next(p["fileUrl"] for p in listing.json() if p["fileDate"] == date and p["fileUrl"].startswith(nyiso.PORTAL_FILES)))
+        if reply is None or _written(other) > _written(reply):
+            return other
+    except (requests.RequestException, StopIteration, ValueError, KeyError, TypeError):
+        pass
+    if reply is None:
+        raise trouble
+    return reply
+
+
+def _written(reply: requests.Response) -> pd.Timestamp:
+    """When NYISO wrote the file. A reply that does not say so counts as written just now."""
+    try:
+        return pd.to_datetime(reply.headers["Last-Modified"], utc=True)
+    except (KeyError, ValueError):
+        return live.now()
+
+
+def _left_behind(reply: requests.Response, day: pd.Timestamp) -> bool:
+    """Did NYISO stop writing this file before its day was over? It writes the file of today every hour."""
+    return _written(reply) < min((day + DAY).tz_localize(EASTERN), live.now() - SILENT)
 
 
 def city_load(row: dict) -> pd.Series:
@@ -499,23 +542,28 @@ def copy(folder: Path, source: Path | None = None) -> tuple[int, list[str]]:
 
     Today's load as first published cannot be fetched again, so the copy belongs on another disk. Nothing in it is ever
     replaced, except the lists and the log by longer ones that begin with the old."""
-    copied, problems, source = 0, [], source or home()
-    for path in sorted(p for p in source.rglob("*") if p.is_file() and p.name != "run.lock" and p.suffix != ".part"):
+    source = source or home()
+
+    def one(path: Path) -> tuple[int, str | None]:
         target = folder / path.relative_to(source)
         try:
             data = path.read_bytes()
             if target.exists():
                 old = target.read_bytes()
                 if old == data:
-                    continue
+                    return 0, None
                 if not (path.suffix in (".jsonl", ".log") and data.startswith(old)):
-                    problems.append(f"{target.relative_to(folder).as_posix()} in the copy differs and was left alone")
-                    continue
+                    return 0, f"{target.relative_to(folder).as_posix()} in the copy differs and was left alone"
             target.parent.mkdir(parents=True, exist_ok=True)
             draft = target.with_name(target.name + ".part")
             live._write(draft, data)
             os.replace(draft, target)
-            copied += 1
+            return 1, None
         except OSError as exc:
-            problems.append(f"{path.relative_to(source).as_posix()}: {exc!r}")
-    return copied, problems
+            return 0, f"{path.relative_to(source).as_posix()}: {exc!r}"
+
+    every = (Path(inside) / name for inside, _, names in os.walk(source) for name in names)
+    # every file is read each time, and a network disk takes a moment for each: many at once, or a year of stamps takes minutes
+    with ThreadPoolExecutor(16) as pool:
+        results = list(pool.map(one, sorted(p for p in every if p.name != "run.lock" and p.suffix != ".part")))
+    return sum(n for n, _ in results), [problem for _, problem in results if problem]

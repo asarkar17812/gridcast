@@ -1,0 +1,13 @@
+{
+  "kind": "bars",
+  "page": "docs/local_demand.md",
+  "title": "Measured use is what matters",
+  "note": "How far off the typical ZIP code area's part of the city's use was, July 2025 to June 2026, a year it hadn't seen.",
+  "unit": "%",
+  "rows": [
+    {"label": "This method", "value": "4.3", "look": "ours"},
+    {"label": "Its part in the year before", "value": "5.5"},
+    {"label": "Split by floor area", "value": "24.5"},
+    {"label": "Split by residents", "value": "62.4"}
+  ]
+}

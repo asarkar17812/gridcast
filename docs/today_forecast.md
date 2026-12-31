@@ -181,6 +181,8 @@ The weights were changed a second time on the day they were fixed, again before 
 
 These two are the model and stay as they are from the first day that counts. The program around them may be repaired, with a note and the date here. From then on a changed model gets a new name and starts its own record.
 
+On 31 December 2026 the program around them was repaired: if NYISO's archive lacks a day's load file, or stopped writing it before the day was over, the same file is taken from NYISO's newer site. NYISO has begun to move its files there. The files of both sites were the same, byte for byte, on the days compared (12, 30 and 31 December 2026). Nothing changes while the archive has the file.
+
 On 27 December 2026 the forecast for that day was made once as a trial at 03:00, in a working copy, with the real load files and bulletins. Two of the five night hours were out, and it moved the evening forecast by -7 to -4 MW. Nothing was saved or scored.
 
 ```powershell

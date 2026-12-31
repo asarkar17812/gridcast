@@ -46,6 +46,9 @@ The linked terms were read on December 28, 2026. When a source's values count as
 | ENERGY STAR product lists, a Department of Energy comparison | The app's [appliances](../app/README.md#appliances) | U.S. government sources |
 | Con Edison's average bills | The app's price of electricity | [Its terms](https://www.coned.com/en/terms-and-conditions) allow personal, non-commercial use. Copying needs consent |
 | Metropolitan Transportation Authority (MTA), through data.ny.gov | Subway riders ([tested](../docs/new_data.md), not used). The app's [subway signs](../app/README.md#the-street) | [Open NY terms](https://data.ny.gov/download/77gx-ii52/application/pdf): free use, but not of trademarks. The colored circles are the MTA's |
+| New York State's Utility Energy Registry (NYSERDA), through data.ny.gov | What homes and businesses use by ZIP code and month, for [each district's demand](../docs/local_demand.md) | [Open NY terms](https://data.ny.gov/download/77gx-ii52/application/pdf) |
+| New York City's open data: tax lots, large buildings' energy reports, public housing's electricity, district and ZIP code outlines | The same | ["No restrictions on the use"](https://www.nyc.gov/opendata/get-started/FAQs) |
+| ComStock and ResStock, National Laboratory of the Rockies | Hours of each kind of building, for the same | Free use with [credit](../docs/local_demand.md#run-it) |
 | New York State, CDC, New York City's health department, archived federal hospital file | Healthcare, [the topic not chosen](../docs/feasibility_report.md#why-not-healthcare) | Open NY terms, U.S. government data. None recorded for the city's files |
 
 ## Traps

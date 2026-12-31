@@ -1,0 +1,18 @@
+{
+  "kind": "flow",
+  "page": "docs/local_demand.md",
+  "title": "From the city's forecast to one district's",
+  "columns": 3,
+  "key": {"source": "from outside", "step": "worked out once", "ours": "each day"},
+  "boxes": {
+    "bills": {"at": [0, 0], "title": "Measured use", "text": "by ZIP code and month, from the state", "look": "source"},
+    "buildings": {"at": [1, 0], "title": "Buildings", "text": "flats, floor area, reports of large ones", "look": "source"},
+    "models": {"at": [2, 0], "title": "Typical buildings", "text": "their day, hour by hour, from models", "look": "source"},
+    "size": {"at": [0, 1], "wide": 2, "title": "How much each district uses", "text": "tested on measured use"},
+    "hours": {"at": [2, 1], "title": "When it uses it", "text": "fitted to the city's hours only"},
+    "city": {"at": [0, 2], "title": "Forecast for the city", "text": "Gridcast's, each day", "look": "ours"},
+    "split": {"at": [1, 2], "wide": 2, "title": "Each district's hours", "text": "an estimate for 58 districts", "look": "ours"}
+  },
+  "arrows": [["bills", "size"], ["buildings", "size"], ["models", "hours"], ["size", "split"], ["hours", "split"], ["city", "split"]],
+  "alt": "Flow chart. Measured use by ZIP code and month, and what is known of the buildings, give how much each district uses, which was tested on measured use. Models of typical buildings, hour by hour, give when it uses it, fitted to the city's hours only. Both split Gridcast's daily forecast for the city into each district's hours, an estimate for 58 districts."
+}

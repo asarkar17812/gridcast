@@ -136,3 +136,18 @@ def test_an_upload_is_reported_as_done_even_if_the_local_branch_cannot_follow(pl
 
 def test_git_forces_everything_it_writes_to_the_disk(place):
     assert upload.Git(place[0]).line("config", "core.fsync") == "all"
+
+
+def test_the_name_of_a_file_is_the_one_git_gives_it(place):
+    here, _ = place
+    for data in (b"", b"one\n", bytes(range(256)) * 5):
+        (here / "x").write_bytes(data)
+        assert upload.blob_id(data) == git(here, "hash-object", "--no-filters", "x")
+
+
+@pytest.fixture
+def git_calls(monkeypatch):
+    """The first word of every git command that the uploads start."""
+    calls, real = [], upload.Git.__call__
+    monkeypatch.setattr(upload.Git, "__call__", lambda self, *words, **options: calls.append(words[0]) or real(self, *words, **options))
+    return calls
