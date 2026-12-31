@@ -22,7 +22,7 @@
  "2 unseen places": {
   "areas": 175,
   "from buildings alone": {
-   "sum": 12.5,
+   "sum": 12.4,
    "median": 11.4
   },
   "pairs": 122,
@@ -91,7 +91,7 @@
   "2024-07-08 17:00": {
    "areas": 174,
    "estimate": {
-    "sum": 4.6,
+    "sum": 4.7,
     "median": 4.0
    },
    "yearly use": {

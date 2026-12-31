@@ -1,6 +1,6 @@
 """How much electricity does each community district use, and when? For the local map and docs/local_demand.md.
 
-    python scripts/local_demand.py get      downloads what is public (about 300 MB, 20 minutes) to data/research/local_demand
+    python scripts/local_demand.py get      downloads what is public (about 200 MB, 5 minutes) to data/research/local_demand
     python scripts/local_demand.py fit      makes app/api/areas.json and app/api/local_usual.json, which the app reads
 
 The checks are in local_demand_check.py. Nothing here reads a file of NYISO's: what the city used comes from the U.S. Energy Information Administration.
@@ -12,6 +12,8 @@ import io
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -64,16 +66,23 @@ TABLES = {  # file: address, columns, which rows
 
 
 def fetch(address):
-    with urllib.request.urlopen(address, timeout=300) as response:
-        return response.read()
+    """A server that is asked too often, as Iowa State's is at the second request, is asked again after a pause."""
+    for pause in (15, 60, None):
+        try:
+            with urllib.request.urlopen(address, timeout=300) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            if pause is None or error.code not in (429, 503):
+                raise
+        time.sleep(pause)
 
 
 def table(address, columns, rows, step=50000):
     """All rows of an open-data table, in parts."""
-    group = "&$group=tds,revenue_month" if "sum(" in columns else ""
+    group = "&$group=tds,revenue_month&$order=tds,revenue_month" if "sum(" in columns else "&$order=:id"  # an order without ties, or parts could overlap
     parts = []
     while not parts or len(parts[-1]) == step:
-        query = urllib.parse.quote(f"$select={columns}&$where={rows}{group}&$order={columns.split(',')[0]}&$limit={step}&$offset={step * len(parts)}", safe="=&$,()'")
+        query = urllib.parse.quote(f"$select={columns}&$where={rows}{group}&$limit={step}&$offset={step * len(parts)}", safe="=&$,()':")
         parts.append(pd.read_csv(io.BytesIO(fetch(f"{address}.csv?{query}")), dtype=str))
     return pd.concat(parts)
 
@@ -246,8 +255,6 @@ TRUST = 10  # how hard the fit is held near TYPICAL
 def lots():
     """One row per tax lot: where it is, whose it is, its floor area by use in thousands of square feet, and what its owner reported."""
     data = pd.read_csv(RAW / "pluto.csv", low_memory=False)
-    if "ownername" not in data:
-        data = data.merge(pd.read_csv(RAW / "owner.csv")[["bbl", "ownername"]], on="bbl", how="left")
     size, letter = (lambda name: data[name].fillna(0) / 1e3), data.bldgclass.fillna("Z").str[0]
     own = letter.isin(list("HIW"))  # hotels, health and schools have no areas of their own in the city's table
     out = pd.DataFrame({
@@ -342,7 +349,7 @@ def public_homes(lot, meters, which, keys):
     data, book = pd.read_csv(RAW / "nycha.csv"), pd.read_csv(RAW / "nycha_book.csv", dtype=str)
     borough = book.borough.str.upper().str.strip().map({"MANHATTAN": 1, "BRONX": 2, "BROOKLYN": 3, "QUEENS": 4, "STATEN ISLAND": 5})
     place = pd.Series((borough * 100 + book.community_distirct.str.extract(r"(\d+)")[0].astype(float)).values, index=pd.to_numeric(book.tds_, errors="coerce")).dropna()
-    data["district"] = pd.to_numeric(data.tds, errors="coerce").map(place[~place.index.duplicated()])
+    data["district"] = pd.to_numeric(data.tds, errors="coerce").map(place[place.index.notna() & ~place.index.duplicated()])
     data["p"] = data.revenue_month.str.replace("-", "").astype(int)
     kwh = data[data.p.isin(which)].groupby(["district", "p"]).kwh.sum().unstack()
     kwh = kwh.loc[:, kwh.sum() > 0.6 * kwh.sum().median()]  # months that are complete

@@ -27,7 +27,7 @@ What is left, about 10% of the city, belongs to no district here: trains, airpor
 
 The lead over the year before is small. Measured use by area is what matters, more than the method.
 
-**2. Places it hadn't seen.** From its buildings alone, a typical area is off by 11.4% (all differences: 12.5%). Two neighboring areas known only together are split with a typical miss of 5.0% (by floor area 5.8%, in halves 20.9%). That is what happens inside an area that lies in two districts.
+**2. Places it hadn't seen.** From its buildings alone, a typical area is off by 11.4% (all differences: 12.4%). Two neighboring areas known only together are split with a typical miss of 5.0% (by floor area 5.8%, in halves 20.9%). That is what happens inside an area that lies in two districts.
 
 **3. Busiest hours.** Con Edison publishes four hours in which each of its local grids is busiest in summer.
 
@@ -67,10 +67,12 @@ An independent check on 31 December found two faults and one weakness. All were 
 - **Homes' cooling:** the models had homes at half of all metered use in the state's busiest hours. By the tags it is 39%. Homes' cooling is now nearly steady through the day, so that they agree. Businesses' cooling follows the day more. This raised the hits in check 3, which had no part in it.
 - **Electric heating** is spread evenly over the day, because the models' course did not show in the city's total.
 
+Later that day all sources were downloaded again from zero. This showed that the use of the housing authority's own offices had been counted to Manhattan 7, and that one of its buildings in Manhattan 4 was not recognized as its own. The repair lowered Manhattan 7 by about 0.5% and moved no other district by more than 0.1%. The checks came out the same, up to 0.1 points.
+
 ## Run it
 
 ```
-python scripts/local_demand.py get       downloads what is public (about 300 MB)
+python scripts/local_demand.py get       downloads what is public (about 200 MB, 5 minutes)
 python scripts/local_demand.py fit       makes app/api/areas.json and app/api/local_usual.json
 python scripts/local_demand_check.py     the four checks, to data/audit/local_demand.json
 ```
