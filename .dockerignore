@@ -48,6 +48,7 @@
 !data/audit/new_data.json
 !data/audit/structure.json
 !data/audit/other_methods.json
+!data/audit/power_outages.json
 !data/audit/extreme_days.json
 !data/audit/evening_hourly.json
 !data/audit/what_each_part_adds.json
